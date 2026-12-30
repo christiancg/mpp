@@ -6,10 +6,10 @@ What a reindex rebuilt.
 
 The rebuilt fields.
 
-## primaryKeyEntries
+## primaryKeyEntryCount
 
 The primary-key entries, for a primary-key rebuild.
 
-## unversionedEntries
+## unversionedEntryCount
 
 The entries without a write version, for a primary-key rebuild.

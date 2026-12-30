@@ -3,7 +3,7 @@ import * as vscode from "vscode";
 import { ClientGateway } from "../core/catalogue.js";
 import { decodeDefinition, fromPlain, prettyJson } from "../core/codecs.js";
 import { baseUrlOf, fillPath, listenerOf, parametersOf, send } from "../core/http-probe.js";
-import { ItemKind, type MirrorItem } from "../core/layout.js";
+import { ItemKind, kindLabel, type MirrorItem } from "../core/layout.js";
 import { explainText } from "../core/explain.js";
 import { queryFile, type QueryFile } from "../core/query.js";
 import { formatProbeResult, formatScriptResult, languageOf } from "../core/results.js";
@@ -77,7 +77,7 @@ export class RunCommands {
                 .project(query.project)
                 .collection(query.file.collection)
                 .query()
-                .raw(...query.file.steps)
+                .raw(...query.file.pipeline)
                 .toDocuments(),
         );
         await this.#output.openReadOnly(`${query.file.collection}.json`, prettyJson(rows), "json");
@@ -93,7 +93,7 @@ export class RunCommands {
                 .project(query.project)
                 .collection(query.file.collection)
                 .query()
-                .raw(...query.file.steps)
+                .raw(...query.file.pipeline)
                 .analyze(),
         );
         await this.#output.openReadOnly(`${query.file.collection}.explain.json`, explainText(result), "json");
@@ -195,8 +195,8 @@ export class RunCommands {
         );
     }
 
-    async openMount(argument: unknown): Promise<void> {
-        const target = await this.#target(argument, ItemKind.MOUNT);
+    async openStaticMount(argument: unknown): Promise<void> {
+        const target = await this.#target(argument, ItemKind.STATIC_MOUNT);
         if (target?.item === undefined) {
             return;
         }
@@ -208,7 +208,7 @@ export class RunCommands {
     async #target(argument: unknown, kind: ItemKind): Promise<Target | undefined> {
         const target = await targetOf(argument, this.#mirrors, this.#connections);
         if (target !== undefined && target.item?.kind !== kind) {
-            throw new Error(`this is not a ${kind}`);
+            throw new Error(`this is not a ${kindLabel(kind)}`);
         }
         return target;
     }
@@ -217,8 +217,8 @@ export class RunCommands {
         const text = await textOfTarget(target, () =>
             this.#connections.use(target.connection, (client) => ClientGateway.of(client, target.project).read(item)),
         );
-        if (item.kind !== ItemKind.ENTRYPOINT && item.kind !== ItemKind.MOUNT) {
-            throw new Error(`${item.name} is not an entrypoint or a mount`);
+        if (item.kind !== ItemKind.ENTRYPOINT && item.kind !== ItemKind.STATIC_MOUNT) {
+            throw new Error(`${item.name} is not an entrypoint or a static mount`);
         }
         return decodeDefinition(item.kind, item, text);
     }

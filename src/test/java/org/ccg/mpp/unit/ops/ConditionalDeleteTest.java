@@ -22,7 +22,7 @@ import org.ccg.mpp.ops.req.BulkSaveRequest;
 import org.ccg.mpp.ops.req.CreateIndexRequest;
 import org.ccg.mpp.ops.req.RequestParser;
 import org.ccg.mpp.ops.resp.AggregateResponse;
-import org.ccg.mpp.ops.resp.DeleteManyResponse;
+import org.ccg.mpp.ops.resp.ConditionalDeleteResponse;
 import org.ccg.mpp.ops.resp.OperationResponse;
 import org.ccg.mpp.test.TestGlobals;
 import org.ccg.mpp.test.TestUtils;
@@ -97,7 +97,7 @@ public class ConditionalDeleteTest {
 
         final var response = deleteWhere(equalsGroup("a"));
 
-        assertEquals(10L, assertInstanceOf(DeleteManyResponse.class, response).getDeletedCount());
+        assertEquals(10L, assertInstanceOf(ConditionalDeleteResponse.class, response).getDeletedCount());
         final var remaining = remaining();
         assertEquals(30, remaining.size());
         for (var i = 0; i < DOCUMENTS; i++) {
@@ -113,7 +113,7 @@ public class ConditionalDeleteTest {
         final var response = deleteWhere(equalsGroup("missing"));
 
         assertEquals(OperationStatus.OK, response.getStatus());
-        assertEquals(0L, assertInstanceOf(DeleteManyResponse.class, response).getDeletedCount());
+        assertEquals(0L, assertInstanceOf(ConditionalDeleteResponse.class, response).getDeletedCount());
         assertEquals(rowsBefore, cache.getPkIndexAndLoadIfNecessary(TestGlobals.PROJECT, TestGlobals.COLL).size());
     }
 
@@ -124,7 +124,7 @@ public class ConditionalDeleteTest {
         final var response = deleteWhere("{\"conjunctionType\":\"AND\",\"operators\":[" + equalsGroup("b")
                 + ",{\"fieldOperatorType\":\"SMALLER_THAN\",\"field\":\"n\",\"value\":10}]}");
 
-        assertEquals(7L, assertInstanceOf(DeleteManyResponse.class, response).getDeletedCount());
+        assertEquals(7L, assertInstanceOf(ConditionalDeleteResponse.class, response).getDeletedCount());
         assertEquals(33, remaining().size());
     }
 
@@ -134,7 +134,8 @@ public class ConditionalDeleteTest {
         assertEquals(OperationStatus.OK, processor
                 .processMessage(new CreateIndexRequest(TestGlobals.PROJECT, TestGlobals.COLL, "group")).getStatus());
 
-        assertEquals(10L, assertInstanceOf(DeleteManyResponse.class, deleteWhere(equalsGroup("a"))).getDeletedCount());
+        assertEquals(10L,
+                assertInstanceOf(ConditionalDeleteResponse.class, deleteWhere(equalsGroup("a"))).getDeletedCount());
 
         final var indexed = ids("[{\"type\":\"FILTER\",\"operator\":" + equalsGroup("b") + "}]");
         final var scanned = ids(
@@ -160,7 +161,8 @@ public class ConditionalDeleteTest {
         seed("x");
         TestUtils.setPrivateField(configuration, "deleteMaxMatches", "10");
 
-        assertEquals(10L, assertInstanceOf(DeleteManyResponse.class, deleteWhere(equalsGroup("a"))).getDeletedCount());
+        assertEquals(10L,
+                assertInstanceOf(ConditionalDeleteResponse.class, deleteWhere(equalsGroup("a"))).getDeletedCount());
     }
 
     @Test
@@ -170,10 +172,10 @@ public class ConditionalDeleteTest {
 
         final var response = deleteWhere("{\"fieldOperatorType\":\"SMALLER_THAN\",\"field\":\"n\",\"value\":20}");
 
-        assertEquals(20L, assertInstanceOf(DeleteManyResponse.class, response).getDeletedCount());
+        assertEquals(20L, assertInstanceOf(ConditionalDeleteResponse.class, response).getDeletedCount());
         assertEquals(20, remaining().size());
         final var live = cache.getAdminPageEntries(TestGlobals.PROJECT, TestGlobals.COLL).stream()
-                .mapToLong(AdminPageEntry::getPageSize).sum();
+                .mapToLong(AdminPageEntry::getSizeBytes).sum();
         assertEquals(20L * survivorBytes(), live, "the occupancy rows count only the survivors");
         assertEquals(pages, cache.getAdminPageEntries(TestGlobals.PROJECT, TestGlobals.COLL).size(),
                 "an emptied page keeps its row at size 0");
@@ -189,7 +191,7 @@ public class ConditionalDeleteTest {
 
         final var response = deleteWhere("{\"script\":\"export default (d) => d.n >= 30;\"}");
 
-        assertEquals(10L, assertInstanceOf(DeleteManyResponse.class, response).getDeletedCount());
+        assertEquals(10L, assertInstanceOf(ConditionalDeleteResponse.class, response).getDeletedCount());
         assertEquals(30, remaining().size());
     }
 

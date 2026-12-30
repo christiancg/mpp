@@ -35,7 +35,7 @@ public class TriggerExecutorOverflowTest {
 
     @AfterAll
     static void tearDown() throws Exception {
-        TestUtils.setPrivateField(configuration, "triggerQueueSize", 1000);
+        TestUtils.setPrivateField(configuration, "triggerQueueMaxRuns", 1000);
         TestUtils.setPrivateField(configuration, "triggerRunLogEnabled", true);
         TestUtils.releaseAllLocks();
         TestUtils.standardTearDown();
@@ -45,8 +45,8 @@ public class TriggerExecutorOverflowTest {
     void reset() throws Exception {
         TestUtils.setPrivateField(configuration, "triggersEnabled", true);
         TestUtils.setPrivateField(configuration, "triggerRunLogEnabled", true);
-        TestUtils.setPrivateField(configuration, "triggerQueueSize", 1);
-        TestUtils.setPrivateField(configuration, "maxDocumentSize", 1_048_576L);
+        TestUtils.setPrivateField(configuration, "triggerQueueMaxRuns", 1);
+        TestUtils.setPrivateField(configuration, "maxDocumentBytes", 1_048_576L);
         for (final var entry : TriggerRunLog.pending()) {
             TriggerDispatcher.consumeQuietly(entry.getRunId(), entry.getTriggerName());
         }
@@ -100,7 +100,7 @@ public class TriggerExecutorOverflowTest {
 
         final var record = firstChunk(evictedRun);
         assertNotNull(record, "deleting the record is the one place the run log is thrown away rather than used");
-        assertAll(() -> assertEquals(TriggerRunStatus.DEAD, record.getStatus()),
+        assertAll(() -> assertEquals(TriggerRunStatus.DEAD_LETTERED, record.getStatus()),
                 () -> assertEquals("dropped: trigger queue full", record.getLastError()),
                 () -> assertEquals(List.of("replayable"), record.getIds()));
     }

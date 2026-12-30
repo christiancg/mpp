@@ -36,7 +36,7 @@ import org.junit.jupiter.api.Test;
 public class LiveStreamsTest {
     private static final long STALL_MS = 50;
     private static final ListenManager listenManager = IocContainer.get(ListenManager.class);
-    private static final String QUERY = "stream({collection: \"" + TestGlobals.COLL + "\", steps: []});";
+    private static final String QUERY = "stream({collection: \"" + TestGlobals.COLL + "\", pipeline: []});";
     private final LiveStreams liveStreams = IocContainer.get(LiveStreams.class);
     private final Configuration configuration = Configuration.getInstance();
 
@@ -60,7 +60,7 @@ public class LiveStreamsTest {
     void reset() throws Exception {
         LiveFixture.restoreConfig();
         LiveFixture.clearDefinitions();
-        configuration.override(ConfigKey.LIVE_HEARTBEAT_MS, "100");
+        configuration.override(ConfigKey.LIVE_HEARTBEAT_INTERVAL_MS, "100");
     }
 
     @AfterEach

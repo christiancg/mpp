@@ -45,7 +45,7 @@ public final class SchemaOperationHelper {
         final var collName = request.getCollectionName();
         if (cache.getAdminCollectionEntry(projectName, collName) == null) {
             return new OperationResponse(OperationType.SAVE_SCHEMA, "Collection '" + collName + "' not found",
-                    ErrorCode.PROJECT_NOT_FOUND);
+                    ErrorCode.COLLECTION_NOT_FOUND);
         }
         final var schema = request.getSchema();
         final var capViolation = SchemaPatternCaps.violationOf(schema);
@@ -75,7 +75,7 @@ public final class SchemaOperationHelper {
         final var collName = request.getCollectionName();
         if (cache.getAdminCollectionEntry(projectName, collName) == null) {
             return new OperationResponse(OperationType.DELETE_SCHEMA, "Collection '" + collName + "' not found",
-                    ErrorCode.PROJECT_NOT_FOUND);
+                    ErrorCode.COLLECTION_NOT_FOUND);
         }
         if (fs.metadataFiles().deleteCollectionSchema(projectName, collName)) {
             AdminStamp.tombstone(AdminRecordKey.schema(projectName, collName));
@@ -89,7 +89,7 @@ public final class SchemaOperationHelper {
         final var collName = request.getCollectionName();
         final var collectionId = Cache.getCollectionIdentifier(projectName, collName);
         final var response = OperationLocks.withReadLocks(false, List.of(collectionId), OperationType.GET_SCHEMA,
-                ErrorCode.ERROR_RETRIEVING, () -> executeGetSchema(request));
+                ErrorCode.ERROR_FINDING_DOCUMENT, () -> executeGetSchema(request));
         if (ErrorCode.COLLECTION_NOT_FOUND.getCode().equals(response.getErrorCode())
                 && cache.getAdminCollectionEntry(projectName, collName) == null) {
             locks.removeCollectionLock(projectName, collName);

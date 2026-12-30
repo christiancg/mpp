@@ -32,9 +32,9 @@ import org.ccg.mpp.ops.req.SaveProcedureRequest;
 import org.ccg.mpp.ops.req.SaveRequest;
 import org.ccg.mpp.ops.req.agg.FieldOperatorType;
 import org.ccg.mpp.ops.req.agg.operators.FieldOperator;
-import org.ccg.mpp.ops.resp.DeleteManyResponse;
+import org.ccg.mpp.ops.resp.ConditionalDeleteResponse;
+import org.ccg.mpp.ops.resp.ConditionalSaveResponse;
 import org.ccg.mpp.ops.resp.FindByIdResponse;
-import org.ccg.mpp.ops.resp.SaveWhereResponse;
 import org.ccg.mpp.test.TestGlobals;
 import org.ccg.mpp.test.TestUtils;
 import org.junit.jupiter.api.AfterAll;
@@ -303,7 +303,7 @@ public class OperationProcessorBeforeTriggerTest {
         final var response = deleteWhereQtyIsTwo();
 
         assertEquals(OperationStatus.OK, response.getStatus());
-        assertTrue(((DeleteManyResponse) response).getDeletedCount() >= 2);
+        assertTrue(((ConditionalDeleteResponse) response).getDeletedCount() >= 2);
         assertNull(find("v1"));
         assertNull(find("v2"));
     }
@@ -327,7 +327,7 @@ public class OperationProcessorBeforeTriggerTest {
 
         final var response = saveWhereQtyIsTwo(patch);
 
-        assertTrue(((SaveWhereResponse) response).getUpdatedCount() >= 2);
+        assertTrue(((ConditionalSaveResponse) response).getUpdatedCount() >= 2);
         for (final var id : List.of("m1", "m2")) {
             final var document = find(id);
             assertNotNull(document, id);
@@ -401,7 +401,7 @@ public class OperationProcessorBeforeTriggerTest {
         request.setDocuments(List.of(first, second));
         final var response = processor.processMessage(request);
         assertEquals(OperationStatus.OK, response.getStatus(), response.getMessage());
-        final var inserted = ((org.ccg.mpp.ops.resp.BulkSaveResponse) response).getInserted();
+        final var inserted = ((org.ccg.mpp.ops.resp.BulkSaveResponse) response).getInsertedIds();
         assertEquals(2, inserted.size());
         for (final var id : inserted) {
             assertEquals(20.0, Objects.requireNonNull(find(id)).get("total").asJsonNumber().getValue().doubleValue());
@@ -459,7 +459,7 @@ public class OperationProcessorBeforeTriggerTest {
         final var response = processor.processMessage(request);
 
         assertEquals(OperationStatus.OK, response.getStatus(), response.getMessage());
-        final var id = ((org.ccg.mpp.ops.resp.BulkSaveResponse) response).getInserted().getFirst();
+        final var id = ((org.ccg.mpp.ops.resp.BulkSaveResponse) response).getInsertedIds().getFirst();
         assertEquals(id, Objects.requireNonNull(find(id)).get("seenId").asJsonString().getValue());
     }
 }

@@ -26,7 +26,7 @@ public class StartupWarningsTest {
     private String origTlsEnabled;
     private String origKeystorePassword;
     private String origKeystorePath;
-    private String origFilePath;
+    private String origDataPath;
     private String origLogPath;
     private String origFetchEnabled;
     private String origAllowlist;
@@ -41,7 +41,7 @@ public class StartupWarningsTest {
         origTlsEnabled = String.valueOf(config.isTlsEnabled());
         origKeystorePassword = config.getTlsKeystorePassword();
         origKeystorePath = config.getTlsKeystorePath();
-        origFilePath = config.getFilePath();
+        origDataPath = config.getDataPath();
         origLogPath = config.getLogPath();
         origFetchEnabled = String.valueOf(config.isScriptFetchEnabled());
         origAllowlist = String.join(",", config.getScriptFetchAllowlist());
@@ -57,7 +57,7 @@ public class StartupWarningsTest {
         TestUtils.setPrivateField(config, "tlsEnabled", origTlsEnabled);
         TestUtils.setPrivateField(config, "tlsKeystorePassword", origKeystorePassword);
         TestUtils.setPrivateField(config, "tlsKeystorePath", origKeystorePath);
-        TestUtils.setPrivateField(config, "filePath", origFilePath);
+        TestUtils.setPrivateField(config, "dataPath", origDataPath);
         TestUtils.setPrivateField(config, "logPath", origLogPath);
         TestUtils.setPrivateField(config, "scriptFetchEnabled", origFetchEnabled);
         TestUtils.setPrivateField(config, "scriptFetchAllowlist", origAllowlist);
@@ -249,13 +249,13 @@ public class StartupWarningsTest {
         final var logs = folderWithMode(tmp, "logs", "rwx------");
         final var keystore = Files.createFile(tmp.resolve("mpp.p12"));
         Files.setPosixFilePermissions(keystore, PosixFilePermissions.fromString("rw-r--r--"));
-        TestUtils.setPrivateField(config, "filePath", dataRoot.toString());
+        TestUtils.setPrivateField(config, "dataPath", dataRoot.toString());
         TestUtils.setPrivateField(config, "logPath", logs.toString());
         TestUtils.setPrivateField(config, "tlsEnabled", "true");
         TestUtils.setPrivateField(config, "tlsKeystorePath", keystore.toString());
         try (var logWriter = mockStatic(LogWriter.class)) {
             StartupWarnings.warnIfStorageIsReadableByOthers();
-            assertLogged(logWriter, "data directory (filePath) at " + dataRoot.toAbsolutePath());
+            assertLogged(logWriter, "data directory (dataPath) at " + dataRoot.toAbsolutePath());
             assertLogged(logWriter, "chmod 700 " + dataRoot.toAbsolutePath());
             assertLogged(logWriter, "chmod 600 " + keystore.toAbsolutePath());
             assertNotLogged(logWriter, logs.toAbsolutePath().toString());
@@ -266,7 +266,7 @@ public class StartupWarningsTest {
     public void test_owner_only_data_root_is_not_warned_about(@TempDir Path tmp) throws Exception {
         assumeTrue(OwnerOnlyFiles.supported());
         final var dataRoot = folderWithMode(tmp, "data", "rwx------");
-        TestUtils.setPrivateField(config, "filePath", dataRoot.toString());
+        TestUtils.setPrivateField(config, "dataPath", dataRoot.toString());
         TestUtils.setPrivateField(config, "logPath", dataRoot.toString());
         TestUtils.setPrivateField(config, "tlsEnabled", "false");
         try (var logWriter = mockStatic(LogWriter.class)) {

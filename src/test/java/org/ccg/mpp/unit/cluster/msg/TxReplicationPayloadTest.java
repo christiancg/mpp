@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
 
 public class TxReplicationPayloadTest {
     private static ReplicationPayload entry() {
-        return new ReplicationPayload("db", "coll", ReplicationOp.UPSERT, List.of(), null, List.of());
+        return new ReplicationPayload("project", "coll", ReplicationOp.UPSERT, List.of(), null, List.of());
     }
 
     @Test

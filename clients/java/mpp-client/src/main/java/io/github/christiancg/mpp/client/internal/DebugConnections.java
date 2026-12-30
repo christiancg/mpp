@@ -1,6 +1,6 @@
 package io.github.christiancg.mpp.client.internal;
 
-import io.github.christiancg.mpp.client.debug.DebugListener;
+import io.github.christiancg.mpp.client.debug.DebugHandler;
 import io.github.christiancg.mpp.client.debug.DebugOptions;
 import io.github.christiancg.mpp.client.debug.DebugSession;
 import java.time.Duration;
@@ -19,10 +19,10 @@ public final class DebugConnections implements DebugAttacher, AutoCloseable {
     }
 
     @Override
-    public DebugSession attach(String project, DebugOptions options, DebugListener listener) {
+    public DebugSession attach(String project, DebugOptions options, DebugHandler handler) {
         Objects.requireNonNull(options, "options");
-        Objects.requireNonNull(listener, "listener");
-        final var connection = new DebugConnection(factory.open(), requestTimeout, listener, connections::remove);
+        Objects.requireNonNull(handler, "handler");
+        final var connection = new DebugConnection(factory.open(), requestTimeout, handler, connections::remove);
         connections.add(connection);
         try {
             return DebugChannelSession.attach(connection, project, options, connection::isOpen, connection::close);

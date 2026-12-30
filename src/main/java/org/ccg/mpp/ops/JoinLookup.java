@@ -13,7 +13,7 @@ import org.ccg.mpp.data.Transaction;
 import org.ccg.mpp.ejson.elements.JsonArray;
 import org.ccg.mpp.ejson.elements.JsonObject;
 import org.ccg.mpp.ioc.IocContainer;
-import org.ccg.mpp.ops.index.PrimaryKeyIndexResolver;
+import org.ccg.mpp.ops.index.PkIndexResolver;
 import org.ccg.mpp.ops.tx.OverlayRead;
 import org.ccg.mpp.utils.FieldPath;
 import org.ccg.mpp.utils.JsonUtils;
@@ -41,8 +41,7 @@ final class JoinLookup {
                 ? transaction.overlayFor(Cache.getCollectionIdentifier(projectName, joinCollectionName))
                 : null;
         if (JsonUtils.isPrimaryKeyPath(remoteField)) {
-            final var matchingIds = PrimaryKeyIndexResolver.existingIds(localValues, projectName, joinCollectionName,
-                    context);
+            final var matchingIds = PkIndexResolver.existingIds(localValues, projectName, joinCollectionName, context);
             return lookupFromMatches(
                     OverlayRead.withBuffered(overlay,
                             fetchMatches(projectName, joinCollectionName, matchingIds, KeptRows.ALL, context)),

@@ -120,7 +120,7 @@ describe("the gateway", () => {
     test("of builds a gateway over the client's project and its shared modules", async () => {
         const client = {
             project: () => remote.asProject(),
-            sharedModules: remote.asSharedModules(),
+            sharedModules: () => remote.asSharedModules(),
         } as unknown as MppClient;
         expect(new TextDecoder().decode(await ClientGateway.of(client, "shop").read(LIB))).toBe(
             "export const one = 1;",

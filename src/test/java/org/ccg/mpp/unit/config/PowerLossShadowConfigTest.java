@@ -32,7 +32,7 @@ public class PowerLossShadowConfigTest {
         final var config = ConfigFixture.fullValid(tempDir.resolve("data"));
         config.put("faultInjectionEnabled", "true");
         config.put("powerLossShadowPath", tempDir.resolve("data").resolve("shadow").toString());
-        assertMentions(ConfigurationValidator.validate(config), "must lie outside filePath");
+        assertMentions(ConfigurationValidator.validate(config), "must lie outside dataPath");
     }
 
     @Test

@@ -50,8 +50,9 @@ public class ServiceQuotasTest extends ServiceInstancesFixture {
         final var refused = failureOf(call("otherPool", "ping"));
 
         assertEquals(ScriptErrorNames.PROJECT_SERVICE_CAPACITY, refused.getErrorName());
-        assertEquals(ErrorCode.PROJECT_SERVICES_AT_QUOTA, ScriptOperationHelper.errorCodeFor(refused.getErrorName()));
-        assertFalse(ErrorCode.PROJECT_SERVICES_AT_QUOTA.isRetryable());
+        assertEquals(ErrorCode.PROJECT_SERVICE_QUOTA_EXCEEDED,
+                ScriptOperationHelper.errorCodeFor(refused.getErrorName()));
+        assertFalse(ErrorCode.PROJECT_SERVICE_QUOTA_EXCEEDED.isRetryable());
         assertEquals(refusals + 1, quotas.refusals(ProjectQuota.SERVICES));
         assertEquals(1, instances().usageOf(PROJECT).instances());
         assertTrue(instances().usageByProject().containsKey(PROJECT));
@@ -59,7 +60,7 @@ public class ServiceQuotasTest extends ServiceInstancesFixture {
 
     @Test
     public void test_each_instance_reserves_its_turn_memory_from_the_project_quota() throws Exception {
-        override(ConfigKey.SERVICE_TURN_MEMORY_BYTES, "8Mb");
+        override(ConfigKey.SERVICE_TURN_MAX_MEMORY_BYTES, "8Mb");
         setQuotas(Map.of("serviceMemoryBytes", 12L * 1024 * 1024));
         save("echoPool", "export function ping() { return 1; }");
         save("otherPool", "export function ping() { return 2; }");

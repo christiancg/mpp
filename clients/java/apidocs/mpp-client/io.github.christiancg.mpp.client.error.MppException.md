@@ -16,7 +16,7 @@ The base of every error the client raises. A server refusal carries the server's
 
 @return the server's `errorCode` exactly as sent, empty for a client-side failure
 
-## errorCode()
+## code()
 
 @return the code as a catalogue constant, empty when the client does not know it
 

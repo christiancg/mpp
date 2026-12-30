@@ -25,8 +25,10 @@ beforeAll(async () => {
     const project = it.client.project(PROJECT);
     await project.create();
     await it.client.project("shared_other").create();
-    await it.client.sharedModules.save({ name: "pricing", source: PRICING, description: "VAT", projects: [PROJECT] });
-    await it.client.sharedModules.save({ name: "billing", source: "export const x = 1;", projects: ["shared_other"] });
+    await it.client.sharedModules().save({ name: "pricing", source: PRICING, description: "VAT", projects: [PROJECT] });
+    await it.client
+        .sharedModules()
+        .save({ name: "billing", source: "export const x = 1;", projects: ["shared_other"] });
     await project.procedures().save({ name: "total", source: TOTAL });
     await it.client
         .admin()
@@ -76,24 +78,24 @@ describe("shared modules in a mirror", () => {
                 column: undefined,
             },
         ]);
-        const [stored] = await it.client.sharedModules.list({ project: PROJECT, includeSource: true });
+        const [stored] = await it.client.sharedModules().list({ project: PROJECT, includeSource: true });
         expect(stored?.source).toBe(PRICING);
         expect((await mirror.pull()).pulled).toEqual(["shared/pricing.js"]);
         expect(mirror.read("shared/pricing.js")).toBe(PRICING);
     });
 
     test("a module no longer shared with the project is removed by the next pull", async () => {
-        await it.client.sharedModules.save({ name: "pricing", source: PRICING, projects: ["shared_other"] });
+        await it.client.sharedModules().save({ name: "pricing", source: PRICING, projects: ["shared_other"] });
         const pulled = await mirror.pull();
         expect(pulled.removed).toEqual(["shared/pricing.js"]);
         expect(pulled.conflicts).toEqual([]);
-        await it.client.sharedModules.save({ name: "pricing", source: PRICING, projects: [PROJECT] });
+        await it.client.sharedModules().save({ name: "pricing", source: PRICING, projects: [PROJECT] });
     });
 
     test("a reader without script MANAGE sees a placeholder instead of the source", async () => {
         const gateway = ClientGateway.of(reader, PROJECT);
         expect(new TextDecoder().decode(await gateway.read(PRICING_ITEM))).toBe(SOURCE_HIDDEN);
-        expect((await reader.sharedModules.list({ project: PROJECT })).map((module) => module.name)).toEqual([
+        expect((await reader.sharedModules().list({ project: PROJECT })).map((module) => module.name)).toEqual([
             "pricing",
         ]);
         expect((await gateway.listing([])).forbidden.has(ItemKind.SHARED_MODULE)).toBe(true);

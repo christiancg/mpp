@@ -197,7 +197,7 @@ public class LocalFileToolsTest {
     public void test_session_info_reports_user_root_and_transaction() throws IOException {
         final var reply = mcp.single(call(1, "session_info", "{}"));
         final var info = eJson.fromJson(text(reply), JsonObject.class);
-        assertEquals("alice", info.get("user").asJsonString().getValue());
+        assertEquals("alice", info.get("username").asJsonString().getValue());
         assertEquals(root.toRealPath().toString(), info.get("localRoot").asJsonString().getValue());
         assertFalse(info.get("admin").asJsonBoolean().getValue());
         assertFalse(info.get("transactionOpen").asJsonBoolean().getValue());

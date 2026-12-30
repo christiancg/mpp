@@ -1,5 +1,5 @@
 An open transaction. Its writes are buffered on the server and applied together at `commit()`; its own
-reads see them. Only `save`, `saveAll`, `delete`, `findById` and queries are available inside it.
+reads see them. Only `save`, `bulkSave`, `delete`, `findById` and queries are available inside it.
 
 A transaction holds one connection. An idle one is rolled back by the server after `transactionIdleTimeoutMs`
 (30 s by default), and its next request fails with `409-16`.

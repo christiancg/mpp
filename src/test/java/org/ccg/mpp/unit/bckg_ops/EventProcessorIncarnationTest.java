@@ -83,13 +83,13 @@ public class EventProcessorIncarnationTest {
     public void test_stale_deleted_event_does_not_touch_a_recreated_collections_pages() throws Exception {
         seedLivePage();
         final var before = firstPage();
-        final var countBefore = before.getEntryCount();
-        final var sizeBefore = before.getPageSize();
+        final var countBefore = before.getDocumentCount();
+        final var sizeBefore = before.getSizeBytes();
 
         EventProcessorHelper.processEvent(event(EventType.DELETED, entryOnPage("gone", 0), DROPPED));
 
-        Assertions.assertEquals(countBefore, firstPage().getEntryCount());
-        Assertions.assertEquals(sizeBefore, firstPage().getPageSize());
+        Assertions.assertEquals(countBefore, firstPage().getDocumentCount());
+        Assertions.assertEquals(sizeBefore, firstPage().getSizeBytes());
     }
 
     @Test
@@ -124,13 +124,13 @@ public class EventProcessorIncarnationTest {
     @Test
     public void test_event_with_matching_incarnation_is_processed() throws Exception {
         seedLivePage();
-        final var countBefore = firstPage().getEntryCount();
+        final var countBefore = firstPage().getDocumentCount();
         final var live = entryOnPage("live", 0);
         cache.updatePageSizeInMemory(TestGlobals.PROJECT, TestGlobals.COLL, 0L, -live.byteSize(), -1);
 
         EventProcessorHelper.processEvent(event(EventType.DELETED, live, CURRENT));
 
-        Assertions.assertEquals(countBefore - 1, firstPage().getEntryCount(),
+        Assertions.assertEquals(countBefore - 1, firstPage().getDocumentCount(),
                 "the delete's delta was applied on the write path, so the event does not apply it again");
     }
 

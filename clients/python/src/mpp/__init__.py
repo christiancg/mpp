@@ -17,16 +17,16 @@ from mpp.debug_types import (
     Breakpoint,
     BreakpointsSet,
     DebugAction,
-    DebugContinued,
+    DebugContinuedEvent,
+    DebugEndedEvent,
     DebugEvaluation,
     DebugEvent,
-    DebugOutput,
-    DebugReleased,
-    DebugRunEnded,
+    DebugOutputEvent,
+    DebugReleasedEvent,
     DebugRunKind,
     DebugScope,
     DebugSource,
-    DebugStopped,
+    DebugStoppedEvent,
     DebugVariable,
     PlacedBreakpoint,
     ScriptBreakpointsSet,
@@ -53,7 +53,7 @@ from mpp.errors import (
     UnavailableError,
     UnknownOutcomeError,
 )
-from mpp.files_types import (
+from mpp.file_types import (
     DirectoryCreated,
     DirectoryUploadResult,
     FileEncoding,
@@ -81,6 +81,7 @@ from mpp.query import (
     FieldCondition,
     FieldFilter,
     FieldFunction,
+    FieldFunctionOperation,
     FieldOperator,
     Filter,
     Literal,
@@ -110,7 +111,7 @@ from mpp.query import (
     within,
     xor,
 )
-from mpp.quota_types import EffectiveQuota, ProjectQuota
+from mpp.quota_types import ProjectQuota, QuotaLimit
 from mpp.resource_types import (
     ResourceDefinition,
     ResourceInfo,
@@ -125,11 +126,11 @@ from mpp.scripting_types import (
     EntrypointInfo,
     EntrypointMethod,
     EntrypointSaved,
+    MiddlewareCriteria,
     MiddlewareDefinition,
     MiddlewareInfo,
     MiddlewareMatch,
     MiddlewarePhase,
-    MiddlewareRule,
     MiddlewareSaved,
     MiddlewareTarget,
     ProcedureDefinition,
@@ -153,14 +154,14 @@ from mpp.settings import (
     ServerAddress,
     TlsSettings,
 )
-from mpp.shared_types import SharedModuleDefinition, SharedModuleInfo, SharedModuleSaved
+from mpp.shared_module_types import SharedModuleDefinition, SharedModuleInfo, SharedModuleSaved
 from mpp.status import Status
 from mpp.values import CustomType, GeoDistanceComparator, GeoPoint, LocalDateTime, LocalTime, Vector
 
 from .aio.admin import (
     AsyncAdmin,
     AsyncDistributedTransactions,
-    AsyncScripts,
+    AsyncScriptRuns,
     AsyncTriggerRuns,
     AsyncUsers,
 )
@@ -171,7 +172,6 @@ from .aio.entrypoints import AsyncEntrypoints
 from .aio.files import AsyncProjectFiles
 from .aio.indexes import AsyncIndexes
 from .aio.middlewares import AsyncMiddlewares
-from .aio.mounts import AsyncStaticMounts
 from .aio.procedures import AsyncProcedures
 from .aio.project import AsyncProject
 from .aio.query import AsyncQuery
@@ -179,21 +179,22 @@ from .aio.resources import AsyncResources
 from .aio.schedules import AsyncSchedules
 from .aio.schema import AsyncSchema
 from .aio.shared_modules import AsyncSharedModules
+from .aio.static_mounts import AsyncStaticMounts
 from .aio.subscription import AsyncSubscription
 from .aio.transaction import AsyncTransaction, AsyncTransactionCollection
 from .aio.triggers import AsyncTriggers
-from .blocking.admin import Admin, DistributedTransactions, Scripts, TriggerRuns, Users
+from .blocking.admin import Admin, DistributedTransactions, ScriptRuns, TriggerRuns, Users
 from .blocking.client import MppClient
 from .blocking.collection import Collection
 from .blocking.debug import DebugSession
 from .blocking.files import ProjectFiles
 from .blocking.indexes import Indexes, Schema, Triggers
-from .blocking.mounts import StaticMounts
 from .blocking.project import Project
 from .blocking.query import Query
 from .blocking.resources import Resources
 from .blocking.scripting import Entrypoints, Middlewares, Procedures, Schedules
 from .blocking.shared_modules import SharedModules
+from .blocking.static_mounts import StaticMounts
 from .blocking.subscription import Subscription
 from .blocking.transaction import Transaction, TransactionCollection
 from .internal.connection_factory import InsecureTlsWarning
@@ -225,7 +226,7 @@ __all__ = [
     "AsyncResources",
     "AsyncSchedules",
     "AsyncSchema",
-    "AsyncScripts",
+    "AsyncScriptRuns",
     "AsyncSharedModules",
     "AsyncStaticMounts",
     "AsyncSubscription",
@@ -251,18 +252,18 @@ __all__ = [
     "DataPermission",
     "DataclassCodec",
     "DebugAction",
-    "DebugContinued",
+    "DebugContinuedEvent",
+    "DebugEndedEvent",
     "DebugEvaluation",
     "DebugEvent",
-    "DebugOutput",
-    "DebugReleased",
-    "DebugRunEnded",
+    "DebugOutputEvent",
+    "DebugReleasedEvent",
     "DebugRunKind",
     "DebugScope",
     "DebugSession",
     "DebugSessionEndedError",
     "DebugSource",
-    "DebugStopped",
+    "DebugStoppedEvent",
     "DebugVariable",
     "DirectoryCreated",
     "DirectoryUploadResult",
@@ -270,7 +271,6 @@ __all__ = [
     "DistributedTransactions",
     "Document",
     "DocumentCodec",
-    "EffectiveQuota",
     "EntrypointDefinition",
     "EntrypointInfo",
     "EntrypointMethod",
@@ -281,6 +281,7 @@ __all__ = [
     "FieldCondition",
     "FieldFilter",
     "FieldFunction",
+    "FieldFunctionOperation",
     "FieldOperator",
     "FileChangedError",
     "FileEncoding",
@@ -308,11 +309,11 @@ __all__ = [
     "MappingError",
     "MidOperation",
     "MidOps",
+    "MiddlewareCriteria",
     "MiddlewareDefinition",
     "MiddlewareInfo",
     "MiddlewareMatch",
     "MiddlewarePhase",
-    "MiddlewareRule",
     "MiddlewareSaved",
     "MiddlewareTarget",
     "Middlewares",
@@ -336,6 +337,7 @@ __all__ = [
     "ProjectQuota",
     "Query",
     "QueryBuilder",
+    "QuotaLimit",
     "RegexFilter",
     "ReindexResult",
     "RequestTimeoutError",
@@ -356,7 +358,7 @@ __all__ = [
     "ScriptPermission",
     "ScriptResult",
     "ScriptRun",
-    "Scripts",
+    "ScriptRuns",
     "ServerAddress",
     "ServerClosedConnectionError",
     "ServerInfo",

@@ -30,7 +30,7 @@ function summary(requests: readonly JsonObject[]): string[] {
     return requests.map((request) => {
         switch (request.type) {
             case "MAKE_DIRECTORY":
-                return `MKDIR ${field(request, "path")} ${field(request, "recursive")}`;
+                return `MKDIR ${field(request, "path")} ${field(request, "createParents")}`;
             case "WRITE_FILE":
                 return `WRITE ${field(request, "mode")} ${STAGING.test(request.path as string)}`;
             case "MOVE_FILE":
@@ -41,9 +41,9 @@ function summary(requests: readonly JsonObject[]): string[] {
     });
 }
 
-async function tree(files: Record<string, string>, folders: readonly string[] = []): Promise<void> {
-    for (const folder of folders) {
-        await mkdir(join(local, folder), { recursive: true });
+async function tree(files: Record<string, string>, directories: readonly string[] = []): Promise<void> {
+    for (const directory of directories) {
+        await mkdir(join(local, directory), { recursive: true });
     }
     for (const [path, content] of Object.entries(files)) {
         await mkdir(join(local, path, ".."), { recursive: true });

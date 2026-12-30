@@ -1,6 +1,6 @@
 import type { DebugTransport } from "../internal/debug-channel.js";
 import {
-    breakpointsPlaced,
+    breakpointsSet,
     evaluated,
     nodesOf,
     scopes,
@@ -11,14 +11,14 @@ import {
 } from "../internal/debug-replies.js";
 import type { DebugRequestEncoder } from "../internal/debug-request-encoder.js";
 import type {
-    BreakpointsPlaced,
+    BreakpointsSet,
     DebugAction,
-    DebugBreakpoint,
+    Breakpoint,
     DebugScope,
     DebugSettings,
     DebugSource,
     DebugVariable,
-    EvaluateResult,
+    DebugEvaluation,
     ScriptBreakpointsSet,
     StackTrace,
     StackTraceOptions,
@@ -59,15 +59,15 @@ export class DebugSession implements AsyncDisposable {
         return this.#nodes;
     }
 
-    async setBreakpoints(procedureName: string, breakpoints: readonly DebugBreakpoint[]): Promise<BreakpointsPlaced> {
-        const placed = breakpointsPlaced(
+    async setBreakpoints(procedureName: string, breakpoints: readonly Breakpoint[]): Promise<BreakpointsSet> {
+        const placed = breakpointsSet(
             await this.#transport.request(this.#encoder.setBreakpoints(this.id, procedureName, breakpoints)),
         );
         this.#nodes = placed.nodes;
         return placed;
     }
 
-    async setScriptBreakpoints(script: string, breakpoints: readonly DebugBreakpoint[]): Promise<ScriptBreakpointsSet> {
+    async setScriptBreakpoints(script: string, breakpoints: readonly Breakpoint[]): Promise<ScriptBreakpointsSet> {
         const placed = scriptBreakpointsSet(
             await this.#transport.request(this.#encoder.setScriptBreakpoints(this.id, script, breakpoints)),
         );
@@ -101,7 +101,7 @@ export class DebugSession implements AsyncDisposable {
         );
     }
 
-    async evaluate(runId: string, frameId: number, expression: string): Promise<EvaluateResult> {
+    async evaluate(runId: string, frameId: number, expression: string): Promise<DebugEvaluation> {
         return evaluated(await this.#transport.request(this.#encoder.evaluate(this.id, runId, frameId, expression)));
     }
 

@@ -92,14 +92,14 @@ public class OperationProcessorTriggerDispatchTest {
         final var request = new SaveTriggerRequest(TestGlobals.PROJECT, "noSuchColl", "onInsert", List.of("CREATED"),
                 "audit");
         final var response = processor.processMessage(request);
-        assertEquals(ErrorCode.PROJECT_NOT_FOUND.getCode(), response.getErrorCode());
+        assertEquals(ErrorCode.COLLECTION_NOT_FOUND.getCode(), response.getErrorCode());
     }
 
     @Test
     public void test_deleting_a_trigger_on_an_unknown_collection_is_refused() {
         final var response = processor
                 .processMessage(new DeleteTriggerRequest(TestGlobals.PROJECT, "noSuchColl", "onInsert"));
-        assertEquals(ErrorCode.PROJECT_NOT_FOUND.getCode(), response.getErrorCode());
+        assertEquals(ErrorCode.COLLECTION_NOT_FOUND.getCode(), response.getErrorCode());
     }
 
     @Test

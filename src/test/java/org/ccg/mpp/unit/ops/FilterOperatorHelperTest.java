@@ -9,7 +9,7 @@ import org.ccg.mpp.cache.Cache;
 import org.ccg.mpp.config.Globals;
 import org.ccg.mpp.data.DbEntry;
 import org.ccg.mpp.data.PkIndexEntry;
-import org.ccg.mpp.data.admin.AdminCollEntry;
+import org.ccg.mpp.data.admin.AdminCollectionEntry;
 import org.ccg.mpp.ejson.elements.JsonObject;
 import org.ccg.mpp.ejson.elements.JsonString;
 import org.ccg.mpp.ioc.IocContainer;
@@ -58,9 +58,9 @@ public class FilterOperatorHelperTest {
     @Test
     public void test_filter_rejects_stale_object_hash_hit() throws IOException, InterruptedException {
         final var cache = IocContainer.get(Cache.class);
-        final var adminCollEntry = new AdminCollEntry(TestGlobals.PROJECT, TestGlobals.COLL);
+        final var adminCollectionEntry = new AdminCollectionEntry(TestGlobals.PROJECT, TestGlobals.COLL);
         final var pk = new PkIndexEntry(TestGlobals.PROJECT, TestGlobals.COLL, "o1", 0, 100, 0);
-        cache.putAdminCollectionEntry(adminCollEntry, pk);
+        cache.putAdminCollectionEntry(adminCollectionEntry, pk);
         addObjEntry(cache, "o1", 1);
         addObjEntry(cache, "o2", 1);
         IndexHelper.createIndex(TestGlobals.PROJECT, TestGlobals.COLL, "data");
@@ -92,9 +92,9 @@ public class FilterOperatorHelperTest {
 
     private void seedCaseVariants() throws IOException {
         final var cache = IocContainer.get(Cache.class);
-        final var adminCollEntry = new AdminCollEntry(TestGlobals.PROJECT, TestGlobals.COLL);
+        final var adminCollectionEntry = new AdminCollectionEntry(TestGlobals.PROJECT, TestGlobals.COLL);
         final var pk = new PkIndexEntry(TestGlobals.PROJECT, TestGlobals.COLL, "a", 0, 100, 0);
-        cache.putAdminCollectionEntry(adminCollEntry, pk);
+        cache.putAdminCollectionEntry(adminCollectionEntry, pk);
         addNamed(cache, "a", "Bob");
         addNamed(cache, "b", "bob");
         addNamed(cache, "c", "bob");
@@ -104,7 +104,7 @@ public class FilterOperatorHelperTest {
     @Test
     public void test_a_path_through_a_scalar_matches_nothing() throws IOException {
         final var cache = IocContainer.get(Cache.class);
-        cache.putAdminCollectionEntry(new AdminCollEntry(TestGlobals.PROJECT, TestGlobals.COLL),
+        cache.putAdminCollectionEntry(new AdminCollectionEntry(TestGlobals.PROJECT, TestGlobals.COLL),
                 new PkIndexEntry(TestGlobals.PROJECT, TestGlobals.COLL, "n1", 0, 100, 0));
         final var nested = new JsonObject();
         nested.addProperty("scalar", 5);

@@ -3,11 +3,11 @@
 The server's shared modules: each is a SimpleJS module an admin saves once and shares with a list of projects or with
 every project. The scripts of those projects import it as `shared/{name}`, the way they import `procedures/{name}`.
 
-Obtained from `MppClient.sharedModules`. Saving and deleting need an admin; every authenticated user can list the
+Obtained from `MppClient.sharedModules()`. Saving and deleting need an admin; every authenticated user can list the
 modules shared with the projects it can see.
 
 ```ts
-await client.sharedModules.save({ name: "pricing", source: "export const vat = 0.21;", projects: ["shop"] });
+await client.sharedModules().save({ name: "pricing", source: "export const vat = 0.21;", projects: ["shop"] });
 ```
 
 ## save

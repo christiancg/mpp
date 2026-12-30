@@ -54,10 +54,10 @@ public class RequestParserCoverageTest {
         final var arm = assertInstanceOf(ArmFaultRequest.class,
                 RequestParser.parseRequest(
                         "{\"type\":\"ARM_FAULT\",\"point\":\"ANTI_ENTROPY_SNAPSHOTTED\",\"action\":\"PAUSE\","
-                                + "\"match\":\"db|coll\"}"));
+                                + "\"match\":\"project|coll\"}"));
         assertEquals("ANTI_ENTROPY_SNAPSHOTTED", arm.getPoint());
         assertEquals("PAUSE", arm.getAction());
-        assertEquals("db|coll", arm.getMatch());
+        assertEquals("project|coll", arm.getMatch());
         final var await = assertInstanceOf(AwaitFaultRequest.class,
                 RequestParser.parseRequest("{\"type\":\"AWAIT_FAULT\",\"point\":\"PEER_REPLY\",\"timeoutMs\":1000}"));
         assertEquals("PEER_REPLY", await.getPoint());

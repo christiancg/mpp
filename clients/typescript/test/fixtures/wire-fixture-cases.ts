@@ -55,8 +55,8 @@ function data(cases: Map<string, FixtureCall>): void {
         r.orders.save({ _id: "o-2", customer: { name: "Ana", tags: ["vip", null, true, 1.5] } }),
     );
     cases.set("data.insert_with_id", (r) => r.orders.insert({ _id: "o-3", status: "new" }));
-    cases.set("data.bulk_save", (r) => r.orders.saveAll([{ _id: "o-1", total: 1 }, { total: 2 }]));
-    cases.set("data.bulk_insert", (r) => r.orders.insertAll([{ _id: "o-4", total: 1 }, { total: 2 }]));
+    cases.set("data.bulk_save", (r) => r.orders.bulkSave([{ _id: "o-1", total: 1 }, { total: 2 }]));
+    cases.set("data.bulk_insert", (r) => r.orders.bulkInsert([{ _id: "o-4", total: 1 }, { total: 2 }]));
     cases.set("data.find_by_id", (r) => r.orders.findById("o-1"));
     cases.set("data.find_by_id_dirty", (r) => r.orders.findById("o-1", { dirtyRead: true }));
     cases.set("data.delete", (r) => r.orders.delete("o-1"));
@@ -73,7 +73,7 @@ function data(cases: Map<string, FixtureCall>): void {
                 .set("note", null)
                 .set("shipping", { city: "Rosario", tags: ["fast"] })
                 .copy("oldTotal", "total")
-                .set("stock", MidOps.subs("stock", 1))
+                .set("stock", MidOps.subtract("stock", 1))
                 .unset("reservedBy", "meta.draft"),
         ),
     );
@@ -156,7 +156,7 @@ function mapCases(cases: Map<string, FixtureCall>): void {
     const arithmetic: readonly [string, (...operands: unknown[]) => MidOperation][] = [
         ["avg", MidOps.avg],
         ["sum", MidOps.sum],
-        ["subs", MidOps.subs],
+        ["subtract", MidOps.subtract],
         ["max", MidOps.max],
         ["min", MidOps.min],
         ["multiply", MidOps.multiply],

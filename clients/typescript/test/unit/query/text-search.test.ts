@@ -108,6 +108,6 @@ describe("text", () => {
 describe("text search error codes", () => {
     test("are mirrored", () => {
         expect(ErrorCode.INVALID_TEXT_SEARCH).toBe("400-61");
-        expect(ErrorCode.REGEX_STEP_BUDGET).toBe("400-62");
+        expect(ErrorCode.REGEX_STEP_BUDGET_EXCEEDED).toBe("400-62");
     });
 });

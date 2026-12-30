@@ -35,7 +35,7 @@ Creates the project with its own quotas. Quotas left out follow the server defau
 @exception Mpp.Client.Errors.MppException with code `400-63` when the server refuses a limit
 
 ## DebugAsync(DebugOptions, CancellationToken)
-Attaches a remote debugger to the project's scripts on a dedicated connection. Runs that reach one of its breakpoints pause and are reported to `DebugOptions.OnEvent` as `DebugStopped`.
+Attaches a remote debugger to the project's scripts on a dedicated connection. Runs that reach one of its breakpoints pause and are reported to `DebugOptions.OnEvent` as `DebugStoppedEvent`.
 
 @param options the kinds of run to stop and the event callbacks, or null to stop every kind and report nothing
 @param ct cancels the attach
@@ -76,7 +76,7 @@ Returns the project's HTTP middlewares.
 
 @returns the middlewares facade
 
-## Mounts()
+## StaticMounts()
 Returns the project's static mounts.
 
 @returns the static mounts facade
@@ -123,7 +123,7 @@ Changes the project's quotas (`SET_PROJECT_QUOTAS`). Admin or project owner. Quo
 @exception Mpp.Client.Errors.NotFoundException with code `404-4` when the project does not exist
 
 ## StatsAsync(CancellationToken)
-Reads the project's statistics (`GET_PROJECT_STATS`). For an admin, an owner or a user with the script permission `Manage`, the project's entry also carries `liveStreams`: the open streams of its live entrypoints, in total and per entrypoint, across the cluster. It also carries `quotas`: per quota, by its camelCase name, the `limit`, `unlimited`, `overridden` and the current `used`, which is absent when it could not be read.
+Reads the statistics of every project the user can see (`GET_PROJECT_STATS`), one entry each under `projects`. For an admin, an owner or a user with the script permission `Manage`, this project's entry also carries `liveStreams`: the open streams of its live entrypoints, in total and per entrypoint, across the cluster. It also carries `quotas`: per quota, by its camelCase name, the `limit`, `unlimited`, `overridden` and the current `used`, which is absent when it could not be read.
 
 @param ct cancels the wait; a request already sent closes its connection, since its outcome is unknown
 @returns the statistics as the server reports them

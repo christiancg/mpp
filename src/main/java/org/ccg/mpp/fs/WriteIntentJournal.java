@@ -189,7 +189,7 @@ final class WriteIntentJournal {
     }
 
     private static boolean isLog(File file) {
-        return file.getName().endsWith(Globals.INTENT_LOG_EXTENSION);
+        return file.getName().endsWith(Globals.INTENT_LOG_FILE_EXTENSION);
     }
 
     static boolean isUnderLiveFolders(File root, File log) {

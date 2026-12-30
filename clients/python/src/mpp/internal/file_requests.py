@@ -4,7 +4,7 @@ import base64
 import binascii
 
 from mpp.errors import MappingError
-from mpp.files_types import (
+from mpp.file_types import (
     DirectoryCreated,
     FileEncoding,
     FileInfo,
@@ -30,19 +30,19 @@ def _optional(**fields: Json) -> JsonObject:
 def write_file(
     project: str,
     path: str,
-    data: bytes | str,
+    content: bytes | str,
     mode: FileWriteMode,
     create_parents: bool,
     if_version: str | None,
 ) -> JsonObject:
-    if isinstance(data, str):
-        content, encoding = data, FileEncoding.UTF8
+    if isinstance(content, str):
+        text, encoding = content, FileEncoding.UTF8
     else:
-        content, encoding = base64.b64encode(data).decode("ascii"), FileEncoding.BASE64
+        text, encoding = base64.b64encode(content).decode("ascii"), FileEncoding.BASE64
     return {
         **request("WRITE_FILE", project),
         "path": path,
-        "content": content,
+        "content": text,
         "encoding": str(encoding),
         "mode": str(mode),
         "createParents": create_parents,
@@ -64,12 +64,12 @@ def stat_file(project: str, path: str) -> JsonObject:
     return {**request("STAT_FILE", project), "path": path}
 
 
-def list_files(project: str, path: str, recursive: bool, limit: int | None, after: str | None) -> JsonObject:
+def list_files(project: str, path: str, recursive: bool, page_size: int | None, after: str | None) -> JsonObject:
     return {
         **request("LIST_FILES", project),
         "path": path,
         "recursive": recursive,
-        **_optional(limit=limit, after=after),
+        **_optional(limit=page_size, after=after),
     }
 
 
@@ -87,8 +87,8 @@ def move_file(project: str, source: str, target: str, overwrite: bool, create_pa
     }
 
 
-def make_directory(project: str, path: str, recursive: bool) -> JsonObject:
-    return {**request("MAKE_DIRECTORY", project), "path": path, "recursive": recursive}
+def make_directory(project: str, path: str, create_parents: bool) -> JsonObject:
+    return {**request("MAKE_DIRECTORY", project), "path": path, "createParents": create_parents}
 
 
 def save_static_mount(project: str, mount: StaticMountDefinition) -> JsonObject:
@@ -148,7 +148,7 @@ def file_range(frame: JsonObject) -> FileRange:
         version=_text(frame, "version"),
         size=_integer(frame, "size"),
         offset=_integer(frame, "offset"),
-        data=_content(frame),
+        content=_content(frame),
         eof=frame.get("eof") is True,
     )
 

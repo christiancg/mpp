@@ -3,12 +3,12 @@ package io.github.christiancg.mpp.client.internal;
 import io.github.christiancg.mpp.client.debug.Breakpoint;
 import io.github.christiancg.mpp.client.debug.BreakpointsSet;
 import io.github.christiancg.mpp.client.debug.DebugAction;
+import io.github.christiancg.mpp.client.debug.DebugEvaluation;
 import io.github.christiancg.mpp.client.debug.DebugOptions;
 import io.github.christiancg.mpp.client.debug.DebugScope;
 import io.github.christiancg.mpp.client.debug.DebugSession;
 import io.github.christiancg.mpp.client.debug.DebugSource;
 import io.github.christiancg.mpp.client.debug.DebugVariable;
-import io.github.christiancg.mpp.client.debug.Evaluation;
 import io.github.christiancg.mpp.client.debug.ScriptBreakpointsSet;
 import io.github.christiancg.mpp.client.debug.StackTrace;
 import io.github.christiancg.mpp.client.debug.VariablesFilter;
@@ -122,7 +122,7 @@ public final class DebugChannelSession implements DebugSession {
     }
 
     @Override
-    public Evaluation evaluate(String runId, int frameId, String expression) {
+    public DebugEvaluation evaluate(String runId, int frameId, String expression) {
         return DebugReplies.evaluation(channel.send(Operation.DEBUG_EVALUATE, DebugRequests.evaluate(id,
                 required(runId), frameId, Objects.requireNonNull(expression, "expression"))));
     }

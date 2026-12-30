@@ -64,22 +64,23 @@ public final class TriggerRunLog {
         return write(descriptor, newRunId(), priorVersions, null, sink);
     }
 
-    public static String recordDeterministic(TriggerRunDescriptor descriptor, String txId, String runId) {
+    public static String recordDeterministic(TriggerRunDescriptor descriptor, String transactionId, String runId) {
         if (!isEnabled()) {
             return null;
         }
         discard(runId);
-        return write(descriptor, runId, null, txId, IMMEDIATE);
+        return write(descriptor, runId, null, transactionId, IMMEDIATE);
     }
 
-    static String recordDeterministic(TriggerRunDescriptor descriptor, String txId, String runId, EntrySink sink) {
-        return write(descriptor, runId, null, txId, sink);
+    static String recordDeterministic(TriggerRunDescriptor descriptor, String transactionId, String runId,
+            EntrySink sink) {
+        return write(descriptor, runId, null, transactionId, sink);
     }
 
-    public static String deterministicRunId(String txId, String projectName, String collName, String triggerName,
-            EventType eventType, String idOrNull) {
-        final var key = String.join(String.valueOf(Globals.COLL_IDENTIFIER_SEPARATOR), txId, projectName, collName,
-                triggerName, eventType.name(), idOrNull == null ? BATCH_RUN_KEY : idOrNull);
+    public static String deterministicRunId(String transactionId, String projectName, String collName,
+            String triggerName, EventType eventType, String idOrNull) {
+        final var key = String.join(String.valueOf(Globals.COLL_IDENTIFIER_SEPARATOR), transactionId, projectName,
+                collName, triggerName, eventType.name(), idOrNull == null ? BATCH_RUN_KEY : idOrNull);
         return UUID.nameUUIDFromBytes(key.getBytes(StandardCharsets.UTF_8)).toString();
     }
 
@@ -173,7 +174,7 @@ public final class TriggerRunLog {
     }
 
     private static String write(TriggerRunDescriptor descriptor, String runId, Map<String, Long> priorVersions,
-            String txId, EntrySink sink) {
+            String transactionId, EntrySink sink) {
         if (!isEnabled()) {
             return null;
         }
@@ -185,7 +186,7 @@ public final class TriggerRunLog {
             if (chunks == null) {
                 logger.warning("Trigger '" + descriptor.triggerName() + "' on " + descriptor.projectName() + "|"
                         + descriptor.collName()
-                        + " could not be logged durably: a document exceeds maxDocumentSize. Running it without a"
+                        + " could not be logged durably: a document exceeds maxDocumentBytes. Running it without a"
                         + " durable record, so it will be lost if this node dies before it completes.");
                 return null;
             }
@@ -197,8 +198,8 @@ public final class TriggerRunLog {
                     if (staged) {
                         entry.stage(chunk.versionsFrom(priorVersions));
                     }
-                    if (txId != null) {
-                        entry.setTxId(txId);
+                    if (transactionId != null) {
+                        entry.setTransactionId(transactionId);
                     }
                     sink.save(entry);
                     written++;
@@ -274,7 +275,7 @@ public final class TriggerRunLog {
             logger.warning(
                     "Failed to record attempt " + attempts + " of trigger run '" + runId + "': " + e.getMessage());
         }
-        if (status == TriggerRunStatus.DEAD) {
+        if (status == TriggerRunStatus.DEAD_LETTERED) {
             TriggerDeadLetterCap.afterDeadLetter(projectName);
         }
     }
@@ -423,6 +424,6 @@ public final class TriggerRunLog {
     }
 
     private static long chunkBudget() {
-        return Math.max(1L, configuration.getMaxDocumentSize() - CHUNK_OVERHEAD_BYTES);
+        return Math.max(1L, configuration.getMaxDocumentBytes() - CHUNK_OVERHEAD_BYTES);
     }
 }

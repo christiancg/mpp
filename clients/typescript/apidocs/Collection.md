@@ -37,20 +37,20 @@ nothing is written; without an `_id`, the server generates it.
 @param value the document
 @returns the `_id`, and `inserted` always `true`
 
-## saveAll
+## bulkSave
 
 Inserts or replaces many documents in one request.
 
 @param values the documents; two with the same `_id` are refused with `400-3`
 @returns the inserted and updated ids
 
-## insertAll
+## bulkInsert
 
 Inserts many documents in one request, never replacing one. If the `_id` of any of them is already stored, the whole
 batch is refused with `409-18`, whose message names up to 10 of the ids, and nothing is written.
 
 @param values the documents; two with the same `_id` are refused with `400-3`
-@returns the inserted ids; `updated` is always empty
+@returns the inserted ids; `updatedIds` is always empty
 
 ## findById
 
@@ -76,13 +76,13 @@ Deletes every document that matches the filter, all or nothing. A filter matchin
 
 ## updateWhere
 
-Updates every document that matches the filter, all or nothing, by merging the patch into it: each top-level key of
-the patch is added or replaced, and every other field is kept. The patch may not hold an `_id`, and an empty patch is
+Updates every document that matches the filter, all or nothing, by merging `fields` into it: each of its
+top-level keys is added or replaced, and every other field is kept. `fields` may not hold an `_id`, and an empty one is
 refused with `400-1`. A filter matching more than the server's `updateMaxMatches` is refused with `400-45` and updates
 nothing.
 
 @param condition the documents to update, built like a query filter
-@param patch the top-level fields to set on every match
+@param fields the top-level fields to set on every match
 @returns how many documents were updated; `0` when none matched
 
 ## update

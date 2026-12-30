@@ -147,10 +147,10 @@ export class DebugWorld {
 
     async cleanUp(): Promise<void> {
         await this.stopAll().catch(() => undefined);
-        for (const run of await this.client.admin().scripts().list()) {
+        for (const run of await this.client.admin().scriptRuns().list()) {
             await this.client
                 .admin()
-                .scripts()
+                .scriptRuns()
                 .cancel(run.runId)
                 .catch(() => undefined);
         }

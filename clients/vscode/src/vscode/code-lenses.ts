@@ -5,7 +5,7 @@ import type { Mirrors } from "./mirrors.js";
 const LENSES: Readonly<Partial<Record<ItemKind, { title: string; command: string }>>> = {
     procedure: { title: "$(play) Call", command: "mpp.callProcedure" },
     entrypoint: { title: "$(globe) Send Request", command: "mpp.sendRequest" },
-    mount: { title: "$(link-external) Open in Browser", command: "mpp.openMount" },
+    staticMount: { title: "$(link-external) Open in Browser", command: "mpp.openStaticMount" },
     trigger: { title: "$(beaker) Test", command: "mpp.testTrigger" },
 };
 

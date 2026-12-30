@@ -30,7 +30,7 @@ public final class StoredDefinitions {
     }
 
     public static JsonObject mount(String projectName, String name) throws IOException {
-        return parsed(fs.metadataFiles().readMount(projectName, name));
+        return parsed(fs.metadataFiles().readStaticMount(projectName, name));
     }
 
     public static JsonObject resource(String projectName, String name) throws IOException {
@@ -69,8 +69,8 @@ public final class StoredDefinitions {
                 eJson.toJson(restamped(definition, middlewareVersion(projectName, name))));
     }
 
-    public static void writeMount(String projectName, String name, JsonObject definition) throws IOException {
-        fs.metadataFiles().writeMount(projectName, name,
+    public static void writeStaticMount(String projectName, String name, JsonObject definition) throws IOException {
+        fs.metadataFiles().writeStaticMount(projectName, name,
                 eJson.toJson(restamped(definition, versionOrZero(() -> mount(projectName, name)))));
     }
 

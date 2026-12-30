@@ -74,7 +74,7 @@ public class ScriptAdmissionPoolsTest {
         assertTrue(admitted.await(DEADLINE_MS, TimeUnit.MILLISECONDS), "the waiter never got the released slice");
         waiter.join(DEADLINE_MS);
         assertEquals(0, admission.tenantPools());
-        assertEquals(0L, admission.getRejectedPerUser());
+        assertEquals(0L, admission.getRefusedPerUser());
     }
 
     @Test
@@ -108,7 +108,7 @@ public class ScriptAdmissionPoolsTest {
 
         assertEquals(new ScriptAdmission.Refusal(ScriptAdmission.SCOPE_USER), refused);
         assertTrue(elapsedMs >= 50L, "returned after " + elapsedMs + "ms without waiting");
-        assertEquals(1L, admission.getRejectedPerUser());
+        assertEquals(1L, admission.getRefusedPerUser());
         held.close();
         assertEquals(0, admission.tenantPools());
     }
@@ -122,7 +122,7 @@ public class ScriptAdmissionPoolsTest {
                 admission.acquireSlicesWithin("alice", "busy", 30L));
 
         assertEquals(2, admission.tenantPools(), "alice's user pool must be released and pruned");
-        assertEquals(1L, admission.getRejectedPerProject());
+        assertEquals(1L, admission.getRefusedPerProject());
         held.close();
         assertInstanceOf(ScriptAdmission.Permit.class, admission.acquireSlicesWithin("alice", "busy", 0L)).close();
         assertEquals(0, admission.tenantPools());

@@ -100,7 +100,7 @@ public class EntityEventIdsOnlyTest {
                 .processEvent(new BulkEntityEvent(TestGlobals.PROJECT, TestGlobals.COLL, List.of(original), List.of()));
         final var before = page(0);
         assertNotNull(before);
-        final var countBefore = before.getEntryCount();
+        final var countBefore = before.getDocumentCount();
         final var deleted = new EntityEvent(EventType.DELETED, TestGlobals.PROJECT, TestGlobals.COLL, original);
         cache.updatePageSizeInMemory(TestGlobals.PROJECT, TestGlobals.COLL, 0L, -original.byteSize(), -1);
         original.setPage(4);
@@ -109,8 +109,8 @@ public class EntityEventIdsOnlyTest {
         EventProcessorHelper.processEvent(deleted);
         EventProcessorHelper.processEvent(restored);
 
-        assertEquals(countBefore - 1, page(0).getEntryCount(),
+        assertEquals(countBefore - 1, page(0).getDocumentCount(),
                 "the delete's write-path delta left the page it was removed from, and its event did not apply it again");
-        assertEquals(1, page(4).getEntryCount(), "the restore lands on the page it was re-inserted into");
+        assertEquals(1, page(4).getDocumentCount(), "the restore lands on the page it was re-inserted into");
     }
 }

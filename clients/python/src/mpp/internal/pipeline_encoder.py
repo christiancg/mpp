@@ -16,7 +16,7 @@ from mpp.query.types import (
     DistinctStep,
     FieldAssignment,
     FieldFilter,
-    FieldFunction,
+    FieldFunctionOperation,
     FieldOperator,
     Filter,
     FilterStep,
@@ -65,80 +65,80 @@ class PipelineEncoder:
         encoded: JsonObject = {}
         if changes.assignments:
             encoded["set"] = [self._assignment(assignment) for assignment in changes.assignments]
-        if changes.removed:
-            encoded["unset"] = list[Json](changes.removed)
+        if changes.removals:
+            encoded["unset"] = list[Json](changes.removals)
         return encoded
 
-    def filter(self, condition: Filter) -> JsonObject:
-        if isinstance(condition, FieldFilter):
+    def filter(self, filter_: Filter) -> JsonObject:
+        if isinstance(filter_, FieldFilter):
             return {
-                "fieldOperatorType": condition.operator.value,
-                "field": condition.field,
-                "value": self.value(condition.value, condition.field),
+                "fieldOperatorType": filter_.operator.value,
+                "field": filter_.field,
+                "value": self.value(filter_.value, filter_.field),
             }
-        if isinstance(condition, RegexFilter):
-            return self._regex(condition)
-        if isinstance(condition, TextFilter):
-            return self._text(condition)
-        if isinstance(condition, ConjunctionFilter):
+        if isinstance(filter_, RegexFilter):
+            return self._regex(filter_)
+        if isinstance(filter_, TextFilter):
+            return self._text(filter_)
+        if isinstance(filter_, ConjunctionFilter):
             return {
-                "conjunctionType": condition.conjunction.value,
-                "operators": [self.filter(operand) for operand in condition.operands],
+                "conjunctionType": filter_.conjunction.value,
+                "operators": [self.filter(operand) for operand in filter_.operands],
             }
-        return self._custom_filter(condition)
+        return self._custom_filter(filter_)
 
     @staticmethod
-    def _regex(condition: RegexFilter) -> JsonObject:
+    def _regex(filter_: RegexFilter) -> JsonObject:
         encoded: JsonObject = {
             "fieldOperatorType": FieldOperator.REGEX.value,
-            "field": condition.field,
-            "value": condition.pattern,
+            "field": filter_.field,
+            "value": filter_.pattern,
         }
-        return encoded if condition.flags is None else {**encoded, "flags": condition.flags}
+        return encoded if filter_.flags is None else {**encoded, "flags": filter_.flags}
 
     @staticmethod
-    def _text(condition: TextFilter) -> JsonObject:
+    def _text(filter_: TextFilter) -> JsonObject:
         encoded: JsonObject = {
             "fieldOperatorType": FieldOperator.TEXT.value,
-            "field": condition.field,
-            "value": condition.query,
+            "field": filter_.field,
+            "value": filter_.query,
         }
-        if condition.match is not None:
-            encoded["match"] = condition.match.value
-        return {**encoded, "prefix": True} if condition.prefix else encoded
+        if filter_.match is not None:
+            encoded["match"] = filter_.match.value
+        return {**encoded, "prefix": True} if filter_.prefix else encoded
 
     @staticmethod
-    def _custom_filter(condition: Filter) -> JsonObject:
-        if isinstance(condition, DistanceFilter):
+    def _custom_filter(filter_: Filter) -> JsonObject:
+        if isinstance(filter_, DistanceFilter):
             return {
                 _CUSTOM_OPERATOR: "distance",
-                "field": condition.field,
-                "value": format_custom(condition.target),
-                "comparator": condition.comparator.value,
-                "distance": condition.metres,
+                "field": filter_.field,
+                "value": format_custom(filter_.target),
+                "comparator": filter_.comparator.value,
+                "distance": filter_.metres,
             }
-        if isinstance(condition, WithinFilter):
+        if isinstance(filter_, WithinFilter):
             return {
                 _CUSTOM_OPERATOR: "within",
-                "field": condition.field,
-                "polygon": [format_custom(point) for point in condition.polygon],
+                "field": filter_.field,
+                "polygon": [format_custom(point) for point in filter_.polygon],
             }
-        if isinstance(condition, NearestFilter):
+        if isinstance(filter_, NearestFilter):
             encoded: JsonObject = {
                 _CUSTOM_OPERATOR: "nearest",
-                "field": condition.field,
-                "value": format_custom(condition.query),
-                "k": condition.k,
+                "field": filter_.field,
+                "value": format_custom(filter_.query),
+                "k": filter_.k,
             }
-            return {**encoded, "exact": True} if condition.is_exact else encoded
-        if isinstance(condition, ScriptFilter):
-            return {"script": condition.source}
-        raise TypeError(f"not a filter: {type(condition).__name__}")
+            return {**encoded, "exact": True} if filter_.is_exact else encoded
+        if isinstance(filter_, ScriptFilter):
+            return {"script": filter_.source}
+        raise TypeError(f"not a filter: {type(filter_).__name__}")
 
     def _step(self, step: PipelineStep) -> JsonObject:
         match step:
-            case FilterStep(filter=condition):
-                return {"type": "FILTER", "operator": self.filter(condition)}
+            case FilterStep(filter=filter_):
+                return {"type": "FILTER", "operator": self.filter(filter_)}
             case MapStep(operations=operations):
                 return {"type": "MAP", "operators": [self._map_operation(operation) for operation in operations]}
             case GroupByStep(field=field):
@@ -207,8 +207,8 @@ class PipelineEncoder:
                     "type": operation.operator.value,
                     "operands": [self._operand(operand) for operand in operation.operands],
                 }
-            case FieldFunction():
-                return {"type": operation.function, "operand": operation.field}
+            case FieldFunctionOperation():
+                return {"type": operation.function.value, "operand": operation.field}
             case CastOperation():
                 encoded: JsonObject = {"type": "CAST", "field": operation.field, "toType": operation.type.value}
                 if operation.custom_type is not None:

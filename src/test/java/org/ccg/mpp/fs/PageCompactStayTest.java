@@ -28,18 +28,18 @@ public class PageCompactStayTest {
     File tmp;
 
     private final Configuration configuration = Configuration.getInstance();
-    private long maxPageSize;
+    private long maxPageBytes;
 
     @BeforeEach
     public void setUp() throws Exception {
         TestUtils.standardInitialSetup();
-        maxPageSize = configuration.getMaxPageSize();
-        TestUtils.setPrivateField(configuration, "maxPageSize", SMALL_PAGE);
+        maxPageBytes = configuration.getMaxPageBytes();
+        TestUtils.setPrivateField(configuration, "maxPageBytes", SMALL_PAGE);
     }
 
     @AfterEach
     public void tearDown() throws Exception {
-        TestUtils.setPrivateField(configuration, "maxPageSize", maxPageSize);
+        TestUtils.setPrivateField(configuration, "maxPageBytes", maxPageBytes);
         TestUtils.standardTearDown();
     }
 

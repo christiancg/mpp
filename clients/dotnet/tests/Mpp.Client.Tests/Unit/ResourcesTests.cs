@@ -152,14 +152,14 @@ public sealed class ResourcesTests
         Assert.Equal((DateTimeOffset.FromUnixTimeMilliseconds(1000), DateTimeOffset.FromUnixTimeMilliseconds(2000)), (config.CreatedAt, config.UpdatedAt));
         Assert.Equal(("bob", "off"), (config.UpdatedBy, config.DisabledReason));
         Assert.Equal(Document.Of("beta", true), config.Value);
-        Assert.Equal((false, (string?)null, (ServiceOptions?)null, (ServiceInstance?)null), (config.HasValue, config.Source, config.Options, config.Instance));
+        Assert.Equal((false, (string?)null, (ServiceOptions?)null, (ServiceInstanceInfo?)null), (config.HasValue, config.Source, config.Options, config.Instance));
         var service = listed[1];
         Assert.Equal(
             new ServiceOptions { IdleTimeout = TimeSpan.FromMinutes(1), CallTimeout = TimeSpan.FromSeconds(5), MaxPendingCalls = 8 },
             service.Options);
         Assert.Equal(["query", "close"], service.Exports);
         Assert.Equal(("alice", "export function query() {}"), (service.Definer, service.Source));
-        Assert.Equal(new ServiceInstance("FAILED", DateTimeOffset.FromUnixTimeMilliseconds(3000), 2, "boom"), service.Instance);
+        Assert.Equal(new ServiceInstanceInfo("FAILED", DateTimeOffset.FromUnixTimeMilliseconds(3000), 2, "boom"), service.Instance);
         Assert.Equal("SERVICE", service.Raw.GetString("kind"));
     }
 
@@ -174,7 +174,7 @@ public sealed class ResourcesTests
         var service = listed.Single(resource => resource.Kind == "SERVICE");
         Assert.Equal(new ServiceOptions { CallTimeout = TimeSpan.FromSeconds(5) }, service.Options);
         Assert.Equal(["query"], service.Exports);
-        Assert.Equal(new ServiceInstance("STOPPED", null, 0, null), service.Instance);
+        Assert.Equal(new ServiceInstanceInfo("STOPPED", null, 0, null), service.Instance);
         Assert.Equal(("alice", 2L, "Postgres pool"), (service.Definer, service.Version, service.Description));
         _recorder.Channel.Replies = request => RecordingChannel.Ok(request, new JsonObject
         {
@@ -184,7 +184,7 @@ public sealed class ResourcesTests
         Assert.Equal((string.Empty, string.Empty, true, 0L, false), (empty.Name, empty.Kind, empty.Enabled, empty.Version, empty.HasValue));
         Assert.Equal((DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch), (empty.CreatedAt, empty.UpdatedAt));
         Assert.Equal(new ServiceOptions(), empty.Options);
-        Assert.Equal(new ServiceInstance(string.Empty, null, 0, null), empty.Instance);
+        Assert.Equal(new ServiceInstanceInfo(string.Empty, null, 0, null), empty.Instance);
         _recorder.Channel.Replies = request => RecordingChannel.Ok(request);
         Assert.Empty(await Resources.ListAsync());
     }

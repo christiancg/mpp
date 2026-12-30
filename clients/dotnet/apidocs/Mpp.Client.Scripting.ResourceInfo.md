@@ -18,7 +18,7 @@ A resource, as `Resources.ListAsync` describes it.
 @param Instance a service's instance on the node that answered
 @param Raw the row as the server sent it
 
-## ResourceInfo(string, string, string, bool, long, DateTimeOffset, DateTimeOffset, string, string, object, bool, string, ServiceOptions, IReadOnlyList<string>, string, ServiceInstance, Document)
+## ResourceInfo(string, string, string, bool, long, DateTimeOffset, DateTimeOffset, string, string, object, bool, string, ServiceOptions, IReadOnlyList<string>, string, ServiceInstanceInfo, Document)
 Creates the description.
 
 @param Name the resource's name

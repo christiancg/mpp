@@ -34,7 +34,7 @@ TRANSACTIONAL = ('import db from "db";\nimport args from "args";\nconst before =
 
 def config_settings(debug_enabled: bool = True) -> dict:
     return {"httpPort": HTTP_PORT, "scriptDebugEnabled": debug_enabled, "scriptDebugMaxPauseMs": MAX_PAUSE_MS,
-            "scriptDebugMaxSessions": MAX_SESSIONS}
+            "maxDebugSessions": MAX_SESSIONS}
 
 
 def is_push(frame: dict) -> bool:
@@ -441,7 +441,7 @@ def test_errors() -> None:
         extra = [debug_conn() for _ in range(MAX_SESSIONS)]
         try:
             answers = [conn.attach() for conn in extra]
-            check_code("one session past scriptDebugMaxSessions answers 503-23", answers[-1], "ERROR", "503-23")
+            check_code("one session past maxDebugSessions answers 503-23", answers[-1], "ERROR", "503-23")
         finally:
             for conn in extra:
                 conn.close()

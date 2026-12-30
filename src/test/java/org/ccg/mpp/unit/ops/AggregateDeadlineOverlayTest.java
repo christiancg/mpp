@@ -89,7 +89,7 @@ public class AggregateDeadlineOverlayTest {
         final var request = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         request.setPipeline(List.of(new FilterAggregationStep(missingIs(1))));
 
-        final var response = ReadPathHelper.processAggregateOperation(request, transaction);
+        final var response = ReadPathHelper.processAggregate(request, transaction);
 
         assertEquals("408-6", response.getErrorCode());
     }
@@ -103,7 +103,7 @@ public class AggregateDeadlineOverlayTest {
                         new ConjunctionOperator(ConjunctionOperatorType.OR, List.of(missingIs(1), missingIs(2)))),
                 new LimitAggregationStep(1)));
 
-        final var response = ReadPathHelper.processAggregateOperation(request, transaction);
+        final var response = ReadPathHelper.processAggregate(request, transaction);
 
         assertEquals("408-6", response.getErrorCode());
     }
@@ -114,7 +114,7 @@ public class AggregateDeadlineOverlayTest {
         final var request = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         request.setPipeline(List.of(new SortAggregationStep("n", false)));
 
-        final var response = ReadPathHelper.processAggregateOperation(request, transaction);
+        final var response = ReadPathHelper.processAggregate(request, transaction);
 
         assertEquals("408-6", response.getErrorCode());
     }

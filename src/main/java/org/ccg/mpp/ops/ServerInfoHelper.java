@@ -80,7 +80,7 @@ public final class ServerInfoHelper {
         }
         final var http = new JsonObject();
         http.addProperty("port", port);
-        http.addProperty("tls", configuration.isTlsEnabled());
+        http.addProperty("tlsEnabled", configuration.isTlsEnabled());
         server.add("http", http);
     }
 

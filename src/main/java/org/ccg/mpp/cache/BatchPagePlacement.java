@@ -66,7 +66,7 @@ final class BatchPagePlacement {
             final var page = entry.getPage();
             maxPage = Math.max(maxPage, page);
             final var pending = pendingByPage.computeIfAbsent(page, _ -> new Pending());
-            open.add(new Slot(page, entry.getPageSize(), fileLengthOf.applyAsLong(page), pending));
+            open.add(new Slot(page, entry.getSizeBytes(), fileLengthOf.applyAsLong(page), pending));
         }
     }
 

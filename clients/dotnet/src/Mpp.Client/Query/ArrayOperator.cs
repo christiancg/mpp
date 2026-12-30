@@ -4,7 +4,7 @@ public enum ArrayOperator
 {
     Avg,
     Sum,
-    Subs,
+    Subtract,
     Max,
     Min,
     Multiply,

@@ -56,19 +56,19 @@ final class PageVacuum {
         }
         final var page = paths.collectionPage(projectName, collName, pageNumber);
         final var fileLength = PageLengths.lengthOf(page);
-        final var maxPageSize = configuration.getMaxPageSize();
+        final var maxPageBytes = configuration.getMaxPageBytes();
         final var compact = compactsBelowTheCap(projectName, residentRows);
-        final var skippedUpTo = compact ? PagePlacement.compactFloor(maxPageSize) : maxPageSize;
+        final var skippedUpTo = compact ? PagePlacement.compactFloor(maxPageBytes) : maxPageBytes;
         if (placement == null && fileLength + appendedBytes <= skippedUpTo) {
             return null;
         }
         final var known = residentRows == null || occupancy == null ? null : occupancy.apply(pageNumber);
         if (known != null) {
             if (placement == null && stayPlacement(compact, known.liveBytes(), fileLength, appendedBytes,
-                    maxPageSize) != PagePlacement.VACUUM_THEN_APPEND) {
+                    maxPageBytes) != PagePlacement.VACUUM_THEN_APPEND) {
                 return null;
             }
-            if (placement == null && compact && fileLength + appendedBytes <= maxPageSize) {
+            if (placement == null && compact && fileLength + appendedBytes <= maxPageBytes) {
                 return compactUnlessRefused(projectName, collName, pageNumber, () -> vacuumAfterWrite(projectName,
                         collName, pageNumber, residentRows, known, WrittenRows.NONE));
             }
@@ -76,10 +76,10 @@ final class PageVacuum {
         }
         final var pageRows = PageRows.of(pkIndexStore, residentRows, projectName, collName, pageNumber);
         if (placement == null && stayPlacement(compact, PageRows.liveBytes(pageRows), fileLength, appendedBytes,
-                maxPageSize) != PagePlacement.VACUUM_THEN_APPEND) {
+                maxPageBytes) != PagePlacement.VACUUM_THEN_APPEND) {
             return null;
         }
-        if (placement == null && compact && fileLength + appendedBytes <= maxPageSize) {
+        if (placement == null && compact && fileLength + appendedBytes <= maxPageBytes) {
             return compactUnlessRefused(projectName, collName, pageNumber,
                     () -> vacuum(projectName, collName, pageNumber, pageRows));
         }
@@ -92,10 +92,10 @@ final class PageVacuum {
     }
 
     private static PagePlacement stayPlacement(boolean compact, long liveBytes, long fileLength, long appendedBytes,
-            long maxPageSize) {
+            long maxPageBytes) {
         return compact
-                ? PagePlacement.forCompactStay(liveBytes, fileLength, appendedBytes, maxPageSize)
-                : PagePlacement.forStay(liveBytes, fileLength, appendedBytes, maxPageSize);
+                ? PagePlacement.forCompactStay(liveBytes, fileLength, appendedBytes, maxPageBytes)
+                : PagePlacement.forStay(liveBytes, fileLength, appendedBytes, maxPageBytes);
     }
 
     private interface Compaction {
@@ -248,12 +248,12 @@ final class PageVacuum {
             final var row = byPosition.get(line.position());
             if (row == null || row.getLength() != line.length() || !row.getValue().equals(line.id())) {
                 throw new VacuumRefusedException("Refusing to vacuum " + page.getName() + ": the record at offset "
-                        + line.position() + " is not the one its PK index names there; run REINDEX with"
+                        + line.position() + " is not the one its primary-key index names there; run REINDEX with"
                         + " \"primaryKey\": true on this collection");
             }
         }
         if (lines.size() != pageRows.size()) {
-            throw new VacuumRefusedException("Refusing to vacuum " + page.getName() + ": its PK index names "
+            throw new VacuumRefusedException("Refusing to vacuum " + page.getName() + ": its primary-key index names "
                     + pageRows.size() + " record(s) on it but the page holds " + lines.size()
                     + "; run REINDEX with \"primaryKey\": true on this collection");
         }

@@ -20,7 +20,7 @@ import org.ccg.mpp.cluster.msg.ClusterMessageType;
 import org.ccg.mpp.cluster.msg.ReplicationOp;
 import org.ccg.mpp.cluster.msg.ReplicationPayload;
 import org.ccg.mpp.cluster.msg.TxReplicationPayload;
-import org.ccg.mpp.data.admin.AdminCollEntry;
+import org.ccg.mpp.data.admin.AdminCollectionEntry;
 import org.ccg.mpp.ejson.elements.JsonObject;
 import org.ccg.mpp.fault.FaultAction;
 import org.ccg.mpp.fault.FaultInjector;
@@ -55,7 +55,7 @@ public class ClusterConnectionHandlerTest extends ClusterConnectionHandlerTestBa
     private ClusterMessage saveRequest(String id) {
         final var raw = "{\"type\":\"SAVE\",\"project\":\"" + TestGlobals.PROJECT + "\",\"collection\":\""
                 + TestGlobals.COLL + "\",\"document\":{\"_id\":\"" + id + "\",\"v\":1}}";
-        final var message = envelope(ClusterMessageType.FORWARD_REQUEST);
+        final var message = envelope(ClusterMessageType.FORWARD);
         message.setForwardBody(raw);
         return message;
     }
@@ -160,7 +160,7 @@ public class ClusterConnectionHandlerTest extends ClusterConnectionHandlerTestBa
         final var save = pool.request(address, blockedSaveRequest(), ACK_TIMEOUT_MS);
         final var snapshot = pool.request(address, envelope(ClusterMessageType.ADMIN_SNAPSHOT), ACK_TIMEOUT_MS);
 
-        assertEquals(ClusterMessageType.FORWARD_RESPONSE, save.getType());
+        assertEquals(ClusterMessageType.FORWARD_ACK, save.getType());
         assertEquals(ClusterMessageType.ADMIN_SNAPSHOT_ACK, snapshot.getType());
     }
 
@@ -319,7 +319,7 @@ public class ClusterConnectionHandlerTest extends ClusterConnectionHandlerTestBa
     @Test
     public void test_a_multi_collection_replicate_tx_uses_the_control_lane() throws Exception {
         TestUtils.createTestJoinCollection();
-        AdminOperationHelper.saveCollectionEntry(new AdminCollEntry(TestGlobals.PROJECT, THIRD_COLL));
+        AdminOperationHelper.saveCollectionEntry(new AdminCollectionEntry(TestGlobals.PROJECT, THIRD_COLL));
         IocContainer.get(FileSystem.class).createCollectionFile(TestGlobals.PROJECT, THIRD_COLL);
         final var txDone = new CountDownLatch(1);
         final var tx = envelope(ClusterMessageType.REPLICATE_TX);

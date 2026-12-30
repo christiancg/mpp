@@ -19,9 +19,9 @@ Creates or replaces a trigger.
 
 ## test
 
-Runs a trigger against a sample document without writing anything.
+Runs a trigger against a document without writing anything.
 
 @param name the trigger
 @param event the event to simulate
-@param sample the document
+@param document the document
 @returns the decision, the resulting document and the logs

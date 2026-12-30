@@ -83,7 +83,7 @@ public final class VersionedApply {
 
     public void apply(AdminTransactionEntry op) throws Exception {
         final var projectName = op.getTargetProject();
-        final var collName = op.getTargetColl();
+        final var collName = op.getTargetCollection();
         if (CommitWriteGroups.writesData(op)) {
             groups.ensureOpen(projectName, collName);
         }
@@ -113,7 +113,7 @@ public final class VersionedApply {
 
     private void applyBulkSave(AdminTransactionEntry op) throws Exception {
         final var projectName = op.getTargetProject();
-        final var collName = op.getTargetColl();
+        final var collName = op.getTargetCollection();
         final var objects = new ArrayList<JsonObject>();
         final var versions = new ArrayList<Long>();
         final var elements = op.savedObjects();

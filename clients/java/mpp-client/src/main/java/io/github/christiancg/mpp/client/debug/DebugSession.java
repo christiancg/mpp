@@ -31,7 +31,7 @@ public interface DebugSession extends AutoCloseable {
 
     List<DebugVariable> variables(String runId, long variablesReference, VariablesFilter filter, int start, int count);
 
-    Evaluation evaluate(String runId, int frameId, String expression);
+    DebugEvaluation evaluate(String runId, int frameId, String expression);
 
     DebugSource source(String runId, String module);
 

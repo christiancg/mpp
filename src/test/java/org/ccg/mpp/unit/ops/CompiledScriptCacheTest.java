@@ -36,7 +36,7 @@ public class CompiledScriptCacheTest {
 
     @AfterAll
     static void tearDown() throws Exception {
-        TestUtils.setPrivateField(configuration, "procedureCacheSize", 128);
+        TestUtils.setPrivateField(configuration, "procedureCacheMaxEntries", 128);
         TestUtils.setPrivateField(configuration, "procedureCacheMaxBytes",
                 ConfigKey.PROCEDURE_CACHE_MAX_BYTES.defaultValue());
         TestUtils.standardTearDown();
@@ -44,7 +44,7 @@ public class CompiledScriptCacheTest {
 
     @BeforeEach
     void resetSize() throws Exception {
-        TestUtils.setPrivateField(configuration, "procedureCacheSize", 128);
+        TestUtils.setPrivateField(configuration, "procedureCacheMaxEntries", 128);
         TestUtils.setPrivateField(configuration, "procedureCacheMaxBytes",
                 ConfigKey.PROCEDURE_CACHE_MAX_BYTES.defaultValue());
     }
@@ -138,7 +138,7 @@ public class CompiledScriptCacheTest {
 
     @Test
     public void test_evicts_least_recently_used() throws Exception {
-        TestUtils.setPrivateField(configuration, "procedureCacheSize", 2);
+        TestUtils.setPrivateField(configuration, "procedureCacheMaxEntries", 2);
         final var cache = new CompiledScriptCache();
         final var oldest = cache.get("return 1;");
         cache.get("return 2;");
@@ -149,7 +149,7 @@ public class CompiledScriptCacheTest {
 
     @Test
     public void test_touching_an_entry_keeps_it() throws Exception {
-        TestUtils.setPrivateField(configuration, "procedureCacheSize", 2);
+        TestUtils.setPrivateField(configuration, "procedureCacheMaxEntries", 2);
         final var cache = new CompiledScriptCache();
         final var first = cache.get("return 1;");
         cache.get("return 2;");
@@ -160,7 +160,7 @@ public class CompiledScriptCacheTest {
 
     @Test
     public void test_zero_size_disables_caching() throws Exception {
-        TestUtils.setPrivateField(configuration, "procedureCacheSize", 0);
+        TestUtils.setPrivateField(configuration, "procedureCacheMaxEntries", 0);
         final var cache = new CompiledScriptCache();
         assertNotSame(cache.get("return 1;"), cache.get("return 1;"));
         assertEquals(0, cache.size());

@@ -531,11 +531,11 @@ def test_pk_idx_compacts_under_update_churn(work_dir: str, latest: dict):
 
 
 def test_page_rows_equal_live_bytes_after_a_restart(work_dir: str, recorded_pages: Callable):
-    section("After a restart the page rows record the live bytes the pk index names, not the file lengths")
+    section("After a restart the page rows record the live bytes the primary-key index names, not the file lengths")
     live = {}
     for _, _, length, page, _ in bu.read_pk_rows(pk_path(work_dir, CHURN_COLL)):
         live[page] = live.get(page, 0) + length
-    rows = {page: int(row.get("size", -1)) for page, row in recorded_pages(work_dir, PROJECT, CHURN_COLL).items()}
+    rows = {page: int(row.get("sizeBytes", -1)) for page, row in recorded_pages(work_dir, PROJECT, CHURN_COLL).items()}
     check("every page row equals its page's live bytes", all(rows.get(page) == size for page, size in live.items()),
           f"rows={rows} live={live}")
     holes = sum(page_lengths(work_dir, CHURN_COLL).values()) - sum(live.values())

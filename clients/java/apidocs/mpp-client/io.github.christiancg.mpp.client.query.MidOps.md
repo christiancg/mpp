@@ -11,7 +11,7 @@ numbers for constants.
 @param operands field paths and numbers
 @return the sum
 
-## subs(Object...)
+## subtract(Object...)
 
 @param operands field paths and numbers
 @return the first operand minus the others

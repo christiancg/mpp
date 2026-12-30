@@ -29,7 +29,7 @@ import org.ccg.mpp.ops.TransactionOperationHelper;
 import org.ccg.mpp.ops.req.RequestParser;
 import org.ccg.mpp.ops.req.SaveProcedureRequest;
 import org.ccg.mpp.ops.resp.AggregateResponse;
-import org.ccg.mpp.ops.resp.DeleteManyResponse;
+import org.ccg.mpp.ops.resp.ConditionalDeleteResponse;
 import org.ccg.mpp.ops.resp.OperationResponse;
 import org.ccg.mpp.test.TestGlobals;
 import org.ccg.mpp.test.TestUtils;
@@ -106,7 +106,7 @@ public class ConditionalDeleteBufferTest {
     }
 
     private static long deletedCount(OperationResponse response) {
-        return assertInstanceOf(DeleteManyResponse.class, response, response.getMessage()).getDeletedCount();
+        return assertInstanceOf(ConditionalDeleteResponse.class, response, response.getMessage()).getDeletedCount();
     }
 
     @Test

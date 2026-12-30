@@ -17,7 +17,7 @@ public class SearchUtilsBetweenTest {
             entry(30, "d"), entry(40, "e"));
 
     private static FieldIndexEntry<Number> entry(Number value, String... ids) {
-        return new FieldIndexEntry<>("db", "coll", value, Set.of(ids));
+        return new FieldIndexEntry<>("project", "coll", value, Set.of(ids));
     }
 
     private static RangeBounds bounds(Bound... bounds) {
@@ -93,7 +93,7 @@ public class SearchUtilsBetweenTest {
     @Test
     public void test_the_between_result_is_detached_from_the_index_entries() {
         final var live = new java.util.HashSet<>(Set.of("b", "c"));
-        final var entries = List.of(new FieldIndexEntry<Number>("db", "coll", 20, live));
+        final var entries = List.of(new FieldIndexEntry<Number>("project", "coll", 20, live));
 
         final var result = SearchUtils.findingBetween(entries,
                 bounds(bound(10, FieldOperatorType.GREATER_THAN), bound(30, FieldOperatorType.SMALLER_THAN)));

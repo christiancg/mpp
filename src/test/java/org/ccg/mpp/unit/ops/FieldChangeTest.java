@@ -106,7 +106,7 @@ public class FieldChangeTest {
     @ParameterizedTest
     @CsvSource(delimiter = '|', textBlock = """
             SUM      | ['n','m',1]      | 15
-            SUBS     | ['n','m',1]      | 5
+            SUBTRACT     | ['n','m',1]      | 5
             MULTIPLY | ['n','m']        | 40
             DIVIDE   | ['n','m']        | 2.5
             POW      | ['m',2]          | 16
@@ -115,8 +115,8 @@ public class FieldChangeTest {
             MIN      | ['n','m',7]      | 4
             AVG      | ['n','m']        | 7
             SUM      | ['missing',2]    | 2
-            SUBS     | ['missing',2]    | -2
-            SUBS     | [5,'missing']    | 5
+            SUBTRACT     | ['missing',2]    | -2
+            SUBTRACT     | [5,'missing']    | 5
             MULTIPLY | ['missing',2]    | 0
             SUM      | ['deep.n','x.y'] | 5
             SUM      | ['text.a',1]     | 1
@@ -215,7 +215,7 @@ public class FieldChangeTest {
     }
 
     @Test
-    public void test_a_text_result_past_max_document_size_stops_early() {
+    public void test_a_text_result_past_max_document_bytes_stops_early() {
         final var stored = "{'_id':'p','t':'" + "x".repeat(1 << 20) + "'}";
         final var operands = String.join(",", Collections.nCopies(64, "'t'"));
 

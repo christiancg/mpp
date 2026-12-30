@@ -12,7 +12,7 @@ export type ScriptPermission = (typeof ScriptPermission)[keyof typeof ScriptPerm
 export const TransactionDecision = { COMMIT: "COMMIT", ABORT: "ABORT" } as const;
 export type TransactionDecision = (typeof TransactionDecision)[keyof typeof TransactionDecision];
 
-export const TriggerRunStatus = { PENDING: "PENDING", DEAD: "DEAD", STAGED: "STAGED" } as const;
+export const TriggerRunStatus = { PENDING: "PENDING", DEAD_LETTERED: "DEAD_LETTERED", STAGED: "STAGED" } as const;
 export type TriggerRunStatus = (typeof TriggerRunStatus)[keyof typeof TriggerRunStatus];
 
 export const TriggerRunDecision = { REPLAY: "REPLAY", DISCARD: "DISCARD" } as const;
@@ -66,7 +66,7 @@ export interface TriggerRun {
     readonly status: string;
     readonly project: string | undefined;
     readonly collection: string | undefined;
-    readonly trigger: string | undefined;
+    readonly triggerName: string | undefined;
     readonly procedureName: string | undefined;
     readonly event: string | undefined;
     readonly attempts: number;

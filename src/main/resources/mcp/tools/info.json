@@ -9,14 +9,11 @@
       "inputSchema": {"type": "object", "properties": {}}
     },
     {
-      "name": "get_project_stats", "operation": "GET_PROJECT_STATS", "title": "Project statistics",
-      "description": "Returns document, index and storage statistics for one project, or every project this user can see. Any authenticated user.",
+      "name": "get_project_stats", "operation": "GET_PROJECT_STATS", "title": "Get project stats",
+      "description": "Returns document, index and storage statistics for every project this user can see. Any authenticated user.",
       "reference": "mpp://protocol/get_project_stats",
       "annotations": {"readOnlyHint": true, "openWorldHint": false},
-      "inputSchema": {
-        "type": "object",
-        "properties": {"project": {"type": "string"}}
-      }
+      "inputSchema": {"type": "object", "properties": {}}
     }
   ]
 }

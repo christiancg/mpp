@@ -22,9 +22,9 @@ def _faked() -> tuple[RecordingChannel, FakeFiles, AsyncProjectFiles]:
     return channel, fake, AsyncProject(recording_context(channel), "shop").files()
 
 
-def _tree(root: Path, files: dict[str, bytes], folders: tuple[str, ...] = ()) -> Path:
-    for folder in folders:
-        (root / folder).mkdir(parents=True, exist_ok=True)
+def _tree(root: Path, files: dict[str, bytes], directories: tuple[str, ...] = ()) -> Path:
+    for directory in directories:
+        (root / directory).mkdir(parents=True, exist_ok=True)
     for name, data in files.items():
         (root / name).parent.mkdir(parents=True, exist_ok=True)
         (root / name).write_bytes(data)
@@ -45,7 +45,7 @@ def _summary(channel: RecordingChannel) -> list[tuple[str, str]]:
     return found
 
 
-async def test_folders_go_first_then_every_file_in_path_order(tmp_path: Path) -> None:
+async def test_directories_go_first_then_every_file_in_path_order(tmp_path: Path) -> None:
     local = _tree(tmp_path, {"b/c.txt": b"c", "a.txt": b"a", "z/e.bin": b"\x00\x01"}, ("b/d/empty",))
     channel, fake, files = _faked()
     result = await files.upload_directory(local, "/site")
@@ -60,9 +60,9 @@ async def test_folders_go_first_then_every_file_in_path_order(tmp_path: Path) ->
         ("MOVE_FILE", "/site/b/c.txt"),
         ("MOVE_FILE", "/site/z/e.bin"),
     ]
-    assert all(request["recursive"] is True for request in channel.requests if request["type"] == "MAKE_DIRECTORY")
+    assert all(request["createParents"] is True for request in channel.requests if request["type"] == "MAKE_DIRECTORY")
     assert fake.files == {"/site/a.txt": b"a", "/site/b/c.txt": b"c", "/site/z/e.bin": b"\x00\x01"}
-    assert "/site/b/d/empty" in fake.folders
+    assert "/site/b/d/empty" in fake.directories
 
 
 async def test_the_root_and_untidy_remote_paths_are_normalised(tmp_path: Path) -> None:
@@ -90,7 +90,7 @@ async def test_files_travel_in_chunks_through_a_hidden_sibling(tmp_path: Path, m
     assert fake.files == {"/data/big.bin": b"0123456789", "/data/empty.bin": b""}
 
 
-async def test_a_local_path_that_is_not_a_folder_sends_nothing(tmp_path: Path) -> None:
+async def test_a_local_path_that_is_not_a_directory_sends_nothing(tmp_path: Path) -> None:
     single = tmp_path / "file.txt"
     single.write_text("x")
     channel, _, files = _faked()
@@ -121,9 +121,9 @@ async def test_the_first_failure_stops_the_walk(tmp_path: Path) -> None:
 async def test_delete_extra_deletes_only_the_top_most_extras_and_sums_the_counts(tmp_path: Path) -> None:
     local = _tree(tmp_path, {"a.txt": b"new", "b/keep.txt": b"k"})
     channel, fake, files = _faked()
-    for folder in ("/site/b", "/site/old/y", "/site/a-c", "/other"):
+    for directory in ("/site/b", "/site/old/y", "/site/a-c", "/other"):
         fake(
-            {"type": "MAKE_DIRECTORY", "path": folder, "recursive": True},
+            {"type": "MAKE_DIRECTORY", "path": directory, "createParents": True},
         )
     for name in ("/site/a.txt", "/site/b/stale.txt", "/site/old/x", "/site/old/y/z", "/site/a-c/q", "/other/q"):
         fake.put(name, b"old")
@@ -136,7 +136,7 @@ async def test_delete_extra_deletes_only_the_top_most_extras_and_sums_the_counts
         ("DELETE_FILE", "/site/old recursive=True"),
     ]
     assert fake.files == {"/site/a.txt": b"new", "/site/b/keep.txt": b"k", "/other/q": b"old"}
-    assert fake.folders == {"/site", "/site/b", "/other"}
+    assert fake.directories == {"/site", "/site/b", "/other"}
 
 
 async def test_delete_extra_matches_the_listing_after_a_parent_segment(tmp_path: Path) -> None:
@@ -170,7 +170,7 @@ async def test_delete_extra_pages_through_the_listing(tmp_path: Path) -> None:
 
 
 @POSIX_ONLY
-async def test_a_link_to_a_file_is_uploaded_and_a_link_to_a_folder_is_skipped(tmp_path: Path) -> None:
+async def test_a_link_to_a_file_is_uploaded_and_a_link_to_a_directory_is_skipped(tmp_path: Path) -> None:
     outside = _tree(tmp_path / "outside", {"shared.txt": b"shared", "deep/inner.txt": b"inner"})
     local = _tree(tmp_path / "local", {"own.txt": b"own"})
     (local / "file-link.txt").symlink_to(outside / "shared.txt")
@@ -181,11 +181,11 @@ async def test_a_link_to_a_file_is_uploaded_and_a_link_to_a_folder_is_skipped(tm
     result = await files.upload_directory(local, "/site")
     assert result.uploaded == 2
     assert fake.files == {"/site/file-link.txt": b"shared", "/site/own.txt": b"own"}
-    assert fake.folders == {"/site"}
+    assert fake.directories == {"/site"}
 
 
 @POSIX_ONLY
-def test_an_unreadable_folder_raises(tmp_path: Path) -> None:
+def test_an_unreadable_directory_raises(tmp_path: Path) -> None:
     locked = _tree(tmp_path, {"locked/a.txt": b"a"}) / "locked"
     locked.chmod(0)
     try:
@@ -208,7 +208,7 @@ def test_normalised_drops_empty_and_dot_segments_and_resolves_parents() -> None:
     assert normalised("../../x") == "/../../x"
 
 
-def test_top_most_extras_skip_only_entries_under_a_deleted_folder(tmp_path: Path) -> None:
+def test_top_most_extras_skip_only_entries_under_a_deleted_directory(tmp_path: Path) -> None:
     def entry(path: str, kind: FileKind = FileKind.FILE) -> FileInfo:
         return FileInfo(path, kind, 0, "1", 0)
 

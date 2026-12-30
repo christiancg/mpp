@@ -20,8 +20,10 @@ public class QueueFairnessTest {
 
     @AfterEach
     void restore() throws Exception {
-        TestUtils.setPrivateField(configuration, "triggerQueueSize", ConfigKey.TRIGGER_QUEUE_SIZE.defaultValue());
-        TestUtils.setPrivateField(configuration, "scheduleQueueSize", ConfigKey.SCHEDULE_QUEUE_SIZE.defaultValue());
+        TestUtils.setPrivateField(configuration, "triggerQueueMaxRuns",
+                ConfigKey.TRIGGER_QUEUE_MAX_RUNS.defaultValue());
+        TestUtils.setPrivateField(configuration, "scheduleQueueMaxRuns",
+                ConfigKey.SCHEDULE_QUEUE_MAX_RUNS.defaultValue());
     }
 
     private static TriggerEvent trigger(String db, String name) {
@@ -56,7 +58,7 @@ public class QueueFairnessTest {
 
     @Test
     public void test_a_full_trigger_queue_evicts_only_the_flooding_project() throws Exception {
-        TestUtils.setPrivateField(configuration, "triggerQueueSize", 3);
+        TestUtils.setPrivateField(configuration, "triggerQueueMaxRuns", 3);
         final var executor = idleTriggerExecutor();
         executor.submit(trigger("victimProject", "victim"));
         executor.submit(trigger("floodProject", "f1"));
@@ -71,7 +73,7 @@ public class QueueFairnessTest {
 
     @Test
     public void test_a_full_trigger_queue_drops_the_newcomer_when_its_project_has_nothing_queued() throws Exception {
-        TestUtils.setPrivateField(configuration, "triggerQueueSize", 2);
+        TestUtils.setPrivateField(configuration, "triggerQueueMaxRuns", 2);
         final var executor = idleTriggerExecutor();
         executor.submit(trigger("a", "a1"));
         executor.submit(trigger("b", "b1"));
@@ -84,7 +86,7 @@ public class QueueFairnessTest {
 
     @Test
     public void test_a_full_schedule_queue_evicts_only_the_flooding_project() throws Exception {
-        TestUtils.setPrivateField(configuration, "scheduleQueueSize", 2);
+        TestUtils.setPrivateField(configuration, "scheduleQueueMaxRuns", 2);
         final var executor = idleScheduleExecutor();
         executor.submit(schedule("victimProject", "victim"));
         executor.submit(schedule("floodProject", "f1"));

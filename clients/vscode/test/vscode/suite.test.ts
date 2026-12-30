@@ -110,13 +110,13 @@ async function checkTypeErrors(root: string): Promise<void> {
 }
 
 async function checkSharedModule(api: MppApi, client: MppClient, root: string): Promise<void> {
-    await client.sharedModules.save({
+    await client.sharedModules().save({
         name: "suite_lib",
         source: SHARED_SOURCE,
         description: "helpers",
         projects: [PROJECT],
     });
-    const group: TreeNode = { type: "group", connection: CONNECTION, project: PROJECT, group: "shared" };
+    const group: TreeNode = { type: "group", connection: CONNECTION, project: PROJECT, group: "sharedModules" };
     const [node, ...others] = await api.tree.getChildren(group);
     assert.ok(node?.type === "item");
     assert.deepEqual(others, []);
@@ -181,7 +181,7 @@ async function checkSharedModule(api: MppApi, client: MppClient, root: string): 
     writeFileSync(shared, edited);
     await vscode.commands.executeCommand("mpp.push", vscode.Uri.file(root));
     const stored = await until(
-        async () => (await client.sharedModules.list({ project: PROJECT, includeSource: true }))[0],
+        async () => (await client.sharedModules().list({ project: PROJECT, includeSource: true }))[0],
         (found) => found?.source === edited,
         "the edited shared module to be pushed",
     );

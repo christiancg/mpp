@@ -227,19 +227,19 @@ public class ClusterRouter {
 
     private String forwardTx(String rawJson, String ownerAddress, OperationType type, String actingUser, UUID clientId,
             boolean continuation) {
-        final var message = PeerRequest.message(ClusterMessageType.FORWARD_TX_REQUEST);
+        final var message = PeerRequest.message(ClusterMessageType.FORWARD_TX);
         message.setForwardBody(rawJson);
         message.setTxContinuation(continuation);
         message.setActingUser(actingUser);
         message.setTxSessionId(clientId.toString());
         final var transaction = clientTracker.getActiveTransaction(clientId);
         if (transaction != null) {
-            message.setTxId(transaction.getTransactionId().toString());
+            message.setTransactionId(transaction.getTransactionId().toString());
         }
         try {
             final var response = pool.request(NodeAddress.parse(ownerAddress), message,
                     clusterConfig.replicationAckTimeoutMs());
-            if (response.getType() == ClusterMessageType.FORWARD_RESPONSE) {
+            if (response.getType() == ClusterMessageType.FORWARD_ACK) {
                 return response.getForwardBody();
             }
             logger.warning(
@@ -280,7 +280,7 @@ public class ClusterRouter {
         if (target == null) {
             return null;
         }
-        final var message = PeerRequest.message(ClusterMessageType.FORWARD_REQUEST);
+        final var message = PeerRequest.message(ClusterMessageType.FORWARD);
         message.setForwardBody(rawJson);
         message.setActingUser(actingUser);
         // The whole script budget, not replicationAckTimeoutMs: that is sized for a single write ack and
@@ -288,7 +288,7 @@ public class ClusterRouter {
         final var timeout = configuration.getScriptTimeoutMs() + clusterConfig.replicationAckTimeoutMs();
         try {
             final var response = pool.request(target.address(), message, timeout);
-            if (response.getType() == ClusterMessageType.FORWARD_RESPONSE) {
+            if (response.getType() == ClusterMessageType.FORWARD_ACK) {
                 scriptPlacement.recordForward();
                 return response.getForwardBody();
             }
@@ -329,7 +329,7 @@ public class ClusterRouter {
     }
 
     private static ClusterMessage forwardMessage(String rawJson, String actingUser) {
-        final var message = PeerRequest.message(ClusterMessageType.FORWARD_REQUEST);
+        final var message = PeerRequest.message(ClusterMessageType.FORWARD);
         message.setForwardBody(rawJson);
         message.setActingUser(actingUser);
         return message;
@@ -338,7 +338,7 @@ public class ClusterRouter {
     private String forwardToOwner(OperationType type, ClusterMessage message, String ownerAddress, long timeoutMillis) {
         try {
             final var response = pool.request(NodeAddress.parse(ownerAddress), message, timeoutMillis);
-            if (response.getType() == ClusterMessageType.FORWARD_RESPONSE) {
+            if (response.getType() == ClusterMessageType.FORWARD_ACK) {
                 return response.getForwardBody();
             }
             logger.warning("Owner " + ownerAddress + " rejected a forwarded request: " + response.getErrorMessage());

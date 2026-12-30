@@ -75,7 +75,7 @@ export class DistributedTransactions {
     }
 }
 
-export class Scripts {
+export class ScriptRuns {
     readonly #context: ClientContext;
 
     constructor(context: ClientContext) {
@@ -143,8 +143,8 @@ export class Admin {
         return new DistributedTransactions(this.#context);
     }
 
-    scripts(): Scripts {
-        return new Scripts(this.#context);
+    scriptRuns(): ScriptRuns {
+        return new ScriptRuns(this.#context);
     }
 
     triggerRuns(): TriggerRuns {

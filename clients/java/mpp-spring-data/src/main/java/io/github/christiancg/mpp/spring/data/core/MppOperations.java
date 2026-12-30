@@ -17,9 +17,9 @@ public interface MppOperations {
 
     <T> T insert(T entity);
 
-    <T> List<T> saveAll(Iterable<T> entities);
+    <T> List<T> bulkSave(Iterable<T> entities);
 
-    <T> List<T> insertAll(Iterable<T> entities);
+    <T> List<T> bulkInsert(Iterable<T> entities);
 
     <T> Optional<T> findById(String id, Class<T> type);
 
@@ -53,7 +53,7 @@ public interface MppOperations {
 
     <T> long deleteMatching(Class<T> type, MppQuerySpec spec);
 
-    <T> long updateWhere(Class<T> type, @Nullable Filter filter, Object patch);
+    <T> long updateWhere(Class<T> type, @Nullable Filter filter, Object fields);
 
     <T> long update(Class<T> type, @Nullable Filter filter, Update changes);
 

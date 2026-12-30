@@ -24,7 +24,7 @@ public final class Configuration {
             final var configs = ConfigReader.loadConfiguration();
             final var errors = ConfigurationValidator.validate(configs);
             if (!errors.isEmpty()) {
-                logger.fatal("Configuration validation failed, the application will not start:" + Globals.NEWLINE
+                logger.fatal("Configuration validation failed, the server will not start:" + Globals.NEWLINE
                         + String.join(Globals.NEWLINE, errors));
                 throw new InvalidConfigurationException(errors);
             }
@@ -100,8 +100,8 @@ public final class Configuration {
         return booleanValue(ConfigKey.AUTH_VERIFIER_CACHE_ENABLED);
     }
 
-    public String getFilePath() {
-        return values.get(ConfigKey.FILE_PATH);
+    public String getDataPath() {
+        return values.get(ConfigKey.DATA_PATH);
     }
 
     public int getBackgroundProcessingThreads() {
@@ -120,12 +120,12 @@ public final class Configuration {
         return intValue(ConfigKey.MAX_LOG_FILES);
     }
 
-    public long getMaxPageSize() {
-        return sizeValue(ConfigKey.MAX_PAGE_SIZE);
+    public long getMaxPageBytes() {
+        return sizeValue(ConfigKey.MAX_PAGE_BYTES);
     }
 
-    public long getMaxDocumentSize() {
-        return sizeValue(ConfigKey.MAX_DOCUMENT_SIZE);
+    public long getMaxDocumentBytes() {
+        return sizeValue(ConfigKey.MAX_DOCUMENT_BYTES);
     }
 
     public String getDefaultAdminUsername() {
@@ -156,8 +156,8 @@ public final class Configuration {
         return longValue(ConfigKey.SHUTDOWN_TIMEOUT_MS);
     }
 
-    public long getMaxRequestSize() {
-        return sizeValue(ConfigKey.MAX_REQUEST_SIZE);
+    public long getMaxRequestBytes() {
+        return sizeValue(ConfigKey.MAX_REQUEST_BYTES);
     }
 
     public long getAuthTimeoutMs() {
@@ -375,12 +375,12 @@ public final class Configuration {
         return sizeValue(ConfigKey.SCRIPT_FETCH_MAX_RESPONSE_BYTES);
     }
 
-    public int getScriptFetchMaxConcurrent() {
-        return intValue(ConfigKey.SCRIPT_FETCH_MAX_CONCURRENT);
+    public int getMaxConcurrentFetchesPerRun() {
+        return intValue(ConfigKey.MAX_CONCURRENT_FETCHES_PER_RUN);
     }
 
-    public int getProcedureCacheSize() {
-        return intValue(ConfigKey.PROCEDURE_CACHE_SIZE);
+    public int getProcedureCacheMaxEntries() {
+        return intValue(ConfigKey.PROCEDURE_CACHE_MAX_ENTRIES);
     }
 
     public long getMetadataCacheMaxBytes() {
@@ -399,8 +399,8 @@ public final class Configuration {
         return intValue(ConfigKey.TRIGGER_THREADS);
     }
 
-    public int getTriggerQueueSize() {
-        return intValue(ConfigKey.TRIGGER_QUEUE_SIZE);
+    public int getTriggerQueueMaxRuns() {
+        return intValue(ConfigKey.TRIGGER_QUEUE_MAX_RUNS);
     }
 
     public int getTriggerMaxDepth() {
@@ -451,16 +451,16 @@ public final class Configuration {
         return intValue(ConfigKey.SCHEDULE_THREADS);
     }
 
-    public int getScheduleQueueSize() {
-        return intValue(ConfigKey.SCHEDULE_QUEUE_SIZE);
+    public int getScheduleQueueMaxRuns() {
+        return intValue(ConfigKey.SCHEDULE_QUEUE_MAX_RUNS);
     }
 
-    public long getScheduleTickMs() {
-        return longValue(ConfigKey.SCHEDULE_TICK_MS);
+    public long getScheduleTickIntervalMs() {
+        return longValue(ConfigKey.SCHEDULE_TICK_INTERVAL_MS);
     }
 
-    public long getScheduleRefreshMs() {
-        return longValue(ConfigKey.SCHEDULE_REFRESH_MS);
+    public long getScheduleRefreshIntervalMs() {
+        return longValue(ConfigKey.SCHEDULE_REFRESH_INTERVAL_MS);
     }
 
     public long getScheduleTimeoutMs() {
@@ -471,8 +471,8 @@ public final class Configuration {
         return intValue(ConfigKey.MAX_SCHEDULES_PER_PROJECT);
     }
 
-    public int getSchemaValidationBudget() {
-        return intValue(ConfigKey.SCHEMA_VALIDATION_BUDGET);
+    public int getSchemaValidationStepBudget() {
+        return intValue(ConfigKey.SCHEMA_VALIDATION_STEP_BUDGET);
     }
 
     public boolean isFaultInjectionEnabled() {

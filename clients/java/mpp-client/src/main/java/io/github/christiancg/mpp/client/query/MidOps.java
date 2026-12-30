@@ -15,8 +15,8 @@ public final class MidOps {
         return array(ArrayOperator.SUM, operands);
     }
 
-    public static MidOperation subs(Object... operands) {
-        return array(ArrayOperator.SUBS, operands);
+    public static MidOperation subtract(Object... operands) {
+        return array(ArrayOperator.SUBTRACT, operands);
     }
 
     public static MidOperation max(Object... operands) {
@@ -52,11 +52,11 @@ public final class MidOps {
     }
 
     public static MidOperation abs(String field) {
-        return new FieldFunction(FieldFunction.Function.ABS, field);
+        return new FieldFunctionOperation(FieldFunction.ABS, field);
     }
 
     public static MidOperation size(String field) {
-        return new FieldFunction(FieldFunction.Function.SIZE, field);
+        return new FieldFunctionOperation(FieldFunction.SIZE, field);
     }
 
     public static MidOperation cast(String field, CastType type) {

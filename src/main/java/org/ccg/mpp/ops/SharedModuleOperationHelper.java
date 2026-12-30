@@ -44,7 +44,7 @@ public final class SharedModuleOperationHelper {
                 OperationResponse.respondOrError(OperationType.DELETE_SHARED_MODULE,
                         ErrorCode.ERROR_DELETING_SHARED_MODULE, () -> executeDelete(delete));
             case ListSharedModulesRequest list -> OperationResponse.respondOrError(OperationType.LIST_SHARED_MODULES,
-                    ErrorCode.ERROR_RETRIEVING, () -> SharedModuleListing.list(list, actingUser));
+                    ErrorCode.ERROR_FINDING_DOCUMENT, () -> SharedModuleListing.list(list, actingUser));
             default -> throw new IllegalArgumentException("Not a shared module operation: " + request.getType());
         };
     }

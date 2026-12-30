@@ -34,16 +34,16 @@ public class UserRequestParserTest {
     public void test_parses_create_user_with_permissions() {
         final var msg = "{" + "\"type\":\"CREATE_USER\"," + "\"username\":\"bob\"," + "\"password\":\"secret1234\","
                 + "\"admin\":false," + "\"globalPermissions\":[\"CREATE_PROJECT\"],"
-                + "\"projectPermissions\":{\"mydb\":\"READ_WRITE\"},"
-                + "\"collectionPermissions\":{\"mydb|coll\":\"READ\"}" + "}";
+                + "\"projectPermissions\":{\"myProject\":\"READ_WRITE\"},"
+                + "\"collectionPermissions\":{\"myProject|coll\":\"READ\"}" + "}";
         final var req = (CreateUserRequest) RequestParser.parseRequest(msg);
         assertEquals(OperationType.CREATE_USER, req.getType());
         assertEquals("bob", req.getUsername());
         assertEquals("secret1234", req.getPassword());
         assertFalse(req.getAdmin());
         assertTrue(req.getGlobalPermissions().contains(GlobalPermissionType.CREATE_PROJECT));
-        assertEquals(PermissionLevel.READ_WRITE, req.getProjectPermissions().get("mydb"));
-        assertEquals(PermissionLevel.READ, req.getCollectionPermissions().get("mydb|coll"));
+        assertEquals(PermissionLevel.READ_WRITE, req.getProjectPermissions().get("myProject"));
+        assertEquals(PermissionLevel.READ, req.getCollectionPermissions().get("myProject|coll"));
     }
 
     @Test

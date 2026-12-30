@@ -272,14 +272,14 @@ public class RecordReplacerTest {
         assertTrue(rf.fx.everyRowReadsItsOwnRecord());
     }
 
-    private void withMaxPageSize(long maxPageSize, ThrowingRunnable body) throws Exception {
+    private void withMaxPageBytes(long maxPageBytes, ThrowingRunnable body) throws Exception {
         final var configuration = Configuration.getInstance();
-        final var shipped = configuration.getMaxPageSize();
-        TestUtils.setPrivateField(configuration, "maxPageSize", maxPageSize);
+        final var shipped = configuration.getMaxPageBytes();
+        TestUtils.setPrivateField(configuration, "maxPageBytes", maxPageBytes);
         try {
             body.run();
         } finally {
-            TestUtils.setPrivateField(configuration, "maxPageSize", shipped);
+            TestUtils.setPrivateField(configuration, "maxPageBytes", shipped);
         }
     }
 
@@ -298,7 +298,7 @@ public class RecordReplacerTest {
 
     @Test
     public void aDeleteThatLeavesAQuarterPageDeadVacuumsThePage() throws Exception {
-        withMaxPageSize(rf.fx.page(0).length() + 3, () -> {
+        withMaxPageBytes(rf.fx.page(0).length() + 3, () -> {
             deleteTracked("a");
 
             assertEquals(StorageFixture.record("b", "old-b") + StorageFixture.record("c", "old-c"),
@@ -312,7 +312,7 @@ public class RecordReplacerTest {
 
     @Test
     public void aDeleteOfTheLastLiveRecordEmptiesThePageFile() throws Exception {
-        withMaxPageSize(10_000, () -> {
+        withMaxPageBytes(10_000, () -> {
             deleteTracked("a");
             deleteTracked("b");
             assertTrue(rf.fx.page(0).length() > 0, "two thirds of a big page is not worth a vacuum");
@@ -329,7 +329,7 @@ public class RecordReplacerTest {
 
     @Test
     public void aDeleteBelowTheThresholdLeavesThePageAlone() throws Exception {
-        withMaxPageSize(10_000, () -> {
+        withMaxPageBytes(10_000, () -> {
             final var lengthBefore = rf.fx.page(0).length();
 
             deleteTracked("b");
@@ -341,7 +341,7 @@ public class RecordReplacerTest {
 
     @Test
     public void aVacuumFailureAfterADurableDeleteIsLoggedAndTheDeleteStands() throws Exception {
-        withMaxPageSize(rf.fx.page(0).length() + 3, () -> {
+        withMaxPageBytes(rf.fx.page(0).length() + 3, () -> {
             final var old = rf.fx.indexed("a");
             assertTrue(rf.fx.paths.vacuumFile(PROJECT, COLL, 0).mkdirs(), "a directory where the temp file goes");
 

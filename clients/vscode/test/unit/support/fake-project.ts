@@ -3,7 +3,7 @@ import {
     ForbiddenError,
     NotFoundError,
     type Document,
-    type FileStat,
+    type FileInfo,
     type Project,
     type SharedModules,
 } from "mpp-client";
@@ -27,7 +27,7 @@ class Definitions {
 
     list(): Promise<{ name: string; version: number; collection?: string; raw: Document; source?: string }[]> {
         if (this.forbidden) {
-            return Promise.reject(new ForbiddenError("not allowed", { code: "403-1" }));
+            return Promise.reject(new ForbiddenError("not allowed", { rawCode: "403-1" }));
         }
         return Promise.resolve(
             [...this.rows.entries()].map(([name, row]) => ({
@@ -45,7 +45,7 @@ class Definitions {
         const current = this.rows.get(name);
         const expected = definition.ifVersion;
         if (typeof expected === "number" && expected !== (current?.version ?? 0)) {
-            throw new ConflictError("modified by someone else", { code: "409-8" });
+            throw new ConflictError("modified by someone else", { rawCode: "409-8" });
         }
         const version = (current?.version ?? 0) + 1;
         const stored: Record<string, unknown> = { ...definition };
@@ -71,7 +71,7 @@ export class FakeProject {
     readonly procedures$ = new Definitions();
     readonly entrypoints$ = new Definitions();
     readonly middlewares$ = new Definitions();
-    readonly mounts$ = new Definitions();
+    readonly staticMounts$ = new Definitions();
     readonly schedules$ = new Definitions();
     readonly triggers$ = new Definitions();
     readonly shared$ = new Definitions();
@@ -108,7 +108,7 @@ export class FakeProject {
             list: async (options: { project?: string; includeSource?: boolean } = {}) => {
                 this.calls.push(`LIST_SHARED_MODULES ${options.project ?? "*"} ${String(options.includeSource)}`);
                 if (options.includeSource === true && this.sharedSourceHidden) {
-                    throw new ForbiddenError("reading the source needs MANAGE", { code: "403-6" });
+                    throw new ForbiddenError("reading the source needs MANAGE", { rawCode: "403-6" });
                 }
                 const rows = await store.list();
                 return rows
@@ -170,8 +170,8 @@ export class FakeProject {
         return this.#definitions(this.middlewares$);
     }
 
-    mounts(): unknown {
-        return this.#definitions(this.mounts$);
+    staticMounts(): unknown {
+        return this.#definitions(this.staticMounts$);
     }
 
     schedules(): unknown {
@@ -209,7 +209,7 @@ export class FakeProject {
 
     listCollections(): Promise<string[]> {
         if (this.schemasForbidden) {
-            return Promise.reject(new ForbiddenError("not allowed", { code: "403-1" }));
+            return Promise.reject(new ForbiddenError("not allowed", { rawCode: "403-1" }));
         }
         return Promise.resolve([...this.collections].sort());
     }
@@ -221,7 +221,7 @@ export class FakeProject {
         const write = <V>(action: () => V): Promise<V> =>
             this.#write(() => {
                 if (!this.collections.has(collection)) {
-                    throw new NotFoundError(`Collection '${collection}' not found`, { code: "404-4" });
+                    throw new NotFoundError(`Collection '${collection}' not found`, { rawCode: "404-4" });
                 }
                 return action();
             });
@@ -290,12 +290,12 @@ export class FakeProject {
             findById: (id: string) =>
                 this.collections.has(collection) || documents.size > 0
                     ? Promise.resolve(documents.get(id))
-                    : Promise.reject(new NotFoundError("Collection not found", { code: "404-11" })),
+                    : Promise.reject(new NotFoundError("Collection not found", { rawCode: "404-11" })),
             insert: (document: Document) =>
                 write(() => {
                     const id = document._id as string;
                     if (documents.has(id)) {
-                        throw new ConflictError("exists", { code: "409-18" });
+                        throw new ConflictError("exists", { rawCode: "409-18" });
                     }
                     documents.set(id, document);
                     return { id, inserted: true };
@@ -311,7 +311,7 @@ export class FakeProject {
 
     files(): unknown {
         const files = this.files$;
-        const statOf = (path: string, file: StoredFile): FileStat => ({
+        const statOf = (path: string, file: StoredFile): FileInfo => ({
             path,
             kind: "FILE",
             size: file.content.length,
@@ -338,7 +338,7 @@ export class FakeProject {
                                 size: 0,
                                 version: "1",
                                 updatedAt: 1,
-                            } as FileStat;
+                            } as FileInfo;
                         }
                         continue;
                     }
@@ -349,7 +349,7 @@ export class FakeProject {
                             size: 0,
                             version: "1",
                             updatedAt: 1,
-                        } as FileStat;
+                        } as FileInfo;
                     }
                     yield statOf(path, file);
                 }
@@ -357,20 +357,20 @@ export class FakeProject {
             read: (path: string) => {
                 const file = files.get(path);
                 return file === undefined
-                    ? Promise.reject(new NotFoundError("no file", { code: "404-13" }))
+                    ? Promise.reject(new NotFoundError("no file", { rawCode: "404-13" }))
                     : Promise.resolve(file.content);
             },
             stat: (path: string) => {
                 const file = files.get(path);
                 return file === undefined
-                    ? Promise.reject(new NotFoundError("no file", { code: "404-13" }))
+                    ? Promise.reject(new NotFoundError("no file", { rawCode: "404-13" }))
                     : Promise.resolve(statOf(path, file));
             },
             write: (path: string, content: Uint8Array, options: { ifVersion?: string }) =>
                 this.#write(() => {
                     const current = files.get(path)?.version ?? "0";
                     if (options.ifVersion !== undefined && options.ifVersion !== current) {
-                        throw new ConflictError("changed", { code: "409-23" });
+                        throw new ConflictError("changed", { rawCode: "409-23" });
                     }
                     const version = this.putFile(path, new TextDecoder().decode(content));
                     return { path, version, size: content.length };

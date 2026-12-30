@@ -39,7 +39,7 @@ public final class Restore {
             return result;
         } catch (UncheckedIOException e) {
             restored = lines.sent;
-            err.println("cannot read the backup after line " + lines.handed + ": " + e.getCause());
+            err.println("cannot read the dump after line " + lines.handed + ": " + e.getCause());
             return ClientException.FAILED;
         } catch (ClientException e) {
             restored = lines.sent - 1;
@@ -60,7 +60,7 @@ public final class Restore {
             final InputStream decoded = gzipped ? new GZIPInputStream(pushback) : pushback;
             return new BufferedReader(new InputStreamReader(decoded, StandardCharsets.UTF_8));
         } catch (IOException e) {
-            throw new ClientException("cannot read the backup: " + e, ClientException.FAILED, e);
+            throw new ClientException("cannot read the dump: " + e, ClientException.FAILED, e);
         }
     }
 

@@ -9,7 +9,7 @@ import org.ccg.mpp.cache.Cache;
 import org.ccg.mpp.config.Globals;
 import org.ccg.mpp.data.DbEntry;
 import org.ccg.mpp.data.PkIndexEntry;
-import org.ccg.mpp.data.admin.AdminCollEntry;
+import org.ccg.mpp.data.admin.AdminCollectionEntry;
 import org.ccg.mpp.ejson.elements.JsonArray;
 import org.ccg.mpp.ejson.elements.JsonBaseElement;
 import org.ccg.mpp.ejson.elements.JsonNull;
@@ -47,9 +47,9 @@ public class IndexHelperReadTest {
     }
 
     private void setupCollection(Cache cache, DbEntry... entries) throws IOException {
-        final var adminCollEntry = new AdminCollEntry(TestGlobals.PROJECT, TestGlobals.COLL);
+        final var adminCollectionEntry = new AdminCollectionEntry(TestGlobals.PROJECT, TestGlobals.COLL);
         final var pk = new PkIndexEntry(TestGlobals.PROJECT, TestGlobals.COLL, "x", 0, 100, 0);
-        cache.putAdminCollectionEntry(adminCollEntry, pk);
+        cache.putAdminCollectionEntry(adminCollectionEntry, pk);
         for (var entry : entries) {
             TestUtils.cacheEntry(cache, TestGlobals.PROJECT, TestGlobals.COLL, entry);
         }

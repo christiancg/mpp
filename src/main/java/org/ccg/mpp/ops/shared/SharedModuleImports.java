@@ -35,9 +35,9 @@ public final class SharedModuleImports {
             final var target = sharedModules.get(name);
             if (target == null || !target.isEnabled() || !target.covers(importer)) {
                 return new OperationResponse(OperationType.SAVE_SHARED_MODULE,
-                        ErrorCode.PROCEDURE_IMPORT_NOT_FOUND.getDefaultMessage() + ": '" + specifier
+                        ErrorCode.IMPORT_NOT_FOUND.getDefaultMessage() + ": '" + specifier
                                 + "' is missing, disabled or not shared with every project this module is",
-                        ErrorCode.PROCEDURE_IMPORT_NOT_FOUND);
+                        ErrorCode.IMPORT_NOT_FOUND);
             }
         }
         return null;

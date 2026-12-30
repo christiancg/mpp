@@ -22,32 +22,34 @@ public final class TxCommitLog {
     private TxCommitLog() {
     }
 
-    public static String markerId(String txId) {
-        return txId + Globals.COLL_IDENTIFIER_SEPARATOR + AdminTransactionEntry.MARKER_LOCAL_COMMIT;
+    public static String markerId(String transactionId) {
+        return transactionId + Globals.COLL_IDENTIFIER_SEPARATOR + AdminTransactionEntry.MARKER_LOCAL_COMMIT;
     }
 
-    public static void recordLocalCommit(String txId, List<String> opIds, List<String> collections) throws Exception {
-        AdminOperationHelper.saveTransactionOp(localCommitMarker(txId, opIds, collections));
+    public static void recordLocalCommit(String transactionId, List<String> opIds, List<String> collections)
+            throws Exception {
+        AdminOperationHelper.saveTransactionOp(localCommitMarker(transactionId, opIds, collections));
     }
 
-    public static AdminTransactionEntry localCommitMarker(String txId, List<String> opIds, List<String> collections) {
+    public static AdminTransactionEntry localCommitMarker(String transactionId, List<String> opIds,
+            List<String> collections) {
         final var payload = new JsonObject();
         payload.add(OP_IDS_FIELD, stringArray(opIds));
         payload.add(COLLECTIONS_FIELD, stringArray(collections));
         payload.addProperty(COMMITTED_AT_FIELD, Long.toString(System.currentTimeMillis()));
-        return AdminTransactionEntry.marker(txId, AdminTransactionEntry.MARKER_LOCAL_COMMIT,
+        return AdminTransactionEntry.marker(transactionId, AdminTransactionEntry.MARKER_LOCAL_COMMIT,
                 AdminTransactionEntry.OP_TYPE_LOCAL_COMMIT, payload);
     }
 
-    public static void clearLocalCommit(String txId) throws Exception {
-        AdminOperationHelper.deleteTransactionOps(List.of(markerId(txId)));
+    public static void clearLocalCommit(String transactionId) throws Exception {
+        AdminOperationHelper.deleteTransactionOps(List.of(markerId(transactionId)));
     }
 
-    public static boolean isLocallyCommitted(String txId) {
-        return cache.getPkIndexTransaction(markerId(txId)) != null;
+    public static boolean isLocallyCommitted(String transactionId) {
+        return cache.getPkIndexTransaction(markerId(transactionId)) != null;
     }
 
-    public static List<String> localCommitTxIds() {
+    public static List<String> localCommitTransactionIds() {
         final var tail = Globals.COLL_IDENTIFIER_SEPARATOR + AdminTransactionEntry.MARKER_LOCAL_COMMIT;
         final var result = new ArrayList<String>();
         for (final var key : cache.getTransactionPkIndexes().keySet()) {
@@ -58,8 +60,8 @@ public final class TxCommitLog {
         return result;
     }
 
-    public static LocalCommitMarker readLocalCommitMarker(String txId) throws Exception {
-        final var entries = AdminOperationHelper.readTransactionOps(List.of(markerId(txId)));
+    public static LocalCommitMarker readLocalCommitMarker(String transactionId) throws Exception {
+        final var entries = AdminOperationHelper.readTransactionOps(List.of(markerId(transactionId)));
         if (entries.isEmpty()) {
             return null;
         }

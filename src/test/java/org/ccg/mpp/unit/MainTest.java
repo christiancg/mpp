@@ -94,7 +94,7 @@ public class MainTest {
     public void test_init_with_default_port()
             throws NoSuchFieldException, IllegalAccessException, InterruptedException {
         Configuration config = Configuration.getInstance();
-        TestUtils.setPrivateField(config, "filePath", TestGlobals.PATH);
+        TestUtils.setPrivateField(config, "dataPath", TestGlobals.PATH);
         TestUtils.setPrivateField(config, "logPath", TestGlobals.LOG_PATH);
         TestUtils.setPrivateField(config, "port", 9090);
         String[] args = new String[]{};
@@ -120,7 +120,7 @@ public class MainTest {
     @Test
     public void test_init_with_tls_enabled() throws NoSuchFieldException, IllegalAccessException, InterruptedException {
         Configuration config = Configuration.getInstance();
-        TestUtils.setPrivateField(config, "filePath", TestGlobals.PATH);
+        TestUtils.setPrivateField(config, "dataPath", TestGlobals.PATH);
         TestUtils.setPrivateField(config, "logPath", TestGlobals.LOG_PATH);
         TestUtils.setPrivateField(config, "port", 9092);
         TestUtils.setPrivateField(config, "tlsEnabled", true);
@@ -184,7 +184,7 @@ public class MainTest {
     @Test
     public void test_valid_port_arg_starts_server() throws Exception {
         Configuration config = Configuration.getInstance();
-        TestUtils.setPrivateField(config, "filePath", TestGlobals.PATH);
+        TestUtils.setPrivateField(config, "dataPath", TestGlobals.PATH);
         TestUtils.setPrivateField(config, "logPath", TestGlobals.LOG_PATH);
         String[] args = new String[]{"19099"};
         Thread thread = new Thread(() -> {
@@ -201,7 +201,7 @@ public class MainTest {
 
     @Test
     public void bindFailureExitsNonZero() throws Exception {
-        TestUtils.setPrivateField(config, "filePath", TestGlobals.PATH);
+        TestUtils.setPrivateField(config, "dataPath", TestGlobals.PATH);
         TestUtils.setPrivateField(config, "logPath", TestGlobals.LOG_PATH);
         final var exitField = ServerMain.class.getDeclaredField("exit");
         exitField.setAccessible(true);
@@ -229,7 +229,7 @@ public class MainTest {
     public void aLogThatCannotBeReplayedRefusesStartWithOneFatalLineInsteadOfAnException() throws Exception {
         assumeTrue(OwnerOnlyFiles.supported(), "only permission bits can make a file unreadable to its owner");
         TestUtils.standardTearDown();
-        TestUtils.setPrivateField(config, "filePath", TestGlobals.PATH);
+        TestUtils.setPrivateField(config, "dataPath", TestGlobals.PATH);
         TestUtils.setPrivateField(config, "logPath", TestGlobals.LOG_PATH);
         final var folder = new File(TestGlobals.PATH, "unreplayable/docs");
         assertTrue(folder.mkdirs());
@@ -254,7 +254,7 @@ public class MainTest {
 
     @Test
     public void test_main_refuses_to_start_with_the_shipped_admin_password() throws Exception {
-        TestUtils.setPrivateField(config, "filePath", TestGlobals.PATH);
+        TestUtils.setPrivateField(config, "dataPath", TestGlobals.PATH);
         TestUtils.setPrivateField(config, "logPath", TestGlobals.LOG_PATH);
         TestUtils.setPrivateField(config, "defaultAdminPassword", "administrator");
         final var dbPath = new File(TestGlobals.PATH);
@@ -269,7 +269,7 @@ public class MainTest {
     @Test
     public void test_main_refuses_a_blank_password_when_no_admin_exists() throws Exception {
         TestUtils.standardTearDown();
-        TestUtils.setPrivateField(config, "filePath", TestGlobals.PATH);
+        TestUtils.setPrivateField(config, "dataPath", TestGlobals.PATH);
         TestUtils.setPrivateField(config, "logPath", TestGlobals.LOG_PATH);
         TestUtils.setPrivateField(config, "defaultAdminPassword", "");
 

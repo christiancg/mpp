@@ -177,7 +177,7 @@ public class MetadataDeleteFailureTest {
 
         final var response = ProcedureOperationHelper.executeList(new ListProceduresRequest(TestGlobals.PROJECT), null);
 
-        assertEquals(ErrorCode.ERROR_RETRIEVING.getCode(), response.getErrorCode());
+        assertEquals(ErrorCode.ERROR_FINDING_DOCUMENT.getCode(), response.getErrorCode());
     }
 
     @Test
@@ -188,7 +188,7 @@ public class MetadataDeleteFailureTest {
         final var response = TriggerOperationHelper
                 .executeList(new ListTriggersRequest(TestGlobals.PROJECT, TestGlobals.COLL));
 
-        assertEquals(ErrorCode.ERROR_RETRIEVING.getCode(), response.getErrorCode());
+        assertEquals(ErrorCode.ERROR_FINDING_DOCUMENT.getCode(), response.getErrorCode());
     }
 
     @Test
@@ -197,7 +197,7 @@ public class MetadataDeleteFailureTest {
 
         final var response = ScheduleOperationHelper.executeList(new ListSchedulesRequest(TestGlobals.PROJECT));
 
-        assertEquals(ErrorCode.ERROR_RETRIEVING.getCode(), response.getErrorCode());
+        assertEquals(ErrorCode.ERROR_FINDING_DOCUMENT.getCode(), response.getErrorCode());
     }
 
     @Test
@@ -207,6 +207,6 @@ public class MetadataDeleteFailureTest {
 
         final var response = ProcedureCallHelper.execute(request, ADMIN, null);
 
-        assertEquals(ErrorCode.ERROR_RETRIEVING.getCode(), response.getErrorCode());
+        assertEquals(ErrorCode.ERROR_FINDING_DOCUMENT.getCode(), response.getErrorCode());
     }
 }

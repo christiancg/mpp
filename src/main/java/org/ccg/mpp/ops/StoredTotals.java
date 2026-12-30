@@ -12,13 +12,13 @@ record StoredTotals(long projects, long collections, long pages, long entries, l
         if (pageEntries == null) {
             return new StoredTotals(0L, 1L, 0L, 0L, 0L);
         }
-        long entryCount = 0L;
+        long documentCount = 0L;
         long sizeBytes = 0L;
         for (var page : pageEntries) {
-            entryCount += page.getEntryCount();
-            sizeBytes += page.getPageSize();
+            documentCount += page.getDocumentCount();
+            sizeBytes += page.getSizeBytes();
         }
-        return new StoredTotals(0L, 1L, pageEntries.size(), entryCount, sizeBytes);
+        return new StoredTotals(0L, 1L, pageEntries.size(), documentCount, sizeBytes);
     }
 
     static StoredTotals ofProject(String projectName) {

@@ -40,7 +40,7 @@ Returns the server's build and readiness state. Allowed before authentication.
 
 ## project_stats
 
-Returns the server-wide statistics document (`GET_PROJECT_STATS` without a project). For an admin it carries
+Returns the statistics of every project the user can see (`GET_PROJECT_STATS`). For an admin it also carries
 `liveStreams`, this node's open live-entrypoint streams against their capacity and the refused count.
 
 ## change_password

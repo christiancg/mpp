@@ -4,7 +4,7 @@ import org.ccg.mpp.config.Configuration;
 import org.ccg.mpp.data.DbEntry;
 import org.ccg.mpp.ops.resp.OperationResponse;
 
-// maxDocumentSize is enforced on every write path, transactional or not - one error for one condition.
+// maxDocumentBytes is enforced on every write path, transactional or not - one error for one condition.
 public final class DocumentSizeGuard {
     private static final Configuration configuration = Configuration.getInstance();
     private static final long MAX_UTF8_BYTES_PER_CHAR = 3L;
@@ -16,13 +16,13 @@ public final class DocumentSizeGuard {
         return checkSize(entry.byteSize(), type);
     }
 
-    public static boolean exceedsMaxDocumentSize(CharSequence text) {
-        final long maxDocumentSize = configuration.getMaxDocumentSize();
-        return (long) text.length() * MAX_UTF8_BYTES_PER_CHAR > maxDocumentSize && utf8Length(text) > maxDocumentSize;
+    public static boolean exceedsMaxDocumentBytes(CharSequence text) {
+        final long maxDocumentBytes = configuration.getMaxDocumentBytes();
+        return (long) text.length() * MAX_UTF8_BYTES_PER_CHAR > maxDocumentBytes && utf8Length(text) > maxDocumentBytes;
     }
 
-    public static boolean exceedsMaxDocumentSize(long byteCount) {
-        return byteCount > configuration.getMaxDocumentSize();
+    public static boolean exceedsMaxDocumentBytes(long byteCount) {
+        return byteCount > configuration.getMaxDocumentBytes();
     }
 
     public static long utf8Length(CharSequence text) {
@@ -45,12 +45,11 @@ public final class DocumentSizeGuard {
     }
 
     private static OperationResponse checkSize(int size, OperationType type) {
-        final var maxDocumentSize = configuration.getMaxDocumentSize();
-        if (size <= maxDocumentSize) {
+        final var maxDocumentBytes = configuration.getMaxDocumentBytes();
+        if (size <= maxDocumentBytes) {
             return null;
         }
-        return new OperationResponse(type,
-                "Document size of " + size + " bytes exceeds the maximum allowed size of " + maxDocumentSize + " bytes",
-                ErrorCode.DOCUMENT_TOO_LARGE);
+        return new OperationResponse(type, "Document size of " + size + " bytes exceeds the maximum allowed size of "
+                + maxDocumentBytes + " bytes", ErrorCode.DOCUMENT_TOO_LARGE);
     }
 }

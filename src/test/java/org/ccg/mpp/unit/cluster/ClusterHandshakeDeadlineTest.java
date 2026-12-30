@@ -110,7 +110,7 @@ public class ClusterHandshakeDeadlineTest {
     @Test
     public void oversizedFrameAfterHelloIsRateLimited() throws Exception {
         TestUtils.setPrivateField(config, "clusterSecret", "frame-secret");
-        TestUtils.setPrivateField(config, "clusterMaxFrameSize", "1Kb");
+        TestUtils.setPrivateField(config, "clusterMaxFrameBytes", "1Kb");
         try {
             final var logger = Mockito.mock(Logger.class);
             final var warnings = new AtomicInteger();
@@ -132,7 +132,7 @@ public class ClusterHandshakeDeadlineTest {
             assertTrue(warnings.get() <= Globals.LOG_RATE_LIMIT_PER_SECOND * 2, "warnings logged: " + warnings.get());
         } finally {
             TestUtils.setPrivateField(config, "clusterSecret", ConfigKey.CLUSTER_SECRET.defaultValue());
-            TestUtils.setPrivateField(config, "clusterMaxFrameSize", ConfigKey.CLUSTER_MAX_FRAME_SIZE.defaultValue());
+            TestUtils.setPrivateField(config, "clusterMaxFrameBytes", ConfigKey.CLUSTER_MAX_FRAME_BYTES.defaultValue());
         }
     }
 

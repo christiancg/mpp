@@ -395,9 +395,9 @@ public final class SaveOperationHelper {
         if (pageEntry == null) {
             return null;
         }
-        return PagePlacement.forUpdate(pageEntry.getPageSize(),
+        return PagePlacement.forUpdate(pageEntry.getSizeBytes(),
                 fs.pageFileLength(projectName, collName, idxEntry.getPage()), lineLength,
-                configuration.getMaxPageSize());
+                configuration.getMaxPageBytes());
     }
 
     // The caller must already hold the collection write lock.

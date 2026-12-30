@@ -23,7 +23,7 @@ public sealed class DirectoryUploadTests : IDisposable
     public void Dispose() => _local.Delete(true);
 
     [Fact]
-    public async Task FoldersAreCreatedInOrderBeforeEveryFileIsUploadedInOrder()
+    public async Task DirectoriesAreCreatedInOrderBeforeEveryFileIsUploadedInOrder()
     {
         Write("b.txt", "b");
         Write("a/x.txt", "x");
@@ -33,7 +33,7 @@ public sealed class DirectoryUploadTests : IDisposable
         var result = await Files.UploadDirectoryAsync(_local.FullName, "site/");
         Assert.Equal(new DirectoryUploadResult(4, 0), result);
         Assert.Equal(["/site", "/site/a", "/site/a/y", "/site/empty"], PathsOf("MAKE_DIRECTORY"));
-        Assert.All(Sent("MAKE_DIRECTORY"), request => Assert.True(request["recursive"]!.GetValue<bool>()));
+        Assert.All(Sent("MAKE_DIRECTORY"), request => Assert.True(request["createParents"]!.GetValue<bool>()));
         Assert.Equal(["/site/.hidden", "/site/a/x.txt", "/site/a/y/z.bin", "/site/b.txt"], Sent("MOVE_FILE").Select(request => Text(request, "to")));
         Assert.All(Sent("MOVE_FILE"), request => Assert.True(request["overwrite"]!.GetValue<bool>()));
         Assert.Equal(["h", "x", "z", "b"], Sent("WRITE_FILE").Select(request => Encoding.UTF8.GetString(Convert.FromBase64String(Text(request, "content")))));
@@ -44,14 +44,14 @@ public sealed class DirectoryUploadTests : IDisposable
     }
 
     [Fact]
-    public async Task TheRemoteFolderIsNormalizedAndTheRootTakesNoExtraSlash()
+    public async Task TheRemoteDirectoryIsNormalizedAndTheRootTakesNoExtraSlash()
     {
         Write("f.txt", "f");
         await Files.UploadDirectoryAsync(_local.FullName, "/");
         Assert.Equal(["/"], PathsOf("MAKE_DIRECTORY"));
         Assert.Equal(["/f.txt"], Sent("MOVE_FILE").Select(request => Text(request, "to")));
         _recorder.Channel.Requests.Clear();
-        await Files.UploadDirectoryAsync(_local.FullName, "//site//", new UploadDirectoryOptions());
+        await Files.UploadDirectoryAsync(_local.FullName, "//site//", new DirectoryUploadOptions());
         Assert.Equal(["/site"], PathsOf("MAKE_DIRECTORY"));
         Assert.Equal(["/site/f.txt"], Sent("MOVE_FILE").Select(request => Text(request, "to")));
         _recorder.Channel.Requests.Clear();
@@ -64,7 +64,7 @@ public sealed class DirectoryUploadTests : IDisposable
     }
 
     [Fact]
-    public async Task ALocalPathThatIsNoFolderFailsBeforeAnyRequest()
+    public async Task ALocalPathThatIsNoDirectoryFailsBeforeAnyRequest()
     {
         var file = Write("plain.txt", "p");
         await Assert.ThrowsAsync<ArgumentException>(() => Files.UploadDirectoryAsync(file, "/r"));
@@ -90,7 +90,7 @@ public sealed class DirectoryUploadTests : IDisposable
             "DELETE_FILE" => RecordingChannel.Ok(request, new JsonObject { ["deletedCount"] = deletions[Text(request, "path")] }),
             _ => RecordingChannel.Ok(request),
         };
-        var result = await Files.UploadDirectoryAsync(_local.FullName, "/r", new UploadDirectoryOptions { DeleteExtra = true });
+        var result = await Files.UploadDirectoryAsync(_local.FullName, "/r", new DirectoryUploadOptions { DeleteExtra = true });
         Assert.Equal(new DirectoryUploadResult(2, 6), result);
         var lists = Sent("LIST_FILES").ToList();
         Assert.Equal(2, lists.Count);
@@ -111,7 +111,7 @@ public sealed class DirectoryUploadTests : IDisposable
             "DELETE_FILE" => RecordingChannel.Ok(request, new JsonObject { ["deletedCount"] = 1 }),
             _ => RecordingChannel.Ok(request),
         };
-        var result = await Files.UploadDirectoryAsync(_local.FullName, "/tmp/../site/.", new UploadDirectoryOptions { DeleteExtra = true });
+        var result = await Files.UploadDirectoryAsync(_local.FullName, "/tmp/../site/.", new DirectoryUploadOptions { DeleteExtra = true });
         Assert.Equal(new DirectoryUploadResult(1, 1), result);
         Assert.Equal(["/site"], PathsOf("LIST_FILES"));
         Assert.Equal(["/site/old.txt"], PathsOf("DELETE_FILE"));
@@ -119,7 +119,7 @@ public sealed class DirectoryUploadTests : IDisposable
     }
 
     [Fact]
-    public async Task LinksToFoldersBrokenLinksAndPipesAreSkippedAndALinkToAFileIsUploaded()
+    public async Task LinksToDirectoriesBrokenLinksAndPipesAreSkippedAndALinkToAFileIsUploaded()
     {
         if (OperatingSystem.IsWindows())
         {
@@ -160,7 +160,7 @@ public sealed class DirectoryUploadTests : IDisposable
             ? RecordingChannel.Error(request, "ERROR", "409-21")
             : RecordingChannel.Ok(request);
         var error = await Assert.ThrowsAsync<ConflictException>(() =>
-            Files.UploadDirectoryAsync(_local.FullName, "/s", new UploadDirectoryOptions { DeleteExtra = true }));
+            Files.UploadDirectoryAsync(_local.FullName, "/s", new DirectoryUploadOptions { DeleteExtra = true }));
         Assert.Equal(ErrorCode.FileKindMismatch, error.Code);
         Assert.Equal(["MAKE_DIRECTORY", "WRITE_FILE", "MOVE_FILE", "DELETE_FILE"], _recorder.Channel.Requests.Select(request => Text(request, "type")));
         Assert.StartsWith("/s/.1.txt.upload-", Text(_recorder.Channel.Last, "path"), StringComparison.Ordinal);

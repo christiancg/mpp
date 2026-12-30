@@ -11,7 +11,7 @@ import org.ccg.mpp.bckg_ops.events.Event;
 import org.ccg.mpp.bckg_ops.events.EventType;
 import org.ccg.mpp.cache.Cache;
 import org.ccg.mpp.data.DbEntry;
-import org.ccg.mpp.data.admin.AdminCollEntry;
+import org.ccg.mpp.data.admin.AdminCollectionEntry;
 import org.ccg.mpp.data.admin.AdminPageEntry;
 import org.ccg.mpp.data.admin.AdminProjectEntry;
 import org.ccg.mpp.ejson.elements.JsonObject;
@@ -52,13 +52,13 @@ public class EventBatchCoalescingTest {
 
     private static int totalEntryCount(String collName) {
         final var pageEntries = IocContainer.get(Cache.class).getAdminPageEntries(TestGlobals.PROJECT, collName);
-        return pageEntries == null ? 0 : pageEntries.stream().mapToInt(AdminPageEntry::getEntryCount).sum();
+        return pageEntries == null ? 0 : pageEntries.stream().mapToInt(AdminPageEntry::getDocumentCount).sum();
     }
 
     private static void seedCollections() throws IOException, InterruptedException {
         AdminOperationHelper.saveProjectEntry(new AdminProjectEntry(TestGlobals.PROJECT));
-        AdminOperationHelper.saveCollectionEntry(new AdminCollEntry(TestGlobals.PROJECT, TestGlobals.COLL));
-        AdminOperationHelper.saveCollectionEntry(new AdminCollEntry(TestGlobals.PROJECT, OTHER_COLL));
+        AdminOperationHelper.saveCollectionEntry(new AdminCollectionEntry(TestGlobals.PROJECT, TestGlobals.COLL));
+        AdminOperationHelper.saveCollectionEntry(new AdminCollectionEntry(TestGlobals.PROJECT, OTHER_COLL));
     }
 
     @Test

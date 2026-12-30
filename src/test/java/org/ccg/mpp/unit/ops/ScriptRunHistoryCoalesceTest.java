@@ -25,7 +25,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 public class ScriptRunHistoryCoalesceTest {
-    private static final String RUNS_LOG = Globals.SCRIPT_RUNS_COLLECTION_NAME + Globals.WAL_EXTENSION;
+    private static final String RUNS_LOG = Globals.SCRIPT_RUNS_COLLECTION_NAME + Globals.WAL_FILE_EXTENSION;
     private static final long WAIT_MILLIS = 10_000L;
 
     private final Configuration configuration = Configuration.getInstance();

@@ -62,7 +62,7 @@ public class ScriptAdmissionTest {
         }
         assertEquals(0, admission.available());
         admission.release();
-        assertEquals(0, admission.getRejected());
+        assertEquals(0, admission.getRefused());
         assertEquals(0, admission.getWaited());
     }
 
@@ -98,7 +98,7 @@ public class ScriptAdmissionTest {
         final var elapsedMs = (System.nanoTime() - start) / 1_000_000L;
         releaseNow.countDown();
         assertTrue(elapsedMs >= 50L, "returned after only " + elapsedMs + "ms, so it did not wait");
-        assertEquals(1, admission.getRejected());
+        assertEquals(1, admission.getRefused());
         assertEquals(0, admission.getWaited());
     }
 
@@ -120,7 +120,7 @@ public class ScriptAdmissionTest {
         assertTrue(held.await(30, TimeUnit.SECONDS));
         assertTrue(admission.tryAcquire());
         assertEquals(1, admission.getWaited());
-        assertEquals(0, admission.getRejected());
+        assertEquals(0, admission.getRefused());
     }
 
     @Test
@@ -187,7 +187,7 @@ public class ScriptAdmissionTest {
         assertTrue(refused.get());
         assertTrue(flagRestored.get(), "the interrupt flag was swallowed");
         // An interrupted wait never held a permit, so it is not counted as a capacity rejection.
-        assertEquals(0, admission.getRejected());
+        assertEquals(0, admission.getRefused());
     }
 
     private static ScriptAdmission tenantAdmission(int nodeWide, int perUser, int perProject) {
@@ -203,7 +203,7 @@ public class ScriptAdmissionTest {
         assertEquals(new ScriptAdmission.Refusal(ScriptAdmission.SCOPE_USER),
                 admission.acquire("alice", "project1", false), "alice is already at her ceiling");
         assertAdmitted(admission.acquire("bob", "project1", false), "bob has his own slice");
-        assertEquals(1L, admission.getRejectedPerUser());
+        assertEquals(1L, admission.getRefusedPerUser());
     }
 
     @Test
@@ -213,7 +213,7 @@ public class ScriptAdmissionTest {
         assertEquals(new ScriptAdmission.Refusal(ScriptAdmission.SCOPE_PROJECT),
                 admission.acquire("bob", "project1", false), "project1 is already at its ceiling");
         assertAdmitted(admission.acquire("bob", "project2", false));
-        assertEquals(1L, admission.getRejectedPerProject());
+        assertEquals(1L, admission.getRefusedPerProject());
     }
 
     // The failure mode the Permit exists to prevent: a refusal at an inner level must give the node-wide
@@ -258,8 +258,8 @@ public class ScriptAdmissionTest {
         for (var i = 0; i < 20; i++) {
             assertAdmitted(admission.acquire("alice", "project1", false));
         }
-        assertEquals(0L, admission.getRejectedPerUser());
-        assertEquals(0L, admission.getRejectedPerProject());
+        assertEquals(0L, admission.getRefusedPerUser());
+        assertEquals(0L, admission.getRefusedPerProject());
     }
 
     @Test

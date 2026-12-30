@@ -23,7 +23,7 @@ beforeEach(() => {
         2,
     );
     remote.middlewares$.put("auth", { phase: "INGRESS", procedureName: "getOrder" });
-    remote.mounts$.put("site", { pathPrefix: "/", directory: "/public" });
+    remote.staticMounts$.put("site", { pathPrefix: "/", directory: "/public" });
     remote.schedules$.put("nightly", { procedureName: "getOrder", intervalMs: 1000 });
     remote.triggers$.put("audit", { procedureName: "getOrder", events: ["CREATED"], collection: "orders" });
     remote.collections.add("orders").add("script_runs").add("plain");
@@ -113,7 +113,7 @@ describe("listing", () => {
 
     test("any other failure is not hidden", async () => {
         remote.schemasForbidden = false;
-        remote.listCollections = () => Promise.reject(new MppError("boom", { code: "500-1" }));
+        remote.listCollections = () => Promise.reject(new MppError("boom", { rawCode: "500-1" }));
         await expect(gateway.listing([])).rejects.toThrow("boom");
     });
 });
@@ -123,7 +123,7 @@ describe("one item", () => {
         [{ kind: ItemKind.PROCEDURE, name: "getOrder" }, 4],
         [{ kind: ItemKind.ENTRYPOINT, name: "getOrder" }, 2],
         [{ kind: ItemKind.MIDDLEWARE, name: "auth" }, 1],
-        [{ kind: ItemKind.MOUNT, name: "site" }, 1],
+        [{ kind: ItemKind.STATIC_MOUNT, name: "site" }, 1],
         [{ kind: ItemKind.SCHEDULE, name: "nightly" }, 1],
         [{ kind: ItemKind.TRIGGER, name: "audit", collection: "orders" }, 1],
         [{ kind: ItemKind.FILE, name: "/public/index.html" }, "101"],
@@ -152,8 +152,8 @@ describe("one item", () => {
         const files = remote.files() as Record<string, unknown>;
         remote.files = () => ({
             ...files,
-            read: () => Promise.reject(new ForbiddenError("no", { code: "403-1" })),
-            stat: () => Promise.reject(new ForbiddenError("no", { code: "403-1" })),
+            read: () => Promise.reject(new ForbiddenError("no", { rawCode: "403-1" })),
+            stat: () => Promise.reject(new ForbiddenError("no", { rawCode: "403-1" })),
         });
         await expect(gateway.read({ kind: ItemKind.FILE, name: "/x" })).rejects.toBeInstanceOf(ForbiddenError);
         await expect(gateway.entry({ kind: ItemKind.FILE, name: "/x" })).rejects.toBeInstanceOf(ForbiddenError);
@@ -200,7 +200,7 @@ describe("write", () => {
             3,
         ],
         [{ kind: ItemKind.MIDDLEWARE, name: "auth" }, '{"phase":"EGRESS","procedureName":"getOrder"}', 1, 2],
-        [{ kind: ItemKind.MOUNT, name: "site" }, '{"pathPrefix":"/app","directory":"/public"}', 1, 2],
+        [{ kind: ItemKind.STATIC_MOUNT, name: "site" }, '{"pathPrefix":"/app","directory":"/public"}', 1, 2],
         [{ kind: ItemKind.SCHEDULE, name: "nightly" }, '{"procedureName":"getOrder","cron":"0 0 * * *"}', 1, 2],
         [
             { kind: ItemKind.TRIGGER, name: "audit", collection: "orders" },
@@ -214,7 +214,7 @@ describe("write", () => {
 
     test("an invalid definition is a codec error before anything is sent", async () => {
         await expect(
-            gateway.write({ kind: ItemKind.MOUNT, name: "site" }, bytesOf("{}"), undefined, undefined),
+            gateway.write({ kind: ItemKind.STATIC_MOUNT, name: "site" }, bytesOf("{}"), undefined, undefined),
         ).rejects.toBeInstanceOf(CodecError);
     });
 
@@ -253,7 +253,7 @@ describe("write", () => {
         const item = { kind: ItemKind.DOCUMENT, name: "i1", collection: "invoices" };
         expect(await gateway.read(item)).toBeUndefined();
         expect((await gateway.listing([item])).entries.has("data/invoices/i1.json")).toBe(false);
-        const missing = new NotFoundError("Project not found", { code: "404-4" });
+        const missing = new NotFoundError("Project not found", { rawCode: "404-4" });
         remote.collection = () => ({ findById: () => Promise.reject(missing) });
         await expect(gateway.read(item)).rejects.toBe(missing);
     });
@@ -298,7 +298,7 @@ describe("remove", () => {
         [{ kind: ItemKind.PROCEDURE, name: "getOrder" }, () => remote.procedures$.rows.has("getOrder")],
         [{ kind: ItemKind.ENTRYPOINT, name: "getOrder" }, () => remote.entrypoints$.rows.has("getOrder")],
         [{ kind: ItemKind.MIDDLEWARE, name: "auth" }, () => remote.middlewares$.rows.has("auth")],
-        [{ kind: ItemKind.MOUNT, name: "site" }, () => remote.mounts$.rows.has("site")],
+        [{ kind: ItemKind.STATIC_MOUNT, name: "site" }, () => remote.staticMounts$.rows.has("site")],
         [{ kind: ItemKind.SCHEDULE, name: "nightly" }, () => remote.schedules$.rows.has("nightly")],
         [{ kind: ItemKind.TRIGGER, name: "audit", collection: "orders" }, () => remote.triggers$.rows.has("audit")],
         [{ kind: ItemKind.SCHEMA, name: "schema", collection: "orders" }, () => remote.schemas.has("orders")],

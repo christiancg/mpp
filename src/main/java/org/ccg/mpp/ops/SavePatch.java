@@ -4,9 +4,9 @@ import java.util.List;
 import org.ccg.mpp.ejson.elements.JsonObject;
 import org.ccg.mpp.ops.req.BulkSaveRequest;
 import org.ccg.mpp.ops.req.SaveRequest;
+import org.ccg.mpp.ops.resp.ConditionalSaveResponse;
 import org.ccg.mpp.ops.resp.OperationResponse;
 import org.ccg.mpp.ops.resp.SaveResponse;
-import org.ccg.mpp.ops.resp.SaveWhereResponse;
 
 public final class SavePatch {
     private SavePatch() {
@@ -23,7 +23,7 @@ public final class SavePatch {
     public static OperationResponse unmatched(SaveRequest request) {
         return request.getCondition() == null
                 ? new OperationResponse(OperationType.SAVE, ErrorCode.DOCUMENT_NOT_FOUND)
-                : new SaveWhereResponse(0);
+                : new ConditionalSaveResponse(0);
     }
 
     static SaveRequest saveOf(SaveRequest request, BulkSaveRequest merged) {
@@ -35,7 +35,7 @@ public final class SavePatch {
     }
 
     static OperationResponse updatedById(OperationResponse response) {
-        return response instanceof SaveResponse ? new SaveWhereResponse(1) : response;
+        return response instanceof SaveResponse ? new ConditionalSaveResponse(1) : response;
     }
 
     public static BulkSaveRequest bulkSaveOf(SaveRequest request, List<JsonObject> mergedDocuments) {

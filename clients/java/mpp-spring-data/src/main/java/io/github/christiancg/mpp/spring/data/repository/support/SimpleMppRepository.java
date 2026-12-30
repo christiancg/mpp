@@ -27,7 +27,7 @@ public class SimpleMppRepository<T> implements MppRepository<T, String> {
 
     @Override
     public <S extends T> List<S> saveAll(Iterable<S> entities) {
-        return operations.saveAll(entities);
+        return operations.bulkSave(entities);
     }
 
     @Override

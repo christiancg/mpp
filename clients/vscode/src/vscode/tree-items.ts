@@ -1,6 +1,6 @@
 import type { Document } from "mpp-client";
 import * as vscode from "vscode";
-import { RUN_HISTORY_COLLECTION } from "../core/catalogue.js";
+import { SCRIPT_RUNS_COLLECTION } from "../core/catalogue.js";
 import { indexKindOf } from "../core/creation.js";
 import { companionOf, ItemKind } from "../core/layout.js";
 import { liveDescription } from "../core/live-streams.js";
@@ -19,11 +19,11 @@ export function showHiddenSource(node: Extract<TreeNode, { type: "item" }>): voi
 export const GROUPS: readonly { group: Group; label: string; icon: string }[] = [
     { group: "collections", label: "Collections", icon: "table" },
     { group: "procedures", label: "Procedures", icon: "symbol-function" },
-    { group: "shared", label: "Shared modules", icon: "library" },
+    { group: "sharedModules", label: "Shared modules", icon: "library" },
     { group: "resources", label: "Resources", icon: "key" },
     { group: "entrypoints", label: "Entrypoints", icon: "globe" },
     { group: "middlewares", label: "Middlewares", icon: "filter" },
-    { group: "mounts", label: "Static mounts", icon: "file-symlink-directory" },
+    { group: "staticMounts", label: "Static mounts", icon: "file-symlink-directory" },
     { group: "schedules", label: "Schedules", icon: "watch" },
     { group: "files", label: "Files", icon: "files" },
     { group: "quotas", label: "Quotas", icon: "dashboard" },
@@ -34,7 +34,7 @@ const ICON_BY_KIND: Readonly<Record<ItemKind, string>> = {
     sharedModule: "library",
     entrypoint: "globe",
     middleware: "filter",
-    mount: "file-symlink-directory",
+    staticMount: "file-symlink-directory",
     schedule: "watch",
     resource: "symbol-constant",
     serviceSource: "server-process",
@@ -176,7 +176,7 @@ export function treeItemOf(node: TreeNode): vscode.TreeItem {
         case "collection":
             return Object.assign(new vscode.TreeItem(node.collection, collapsed), {
                 contextValue: "collection",
-                iconPath: new vscode.ThemeIcon(node.collection === RUN_HISTORY_COLLECTION ? "history" : "table"),
+                iconPath: new vscode.ThemeIcon(node.collection === SCRIPT_RUNS_COLLECTION ? "history" : "table"),
             });
         case "triggers":
             return Object.assign(new vscode.TreeItem("Triggers", collapsed), {

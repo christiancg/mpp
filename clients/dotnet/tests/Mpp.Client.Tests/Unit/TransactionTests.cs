@@ -109,7 +109,7 @@ public sealed class TransactionTests : IAsyncLifetime
         var orders = transaction.Collection<Order>("shop", "orders");
         await orders.AsQueryable().Where(o => o.Paid).ToListAsync();
         await orders.SaveAsync(new Order { Id = "o-1" });
-        await orders.SaveAllAsync([new Order()]);
+        await orders.BulkSaveAsync([new Order()]);
         await orders.FindByIdAsync("o-1");
         await orders.DeleteAsync("o-1");
         await orders.Query().CountAsync();

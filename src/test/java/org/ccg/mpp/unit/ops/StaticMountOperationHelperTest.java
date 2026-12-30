@@ -70,8 +70,8 @@ public class StaticMountOperationHelperTest {
 
     @BeforeEach
     void reset() throws Exception {
-        for (final var name : fs.metadataFiles().listMountNames(PROJECT)) {
-            fs.metadataFiles().deleteMount(PROJECT, name);
+        for (final var name : fs.metadataFiles().listStaticMountNames(PROJECT)) {
+            fs.metadataFiles().deleteStaticMount(PROJECT, name);
             cache.removeMount(PROJECT, name);
         }
         mountTable.reload(PROJECT);
@@ -141,7 +141,7 @@ public class StaticMountOperationHelperTest {
     @Test
     public void test_a_taken_prefix_is_refused() {
         save(request("one", "/docs"), DEFINER);
-        assertEquals(ErrorCode.STATIC_MOUNT_PREFIX_TAKEN.getCode(),
+        assertEquals(ErrorCode.STATIC_MOUNT_PREFIX_CONFLICT.getCode(),
                 save(request("two", "/docs/"), DEFINER).getErrorCode());
         assertInstanceOf(SaveStaticMountResponse.class, save(request("one", "/docs"), DEFINER));
     }

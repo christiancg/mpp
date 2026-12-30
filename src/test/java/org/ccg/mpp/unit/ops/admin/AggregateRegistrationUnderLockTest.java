@@ -60,7 +60,7 @@ public class AggregateRegistrationUnderLockTest {
     private static OperationResponse aggregate() {
         final var request = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         request.setPipeline(List.of());
-        return ReadPathHelper.processAggregateOperation(request, null);
+        return ReadPathHelper.processAggregate(request, null);
     }
 
     @Test

@@ -69,7 +69,7 @@ def write_mpp_config(memory: int, synced: bool, heap_percent: int = DEFAULT_HEAP
                         extra: Optional[List[str]] = None) -> None:
     os.makedirs(GENERATED, exist_ok=True)
     cache_budget_mb = memory * heap_percent // 100 // MIB // CACHE_SHARE_OF_HEAP_DIVISOR
-    lines = ["port=8989", "filePath=db", "logPath=logs", f"defaultAdminUsername={USERNAME}",
+    lines = ["port=8989", "dataPath=db", "logPath=logs", f"defaultAdminUsername={USERNAME}",
              f"defaultAdminPassword={PASSWORD}", f"maxMemory={cache_budget_mb}mb", "maxConnections=500",
              f"syncWrites={str(synced).lower()}", *(extra or [])]
     path = os.path.join(GENERATED, "mpp.cfg")
@@ -165,10 +165,10 @@ def run_engine(env: Dict[str, str], engine: str, run_id: str, workload_args: Lis
     compose(env, "--profile", engine, "up", "-d", engine)
     try:
         meter = phase_cpu.PhaseCpu(cpu_stat_reader(env, engine))
-        status = phase_cpu.follow(COMPOSE + ["--profile", "client", "run", "--rm", "-T", "bench", "python", "-u",
-                                             "bench_client.py", "--engine", engine, "--out",
-                                             f"/results/{run_id}/{engine}.json", "--durability", durability,
-                                             *workload_args], env, relay(meter))
+        command = [*COMPOSE, "--profile", "client", "run", "--rm", "-T", "bench", "python", "-u", "bench_client.py",
+                   "--engine", engine, "--out", f"/results/{run_id}/{engine}.json", "--durability", durability]
+        command.extend(workload_args)
+        status = phase_cpu.follow(command, env, relay(meter))
         path = os.path.join(RESULTS, run_id, f"{engine}.json")
         if os.path.exists(path):
             with open(path) as handle:

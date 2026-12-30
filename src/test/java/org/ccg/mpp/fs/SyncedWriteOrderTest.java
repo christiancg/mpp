@@ -29,8 +29,8 @@ public class SyncedWriteOrderTest {
     private static final String COLL = "orderColl";
     private static final String PAGE = COLL + "-0.dat";
     private static final String PK = COLL + "-pk.idx";
-    private static final String INTENTS = COLL + Globals.INTENT_LOG_EXTENSION;
-    private static final String WAL = COLL + Globals.WAL_EXTENSION;
+    private static final String INTENTS = COLL + Globals.INTENT_LOG_FILE_EXTENSION;
+    private static final String WAL = COLL + Globals.WAL_FILE_EXTENSION;
 
     @TempDir
     File tmp;

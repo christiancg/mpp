@@ -43,7 +43,7 @@ public class TransactionTriggerStagingTest {
     private static final String TRIGGER = "t";
     private static final String DOC_ID = "tx-doc";
     private static final String OTHER_COLL = "other-staging";
-    private static final String TX_ID = "staging-tx";
+    private static final String TRANSACTION_ID = "staging-tx";
     private static final Configuration configuration = Configuration.getInstance();
 
     private final ClientTracker clientTracker = IocContainer.get(ClientTracker.class);
@@ -96,19 +96,19 @@ public class TransactionTriggerStagingTest {
         };
     }
 
-    private static List<String> recordIdsOfTheRun(String txId) {
-        return TriggerRunLog.recordIdsFor(TriggerRunLog.deterministicRunId(txId, TestGlobals.PROJECT, TestGlobals.COLL,
-                TRIGGER, EventType.CREATED, DOC_ID));
+    private static List<String> recordIdsOfTheRun(String transactionId) {
+        return TriggerRunLog.recordIdsFor(TriggerRunLog.deterministicRunId(transactionId, TestGlobals.PROJECT,
+                TestGlobals.COLL, TRIGGER, EventType.CREATED, DOC_ID));
     }
 
     @Test
     public void test_trigger_runs_are_recorded_before_the_commit_marker_is_cleared() {
         final var clientId = transactionSavingOneDocument();
-        final var txId = transactionIdOf(clientId);
+        final var transactionId = transactionIdOf(clientId);
         final var calls = new CopyOnWriteArrayList<String>();
 
         try (var ignoredAdmin = mockStatic(AdminOperationHelper.class, invocation -> {
-            calls.add(TransactionRecordCalls.clearsLocalCommit(invocation, txId)
+            calls.add(TransactionRecordCalls.clearsLocalCommit(invocation, transactionId)
                     ? CLEAR_LOCAL_COMMIT
                     : invocation.getMethod().getName());
             return invocation.callRealMethod();
@@ -125,21 +125,22 @@ public class TransactionTriggerStagingTest {
     @Test
     public void test_a_committed_transaction_records_its_run_under_the_deterministic_id() {
         final var clientId = transactionSavingOneDocument();
-        final var txId = transactionIdOf(clientId);
+        final var transactionId = transactionIdOf(clientId);
 
         assertEquals(OperationStatus.OK, TransactionOperationHelper.commit(clientId).getStatus());
 
-        assertEquals(1, recordIdsOfTheRun(txId).size());
+        assertEquals(1, recordIdsOfTheRun(transactionId).size());
     }
 
     @Test
     public void test_replay_after_a_kill_past_staging_records_each_run_once() throws Exception {
         final var clientId = transactionSavingOneDocument();
-        final var txId = transactionIdOf(clientId);
+        final var transactionId = transactionIdOf(clientId);
         final var failuresLeft = new AtomicInteger(1);
 
         try (var ignored = mockStatic(AdminOperationHelper.class, invocation -> {
-            if (TransactionRecordCalls.clearsLocalCommit(invocation, txId) && failuresLeft.getAndDecrement() > 0) {
+            if (TransactionRecordCalls.clearsLocalCommit(invocation, transactionId)
+                    && failuresLeft.getAndDecrement() > 0) {
                 throw new IOException("killed after staging");
             }
             return invocation.callRealMethod();
@@ -147,11 +148,11 @@ public class TransactionTriggerStagingTest {
             assertEquals(ErrorCode.TRANSACTION_HALF_APPLIED.getCode(),
                     TransactionOperationHelper.commit(clientId).getErrorCode());
         }
-        assertEquals(1, recordIdsOfTheRun(txId).size(), "the interrupted commit had already staged its run");
+        assertEquals(1, recordIdsOfTheRun(transactionId).size(), "the interrupted commit had already staged its run");
 
         TransactionOperationHelper.cleanupOrphansAtStartup();
 
-        assertEquals(1, recordIdsOfTheRun(txId).size(), "the replay must replace the staged run, not add one");
+        assertEquals(1, recordIdsOfTheRun(transactionId).size(), "the replay must replace the staged run, not add one");
         assertEquals(1, TriggerRunLog.pending().size());
     }
 
@@ -162,10 +163,10 @@ public class TransactionTriggerStagingTest {
         try {
             final var batch = WriteEffects.batched();
             TriggerHelper.stageCommitted(TestGlobals.PROJECT, TestGlobals.COLL, EventType.CREATED,
-                    List.of(entryOf(TestGlobals.COLL, DOC_ID)), "owner", 0, TX_ID, batch);
+                    List.of(entryOf(TestGlobals.COLL, DOC_ID)), "owner", 0, TRANSACTION_ID, batch);
             TriggerHelper.stageCommitted(TestGlobals.PROJECT, OTHER_COLL, EventType.CREATED,
-                    List.of(entryOf(OTHER_COLL, DOC_ID)), "owner", 0, TX_ID, batch);
-            batch.flushStaging(TX_ID);
+                    List.of(entryOf(OTHER_COLL, DOC_ID)), "owner", 0, TRANSACTION_ID, batch);
+            batch.flushStaging(TRANSACTION_ID);
 
             final var runs = TriggerRunLog.pending();
             assertEquals(2, runs.size(), "each collection's run must keep its own record");
@@ -182,10 +183,11 @@ public class TransactionTriggerStagingTest {
                 List.of(triggerOn(EventType.DELETED, TriggerDefinition.MODE_BATCH)));
 
         final var batch = WriteEffects.batched();
-        TriggerHelper.stageCommitted(TestGlobals.PROJECT, TestGlobals.COLL, EventType.DELETED, List
-                .of(entryOf(TestGlobals.COLL, "d1"), entryOf(TestGlobals.COLL, "d2"), entryOf(TestGlobals.COLL, "d3")),
-                "owner", 0, TX_ID, batch);
-        batch.flushStaging(TX_ID);
+        TriggerHelper.stageCommitted(
+                TestGlobals.PROJECT, TestGlobals.COLL, EventType.DELETED, List.of(entryOf(TestGlobals.COLL, "d1"),
+                        entryOf(TestGlobals.COLL, "d2"), entryOf(TestGlobals.COLL, "d3")),
+                "owner", 0, TRANSACTION_ID, batch);
+        batch.flushStaging(TRANSACTION_ID);
 
         final var runs = TriggerRunLog.pending();
         assertEquals(1, runs.size());

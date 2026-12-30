@@ -147,7 +147,7 @@ public final class DataRequestValidator {
             return base;
         }
         if (request.getPipeline() == null) {
-            return ValidationResult.fail("AGGREGATE request requires an pipeline array");
+            return ValidationResult.fail("AGGREGATE request requires a pipeline array");
         }
         return validateAggregationSteps(request.getPipeline());
     }

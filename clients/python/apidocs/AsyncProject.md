@@ -42,8 +42,8 @@ Args:
 
 ## stats
 
-Returns this project's statistics document. For an admin, a project owner or a holder of script `MANAGE`, its entry
-carries `liveStreams`: the open live-entrypoint streams across the cluster, in all and per entrypoint. Its `quotas`
+Returns the statistics of every project the user can see (`GET_PROJECT_STATS`), one entry each under `projects`. For an
+admin, a project owner or a holder of script `MANAGE`, this project's entry carries `liveStreams`: the open live-entrypoint streams across the cluster, in all and per entrypoint. Its `quotas`
 document has one entry per quota with its `limit`, `unlimited`, `overridden` and, when it could be read, `used`.
 
 ## set_owners
@@ -100,7 +100,7 @@ Returns the HTTP middlewares of this project.
 
 Returns the files of this project.
 
-## mounts
+## static_mounts
 
 Returns the static mounts of this project.
 

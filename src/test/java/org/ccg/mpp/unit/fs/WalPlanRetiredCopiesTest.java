@@ -69,7 +69,7 @@ public class WalPlanRetiredCopiesTest extends FileSystemTestBase {
     @AfterEach
     public void restoreDefaults() throws Exception {
         fs.snapshotFiles().onRetiredCopies(RetiredCopies.NONE);
-        TestUtils.setPrivateField(Configuration.getInstance(), "maxPageSize", ConfigKey.MAX_PAGE_SIZE.defaultValue());
+        TestUtils.setPrivateField(Configuration.getInstance(), "maxPageBytes", ConfigKey.MAX_PAGE_BYTES.defaultValue());
     }
 
     private static DbEntry entry(String id, String value) {
@@ -151,7 +151,7 @@ public class WalPlanRetiredCopiesTest extends FileSystemTestBase {
 
     @Test
     public void test_a_vacuum_move_reports_nothing() throws Exception {
-        TestUtils.setPrivateField(Configuration.getInstance(), "maxPageSize", 1024L);
+        TestUtils.setPrivateField(Configuration.getInstance(), "maxPageBytes", 1024L);
         final var rows = new ArrayList<PkIndexEntry>();
         for (final var id : List.of("a", "b", "c", "d")) {
             rows.add(fs.insertIntoCollection(entry(id, "x".repeat(200))));

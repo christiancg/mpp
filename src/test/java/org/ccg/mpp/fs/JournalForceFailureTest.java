@@ -71,7 +71,7 @@ public class JournalForceFailureTest {
     public void anIntentLogWhoseForceFailedIsRewrittenBeforeTheNextIntent() throws Exception {
         final var journal = new WriteIntentJournal(paths);
         final var held = journal.begin(PROJECT, COLL, List.of(new WriteIntent.Vacuum(1)));
-        recorder.failingFor(Globals.INTENT_LOG_EXTENSION);
+        recorder.failingFor(Globals.INTENT_LOG_FILE_EXTENSION);
         assertThrows(IOException.class, () -> journal.begin(PROJECT, COLL, List.of(new WriteIntent.Vacuum(2))));
         recorder.failingFor(null);
         final var log = paths.intentLog(PROJECT, COLL);

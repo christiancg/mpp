@@ -41,7 +41,7 @@ public class SnapshotLifecycleTest {
     @AfterEach
     public void tearDown() throws Exception {
         TestUtils.setPrivateField(configuration, "snapshotMaxBytes", ConfigKey.SNAPSHOT_MAX_BYTES.defaultValue());
-        TestUtils.setPrivateField(configuration, "snapshotMaxOpen", ConfigKey.SNAPSHOT_MAX_OPEN.defaultValue());
+        TestUtils.setPrivateField(configuration, "maxSnapshots", ConfigKey.MAX_SNAPSHOTS.defaultValue());
         support.tearDown();
     }
 
@@ -50,7 +50,7 @@ public class SnapshotLifecycleTest {
     }
 
     private File snapshotFolder(String snapshotId) {
-        return new File(TestGlobals.PATH, Globals.SNAPSHOT_FOLDER_NAME + File.separator + snapshotId);
+        return new File(TestGlobals.PATH, Globals.SNAPSHOTS_FOLDER + File.separator + snapshotId);
     }
 
     @Test
@@ -176,11 +176,11 @@ public class SnapshotLifecycleTest {
     }
 
     @Test
-    public void test_snapshot_max_open_is_enforced_and_a_release_makes_room() throws Exception {
-        TestUtils.setPrivateField(configuration, "snapshotMaxOpen", 1);
+    public void test_max_snapshots_is_enforced_and_a_release_makes_room() throws Exception {
+        TestUtils.setPrivateField(configuration, "maxSnapshots", 1);
         final var first = support.start();
 
-        assertCode(ErrorCode.SNAPSHOT_LIMIT_REACHED,
+        assertCode(ErrorCode.TOO_MANY_SNAPSHOTS,
                 support.send("{\"type\":\"START_SNAPSHOT\",\"project\":\"" + SnapshotTestSupport.PROJECT + "\"}"));
         support.release(support.client, first);
         support.start();

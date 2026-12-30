@@ -32,7 +32,7 @@ public class PageRollbackTest extends FileSystemTestBase {
 
     private File pageFile(long page) {
         return new File(collectionFolder(),
-                TestGlobals.COLL + Globals.FILE_PAGE_SEPARATOR + page + Globals.DB_FILE_EXTENSION);
+                TestGlobals.COLL + Globals.FILE_PAGE_SEPARATOR + page + Globals.PAGE_FILE_EXTENSION);
     }
 
     private File pkIndexFile() {
@@ -44,7 +44,7 @@ public class PageRollbackTest extends FileSystemTestBase {
         final var pkIndex = new File(collectionFolder(),
                 TestGlobals.COLL + "-" + Globals.PK_INDEX_FILE_NAME + Globals.INDEX_FILE_EXTENSION);
         Files.deleteIfExists(pkIndex.toPath());
-        assertTrue(pkIndex.mkdirs(), "the test needs the pk index path to be unwritable");
+        assertTrue(pkIndex.mkdirs(), "the test needs the primary-key index path to be unwritable");
     }
 
     private static DbEntry entry(String id) {
@@ -143,9 +143,9 @@ public class PageRollbackTest extends FileSystemTestBase {
 
         assertArrayEquals(beforePage, Files.readAllBytes(pageFile().toPath()),
                 "records appended before the failing page must be truncated back off it, or they stay on the"
-                        + " page with no pk index row and REINDEX cannot rebuild one");
+                        + " page with no primary-key index row and REINDEX cannot rebuild one");
         assertEquals(beforeIndex, Files.readString(pkIndexFile().toPath()),
-                "no id of the failed batch may reach the pk index");
+                "no id of the failed batch may reach the primary-key index");
     }
 
     @Test
@@ -159,7 +159,7 @@ public class PageRollbackTest extends FileSystemTestBase {
         assertTrue(pageFile(1).delete(), "the unwritable placeholder must be gone before the collection is scanned");
 
         assertEquals(idsInThePkIndex(), idsOnThePages(),
-                "a record on a page with no pk index row is returned by a scan and invisible to FIND_BY_ID,"
+                "a record on a page with no primary-key index row is returned by a scan and invisible to FIND_BY_ID,"
                         + " index-only COUNT and DELETE");
     }
 

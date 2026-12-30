@@ -1,6 +1,6 @@
 A script running on the server.
 
-@param RunId the id `Scripts.CancelAsync` takes
+@param RunId the id `ScriptRuns.CancelAsync` takes
 @param Node the cluster node it runs on
 @param Kind `RUN_SCRIPT`, `CALL_PROCEDURE`, a trigger or a schedule
 @param Project its project
@@ -40,7 +40,7 @@ The cluster node the run is on, or null on a single server.
 The row as the server sent it.
 
 ## RunId
-The id `Scripts.CancelAsync` takes.
+The id `ScriptRuns.CancelAsync` takes.
 
 ## Username
 Who started the run, or null.

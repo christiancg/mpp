@@ -66,20 +66,20 @@ describe("users", () => {
         await it.client.admin().users().create(USER, FIRST);
         const text = JSON.stringify({
             admin: false,
-            global: ["CREATE_PROJECT"],
-            projects: { [PROJECT]: "READ" },
-            collections: { [`${PROJECT}|orders`]: "READ_WRITE" },
-            scripts: { [PROJECT]: "RUN" },
+            globalPermissions: ["CREATE_PROJECT"],
+            projectPermissions: { [PROJECT]: "READ" },
+            collectionPermissions: { [`${PROJECT}|orders`]: "READ_WRITE" },
+            scriptPermissions: { [PROJECT]: "RUN" },
         });
         await it.client.admin().users().changePermissions(USER, permissionsOf(text));
         expect(JSON.parse(permissionsText(await userInfo(USER)))).toEqual(JSON.parse(text));
         await it.client.admin().users().changePermissions(USER, permissionsOf("{}"));
         expect(JSON.parse(permissionsText(await userInfo(USER)))).toEqual({
             admin: false,
-            global: [],
-            projects: {},
-            collections: {},
-            scripts: {},
+            globalPermissions: [],
+            projectPermissions: {},
+            collectionPermissions: {},
+            scriptPermissions: {},
         });
         await it.client.admin().users().delete(USER);
     });
@@ -95,18 +95,18 @@ describe("users", () => {
         };
         let text = permissionsText(await userInfo(USER));
         for (const permission of Object.values(GlobalPermission)) {
-            text = add(text, "permissions.global", permission);
+            text = add(text, "permissions.globalPermissions", permission);
         }
-        text = add(text, "permissions.projects", { key: OTHER, level: "READ_WRITE" });
-        text = add(text, "permissions.collections", { key: `${PROJECT}|orders`, level: "READ" });
-        text = add(text, "permissions.scripts", { key: PROJECT, level: "MANAGE" });
+        text = add(text, "permissions.projectPermissions", { key: OTHER, level: "READ_WRITE" });
+        text = add(text, "permissions.collectionPermissions", { key: `${PROJECT}|orders`, level: "READ" });
+        text = add(text, "permissions.scriptPermissions", { key: PROJECT, level: "MANAGE" });
         await it.client.admin().users().changePermissions(USER, permissionsOf(text));
         expect(JSON.parse(permissionsText(await userInfo(USER)))).toEqual({
             admin: false,
-            global: Object.values(GlobalPermission).sort(),
-            projects: { [OTHER]: "READ_WRITE" },
-            collections: { [`${PROJECT}|orders`]: "READ" },
-            scripts: { [PROJECT]: "MANAGE" },
+            globalPermissions: Object.values(GlobalPermission).sort(),
+            projectPermissions: { [OTHER]: "READ_WRITE" },
+            collectionPermissions: { [`${PROJECT}|orders`]: "READ" },
+            scriptPermissions: { [PROJECT]: "MANAGE" },
         });
         await it.client.admin().users().delete(USER);
     });
@@ -129,7 +129,7 @@ describe("projects and collections", () => {
 
     test("reindex rebuilds the indexed fields and the primary key", async () => {
         const orders = it.client.project(PROJECT).collection("orders");
-        await orders.saveAll([
+        await orders.bulkSave([
             { _id: "o1", total: 1 },
             { _id: "o2", total: 2 },
         ]);
@@ -138,7 +138,7 @@ describe("projects and collections", () => {
         expect(indexed?.map((index) => index.field)).toEqual(["total"]);
         expect((await orders.indexes().reindex()).rebuiltFields).toEqual(["total"]);
         expect((await orders.indexes().reindex("total")).rebuiltFields).toEqual(["total"]);
-        expect((await orders.indexes().reindexPrimaryKey()).primaryKeyEntries).toBe(2);
+        expect((await orders.indexes().reindexPrimaryKey()).primaryKeyEntryCount).toBe(2);
     });
 
     test("a trigger test answers for every event", async () => {
@@ -180,7 +180,7 @@ describe("projects and collections", () => {
 describe("shared modules", () => {
     test("an admin's push keeps the module's scope, and a non-admin's is refused", async () => {
         await it.client.project(OTHER).create();
-        await it.client.sharedModules.save({
+        await it.client.sharedModules().save({
             name: "helpers",
             source: "export const one = 1;",
             projects: [PROJECT, OTHER],
@@ -196,7 +196,7 @@ describe("shared modules", () => {
             undefined,
         );
         expect(version).toBe(2);
-        const saved = (await it.client.sharedModules.list({ includeSource: true })).find((m) => m.name === "helpers");
+        const saved = (await it.client.sharedModules().list({ includeSource: true })).find((m) => m.name === "helpers");
         expect(saved).toMatchObject({
             projects: [OTHER, PROJECT],
             allProjects: false,
@@ -218,6 +218,6 @@ describe("shared modules", () => {
         await writer.close();
 
         await gateway.remove(item);
-        expect((await it.client.sharedModules.list()).some((m) => m.name === "helpers")).toBe(false);
+        expect((await it.client.sharedModules().list()).some((m) => m.name === "helpers")).toBe(false);
     });
 });

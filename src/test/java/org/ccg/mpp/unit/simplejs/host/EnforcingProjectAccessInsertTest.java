@@ -120,8 +120,8 @@ public class EnforcingProjectAccessInsertTest {
         final var outcome = admin.bulkInsert(TestGlobals.PROJECT, TestGlobals.COLL,
                 List.of(named("bin1", "first"), named("bin2", "second")));
 
-        assertEquals(List.of("bin1", "bin2"), outcome.inserted());
-        assertTrue(outcome.updated().isEmpty());
+        assertEquals(List.of("bin1", "bin2"), outcome.insertedIds());
+        assertTrue(outcome.updatedIds().isEmpty());
         assertEquals("second", nameOf("bin2"));
     }
 

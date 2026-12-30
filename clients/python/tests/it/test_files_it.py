@@ -41,9 +41,9 @@ async def test_binary_and_text_round_trip(shop: AsyncProject) -> None:
     await files.write("/notes/hello.txt", "héllo wörld\n")
     assert await files.read_text("/notes/hello.txt") == "héllo wörld\n"
     window = await files.read_range("/bin/all.dat", 250, 100)
-    assert (window.data, window.offset, window.size, window.eof) == (ALL_BYTES[250:], 250, 256, True)
+    assert (window.content, window.offset, window.size, window.eof) == (ALL_BYTES[250:], 250, 256, True)
     past = await files.read_range("/bin/all.dat", 1000)
-    assert (past.data, past.eof) == (b"", True)
+    assert (past.content, past.eof) == (b"", True)
 
 
 async def test_append_stat_and_conditional_writes(shop: AsyncProject) -> None:
@@ -73,9 +73,9 @@ async def test_list_pages_move_and_recursive_delete(shop: AsyncProject) -> None:
         await files.write(f"/site/page{index}.html", f"<p>{index}</p>")
     made = await files.make_directory("/site/assets/img")
     assert made.created_count == 2
-    top = [entry.path async for entry in files.list("/site", limit=2)]
+    top = [entry.path async for entry in files.list("/site", page_size=2)]
     assert top == ["/site/assets", *(f"/site/page{index}.html" for index in range(5))]
-    everything = [entry.path async for entry in files.list("/site", recursive=True, limit=3)]
+    everything = [entry.path async for entry in files.list("/site", recursive=True, page_size=3)]
     assert len(everything) == 7
     assert everything == sorted(everything)
     moved = await files.move("/site", "/www")
@@ -133,9 +133,9 @@ async def test_a_directory_upload_mirrors_a_local_tree(shop: AsyncProject, tmp_p
     assert file_in_the_way.value.raw_code == "409-20"
     await files.delete("/clash/empty")
     await files.make_directory("/clash/index.html")
-    with pytest.raises(ConflictError) as folder_in_the_way:
+    with pytest.raises(ConflictError) as directory_in_the_way:
         await files.upload_directory(tmp_path, "/clash")
-    assert folder_in_the_way.value.raw_code == "409-21"
+    assert directory_in_the_way.value.raw_code == "409-21"
 
 
 def test_the_sync_api_uploads_a_directory(sync_client: MppClient, tmp_path: Path) -> None:
@@ -173,7 +173,7 @@ def test_the_sync_api_handles_files(sync_client: MppClient) -> None:
         target = io.BytesIO()
         files.download("/big.bin", target)
         assert target.getvalue() == payload
-        assert [entry.path for entry in files.list(limit=1)] == ["/all.bin", "/big.bin", "/log.txt"]
+        assert [entry.path for entry in files.list(page_size=1)] == ["/all.bin", "/big.bin", "/log.txt"]
         assert files.move("/log.txt", "/logs/log.txt").path == "/logs/log.txt"
         assert files.stat("/logs").kind == FileKind.DIRECTORY
         assert files.delete("/logs", recursive=True) == 2

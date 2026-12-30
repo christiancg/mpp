@@ -32,8 +32,9 @@ import org.ccg.mpp.ops.resp.CallProcedureResponse;
 import org.ccg.mpp.ops.resp.CancelScriptRunResponse;
 import org.ccg.mpp.ops.resp.CloseConnectionResponse;
 import org.ccg.mpp.ops.resp.CloseLiveStreamsResponse;
+import org.ccg.mpp.ops.resp.ConditionalDeleteResponse;
+import org.ccg.mpp.ops.resp.ConditionalSaveResponse;
 import org.ccg.mpp.ops.resp.DeleteFileResponse;
-import org.ccg.mpp.ops.resp.DeleteManyResponse;
 import org.ccg.mpp.ops.resp.DeleteResponse;
 import org.ccg.mpp.ops.resp.FileInfo;
 import org.ccg.mpp.ops.resp.FindByIdResponse;
@@ -59,8 +60,7 @@ import org.ccg.mpp.ops.resp.ListenResponse;
 import org.ccg.mpp.ops.resp.MakeDirectoryResponse;
 import org.ccg.mpp.ops.resp.MoveFileResponse;
 import org.ccg.mpp.ops.resp.OperationResponse;
-import org.ccg.mpp.ops.resp.PrimaryKeyReindexResponse;
-import org.ccg.mpp.ops.resp.ProjectQuotasResponse;
+import org.ccg.mpp.ops.resp.PkReindexResponse;
 import org.ccg.mpp.ops.resp.ReadFileResponse;
 import org.ccg.mpp.ops.resp.ReadSnapshotResponse;
 import org.ccg.mpp.ops.resp.ReindexResponse;
@@ -76,8 +76,8 @@ import org.ccg.mpp.ops.resp.SaveSchemaResponse;
 import org.ccg.mpp.ops.resp.SaveSharedModuleResponse;
 import org.ccg.mpp.ops.resp.SaveStaticMountResponse;
 import org.ccg.mpp.ops.resp.SaveTriggerResponse;
-import org.ccg.mpp.ops.resp.SaveWhereResponse;
 import org.ccg.mpp.ops.resp.ServerInfoResponse;
+import org.ccg.mpp.ops.resp.SetProjectQuotasResponse;
 import org.ccg.mpp.ops.resp.StartSnapshotResponse;
 import org.ccg.mpp.ops.resp.StartTransactionResponse;
 import org.ccg.mpp.ops.resp.StatFileResponse;
@@ -110,7 +110,7 @@ public class ResponseBytesTest {
         result.setEndedAt(5);
         result.setDurationMs(4);
         result.setIndexesUsed(List.of("name"));
-        result.setLocksAcquired(List.of("db|coll"));
+        result.setLocksAcquired(List.of("project|coll"));
         result.setSuggestions(List.of("index 界"));
         return result;
     }
@@ -123,19 +123,20 @@ public class ResponseBytesTest {
         final var doc = document("doc-1");
         final var rows = List.of(doc, document("doc-2"), new JsonObject());
         final var logs = List.of("log 界", "😀");
-        return List.of(new OperationResponse(OperationType.LIST_PROJECTS, ErrorCode.ERROR_RETRIEVING),
+        return List.of(new OperationResponse(OperationType.LIST_PROJECTS, ErrorCode.ERROR_FINDING_DOCUMENT),
                 OperationResponse.ok(OperationType.CREATE_PROJECT, "créé 界"),
-                new OperationResponse(OperationType.SAVE, ErrorCode.ERROR_RETRIEVING, "détail \uD800"),
+                new OperationResponse(OperationType.SAVE, ErrorCode.ERROR_FINDING_DOCUMENT, "détail \uD800"),
                 new AggregateResponse("ok", rows), new AggregateResponse("ok", List.of()),
                 new AggregateAnalyzeResponse("ok", rows, analyzeResult()),
                 new BulkSaveResponse("ok", List.of("a", "界"), List.of("c")),
                 new CallProcedureResponse("ok", doc, logs, false, "run-1"),
-                new CallProcedureResponse("failed", ErrorCode.ERROR_RETRIEVING, logs, true, "run-2", List.of("at x")),
+                new CallProcedureResponse("failed", ErrorCode.ERROR_FINDING_DOCUMENT, logs, true, "run-2",
+                        List.of("at x")),
                 new CancelScriptRunResponse("ok", true), new CloseLiveStreamsResponse("ok", 3L),
-                new CloseConnectionResponse(), new DeleteResponse("ok"), new DeleteManyResponse(42L),
-                new SaveWhereResponse(42L), new FindByIdResponse("ok", doc), new FindByIdResponse("ok", null),
+                new CloseConnectionResponse(), new DeleteResponse("ok"), new ConditionalDeleteResponse(42L),
+                new ConditionalSaveResponse(42L), new FindByIdResponse("ok", doc), new FindByIdResponse("ok", null),
                 new GetProjectStatsResponse("ok", doc), new GetSchemaResponse("ok", doc),
-                new ProjectQuotasResponse("ok", "project1", doc),
+                new SetProjectQuotasResponse("ok", "project1", doc),
                 new ListCollectionsResponse("ok", List.of("c1", "c2")),
                 new ListProjectsResponse("ok", List.of("project1")), new ListProceduresResponse("ok", rows),
                 new ListSchedulesResponse("ok", rows), new ListEntrypointsResponse("ok", rows),
@@ -147,11 +148,10 @@ public class ResponseBytesTest {
                 new ListTriggerRunsResponse("ok", rows), new ListTriggersResponse("ok", rows),
                 new ListUsersResponse("ok", rows), new ListenEndedResponse("listen-1", "collection dropped"),
                 new ListenResponse("listen-1", rows, "hash", true), new ListenResponse("listen-2", rows, "h", false),
-                new PrimaryKeyReindexResponse("ok", List.of("f"),
-                        new PkRebuild(List.of(), 2, true, List.of(), List.of())),
+                new PkReindexResponse("ok", List.of("f"), new PkRebuild(List.of(), 2, true, List.of(), List.of())),
                 new ReindexResponse("ok", List.of("f", "g")), new ResolveTriggerRunResponse("ok", false),
                 new ServerInfoResponse("ok", doc), new RunScriptResponse("ok", doc, logs, true, "run-3"),
-                new RunScriptResponse("failed", ErrorCode.ERROR_RETRIEVING, logs, false, "run-4"),
+                new RunScriptResponse("failed", ErrorCode.ERROR_FINDING_DOCUMENT, logs, false, "run-4"),
                 new SaveProcedureResponse("ok", 3L), new SaveResponse("ok", "doc-1", true),
                 new SaveScheduleResponse("ok", 5L), new SaveEntrypointResponse("ok", 2L, 7L),
                 new SaveSchemaResponse("ok", List.of("warning 界")), new SaveTriggerResponse("ok", 4L, "alice"),

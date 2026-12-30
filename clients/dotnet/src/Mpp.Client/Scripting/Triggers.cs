@@ -41,10 +41,10 @@ public sealed class Triggers
         return [.. ResponseDecoder.Documents(reply, "triggers").Select(Descriptors.Trigger)];
     }
 
-    public async Task<TriggerTestResult> TestAsync(string name, TriggerEvent triggerEvent, Document sample, CancellationToken ct = default)
+    public async Task<TriggerTestResult> TestAsync(string name, TriggerEvent triggerEvent, Document document, CancellationToken ct = default)
     {
         var reply = await _context.Channel
-            .SendAsync(Operation.TestTrigger, ScriptRequestEncoder.TestTrigger(_project, _collection, name, triggerEvent, sample), ct)
+            .SendAsync(Operation.TestTrigger, ScriptRequestEncoder.TestTrigger(_project, _collection, name, triggerEvent, document), ct)
             .ConfigureAwait(false);
         return new TriggerTestResult(
             ResponseDecoder.TextOf(reply["decision"]) ?? string.Empty,

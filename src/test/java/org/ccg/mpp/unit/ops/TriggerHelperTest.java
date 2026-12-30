@@ -242,9 +242,8 @@ public class TriggerHelperTest {
 
     @Test
     public void test_a_failed_bulk_save_fires_nothing() {
-        assertTrue(capture(
-                () -> runStagedQuietly(new OperationResponse(OperationType.BULK_SAVE, ErrorCode.ERROR_BULK_SAVING)))
-                .isEmpty());
+        assertTrue(capture(() -> runStagedQuietly(
+                new OperationResponse(OperationType.BULK_SAVE, ErrorCode.ERROR_SAVING_DOCUMENTS))).isEmpty());
     }
 
     private static void runStagedQuietly(OperationResponse response) {

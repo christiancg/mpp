@@ -6,17 +6,17 @@ from base_utils import check, check_field, check_result, check_status, section
 
 LARGE_WRITE_BYTES = 20 * 1024 * 1024
 OVERSIZED_WRITE_BYTES = 26 * 1024 * 1024
-FILES_MAX_FILE_SIZE = "24Mb"
+FILES_MAX_FILE_BYTES = "24Mb"
 FILES_MAX_ENTRIES = 40
-MAX_REQUEST_SIZE = "1Mb"
+MAX_REQUEST_BYTES = "1Mb"
 MAX_MEMORY_BYTES = 128 * 1024 * 1024
 READER = "fs_script_reader"
 READER_PASSWORD = "password1234"
 
 
 def settings() -> dict:
-    return {"maxRequestSize": MAX_REQUEST_SIZE, "filesMaxFileSize": FILES_MAX_FILE_SIZE,
-            "filesMaxEntriesPerProject": FILES_MAX_ENTRIES, "filesMaxReadBytes": "4Mb",
+    return {"maxRequestBytes": MAX_REQUEST_BYTES, "filesMaxFileBytes": FILES_MAX_FILE_BYTES,
+            "maxFileEntriesPerProject": FILES_MAX_ENTRIES, "filesMaxReadBytes": "4Mb",
             "scriptMaxMemoryBytes": MAX_MEMORY_BYTES, "scriptTimeoutMs": 60_000, "triggersEnabled": True}
 
 
@@ -96,7 +96,7 @@ def test_fs_errors(conn: bu.Conn, project: str, quota_project: str):
 
 
 def test_fs_large_write(conn: bu.Conn, project: str):
-    section(f"fs: a {LARGE_WRITE_BYTES // (1024 * 1024)} MB write goes up in chunks (maxRequestSize {MAX_REQUEST_SIZE})")
+    section(f"fs: a {LARGE_WRITE_BYTES // (1024 * 1024)} MB write goes up in chunks (maxRequestBytes {MAX_REQUEST_BYTES})")
     reply = run(conn, project, """
         import fs from "fs";
         const bytes = Buffer.alloc(%d);

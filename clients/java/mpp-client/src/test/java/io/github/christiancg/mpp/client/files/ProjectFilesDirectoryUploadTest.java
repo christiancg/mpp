@@ -74,18 +74,18 @@ public class ProjectFilesDirectoryUploadTest {
     }
 
     @Test
-    public void test_folders_come_first_in_path_order_then_every_file_through_a_staged_upload() throws IOException {
+    public void test_directories_come_first_in_path_order_then_every_file_through_a_staged_upload() throws IOException {
         write("b.txt", "bee");
         write("a/x.txt", "ex");
         write("a-b.txt", "dash");
         Files.createDirectories(local.resolve("a/c"));
         Files.createDirectories(local.resolve("z"));
         final var result = files.uploadDirectory(local, "/site");
-        assertEquals(new DirectoryUpload(3, 0), result);
+        assertEquals(new DirectoryUploadResult(3, 0), result);
         assertEquals(List.of("MAKE_DIRECTORY /site", "MAKE_DIRECTORY /site/a", "MAKE_DIRECTORY /site/a/c",
                 "MAKE_DIRECTORY /site/z", "WRITE_FILE CREATE", "MOVE_FILE /site/a-b.txt", "WRITE_FILE CREATE",
                 "MOVE_FILE /site/a/x.txt", "WRITE_FILE CREATE", "MOVE_FILE /site/b.txt"), calls());
-        assertTrue(channel.requests().get(0).get("recursive").asBoolean());
+        assertTrue(channel.requests().get(0).get("createParents").asBoolean());
         assertTrue(channel.requests().get(5).get("overwrite").asBoolean());
         assertEquals("dash", contentWrittenTo("/site/a-b.txt"));
         assertEquals("ex", contentWrittenTo("/site/a/x.txt"));
@@ -93,13 +93,13 @@ public class ProjectFilesDirectoryUploadTest {
     }
 
     @Test
-    public void test_an_empty_folder_only_creates_the_remote_folder() throws IOException {
-        assertEquals(new DirectoryUpload(0, 0), files.uploadDirectory(local, "/empty"));
+    public void test_an_empty_directory_only_creates_the_remote_directory() throws IOException {
+        assertEquals(new DirectoryUploadResult(0, 0), files.uploadDirectory(local, "/empty"));
         assertEquals(List.of("MAKE_DIRECTORY /empty"), calls());
     }
 
     @Test
-    public void test_the_remote_folder_is_normalised_and_the_root_takes_files_directly() throws IOException {
+    public void test_the_remote_directory_is_normalised_and_the_root_takes_files_directly() throws IOException {
         write("deep/one.txt", "1");
         files.uploadDirectory(local, "site//");
         assertEquals(List.of("MAKE_DIRECTORY /site", "MAKE_DIRECTORY /site/deep", "WRITE_FILE CREATE",
@@ -122,7 +122,7 @@ public class ProjectFilesDirectoryUploadTest {
     }
 
     @Test
-    public void test_a_local_path_that_is_not_a_folder_fails_before_any_request() throws IOException {
+    public void test_a_local_path_that_is_not_a_directory_fails_before_any_request() throws IOException {
         write("file.txt", "x");
         assertThrows(IllegalArgumentException.class, () -> files.uploadDirectory(local.resolve("file.txt"), "/a"));
         assertThrows(IllegalArgumentException.class, () -> files.uploadDirectory(local.resolve("missing"), "/a"));
@@ -140,7 +140,7 @@ public class ProjectFilesDirectoryUploadTest {
                         ? FakeServer.error(request, "ERROR", "413-3")
                         : FakeServer.ok(request));
         final var failure = assertThrows(MppException.class, () -> files.uploadDirectory(local, "/site",
-                UploadDirectoryOptions.builder().deleteExtra(true).build()));
+                DirectoryUploadOptions.builder().deleteExtra(true).build()));
         assertEquals("413-3", failure.rawCode().orElseThrow());
         final var calls = calls();
         assertEquals(List.of("MAKE_DIRECTORY /site", "WRITE_FILE CREATE", "MOVE_FILE /site/a.txt", "WRITE_FILE CREATE"),
@@ -168,7 +168,7 @@ public class ProjectFilesDirectoryUploadTest {
             default -> FakeServer.ok(request);
         });
         final var result = files.uploadDirectory(local, "/site/",
-                UploadDirectoryOptions.builder().deleteExtra(true).build());
+                DirectoryUploadOptions.builder().deleteExtra(true).build());
         final var calls = calls();
         assertEquals(List.of("LIST_FILES /site", "LIST_FILES /site", "DELETE_FILE /site/a/old.txt false",
                 "DELETE_FILE /site/gone true", "DELETE_FILE /site/gone-too.txt false", "DELETE_FILE /site/stale true"),
@@ -177,7 +177,7 @@ public class ProjectFilesDirectoryUploadTest {
         assertTrue(list.get("recursive").asBoolean());
         assertFalse(list.has("after"));
         assertEquals("/site/gone", channel.requests().get(calls.size() - 5).get("after").asString());
-        assertEquals(new DirectoryUpload(1, 1 + "/site/gone".length() + 1 + "/site/stale".length()), result);
+        assertEquals(new DirectoryUploadResult(1, 1 + "/site/gone".length() + 1 + "/site/stale".length()), result);
     }
 
     @Test
@@ -189,8 +189,8 @@ public class ProjectFilesDirectoryUploadTest {
             case "DELETE_FILE" -> FakeServer.ok(request).put("deletedCount", 1);
             default -> FakeServer.ok(request);
         });
-        final var result = files.uploadDirectory(local, "", UploadDirectoryOptions.builder().deleteExtra(true).build());
-        assertEquals(new DirectoryUpload(1, 1), result);
+        final var result = files.uploadDirectory(local, "", DirectoryUploadOptions.builder().deleteExtra(true).build());
+        assertEquals(new DirectoryUploadResult(1, 1), result);
         final var calls = calls();
         assertEquals(List.of("LIST_FILES /", "DELETE_FILE /extra.txt false"),
                 calls.subList(calls.size() - 2, calls.size()));
@@ -205,8 +205,8 @@ public class ProjectFilesDirectoryUploadTest {
             default -> FakeServer.ok(request);
         });
         final var result = files.uploadDirectory(local, "/site/old/../.",
-                UploadDirectoryOptions.builder().deleteExtra(true).build());
-        assertEquals(new DirectoryUpload(1, 1), result);
+                DirectoryUploadOptions.builder().deleteExtra(true).build());
+        assertEquals(new DirectoryUploadResult(1, 1), result);
         final var calls = calls();
         assertEquals("MAKE_DIRECTORY /site", calls.get(0));
         assertEquals(List.of("LIST_FILES /site", "DELETE_FILE /site/extra.txt false"),
@@ -215,8 +215,8 @@ public class ProjectFilesDirectoryUploadTest {
 
     @Test
     @DisabledOnOs(OS.WINDOWS)
-    public void test_a_link_to_a_file_is_uploaded_as_that_file_and_a_link_to_a_folder_is_skipped(@TempDir Path outside)
-            throws IOException {
+    public void test_a_link_to_a_file_is_uploaded_as_that_file_and_a_link_to_a_directory_is_skipped(
+            @TempDir Path outside) throws IOException {
         write("real/r.txt", "real");
         Files.writeString(outside.resolve("target.txt"), "linked");
         Files.createDirectories(outside.resolve("directory"));
@@ -226,7 +226,7 @@ public class ProjectFilesDirectoryUploadTest {
         Files.createSymbolicLink(local.resolve("real/loop"), local);
         Files.createSymbolicLink(local.resolve("broken"), outside.resolve("none"));
         final var result = files.uploadDirectory(local, "/site");
-        assertEquals(new DirectoryUpload(2, 0), result);
+        assertEquals(new DirectoryUploadResult(2, 0), result);
         assertEquals(List.of("MAKE_DIRECTORY /site", "MAKE_DIRECTORY /site/real", "WRITE_FILE CREATE",
                 "MOVE_FILE /site/file-link.txt", "WRITE_FILE CREATE", "MOVE_FILE /site/real/r.txt"), calls());
         assertEquals("linked", contentWrittenTo("/site/file-link.txt"));
@@ -234,16 +234,16 @@ public class ProjectFilesDirectoryUploadTest {
 
     @Test
     @DisabledOnOs(OS.WINDOWS)
-    public void test_a_local_link_to_a_folder_is_walked_as_that_folder(@TempDir Path links) throws IOException {
+    public void test_a_local_link_to_a_directory_is_walked_as_that_directory(@TempDir Path links) throws IOException {
         write("one.txt", "1");
         final var link = Files.createSymbolicLink(links.resolve("site"), local);
-        assertEquals(new DirectoryUpload(1, 0), files.uploadDirectory(link, "/site"));
+        assertEquals(new DirectoryUploadResult(1, 0), files.uploadDirectory(link, "/site"));
         assertEquals("1", contentWrittenTo("/site/one.txt"));
     }
 
     @Test
     @DisabledOnOs(OS.WINDOWS)
-    public void test_an_unreadable_local_folder_fails_before_any_request() throws IOException {
+    public void test_an_unreadable_local_directory_fails_before_any_request() throws IOException {
         write("locked/a.txt", "a");
         final var locked = local.resolve("locked");
         Files.setPosixFilePermissions(locked, Set.of());
@@ -258,12 +258,12 @@ public class ProjectFilesDirectoryUploadTest {
 
     @Test
     public void test_the_options_default_to_keeping_extras() {
-        assertFalse(UploadDirectoryOptions.defaults().deleteExtra());
-        assertTrue(UploadDirectoryOptions.builder().deleteExtra(true).build().deleteExtra());
+        assertFalse(DirectoryUploadOptions.defaults().deleteExtra());
+        assertTrue(DirectoryUploadOptions.builder().deleteExtra(true).build().deleteExtra());
     }
 
-    private static ObjectNode entry(String path, boolean folder) {
-        return FakeServer.MAPPER.createObjectNode().put("path", path).put("kind", folder ? "DIRECTORY" : "FILE")
+    private static ObjectNode entry(String path, boolean directory) {
+        return FakeServer.MAPPER.createObjectNode().put("path", path).put("kind", directory ? "DIRECTORY" : "FILE")
                 .put("size", 1).put("version", "1").put("updatedAt", 1);
     }
 

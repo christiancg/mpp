@@ -11,7 +11,7 @@ import org.ccg.mpp.data.DbEntry;
 import org.ccg.mpp.data.FieldIndexEntry;
 import org.ccg.mpp.data.IndexKind;
 import org.ccg.mpp.data.PkIndexEntry;
-import org.ccg.mpp.data.admin.AdminCollEntry;
+import org.ccg.mpp.data.admin.AdminCollectionEntry;
 import org.ccg.mpp.ejson.custom_types.JsonGeo;
 import org.ccg.mpp.ejson.elements.JsonArray;
 import org.ccg.mpp.ejson.elements.JsonBaseElement;
@@ -63,9 +63,9 @@ public class IndexHelperTest {
         obj3.addProperty(fieldName, true);
 
         Cache cache = IocContainer.get(Cache.class);
-        final var adminCollEntry = new AdminCollEntry(TestGlobals.PROJECT, TestGlobals.COLL);
+        final var adminCollectionEntry = new AdminCollectionEntry(TestGlobals.PROJECT, TestGlobals.COLL);
         final var adminCollPkIndexEntry = new PkIndexEntry(TestGlobals.PROJECT, TestGlobals.COLL, "1", 0, 100, 0);
-        cache.putAdminCollectionEntry(adminCollEntry, adminCollPkIndexEntry);
+        cache.putAdminCollectionEntry(adminCollectionEntry, adminCollPkIndexEntry);
         TestUtils.cacheEntry(cache, projectName, collName, DbEntry.fromJsonObject(projectName, collName, obj1));
         TestUtils.cacheEntry(cache, projectName, collName, DbEntry.fromJsonObject(projectName, collName, obj2));
         TestUtils.cacheEntry(cache, projectName, collName, DbEntry.fromJsonObject(projectName, collName, obj3));
@@ -95,9 +95,9 @@ public class IndexHelperTest {
         obj2.add(fieldName, JsonNull.INSTANCE);
 
         Cache cache = IocContainer.get(Cache.class);
-        final var adminCollEntry = new AdminCollEntry(TestGlobals.PROJECT, TestGlobals.COLL);
+        final var adminCollectionEntry = new AdminCollectionEntry(TestGlobals.PROJECT, TestGlobals.COLL);
         final var adminCollPkIndexEntry = new PkIndexEntry(TestGlobals.PROJECT, TestGlobals.COLL, "1", 0, 100, 0);
-        cache.putAdminCollectionEntry(adminCollEntry, adminCollPkIndexEntry);
+        cache.putAdminCollectionEntry(adminCollectionEntry, adminCollPkIndexEntry);
         TestUtils.cacheEntry(cache, projectName, collName, DbEntry.fromJsonObject(projectName, collName, obj1));
         TestUtils.cacheEntry(cache, projectName, collName, DbEntry.fromJsonObject(projectName, collName, obj2));
 
@@ -151,9 +151,9 @@ public class IndexHelperTest {
     }
 
     private void setupCollection(Cache cache, DbEntry... entries) throws IOException {
-        final var adminCollEntry = new AdminCollEntry(TestGlobals.PROJECT, TestGlobals.COLL);
+        final var adminCollectionEntry = new AdminCollectionEntry(TestGlobals.PROJECT, TestGlobals.COLL);
         final var pk = new PkIndexEntry(TestGlobals.PROJECT, TestGlobals.COLL, "x", 0, 100, 0);
-        cache.putAdminCollectionEntry(adminCollEntry, pk);
+        cache.putAdminCollectionEntry(adminCollectionEntry, pk);
         for (var entry : entries) {
             TestUtils.cacheEntry(cache, TestGlobals.PROJECT, TestGlobals.COLL, entry);
         }
@@ -217,7 +217,7 @@ public class IndexHelperTest {
 
     private static void cacheAndIndex(DbEntry entry) throws IOException, InterruptedException {
         final var cache = IocContainer.get(Cache.class);
-        cache.putAdminCollectionEntry(new AdminCollEntry(TestGlobals.PROJECT, TestGlobals.COLL),
+        cache.putAdminCollectionEntry(new AdminCollectionEntry(TestGlobals.PROJECT, TestGlobals.COLL),
                 new PkIndexEntry(TestGlobals.PROJECT, TestGlobals.COLL, entry.get_id(), 0, 100, 0));
         TestUtils.cacheEntry(cache, TestGlobals.PROJECT, TestGlobals.COLL, entry);
         IndexHelper.createIndex(TestGlobals.PROJECT, TestGlobals.COLL, LOC_FIELD);

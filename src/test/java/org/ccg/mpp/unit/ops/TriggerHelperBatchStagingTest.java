@@ -58,7 +58,7 @@ import org.junit.jupiter.api.Test;
 public class TriggerHelperBatchStagingTest {
     private static final String DRAIN_MARKER = "__drain-marker__";
     private static final String USER = "alice";
-    private static final String RUNS_LOG = Globals.ADMIN_TRIGGER_RUNS_COLLECTION_NAME + Globals.WAL_EXTENSION;
+    private static final String RUNS_LOG = Globals.ADMIN_TRIGGER_RUNS_COLLECTION_NAME + Globals.WAL_FILE_EXTENSION;
     private static final Configuration configuration = Configuration.getInstance();
     private final Cache cache = IocContainer.get(Cache.class);
     private final TriggerExecutor triggerExecutor = IocContainer.get(TriggerExecutor.class);
@@ -160,7 +160,7 @@ public class TriggerHelperBatchStagingTest {
         final List<TriggerEvent> events;
         try {
             events = dispatched(() -> {
-                staged.submitLanded(Map.of(EventType.CREATED, new LinkedHashSet<>(response.getInserted())),
+                staged.submitLanded(Map.of(EventType.CREATED, new LinkedHashSet<>(response.getInsertedIds())),
                         TestGlobals.PROJECT, TestGlobals.COLL, USER, 0);
                 return null;
             });

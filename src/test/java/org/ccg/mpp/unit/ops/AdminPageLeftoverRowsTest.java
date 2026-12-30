@@ -16,7 +16,7 @@ import org.ccg.mpp.cache.Cache;
 import org.ccg.mpp.config.Configuration;
 import org.ccg.mpp.config.Globals;
 import org.ccg.mpp.data.PkIndexEntry;
-import org.ccg.mpp.data.admin.AdminCollEntry;
+import org.ccg.mpp.data.admin.AdminCollectionEntry;
 import org.ccg.mpp.data.admin.AdminPageEntry;
 import org.ccg.mpp.data.admin.AdminProjectEntry;
 import org.ccg.mpp.ejson.elements.JsonObject;
@@ -49,7 +49,7 @@ public class AdminPageLeftoverRowsTest {
     private static final String SHARED_FOLDER = "pgx_one_two";
     private static final String DROPPED_PROJECT = "droppedWithCollections";
     private static final int DROPPED_COLLECTIONS = 5;
-    private static final long DELTA_MAX_PAGE_SIZE = 1024L;
+    private static final long DELTA_MAX_PAGE_BYTES = 1024L;
     private static final int DELTA_COLLECTIONS = 40;
     private static final String DELTA_PREFIX = "page-delta-collection-";
     private static final Configuration configuration = Configuration.getInstance();
@@ -66,7 +66,7 @@ public class AdminPageLeftoverRowsTest {
 
     @AfterEach
     public void tearDown() throws Exception {
-        TestUtils.setPrivateField(configuration, "maxPageSize", 2_097_152L);
+        TestUtils.setPrivateField(configuration, "maxPageBytes", 2_097_152L);
         TestUtils.releaseAllLocks();
         TestUtils.standardTearDown();
     }
@@ -218,7 +218,7 @@ public class AdminPageLeftoverRowsTest {
         assertEquals(survivorRows, cachedIds);
         final var pagination = cache.getAdminPageEntries(Globals.ADMIN_PAGES_PROJECT_NAME, SHARED_FOLDER);
         assertNotNull(pagination);
-        assertEquals(survivorRows.size(), pagination.stream().mapToInt(AdminPageEntry::getEntryCount).sum());
+        assertEquals(survivorRows.size(), pagination.stream().mapToInt(AdminPageEntry::getDocumentCount).sum());
         assertNull(cache.getAdminPageEntries(LONG_PROJECT, SHORT_COLL));
         assertNotNull(cache.getAdminPageEntries(SHORT_PROJECT, LONG_COLL));
     }
@@ -265,7 +265,7 @@ public class AdminPageLeftoverRowsTest {
     private long recordedProjectsPageSize() {
         final var row = cache.getAdminPageEntry(Globals.ADMIN_PROJECT_NAME, Globals.ADMIN_PROJECTS_COLLECTION_NAME, 0);
         assertNotNull(row, "admin/projects must have a page row");
-        return row.getPageSize();
+        return row.getSizeBytes();
     }
 
     private long projectsPageLiveBytes() throws Exception {
@@ -279,7 +279,7 @@ public class AdminPageLeftoverRowsTest {
         AdminOperationHelper.saveProjectEntry(new AdminProjectEntry(DROPPED_PROJECT));
         for (var i = 0; i < DROPPED_COLLECTIONS; i++) {
             AdminOperationHelper
-                    .saveCollectionEntry(new AdminCollEntry(DROPPED_PROJECT, "collection-with-a-long-name-" + i));
+                    .saveCollectionEntry(new AdminCollectionEntry(DROPPED_PROJECT, "collection-with-a-long-name-" + i));
         }
         assertEquals(projectsPageLiveBytes(), recordedProjectsPageSize(),
                 "the page row must agree with the live bytes before the drop, or this test covers nothing");
@@ -292,9 +292,9 @@ public class AdminPageLeftoverRowsTest {
 
     private void seedCollectionsPastPageZero() throws Exception {
         TestUtils.createTestProjectAndCollection();
-        TestUtils.setPrivateField(configuration, "maxPageSize", DELTA_MAX_PAGE_SIZE);
+        TestUtils.setPrivateField(configuration, "maxPageBytes", DELTA_MAX_PAGE_BYTES);
         for (var i = 0; i < DELTA_COLLECTIONS; i++) {
-            AdminOperationHelper.saveCollectionEntry(new AdminCollEntry(TestGlobals.PROJECT, DELTA_PREFIX + i));
+            AdminOperationHelper.saveCollectionEntry(new AdminCollectionEntry(TestGlobals.PROJECT, DELTA_PREFIX + i));
         }
         PageRowWriteBack.flushAll();
         cache.loadAdminData();
@@ -306,13 +306,13 @@ public class AdminPageLeftoverRowsTest {
     private Map<Long, PageRow> pageRows() {
         return cache.getAdminPageEntries(Globals.ADMIN_PROJECT_NAME, Globals.ADMIN_COLLECTIONS_COLLECTION_NAME).stream()
                 .collect(Collectors.toMap(AdminPageEntry::getPage,
-                        row -> new PageRow(row.getEntryCount(), row.getPageSize())));
+                        row -> new PageRow(row.getDocumentCount(), row.getSizeBytes())));
     }
 
     private String collectionStoredPastPageZero() {
         for (var i = DELTA_COLLECTIONS - 1; i >= 0; i--) {
-            final var pk = cache
-                    .getPkIndexAdminCollEntry(Cache.getCollectionIdentifier(TestGlobals.PROJECT, DELTA_PREFIX + i));
+            final var pk = cache.getPkIndexAdminCollectionEntry(
+                    Cache.getCollectionIdentifier(TestGlobals.PROJECT, DELTA_PREFIX + i));
             if (pk != null && pk.getPage() > 0) {
                 return DELTA_PREFIX + i;
             }
@@ -324,7 +324,7 @@ public class AdminPageLeftoverRowsTest {
     public void test_dropping_a_collection_loaded_from_disk_books_its_delta_on_its_own_page() throws Exception {
         seedCollectionsPastPageZero();
         final var coll = collectionStoredPastPageZero();
-        final var pk = cache.getPkIndexAdminCollEntry(Cache.getCollectionIdentifier(TestGlobals.PROJECT, coll));
+        final var pk = cache.getPkIndexAdminCollectionEntry(Cache.getCollectionIdentifier(TestGlobals.PROJECT, coll));
         final var before = pageRows();
 
         AdminOperationHelper.deleteCollectionEntry(TestGlobals.PROJECT, coll);
@@ -344,7 +344,7 @@ public class AdminPageLeftoverRowsTest {
     public void test_dropping_a_collection_on_page_zero_still_books_page_zero() throws Exception {
         seedCollectionsPastPageZero();
         final var pk = cache
-                .getPkIndexAdminCollEntry(Cache.getCollectionIdentifier(TestGlobals.PROJECT, DELTA_PREFIX + 0));
+                .getPkIndexAdminCollectionEntry(Cache.getCollectionIdentifier(TestGlobals.PROJECT, DELTA_PREFIX + 0));
         assertEquals(0L, pk.getPage());
         final var before = pageRows();
 

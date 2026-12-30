@@ -81,14 +81,14 @@ public class AdminBatchWriteTest {
     }
 
     private long walForces() {
-        return recorder.forcedNames().stream().filter(name -> name.equals(COLL + Globals.WAL_EXTENSION)).count();
+        return recorder.forcedNames().stream().filter(name -> name.equals(COLL + Globals.WAL_FILE_EXTENSION)).count();
     }
 
-    private AdminTransactionEntry entry(String txId, long seq, int payloadChars) {
+    private AdminTransactionEntry entry(String transactionId, long seq, int payloadChars) {
         final var payload = new JsonObject();
         payload.addProperty(Globals.PK_FIELD, "doc-" + seq);
         payload.addProperty("filler", "x".repeat(payloadChars));
-        final var entry = new AdminTransactionEntry(txId, "client", seq, AdminTransactionEntry.OP_TYPE_SAVE,
+        final var entry = new AdminTransactionEntry(transactionId, "client", seq, AdminTransactionEntry.OP_TYPE_SAVE,
                 TestGlobals.PROJECT, TestGlobals.COLL, payload);
         lines.put(entry, entry.encodeLine());
         return entry;

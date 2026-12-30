@@ -23,8 +23,8 @@ public class TombstoneStoreTest extends FileSystemTestBase {
 
     @Test
     public void test_a_tombstone_id_with_a_pipe_round_trips() throws Exception {
-        fs.tombstones().append(TestGlobals.PROJECT, TestGlobals.COLL, "mydb|mycoll|3", 42L);
-        assertEquals(42L, fs.tombstones().read(TestGlobals.PROJECT, TestGlobals.COLL).get("mydb|mycoll|3"));
+        fs.tombstones().append(TestGlobals.PROJECT, TestGlobals.COLL, "myProject|mycoll|3", 42L);
+        assertEquals(42L, fs.tombstones().read(TestGlobals.PROJECT, TestGlobals.COLL).get("myProject|mycoll|3"));
     }
 
     @Test

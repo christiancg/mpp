@@ -96,10 +96,10 @@ public class ScriptRunDirectory {
 
     private boolean requestCancel(NodeAddress address, String runId) {
         final var message = PeerRequest.message(ClusterMessageType.CANCEL_SCRIPT_RUN);
-        message.setCancelRunId(runId);
+        message.setScriptRunId(runId);
         try {
             final var response = pool.request(address, message, clusterConfig.replicationAckTimeoutMs());
-            return response.getType() == ClusterMessageType.CANCEL_SCRIPT_RUN_ACK && response.isCancelledRun();
+            return response.getType() == ClusterMessageType.CANCEL_SCRIPT_RUN_ACK && response.isScriptRunCancelled();
         } catch (Exception e) {
             logger.warning("CANCEL_SCRIPT_RUN request to " + address + " failed: " + e.getMessage());
             return false;

@@ -1,47 +1,41 @@
 export { MppClient, type TransactionBody } from "./client.js";
 export { Project } from "./project.js";
-export type {
-    EffectiveProjectQuotas,
-    ProjectQuota,
-    ProjectQuotaChanges,
-    ProjectQuotaName,
-    ProjectQuotas,
-} from "./quotas.js";
+export type { EffectiveProjectQuotas, ProjectQuota, ProjectQuotaChanges, ProjectQuotas, QuotaLimit } from "./quotas.js";
 export { Collection } from "./collection.js";
 export { Transaction, TransactionCollection } from "./transaction.js";
 export { Indexes } from "./indexes.js";
 export { Schema } from "./schema.js";
-export { Files } from "./files/files.js";
-export { StaticMounts } from "./files/mounts.js";
+export { ProjectFiles } from "./files/project-files.js";
+export { StaticMounts } from "./files/static-mounts.js";
 export {
     FileKind,
     FileWriteMode,
-    type DirectoryMade,
+    type DirectoryCreated,
+    type DirectoryUploadOptions,
     type DirectoryUploadResult,
     type FileDeleteOptions,
+    type FileInfo,
     type FileListOptions,
     type FileMoved,
     type FileMoveOptions,
     type FileRange,
-    type FileStat,
     type FileWriteOptions,
     type FileWritten,
     type StaticMountDefinition,
     type StaticMountInfo,
     type StaticMountSaved,
-    type UploadDirectoryOptions,
 } from "./files/types.js";
 export type { ListenHandler, ListenUpdate, Subscription } from "./subscription.js";
 export { DebugSession } from "./debug/debug-session.js";
 export {
     DebugAction,
     DebugRunKind,
-    type BreakpointsPlaced,
-    type DebugBreakpoint,
+    type Breakpoint,
+    type BreakpointsSet,
     type DebugContinuedEvent,
     type DebugEndedEvent,
+    type DebugEvaluation,
     type DebugEvent,
-    type DebugFrame,
     type DebugOptions,
     type DebugOutputEvent,
     type DebugReleasedEvent,
@@ -50,9 +44,9 @@ export {
     type DebugSource,
     type DebugStoppedEvent,
     type DebugVariable,
-    type EvaluateResult,
     type PlacedBreakpoint,
     type ScriptBreakpointsSet,
+    type StackFrame,
     type StackTrace,
     type StackTraceOptions,
     type VariablesOptions,
@@ -71,6 +65,7 @@ export {
     ArrayOperator,
     CastType,
     Conjunction,
+    FieldFunction,
     FieldOperator,
     Literal,
     MapOperation,
@@ -82,7 +77,7 @@ export {
     type DistanceFilter,
     type FieldAssignment,
     type FieldFilter,
-    type FieldFunction,
+    type FieldFunctionOperation,
     type Filter,
     type MidOperation,
     type PipelineStep,
@@ -119,7 +114,7 @@ export {
 export { ERROR_CODES, ErrorCode, type ErrorCodeDetails } from "./errors/error-codes.js";
 export { OPERATIONS, Operation, type OperationDetails, type OperationScope } from "./protocol/operations.js";
 export { Status } from "./protocol/status.js";
-export { Admin, DistributedTransactions, Scripts, TriggerRuns, Users } from "./admin/admin.js";
+export { Admin, DistributedTransactions, ScriptRuns, TriggerRuns, Users } from "./admin/admin.js";
 export {
     DataPermission,
     GlobalPermission,
@@ -180,10 +175,10 @@ export {
     type EntrypointDefinition,
     type EntrypointInfo,
     type EntrypointSaved,
+    type MiddlewareCriteria,
     type MiddlewareDefinition,
     type MiddlewareInfo,
     type MiddlewareMatch,
-    type MiddlewareRule,
     type MiddlewareSaved,
     type ProcedureDefinition,
     type ProcedureInfo,

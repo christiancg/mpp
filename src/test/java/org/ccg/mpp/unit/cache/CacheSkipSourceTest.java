@@ -38,8 +38,8 @@ public class CacheSkipSourceTest {
     @BeforeEach
     public void setUp() throws Exception {
         TestUtils.standardInitialSetup();
-        shippedPageSize = configuration.getMaxPageSize();
-        TestUtils.setPrivateField(configuration, "maxPageSize", 1024L);
+        shippedPageSize = configuration.getMaxPageBytes();
+        TestUtils.setPrivateField(configuration, "maxPageBytes", 1024L);
         TestUtils.createTestProjectAndCollection();
         final var objects = new ArrayList<JsonObject>();
         for (var i = 0; i < DOCUMENTS; i++) {
@@ -61,7 +61,7 @@ public class CacheSkipSourceTest {
 
     @AfterEach
     public void tearDown() throws Exception {
-        TestUtils.setPrivateField(configuration, "maxPageSize", shippedPageSize);
+        TestUtils.setPrivateField(configuration, "maxPageBytes", shippedPageSize);
         TestUtils.releaseAllLocks();
         TestUtils.standardTearDown();
     }

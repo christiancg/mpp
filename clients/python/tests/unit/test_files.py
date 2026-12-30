@@ -77,10 +77,10 @@ async def test_read_range_decodes_both_encodings() -> None:
     channel, fake, files = _faked()
     fake.put("/a.txt", b"hello world")
     window = await files.read_range("/a.txt", 6, 3, encoding=FileEncoding.UTF8)
-    assert (window.data, window.offset, window.size, window.eof) == (b"wor", 6, 11, False)
+    assert (window.content, window.offset, window.size, window.eof) == (b"wor", 6, 11, False)
     whole = await files.read_range("/a.txt")
     assert "length" not in channel.last()
-    assert (whole.data, whole.eof, whole.path, whole.version) == (b"hello world", True, "/a.txt", "1")
+    assert (whole.content, whole.eof, whole.path, whole.version) == (b"hello world", True, "/a.txt", "1")
 
 
 async def test_the_reply_fixtures_decode() -> None:
@@ -89,7 +89,7 @@ async def test_the_reply_fixtures_decode() -> None:
     written = await files.write("/public/index.html", b"<h1>hi</h1>")
     assert (written.version, written.size) == ("117673399272407040", 11)
     window = await files.read_range("/public/index.html")
-    assert (window.data, window.eof) == (b"<h1>hi</h1>", True)
+    assert (window.content, window.eof) == (b"<h1>hi</h1>", True)
     info = await files.stat("/public")
     assert (info.kind, info.size, info.updated_at, info.is_directory) == (FileKind.DIRECTORY, 0, 1795553577765, True)
     assert await files.delete("/public", recursive=True) == 2
@@ -118,7 +118,7 @@ async def test_list_pages_through_next() -> None:
     channel, fake, files = _faked()
     for name in ("a", "b", "c", "d", "e"):
         fake.put(f"/{name}", name.encode())
-    listed = [entry.path async for entry in files.list("/", recursive=True, limit=2)]
+    listed = [entry.path async for entry in files.list("/", recursive=True, page_size=2)]
     assert listed == ["/a", "/b", "/c", "/d", "/e"]
     assert [request.get("after") for request in channel.requests] == [None, "/b", "/d"]
     assert channel.last()["recursive"] is True

@@ -85,9 +85,8 @@ SYMLINK_PRECIOUS = "precious.txt"
 
 bu.configure(host=HOST, port=PORT, username=ADMIN_USERNAME, password=ADMIN_PASSWORD)
 
-MAX_PAGE_SIZE = "4kb"
 MAX_PAGE_BYTES = 4096
-MAX_DOCUMENT_SIZE = "1kb"
+MAX_DOCUMENT_BYTES = "1kb"
 WAL_CHECKPOINT_BYTES = "16kb"
 SEEDED_DOCS = 40
 PAD = "p" * 300
@@ -147,8 +146,8 @@ admin_conn = Conn.authenticated
 
 
 def write_config(work_dir: str, max_memory: str = "256mb", faults: bool = False):
-    bu.write_config(work_dir, PORT, maxMemory=max_memory, maxPageSize=MAX_PAGE_SIZE,
-                    maxDocumentSize=MAX_DOCUMENT_SIZE, scriptsEnabled=True, faultInjectionEnabled=faults, syncWrites=True,
+    bu.write_config(work_dir, PORT, maxMemory=max_memory, maxPageBytes=MAX_PAGE_BYTES,
+                    maxDocumentBytes=MAX_DOCUMENT_BYTES, scriptsEnabled=True, faultInjectionEnabled=faults, syncWrites=True,
                     walCheckpointBytes=WAL_CHECKPOINT_BYTES, walIdleCheckpointMs=0 if faults else 60000,
                     triggersEnabled=faults)
 
@@ -260,7 +259,7 @@ def pk_index_ids(index_file: str) -> set:
 
 def append_torn_pk_line(work_dir: str, project=PROJECT, coll=COLL) -> None:
     bu.damage_after_the_last_checkpoint(os.path.dirname(pk_index_file(work_dir, project, coll)))
-    bu.append_atomically(pk_index_file(work_dir, project, coll), b"torn pk index line\n")
+    bu.append_atomically(pk_index_file(work_dir, project, coll), b"torn primary-key index line\n")
 
 
 def seed(conn: Conn, work_dir: str):
@@ -283,7 +282,7 @@ def seed(conn: Conn, work_dir: str):
         "type": "SAVE_SCHEMA", "project": PROJECT, "collection": SCHEMA_COLL,
         "schema": {"type": "object", "required": ["name"], "properties": {"name": {"type": "string"}}}}), "OK")
 
-    check_status("create the collection whose PK index gets corrupted",
+    check_status("create the collection whose primary-key index gets corrupted",
                  conn.create_coll(HEAL_COLL), "OK")
     for start in range(0, HEAL_SEEDED, 200):
         conn.send({"type": "BULK_SAVE", "project": PROJECT, "collection": HEAL_COLL,
@@ -431,7 +430,7 @@ def test_page_cap_is_enforced_after_restart(conn: Conn, work_dir: str):
     for i in range(SEEDED_DOCS):
         conn.save({"_id": f"post{i:03d}", "pad": PAD})
     oversized = oversized_pages(work_dir, COLL, 4096 * 2)
-    check("no page grew far past maxPageSize after the restart", not oversized, f"oversized: {oversized}")
+    check("no page grew far past maxPageBytes after the restart", not oversized, f"oversized: {oversized}")
 
     pk = conn.count_via_pk()
     scan = conn.count_via_scan()
@@ -443,7 +442,7 @@ GROWTH_DOCS = 20
 GROWTH_PAD = "g" * 700
 
 
-def test_a_transaction_of_in_place_growths_respects_max_page_size(conn: Conn, work_dir: str):
+def test_a_transaction_of_in_place_growths_respects_max_page_bytes(conn: Conn, work_dir: str):
     section("A burst of in-place growths still relocates")
     check_status("create the collection",
                  conn.create_coll(GROWTH_COLL), "OK")
@@ -459,7 +458,7 @@ def test_a_transaction_of_in_place_growths_respects_max_page_size(conn: Conn, wo
     check_status("COMMIT_TRANSACTION", conn.send({"type": "COMMIT_TRANSACTION"}), "OK")
 
     oversized = oversized_pages(work_dir, GROWTH_COLL, MAX_PAGE_BYTES)
-    check("no page grew past maxPageSize", not oversized, f"oversized: {oversized}")
+    check("no page grew past maxPageBytes", not oversized, f"oversized: {oversized}")
 
     drifted = ["unchecked"]
 
@@ -528,7 +527,7 @@ def test_repeated_growing_bulk_updates_vacuum_without_losing_documents(conn: Con
     scanned = conn.ids(BULK_VACUUM_COLL, [bu.filter_step("round", "EQUALS", last)])
     check("a scan finds every document at the last round exactly once", sorted(scanned) == ids, f"got {scanned}")
     oversized = oversized_pages(work_dir, BULK_VACUUM_COLL, MAX_PAGE_BYTES * 2)
-    check("the bulk updates vacuumed rather than growing pages far past maxPageSize", not oversized,
+    check("the bulk updates vacuumed rather than growing pages far past maxPageBytes", not oversized,
           f"oversized: {oversized}")
     drifted = settled_drift(work_dir, PROJECT, BULK_VACUUM_COLL)
     check("the recorded page occupancy matches the pages on disk", not drifted, "; ".join(drifted))
@@ -561,7 +560,7 @@ def test_lost_page_rows_are_rebuilt_at_startup(conn: Conn, work_dir: str):
     for i in range(LOST_ROWS_DOCS):
         conn.save({"_id": f"lost{i:02d}", "pad": GROWTH_PAD}, coll=LOST_ROWS_COLL)
     oversized = oversized_pages(work_dir, LOST_ROWS_COLL, MAX_PAGE_BYTES)
-    check("growing every document afterwards keeps each page under maxPageSize", not oversized,
+    check("growing every document afterwards keeps each page under maxPageBytes", not oversized,
           f"oversized: {oversized}")
     pk = conn.count_via_pk(coll=LOST_ROWS_COLL)
     check("every grown document is still there", pk == LOST_ROWS_DOCS, f"pk={pk}")
@@ -733,7 +732,7 @@ def test_reindex_primary_key_rebuilds_an_unrecognised_pk_index(conn: Conn):
     rebuilt = reindex_primary_key(conn, coll)
     check_status("REINDEX primaryKey answers OK", rebuilt, "OK")
     check("every record became an entry at version 0",
-          rebuilt.get("primaryKeyEntries") == 3 and rebuilt.get("unversionedEntries") == 3, f"response={rebuilt}")
+          rebuilt.get("primaryKeyEntryCount") == 3 and rebuilt.get("unversionedEntryCount") == 3, f"response={rebuilt}")
     check("with nothing to compare against, every field index was rebuilt", rebuilt.get("rebuiltFields") == ["pad"],
           f"rebuiltFields={rebuilt.get('rebuiltFields')}")
     for doc_id in REBUILD_IDS:
@@ -750,7 +749,7 @@ def test_reindex_primary_key_repairs_swapped_offsets(conn: Conn):
     rebuilt = reindex_primary_key(conn, coll)
     check_status("REINDEX primaryKey answers OK", rebuilt, "OK")
     check("every version survived and no field index was rebuilt",
-          rebuilt.get("unversionedEntries") == 0 and rebuilt.get("rebuiltFields") == [], f"response={rebuilt}")
+          rebuilt.get("unversionedEntryCount") == 0 and rebuilt.get("rebuiltFields") == [], f"response={rebuilt}")
     for doc_id in REBUILD_IDS:
         found = conn.find(doc_id, coll=coll)
         check(f"{doc_id} reads back its own document", found.get("status") == "OK" and pad_of(found) == doc_id,
@@ -765,7 +764,7 @@ def test_reindex_primary_key_restores_a_record_pk_idx_lost(conn: Conn):
     rebuilt = reindex_primary_key(conn, coll)
     check_status("REINDEX primaryKey answers OK", rebuilt, "OK")
     check("only the lost record is at version 0 and no field index was rebuilt",
-          rebuilt.get("unversionedEntries") == 1 and rebuilt.get("rebuiltFields") == [], f"response={rebuilt}")
+          rebuilt.get("unversionedEntryCount") == 1 and rebuilt.get("rebuiltFields") == [], f"response={rebuilt}")
     check_status("bravo reads back", conn.find("bravo", coll=coll), "OK")
     by_index = bu.wait_until(lambda: conn.ids(coll, [bu.filter_step("pad", "EQUALS", "bravo")]) == ["bravo"], 10)
     check("an index-backed FILTER finds bravo", bool(by_index))
@@ -838,7 +837,7 @@ def test_a_lost_line_end_is_restored_at_startup(conn: Conn, work_dir: str):
 
 
 def seed_a_collection_that_will_hold_an_unindexed_record(conn: Conn):
-    section("Seed an indexed collection whose last page will hold a record its PK index never named")
+    section("Seed an indexed collection whose last page will hold a record its primary-key index never named")
     check_status("create the collection",
                  conn.create_coll(ORPHAN_COLL), "OK")
     check_status("index the field the unindexed record will carry",
@@ -872,7 +871,7 @@ def wait_for_settled_page_rows(work_dir: str, coll: str, timeout_s=15.0):
         recorded = seen["recorded"] = recorded_pages(work_dir, PROJECT, coll)
         actual = seen["actual"] = actual_pages(work_dir, PROJECT, coll)
         return bool(recorded) and not page_rows_mid_compaction(work_dir, coll) and {
-            page: (row["size"], row["entryCount"]) for page, row in recorded.items() if page in actual} == actual
+            page: (row["sizeBytes"], row["documentCount"]) for page, row in recorded.items() if page in actual} == actual
 
     ok = bool(bu.wait_until(settled, timeout_s=timeout_s, interval_s=0.2))
     return ok, seen["recorded"], seen["actual"]
@@ -979,7 +978,7 @@ def test_one_startup_retires_a_lost_record_and_adopts_the_one_written_over_it(co
 
 
 def test_an_unindexed_record_is_adopted_at_startup(conn: Conn):
-    section("A record a crash left on a page but out of the PK index is adopted at startup")
+    section("A record a crash left on a page but out of the primary-key index is adopted at startup")
     expected = sorted([f"kept{i}" for i in range(ORPHAN_DOCS)] + [ORPHAN_ID])
     check_status("FIND_BY_ID reaches the adopted record",
                  conn.find(ORPHAN_ID, coll=ORPHAN_COLL), "OK")
@@ -1246,7 +1245,7 @@ def test_single_saves_book_every_created_id(conn: Conn, work_dir: str):
     drifted = settled_drift(work_dir, PROJECT, BOOKED_COLL)
     rows = recorded_pages(work_dir, PROJECT, BOOKED_COLL)
     check("the page row counts all five documents and their bytes", not drifted and
-          sum(row["entryCount"] for row in rows.values()) == 5, "; ".join(drifted) or str(rows))
+          sum(row["documentCount"] for row in rows.values()) == 5, "; ".join(drifted) or str(rows))
 
 
 def test_page_metadata_follows_dropped_projects(conn: Conn, work_dir: str):
@@ -1289,7 +1288,7 @@ COLLIDING_DOCS = 30
 def rows_agree_with_pages(work_dir: str, project: str, coll: str) -> bool:
     recorded = recorded_pages(work_dir, project, coll)
     actual = actual_pages(work_dir, project, coll)
-    return bool(actual) and all(page in recorded and recorded[page]["size"] == actual[page][0] for page in actual)
+    return bool(actual) and all(page in recorded and recorded[page]["sizeBytes"] == actual[page][0] for page in actual)
 
 
 def test_dropping_a_colliding_collection_keeps_the_others_page_rows(conn: Conn, work_dir: str):
@@ -1462,7 +1461,7 @@ BULK_COLL = "bulk_rollback_coll"
 
 
 def test_a_bulk_insert_leaves_no_document_the_pk_index_cannot_reach(conn: Conn):
-    section("bulk insert: scan and the pk index agree")
+    section("bulk insert: scan and the primary-key index agree")
     conn.create_coll(BULK_COLL)
     objects = [{"_id": f"bulk_{i:04d}", "pad": PAD} for i in range(60)]
     check_status("bulk insert across several pages",
@@ -1479,7 +1478,7 @@ def test_a_bulk_insert_leaves_no_document_the_pk_index_cannot_reach(conn: Conn):
           f"scanned={len(scan_ids)} distinct={len(set(scan_ids))}")
 
     counted_rows = conn.count(BULK_COLL, [])
-    check("the pk index describes no row the pages cannot produce",
+    check("the primary-key index describes no row the pages cannot produce",
           counted_rows == len(scan_ids),
           f"index-only COUNT={counted_rows} scan={len(scan_ids)}")
 
@@ -1637,7 +1636,7 @@ def test_blocking_steps_over_an_unwritten_collection_do_not_exhaust_descriptors(
 
 
 def test_index_operations_cannot_destroy_the_pk_index(conn: Conn, work_dir: str):
-    section("CREATE_INDEX / DROP_INDEX never take the pk index or the tombstones with them")
+    section("CREATE_INDEX / DROP_INDEX never take the primary-key index or the tombstones with them")
     coll = "user-data"
     bu.check_status("create a hyphenated collection",
                     conn.create_coll(coll), "OK")
@@ -1654,7 +1653,7 @@ def test_index_operations_cannot_destroy_the_pk_index(conn: Conn, work_dir: str)
                     conn.create_index("data", coll=coll), "OK")
 
     pk_file = pk_index_file(work_dir, PROJECT, coll)
-    bu.check("the pk index file still exists", os.path.isfile(pk_file), detail=pk_file)
+    bu.check("the primary-key index file still exists", os.path.isfile(pk_file), detail=pk_file)
     for i in range(3):
         bu.check_status(f"FIND_BY_ID still resolves d{i}",
                         conn.find(f"d{i}", coll=coll), "OK")
@@ -1665,7 +1664,7 @@ def test_index_operations_cannot_destroy_the_pk_index(conn: Conn, work_dir: str)
 
 
 def test_a_filter_on_id_cannot_destroy_the_pk_index(conn: Conn, work_dir: str):
-    section("A FILTER on _id is answered by the pk index and never rewrites it")
+    section("A FILTER on _id is answered by the primary-key index and never rewrites it")
     coll = "id_filter"
     bu.check_status("create the collection",
                     conn.create_coll(coll), "OK")
@@ -1673,7 +1672,7 @@ def test_a_filter_on_id_cannot_destroy_the_pk_index(conn: Conn, work_dir: str):
         conn.save({"_id": f"d{i}", "n": i}, coll=coll)
 
     pk_file = pk_index_file(work_dir, PROJECT, coll)
-    bu.check("the pk index file is named <coll>-pk.idx", os.path.isfile(pk_file), detail=pk_file)
+    bu.check("the primary-key index file is named <coll>-pk.idx", os.path.isfile(pk_file), detail=pk_file)
     size_before = os.path.getsize(pk_file)
     ids_before = pk_index_ids(pk_file)
 
@@ -1694,9 +1693,9 @@ def test_a_filter_on_id_cannot_destroy_the_pk_index(conn: Conn, work_dir: str):
         bu.check(f"FILTER _id {op_type} {value} answers correctly", got == expected,
                  detail=f"expected {expected}, got {got}")
 
-    bu.check("the pk index file was not resized", os.path.getsize(pk_file) == size_before,
+    bu.check("the primary-key index file was not resized", os.path.getsize(pk_file) == size_before,
              detail=f"{size_before} -> {os.path.getsize(pk_file)}")
-    bu.check("the pk index still holds every id", pk_index_ids(pk_file) == ids_before,
+    bu.check("the primary-key index still holds every id", pk_index_ids(pk_file) == ids_before,
              detail=f"{sorted(ids_before)} -> {sorted(pk_index_ids(pk_file))}")
     for i in range(3):
         bu.check_status(f"FIND_BY_ID still resolves d{i}",
@@ -1800,7 +1799,7 @@ def test_a_filter_on_id_agrees_with_find_by_id_on_case(conn: Conn):
 
 
 def test_a_filter_on_id_reads_only_the_matching_document(conn: Conn):
-    section("A FILTER on _id is resolved by the pk index, not by a collection scan")
+    section("A FILTER on _id is resolved by the primary-key index, not by a collection scan")
     coll = "id_analyze"
     bu.check_status("create the collection",
                     conn.create_coll(coll), "OK")
@@ -1811,7 +1810,7 @@ def test_a_filter_on_id_reads_only_the_matching_document(conn: Conn):
     analysis = resp.get("analyzeResult") or {}
     bu.check("the filter still answers correctly",
              [d.get("_id") for d in (resp.get("results") or [])] == ["a007"], detail=str(resp)[:200])
-    bu.check("the pk index is reported as used", "_id" in (analysis.get("indexesUsed") or []),
+    bu.check("the primary-key index is reported as used", "_id" in (analysis.get("indexesUsed") or []),
              detail=str(analysis)[:300])
     bu.check("only the matching document was read", analysis.get("documentsScanned") == 1,
              detail=f"documentsScanned={analysis.get('documentsScanned')} of 25")
@@ -1836,7 +1835,7 @@ def test_a_count_after_an_id_filter_matches_the_rows_it_returns(conn: Conn):
                  counted == len(rows), detail=f"count={counted} rows={len(rows)}")
 
     present = [bu.filter_step("_id", "NOT_EQUALS", "k2")]
-    bu.check("NOT_EQUALS _id against a present id still answers from the pk index",
+    bu.check("NOT_EQUALS _id against a present id still answers from the primary-key index",
              conn.ids(coll, present) == ["k1", "k3"], detail=str(conn.ids(coll, present)))
     bu.check("COUNT after it agrees", conn.count(coll, present) == 2,
              detail=f"count={conn.count(coll, present)}")
@@ -2124,14 +2123,14 @@ def heals_logged_since(log_path: str, log_offset: int) -> int:
     with open(log_path, "rb") as fp:
         fp.seek(log_offset)
         logged = fp.read()
-    return logged.decode(errors="replace").count(f"PK index entry in {HEAL_COLL}-pk")
+    return logged.decode(errors="replace").count(f"primary-key index entry in {HEAL_COLL}-pk")
 
 
 def test_a_self_heal_never_erases_a_committed_write(conn: Conn, work_dir: str, log_path: str):
     section("A PK-index self-heal racing committed writes")
 
     index_file = pk_index_file(work_dir, PROJECT, HEAL_COLL)
-    check("the corrupted PK index is where the suite expects it", os.path.isfile(index_file), index_file)
+    check("the corrupted primary-key index is where the suite expects it", os.path.isfile(index_file), index_file)
 
     log_offset = os.path.getsize(log_path)
     committed = []
@@ -2190,12 +2189,12 @@ def test_a_self_heal_never_erases_a_committed_write(conn: Conn, work_dir: str, l
           f"only {len(committed)} writes committed in {raced_for:.1f}s")
 
     heals = heals_logged_since(log_path, log_offset)
-    check("the writes really did race torn lines appended to the live PK index",
+    check("the writes really did race torn lines appended to the live primary-key index",
           len(corruptions) > RACE_MIN_CORRUPTIONS,
           f"{len(corruptions)} torn lines appended and {heals} self-heals fired in {raced_for:.1f}s")
 
     missing = sorted(set(committed) - pk_index_ids(index_file))
-    check("no committed write was erased from the PK index by a self-heal", not missing,
+    check("no committed write was erased from the primary-key index by a self-heal", not missing,
           f"{len(missing)} of {len(committed)} committed ids are gone from the index for good "
           f"(REINDEX does not rebuild it); first: {missing[:5]}")
 
@@ -2620,13 +2619,13 @@ def churn_relocations_deletes_and_inserts(conn: Conn) -> tuple:
 
 
 def test_relocations_deletes_and_inserts_keep_the_pk_index_sorted(conn: Conn, written: tuple):
-    section("An _id IN served by the pk index answers what a scan answers")
+    section("An _id IN served by the primary-key index answers what a scan answers")
     expected, deleted = written
     sample = sorted(expected)[::7] + deleted[::5]
     in_sample = [bu.filter_step("_id", "IN", sample)]
     by_pk = conn.ids(PK_ORDER_COLL, in_sample)
     by_scan = conn.ids(PK_ORDER_COLL, FULL_SCAN + in_sample)
-    check("the pk index and the scan return the same ids", by_pk == by_scan,
+    check("the primary-key index and the scan return the same ids", by_pk == by_scan,
           f"pk={len(by_pk)} scan={len(by_scan)} differ={sorted(set(by_pk) ^ set(by_scan))[:5]}")
     check("and they are exactly the surviving ids of the sample",
           by_pk == sorted(i for i in sample if i in expected), f"got {len(by_pk)}")
@@ -2645,7 +2644,7 @@ def test_pk_index_rewritten_from_memory_survives_restart(conn: Conn, written: tu
     check("no deleted id is found", not resurrected, f"found: {resurrected[:5]}")
     by_pk = conn.count_via_pk(coll=MEMORY_PK_COLL)
     by_scan = conn.count_via_scan(coll=MEMORY_PK_COLL)
-    check("COUNT over the pk index equals the scan and the acknowledged writes",
+    check("COUNT over the primary-key index equals the scan and the acknowledged writes",
           by_pk == by_scan == len(expected), f"pk={by_pk} scan={by_scan} expected={len(expected)}")
     check("the scan returns exactly the surviving values", values_by_scan(conn, MEMORY_PK_COLL) == expected)
 
@@ -3308,9 +3307,9 @@ def check_placement_reads(conn: Conn, coll: str, expected: dict, label: str):
     check(f"{label}: the index-only COUNT agrees", conn.count(coll, [], project=PLACEMENT_PROJECT) == len(expected))
 
 
-def test_large_document_updates_keep_every_page_within_max_page_size(conn: Conn, work_dir: str) -> dict:
+def test_large_document_updates_keep_every_page_within_max_page_bytes(conn: Conn, work_dir: str) -> dict:
     section(f"{PLACEMENT_LARGE_UPDATES} updates of {PLACEMENT_LARGE_DOCS} documents of {PLACEMENT_LARGE_PAD_BYTES // 1000} KB keep every page file"
-            f" within maxPageSize")
+            f" within maxPageBytes")
     check_status("create the placement project", conn.send({"type": "CREATE_PROJECT",
                                                               "project": PLACEMENT_PROJECT}), "OK")
     check_status("create the large-document collection", conn.create_coll(PLACEMENT_LARGE_COLL,
@@ -3327,7 +3326,7 @@ def test_large_document_updates_keep_every_page_within_max_page_size(conn: Conn,
             refused.append((round_number, response.get("message")))
     check("every large write was acknowledged", not refused, f"refused: {refused[:3]}")
     pages = page_bytes(work_dir, PLACEMENT_LARGE_COLL, project=PLACEMENT_PROJECT)
-    check(f"no page file grew past maxPageSize ({DEFAULT_PAGE_BYTES} bytes)",
+    check(f"no page file grew past maxPageBytes ({DEFAULT_PAGE_BYTES} bytes)",
           all(length <= DEFAULT_PAGE_BYTES for length in pages.values()), f"pages={pages}")
     check_placement_reads(conn, PLACEMENT_LARGE_COLL, expected, "large documents")
     return expected
@@ -3373,7 +3372,7 @@ def run_page_placement_phase():
     proc = bu.start_server(work_dir, log_path, xmx="1g")
     try:
         with admin_conn() as conn:
-            large = test_large_document_updates_keep_every_page_within_max_page_size(conn, work_dir)
+            large = test_large_document_updates_keep_every_page_within_max_page_bytes(conn, work_dir)
             small = test_a_small_hot_collection_converges_on_disk(conn, work_dir)
         bu.stop_server(proc)
         proc = bu.start_server(work_dir, log_path, xmx="1g")
@@ -3426,7 +3425,7 @@ def test_many_page_relocations_read_back(conn: Conn, work_dir: str, expected: di
           f"scan={len(by_scan)} expected={len(expected)} differ={sorted(set(by_scan) ^ set(expected))[:5]}")
     check("the pk count equals the scan", conn.count_via_pk(RELOCATION_PROJECT, RELOCATION_COLL) == len(by_scan))
     oversized = oversized_pages(work_dir, RELOCATION_COLL, RELOCATION_PAGE_BYTES, RELOCATION_PROJECT)
-    check("no page file grew past maxPageSize, so every placement saw the page's real length", not oversized,
+    check("no page file grew past maxPageBytes, so every placement saw the page's real length", not oversized,
           f"oversized: {oversized}")
     check(f"the collection spans many pages ({len(page_files(work_dir, RELOCATION_PROJECT, RELOCATION_COLL))})",
           len(page_files(work_dir, RELOCATION_PROJECT, RELOCATION_COLL)) >= 30)
@@ -3443,8 +3442,8 @@ def test_many_page_relocations_read_back(conn: Conn, work_dir: str, expected: di
 def run_many_page_relocation_kill_phase():
     work_dir = tempfile.mkdtemp(prefix="mpp-relocation-")
     log_path = os.path.join(work_dir, "server.log")
-    bu.write_config(work_dir, PORT, syncWrites=True, maxMemory="256mb", maxPageSize="4kb",
-                    maxDocumentSize=MAX_DOCUMENT_SIZE)
+    bu.write_config(work_dir, PORT, syncWrites=True, maxMemory="256mb", maxPageBytes="4kb",
+                    maxDocumentBytes=MAX_DOCUMENT_BYTES)
     proc = bu.start_server(work_dir, log_path)
     expected = {}
     try:
@@ -3613,7 +3612,7 @@ def main():
             test_page_metadata_follows_dropped_projects(conn, work_dir)
             test_page_metadata_follows_collections_dropped_after_a_restart(conn, work_dir)
             test_dropping_a_colliding_collection_keeps_the_others_page_rows(conn, work_dir)
-            test_a_transaction_of_in_place_growths_respects_max_page_size(conn, work_dir)
+            test_a_transaction_of_in_place_growths_respects_max_page_bytes(conn, work_dir)
             test_a_bulk_save_does_not_place_inserts_against_a_stale_page_size(conn, work_dir)
             test_repeated_growing_bulk_updates_vacuum_without_losing_documents(conn, work_dir)
             test_an_index_with_no_entries_left_is_removed(conn, work_dir)

@@ -22,7 +22,7 @@ public final class TriggerRunIndex {
     private static final NameMemo<String> names = new NameMemo<>(NAME_MEMO_CAPACITY);
 
     public record Summary(PkIndexEntry row, String nodeId, TriggerRunStatus status, long firedAt, long lastErrorAt,
-            String projectName, String collName, String txId) {
+            String projectName, String collName, String transactionId) {
         public String recordId() {
             return row.getValue();
         }
@@ -36,7 +36,7 @@ public final class TriggerRunIndex {
         }
 
         public boolean isDead() {
-            return status == TriggerRunStatus.DEAD;
+            return status == TriggerRunStatus.DEAD_LETTERED;
         }
     }
 
@@ -112,7 +112,7 @@ public final class TriggerRunIndex {
     private static Summary summaryOf(AdminTriggerRunEntry entry, PkIndexEntry row) {
         return new Summary(row, canonical(entry.getNodeId()), entry.getStatus(), entry.getFiredAt(),
                 entry.getLastErrorAt(), canonical(entry.getTargetProject()), canonical(entry.getCollName()),
-                entry.getTxId());
+                entry.getTransactionId());
     }
 
     private static String canonical(String name) {

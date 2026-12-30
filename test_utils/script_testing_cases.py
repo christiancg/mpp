@@ -141,7 +141,7 @@ def test_report_over_the_wire(conn: bu.Conn, project: str):
           and error.get("expected") == "95", repr(error))
     check("the failure's line is its registration site", failed.get("line") == 5, repr(failed))
     logs = response.get("logs") or []
-    first, end = failed.get("logs", [0, 0])
+    first, end = failed.get("logRange", [0, 0])
     offset = report.get("logLinesEmitted", 0) - len(logs)
     check("its log range maps onto the returned logs", logs[first - offset:end - offset] == ["computing"],
           f"logs={logs!r} range={failed.get('logs')!r}")

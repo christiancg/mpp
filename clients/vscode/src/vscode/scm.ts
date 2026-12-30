@@ -63,7 +63,7 @@ export class MirrorScm implements vscode.Disposable, vscode.FileDecorationProvid
             vscode.window.registerFileDecorationProvider(this),
             mirrors.onDidChange((mirror) => void this.refresh(mirror)),
             vscode.workspace.onDidChangeConfiguration((change) => {
-                if (change.affectsConfiguration("mpp.remotePollSeconds")) {
+                if (change.affectsConfiguration("mpp.remotePollIntervalMs")) {
                     this.#schedule();
                 }
             }),
@@ -176,8 +176,8 @@ export class MirrorScm implements vscode.Disposable, vscode.FileDecorationProvid
 
     #schedule(): void {
         clearInterval(this.#timer);
-        const seconds = ConnectionStore.number("remotePollSeconds", 30);
-        this.#timer = seconds > 0 ? setInterval(() => void this.refresh(), seconds * 1000) : undefined;
+        const intervalMs = ConnectionStore.number("remotePollIntervalMs", 30_000);
+        this.#timer = intervalMs > 0 ? setInterval(() => void this.refresh(), intervalMs) : undefined;
     }
 
     static #resource(uri: vscode.Uri, entry: Entry): vscode.SourceControlResourceState {

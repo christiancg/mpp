@@ -1,6 +1,6 @@
 Builds `DebugOptions`.
 
-## kinds(DebugKind...)
+## kinds(DebugRunKind...)
 
 Adds run kinds to pause. A kind given twice is kept once.
 

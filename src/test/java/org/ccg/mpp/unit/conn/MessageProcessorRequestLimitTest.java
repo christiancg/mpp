@@ -31,14 +31,14 @@ public class MessageProcessorRequestLimitTest {
         TestUtils.standardInitialSetup();
         TestUtils.createTestProjectAndCollection();
         TestUtils.createAdmin(ADMIN);
-        TestUtils.setPrivateField(config, "maxRequestSize", "128Kb");
+        TestUtils.setPrivateField(config, "maxRequestBytes", "128Kb");
         connection = new ScriptedConnection();
     }
 
     @AfterEach
     void tearDown() throws Exception {
         connection.close();
-        TestUtils.setPrivateField(config, "maxRequestSize", ConfigKey.MAX_REQUEST_SIZE.defaultValue());
+        TestUtils.setPrivateField(config, "maxRequestBytes", ConfigKey.MAX_REQUEST_BYTES.defaultValue());
         TestUtils.standardTearDown();
     }
 

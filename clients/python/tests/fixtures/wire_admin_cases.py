@@ -6,10 +6,10 @@ from mpp import (
     EntrypointDefinition,
     EntrypointMethod,
     GlobalPermission,
+    MiddlewareCriteria,
     MiddlewareDefinition,
     MiddlewareMatch,
     MiddlewarePhase,
-    MiddlewareRule,
     MiddlewareTarget,
     Permissions,
     ProcedureDefinition,
@@ -68,7 +68,6 @@ def _ddl(cases: dict[str, FixtureCall]) -> None:
     cases["schema.delete"] = lambda r: r.orders.schema().delete()
     cases["info.server_info"] = lambda r: r.raw(r.encoder.server_info())
     cases["info.project_stats_all"] = lambda r: r.raw(r.encoder.project_stats())
-    cases["info.project_stats_one"] = lambda r: r.shop.stats()
     cases["info.close_connection"] = lambda r: r.raw(r.encoder.close_connection())
 
 
@@ -250,7 +249,7 @@ def _middlewares(cases: dict[str, FixtureCall]) -> None:
             match=MiddlewareMatch(
                 methods=(EntrypointMethod.POST, EntrypointMethod.DELETE),
                 path_prefix="/orders",
-                exclude=(MiddlewareRule(entrypoints=("listOrders",)),),
+                exclude=(MiddlewareCriteria(entrypoints=("listOrders",)),),
             ),
             timeout_ms=2000,
             description="Bearer-token filter",
@@ -267,7 +266,7 @@ def _middlewares(cases: dict[str, FixtureCall]) -> None:
             match=MiddlewareMatch(
                 targets=(MiddlewareTarget.FILE,),
                 path_prefix="/admin",
-                exclude=(MiddlewareRule(targets=(MiddlewareTarget.FILE,), path_prefix="/admin/public"),),
+                exclude=(MiddlewareCriteria(targets=(MiddlewareTarget.FILE,), path_prefix="/admin/public"),),
             ),
         )
     )
@@ -293,10 +292,14 @@ def _middlewares(cases: dict[str, FixtureCall]) -> None:
 
 
 def _admin_scripts(cases: dict[str, FixtureCall]) -> None:
-    cases["scripting.list_script_runs"] = lambda r: r.admin.scripts().list()
-    cases["scripting.cancel_script_run"] = lambda r: r.admin.scripts().cancel("3f6c1e2a-8b47-4d90-9a11-5c2e7d0b4f83")
+    cases["scripting.list_script_runs"] = lambda r: r.admin.script_runs().list()
+    cases["scripting.cancel_script_run"] = lambda r: r.admin.script_runs().cancel(
+        "3f6c1e2a-8b47-4d90-9a11-5c2e7d0b4f83"
+    )
     cases["scripting.list_trigger_runs"] = lambda r: r.admin.trigger_runs().list()
-    cases["scripting.list_trigger_runs_dead"] = lambda r: r.admin.trigger_runs().list(TriggerRunStatus.DEAD)
+    cases["scripting.list_trigger_runs_dead_lettered"] = lambda r: r.admin.trigger_runs().list(
+        TriggerRunStatus.DEAD_LETTERED
+    )
     cases["scripting.resolve_trigger_run_replay"] = lambda r: r.admin.trigger_runs().resolve(
         RUN_ID, TriggerRunDecision.REPLAY
     )

@@ -10,7 +10,7 @@ import org.ccg.mpp.cache.Cache;
 import org.ccg.mpp.config.Globals;
 import org.ccg.mpp.data.DbEntry;
 import org.ccg.mpp.data.PkIndexEntry;
-import org.ccg.mpp.data.admin.AdminCollEntry;
+import org.ccg.mpp.data.admin.AdminCollectionEntry;
 import org.ccg.mpp.ejson.elements.JsonArray;
 import org.ccg.mpp.ejson.elements.JsonBaseElement;
 import org.ccg.mpp.ejson.elements.JsonNumber;
@@ -47,8 +47,8 @@ public class FilterOperatorResolutionTest extends FilterResolutionSupport {
         e2.set_id("idx2");
         TestUtils.cacheEntry(cache, TestGlobals.PROJECT, TestGlobals.COLL, e1);
         TestUtils.cacheEntry(cache, TestGlobals.PROJECT, TestGlobals.COLL, e2);
-        final var adminCollEntry = new AdminCollEntry(TestGlobals.PROJECT, TestGlobals.COLL);
-        cache.putAdminCollectionEntry(adminCollEntry,
+        final var adminCollectionEntry = new AdminCollectionEntry(TestGlobals.PROJECT, TestGlobals.COLL);
+        cache.putAdminCollectionEntry(adminCollectionEntry,
                 new PkIndexEntry(TestGlobals.PROJECT, TestGlobals.COLL, "idx1", 0, 100, 0));
 
         org.ccg.mpp.ops.IndexHelper.createIndex(TestGlobals.PROJECT, TestGlobals.COLL, "score");
@@ -80,8 +80,8 @@ public class FilterOperatorResolutionTest extends FilterResolutionSupport {
         e2.set_id("is2");
         TestUtils.cacheEntry(cache, TestGlobals.PROJECT, TestGlobals.COLL, e1);
         TestUtils.cacheEntry(cache, TestGlobals.PROJECT, TestGlobals.COLL, e2);
-        final var adminCollEntry2 = new AdminCollEntry(TestGlobals.PROJECT, TestGlobals.COLL);
-        cache.putAdminCollectionEntry(adminCollEntry2,
+        final var adminCollectionEntry2 = new AdminCollectionEntry(TestGlobals.PROJECT, TestGlobals.COLL);
+        cache.putAdminCollectionEntry(adminCollectionEntry2,
                 new PkIndexEntry(TestGlobals.PROJECT, TestGlobals.COLL, "is1", 0, 100, 0));
 
         org.ccg.mpp.ops.IndexHelper.createIndex(TestGlobals.PROJECT, TestGlobals.COLL, "level");
@@ -112,7 +112,7 @@ public class FilterOperatorResolutionTest extends FilterResolutionSupport {
         cache.getAdminCollectionEntry(TestGlobals.PROJECT, TestGlobals.COLL).setIndexes(java.util.Set.of(fields));
     }
 
-    // Populates the PK index in the user cache directly so NOR/NAND can compute the full id universe
+    // Populates the primary-key index in the user cache directly so NOR/NAND can compute the full id universe
     // without a real on-disk collection.
     private void injectPkIndex() throws Exception {
         final var userCache = IocContainer.get(org.ccg.mpp.cache.UserCache.class);
@@ -284,9 +284,9 @@ public class FilterOperatorResolutionTest extends FilterResolutionSupport {
     public void test_resolve_ids_via_index_object_equals_disqualified_but_filter_resolves()
             throws IOException, InterruptedException {
         final var cache = IocContainer.get(Cache.class);
-        final var adminCollEntry = new AdminCollEntry(TestGlobals.PROJECT, TestGlobals.COLL);
+        final var adminCollectionEntry = new AdminCollectionEntry(TestGlobals.PROJECT, TestGlobals.COLL);
         final var pk = new PkIndexEntry(TestGlobals.PROJECT, TestGlobals.COLL, "o1", 0, 100, 0);
-        cache.putAdminCollectionEntry(adminCollEntry, pk);
+        cache.putAdminCollectionEntry(adminCollectionEntry, pk);
         addObjEntry(cache, "o1", 1);
         addObjEntry(cache, "o2", 1);
         addObjEntry(cache, "o3", 2);
@@ -308,9 +308,9 @@ public class FilterOperatorResolutionTest extends FilterResolutionSupport {
     public void test_resolve_ids_via_index_array_equals_disqualified_but_filter_resolves()
             throws IOException, InterruptedException {
         final var cache = IocContainer.get(Cache.class);
-        final var adminCollEntry = new AdminCollEntry(TestGlobals.PROJECT, TestGlobals.COLL);
+        final var adminCollectionEntry = new AdminCollectionEntry(TestGlobals.PROJECT, TestGlobals.COLL);
         final var pk = new PkIndexEntry(TestGlobals.PROJECT, TestGlobals.COLL, "a1", 0, 100, 0);
-        cache.putAdminCollectionEntry(adminCollEntry, pk);
+        cache.putAdminCollectionEntry(adminCollectionEntry, pk);
         addArrEntry(cache, "a1", "x", "y");
         addArrEntry(cache, "a2", "x", "y");
         addArrEntry(cache, "a3", "z");

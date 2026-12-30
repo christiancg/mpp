@@ -233,7 +233,7 @@ const inStock = { conjunctionType: "AND", operators: [
     { fieldOperatorType: "EQUALS", field: "_id", value: productId },
     { fieldOperatorType: "GREATER_THAN", field: "stock", value: 0 }] };
 const taken = db.update(db.name, "products", inStock,
-    { set: [{ field: "stock", operator: { type: "SUBS", operands: ["stock", 1] } }] });
+    { set: [{ field: "stock", operator: { type: "SUBTRACT", operands: ["stock", 1] } }] });
 if (taken === 0) {
     return { status: 409, body: { error: "sold out" } };
 }
@@ -279,8 +279,8 @@ if (session === null || order === null || order.userId !== session.userId) {
 }
 const thisOrder = {fieldOperatorType: "EQUALS", field: "_id", value: order._id};
 const thisSession = {fieldOperatorType: "EQUALS", field: "_id", value: session._id};
-stream({collection: "orders", steps: [{type: "FILTER", operator: thisOrder}]}, {
-  while: {collection: "sessions", steps: [{type: "FILTER", operator: thisSession}]}
+stream({collection: "orders", pipeline: [{type: "FILTER", operator: thisOrder}]}, {
+  while: {collection: "sessions", pipeline: [{type: "FILTER", operator: thisSession}]}
 });
 ```
 
@@ -302,7 +302,7 @@ events.addEventListener("end", () => events.close());
 - The `while` query ends the stream when the session is deleted, so signing out stops the updates. Don't use it to end
   the stream on `delivered`: each query runs on its own, so the stream can end before it sends that last status.
 - Behind a reverse proxy, turn off response buffering for the path (the server already sends `X-Accel-Buffering: no`
-  for nginx) and raise the proxy's read timeout above `liveHeartbeatMs`.
+  for nginx) and raise the proxy's read timeout above `liveHeartbeatIntervalMs`.
 - Limits, reconnects and what ends a stream are in [protocol.md](protocol.md#live-entrypoints).
 
 ## CORS

@@ -16,7 +16,7 @@ Appends bytes at the end of a file, creating it and its missing parent directori
 Appends text, encoded as UTF-8, at the end of a file, creating it and its missing parent directories when they are missing.
 
 @param path the file
-@param text the text to append
+@param content the text to append
 @param ct cancels the wait; a request already sent closes its connection, since its outcome is unknown
 @returns the file's new version and size
 @exception System.ArgumentNullException when `text` is null
@@ -61,11 +61,11 @@ Lists a directory in path order, requesting one `LIST_FILES` page after another 
 Creates a directory.
 
 @param path the directory
-@param recursive whether the missing parent directories are created too, and an existing directory is accepted
+@param createParents whether the missing parent directories are created too, and an existing directory is accepted
 @param ct cancels the wait; a request already sent closes its connection, since its outcome is unknown
 @returns the directory's version and how many directories were created
-@exception Mpp.Client.Errors.ConflictException with code `409-20` when the path exists and `recursive` is false, or `409-21` when it or a parent is a file
-@exception Mpp.Client.Errors.NotFoundException with code `404-14` when a parent directory is missing and `recursive` is false
+@exception Mpp.Client.Errors.ConflictException with code `409-20` when the path exists and `createParents` is false, or `409-21` when it or a parent is a file
+@exception Mpp.Client.Errors.NotFoundException with code `404-14` when a parent directory is missing and `createParents` is false
 
 ## MoveAsync(string, string, bool, CancellationToken)
 Moves or renames a file or a directory with what it holds, creating the destination's missing parent directories. The move is atomic.
@@ -145,7 +145,7 @@ The stream is read in 4 MB chunks into a hidden sibling, `.{name}.upload-{8 rand
 @exception Mpp.Client.Errors.ConflictException with code `409-21` when the path or one of its parents is of the other kind
 @exception Mpp.Client.Errors.MppException with code `400-51` when the path is not valid, or `413-2` or `413-3` when the file or the project's files would grow past their limit
 
-## UploadDirectoryAsync(string, string, UploadDirectoryOptions, CancellationToken)
+## UploadDirectoryAsync(string, string, DirectoryUploadOptions, CancellationToken)
 Uploads a local directory, with every file and directory below it, into a remote directory.
 
 The local directory is walked first, and every path is taken relative to it, joined with `/` and sorted by ordinal comparison. A symbolic link to a file is uploaded as that file; a symbolic link to a directory is skipped, never followed, and so is a broken link or anything else that is neither a regular file nor a directory, such as a named pipe. The remote directory is created, then every local directory in order, so empty directories exist remotely too, then every file is uploaded in order, one at a time, as `UploadAsync` does: into a hidden sibling, then moved over the remote file. The first failure stops the upload and is rethrown; the files already uploaded stay. With `DeleteExtra`, the remote directory is then listed and each remote file or directory the local directory does not have is deleted, a directory with what it holds.
@@ -161,7 +161,7 @@ The local directory is walked first, and every path is taken relative to it, joi
 @exception Mpp.Client.Errors.MppException with code `400-51` when a path is not valid, or `413-2` or `413-3` when a file or the project's files would grow past their limit
 
 ## WriteAsync(string, ReadOnlyMemory<Byte>, FileWriteOptions, CancellationToken)
-Writes bytes to a file in one request. For content larger than a few megabytes use `UploadAsync`, since one request must fit the server's `maxRequestSize` once base64-encoded.
+Writes bytes to a file in one request. For content larger than a few megabytes use `UploadAsync`, since one request must fit the server's `maxRequestBytes` once base64-encoded.
 
 @param path the file
 @param content the bytes to write
@@ -176,7 +176,7 @@ Writes bytes to a file in one request. For content larger than a few megabytes u
 Writes text, encoded as UTF-8, to a file in one request.
 
 @param path the file
-@param text the text to write
+@param content the text to write
 @param options the write mode, whether to create the missing parent directories and the expected version, or null to replace the file and create its parents
 @param ct cancels the wait; a request already sent closes its connection, since its outcome is unknown
 @returns the file's new version and size

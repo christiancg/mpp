@@ -191,7 +191,7 @@ describe("file metadata", () => {
             createParents: false,
         });
         expect(await files.makeDirectory("/d")).toEqual({ path: "/d", version: "1", createdCount: 2 });
-        expect(channel.last()).toEqual({ type: "MAKE_DIRECTORY", project: "shop", path: "/d", recursive: true });
+        expect(channel.last()).toEqual({ type: "MAKE_DIRECTORY", project: "shop", path: "/d", createParents: true });
         const { files: sparse } = setup(() => ({}));
         expect(await sparse.delete("/a", { recursive: true })).toBe(0);
         expect(await sparse.move("/a", "/b")).toEqual({ path: "", version: "", movedCount: 0 });

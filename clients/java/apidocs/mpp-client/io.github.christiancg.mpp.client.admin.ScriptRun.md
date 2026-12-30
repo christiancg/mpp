@@ -1,6 +1,6 @@
 A script running on the server.
 
-@param runId the id `Scripts.cancel` takes
+@param runId the id `ScriptRuns.cancel` takes
 @param node the cluster node it runs on
 @param kind `RUN_SCRIPT`, `CALL_PROCEDURE`, a trigger or a schedule
 @param project its project

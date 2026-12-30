@@ -32,7 +32,7 @@ import org.ccg.mpp.ops.req.CreateProjectRequest;
 import org.ccg.mpp.ops.req.SetProjectQuotasRequest;
 import org.ccg.mpp.ops.resp.GetProjectStatsResponse;
 import org.ccg.mpp.ops.resp.OperationResponse;
-import org.ccg.mpp.ops.resp.ProjectQuotasResponse;
+import org.ccg.mpp.ops.resp.SetProjectQuotasResponse;
 import org.ccg.mpp.test.TestUtils;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -135,7 +135,7 @@ public class ProjectQuotaOperationTest {
         final var response = processor.processMessage(set(quotas("collections", null, "procedures", 7)),
                 clientOf(ADMIN));
         assertEquals(OperationStatus.OK, response.getStatus());
-        final var reply = (ProjectQuotasResponse) response;
+        final var reply = (SetProjectQuotasResponse) response;
         assertEquals(PROJECT, reply.getProjectName());
         assertEquals(ProjectQuota.values().length, reply.getQuotas().size());
         final var procedures = reply.getQuotas().get("procedures").asJsonObject();

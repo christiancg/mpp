@@ -63,7 +63,7 @@ async def test_closing_live_streams_with_none_open_closes_nothing(client: AsyncM
     await shop.entrypoints().save(EntrypointDefinition("feed", EntrypointMethod.GET, "/feed", "feed", live=True))
     assert await shop.entrypoints().close_live_streams("feed") == 0
     assert await shop.entrypoints().close_live_streams() == 0
-    assert await client.admin().scripts().close_live_streams() == 0
+    assert await client.admin().script_runs().close_live_streams() == 0
     with pytest.raises(NotFoundError) as unknown:
         await client.project("no_such_live").entrypoints().close_live_streams()
     assert unknown.value.raw_code == "404-4"
@@ -86,6 +86,6 @@ def test_the_sync_client_saves_lists_and_closes_live_entrypoints(sync_client: Mp
         entrypoints.save(EntrypointDefinition("push", EntrypointMethod.POST, "/push", "feed", live=True))
     assert refused.value.raw_code == "400-46"
     assert entrypoints.close_live_streams("feed") == 0
-    assert sync_client.admin().scripts().close_live_streams() == 0
+    assert sync_client.admin().script_runs().close_live_streams() == 0
     assert _project_entry(sync_shop.stats(), "live_sync_it")["liveStreams"]["open"] == 0
     assert _node_streams(sync_client.project_stats())["open"] == 0

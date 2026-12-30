@@ -50,29 +50,29 @@ describe("documents", () => {
         expect(await orders.findById(generated.id ?? "")).toEqual({ _id: generated.id, status: "fresh" });
     });
 
-    test("saveAll reports inserts and updates and refuses duplicates", async () => {
+    test("bulkSave reports inserts and updates and refuses duplicates", async () => {
         await orders.save({ _id: "b-1", v: 1 });
         expect(
-            await orders.saveAll([
+            await orders.bulkSave([
                 { _id: "b-1", v: 2 },
                 { _id: "b-2", v: 3 },
             ]),
         ).toEqual({
-            inserted: ["b-2"],
-            updated: ["b-1"],
+            insertedIds: ["b-2"],
+            updatedIds: ["b-1"],
         });
-        const refused = orders.saveAll([{ _id: "d-1" }, { _id: "d-1" }]);
+        const refused = orders.bulkSave([{ _id: "d-1" }, { _id: "d-1" }]);
         await expect(refused).rejects.toMatchObject({ rawCode: "400-3" });
         await expect(refused).rejects.toBeInstanceOf(MppError);
     });
 
-    test("insertAll stores a new batch and refuses one with a taken _id, writing nothing", async () => {
+    test("bulkInsert stores a new batch and refuses one with a taken _id, writing nothing", async () => {
         const first = [
             { _id: "ia-1", v: 1 },
             { _id: "ia-2", v: 2 },
         ];
-        expect(await orders.insertAll(first)).toEqual({ inserted: ["ia-1", "ia-2"], updated: [] });
-        const refused = orders.insertAll([{ _id: "ia-3", v: 3 }, { _id: "ia-2", v: 9 }, { v: 4 }]);
+        expect(await orders.bulkInsert(first)).toEqual({ insertedIds: ["ia-1", "ia-2"], updatedIds: [] });
+        const refused = orders.bulkInsert([{ _id: "ia-3", v: 3 }, { _id: "ia-2", v: 9 }, { v: 4 }]);
         await expect(refused).rejects.toMatchObject({ rawCode: "409-18" });
         await expect(refused).rejects.toThrow(/ia-2/);
         expect(await orders.findById("ia-3")).toBeUndefined();
@@ -87,7 +87,7 @@ describe("documents", () => {
     });
 
     test("deleteWhere removes every match and reports the count", async () => {
-        await orders.saveAll([
+        await orders.bulkSave([
             { _id: "dw-1", status: "archived", total: 10 },
             { _id: "dw-2", status: "archived", total: 500 },
             { _id: "dw-3", status: "active", total: 10 },
@@ -99,8 +99,8 @@ describe("documents", () => {
         expect(await orders.deleteWhere(field("status").eq("never"))).toBe(0);
     });
 
-    test("updateWhere merges the patch into every match and keeps the other fields", async () => {
-        await orders.saveAll([
+    test("updateWhere merges the fields into every match and keeps the other fields", async () => {
+        await orders.bulkSave([
             { _id: "uw-1", status: "pending", total: 10, note: "keep" },
             { _id: "uw-2", status: "pending", total: 500 },
             { _id: "uw-3", status: "active", total: 10 },
@@ -124,7 +124,7 @@ describe("documents", () => {
     });
 
     test("update sets, copies, increments and unsets fields on every match", async () => {
-        await orders.saveAll([
+        await orders.bulkSave([
             { _id: "up-1", status: "listed", price: 10, stock: 2, reservedBy: "ana", meta: { views: 4, draft: true } },
             { _id: "up-2", status: "listed", price: 20, stock: 0 },
         ]);
@@ -132,7 +132,7 @@ describe("documents", () => {
         const sale = Update.set("status", "sold")
             .set("note", null)
             .copy("oldPrice", "price")
-            .set("stock", MidOps.subs("stock", 1))
+            .set("stock", MidOps.subtract("stock", 1))
             .increment("meta.views", 1)
             .increment("sales", 1)
             .unset("reservedBy", "meta.draft");
@@ -164,7 +164,7 @@ describe("documents", () => {
 
     test("an update that cannot be applied is refused with 400-60 and writes nothing", async () => {
         const stored = { _id: "ur-1", kind: "refusal", stock: "many", status: "new" };
-        await orders.saveAll([stored, { _id: "ur-2", kind: "refusal", stock: 1, status: "new" }]);
+        await orders.bulkSave([stored, { _id: "ur-2", kind: "refusal", stock: 1, status: "new" }]);
         const changes = Update.set("status", "sold").increment("stock", 1);
         await expect(orders.updateById("ur-1", changes)).rejects.toMatchObject({ rawCode: "400-60" });
         await expect(orders.update(field("kind").eq("refusal"), changes)).rejects.toMatchObject({ rawCode: "400-60" });

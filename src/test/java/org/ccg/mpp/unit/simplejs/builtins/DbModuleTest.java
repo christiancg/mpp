@@ -42,10 +42,10 @@ public class DbModuleTest {
         stored.add("_id", new JsonString("x1"));
         fake.nextFindResult = stored;
         final var db = DbModule.create(fake, null, null, null);
-        final var result = call(db, "findById", new JsString("mydb"), new JsString("users"), new JsString("x1"));
+        final var result = call(db, "findById", new JsString("myProject"), new JsString("users"), new JsString("x1"));
         assertInstanceOf(JsObject.class, result);
         assertEquals("x1", ((JsString) ((JsObject) result).get("_id")).getValue());
-        assertEquals("findById:mydb/users/x1", fake.calls.getFirst());
+        assertEquals("findById:myProject/users/x1", fake.calls.getFirst());
     }
 
     @Test
@@ -191,8 +191,8 @@ public class DbModuleTest {
         documents.push(new JsObject());
         final var result = (JsObject) call(db, "bulkSave", new JsString("d"), new JsString("c"), documents);
         assertEquals("bulkSave:d/c/2", fake.calls.getFirst());
-        assertEquals(1, ((JsArray) result.get("inserted")).length());
-        assertEquals(1, ((JsArray) result.get("updated")).length());
+        assertEquals(1, ((JsArray) result.get("insertedIds")).length());
+        assertEquals(1, ((JsArray) result.get("updatedIds")).length());
     }
 
     @Test
@@ -210,8 +210,8 @@ public class DbModuleTest {
         documents.push(new JsObject());
         final var result = (JsObject) call(db, "bulkInsert", new JsString("d"), new JsString("c"), documents);
         assertEquals("bulkInsert:d/c/1", fake.calls.getFirst());
-        assertEquals(2, ((JsArray) result.get("inserted")).length());
-        assertEquals(0, ((JsArray) result.get("updated")).length());
+        assertEquals(2, ((JsArray) result.get("insertedIds")).length());
+        assertEquals(0, ((JsArray) result.get("updatedIds")).length());
     }
 
     @Test
@@ -286,7 +286,7 @@ public class DbModuleTest {
         final var db = DbModule.create(fake, null, null, null);
         final var result = (JsObject) call(db, "bulkSave", new JsString("d"), new JsString("c"), new JsArray());
         assertEquals("bulkSave:d/c/0", fake.calls.getFirst());
-        assertInstanceOf(JsArray.class, result.get("inserted"));
+        assertInstanceOf(JsArray.class, result.get("insertedIds"));
     }
 
     @Test

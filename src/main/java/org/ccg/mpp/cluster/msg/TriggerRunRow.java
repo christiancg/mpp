@@ -7,7 +7,7 @@ public class TriggerRunRow {
     private String collection;
     private String triggerName;
     private String procedureName;
-    private String eventType;
+    private String event;
     private int attempts;
     private String lastError;
     private long firedAt;
@@ -18,14 +18,14 @@ public class TriggerRunRow {
     }
 
     public TriggerRunRow(String runId, String status, String project, String collection, String triggerName,
-            String procedureName, String eventType, int attempts, String lastError, long firedAt, long nextAttemptAt) {
+            String procedureName, String event, int attempts, String lastError, long firedAt, long nextAttemptAt) {
         this.runId = runId;
         this.status = status;
         this.project = project;
         this.collection = collection;
         this.triggerName = triggerName;
         this.procedureName = procedureName;
-        this.eventType = eventType;
+        this.event = event;
         this.attempts = attempts;
         this.lastError = lastError;
         this.firedAt = firedAt;
@@ -56,8 +56,8 @@ public class TriggerRunRow {
         return procedureName;
     }
 
-    public String getEventType() {
-        return eventType;
+    public String getEvent() {
+        return event;
     }
 
     public int getAttempts() {

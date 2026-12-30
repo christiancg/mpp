@@ -10,7 +10,7 @@ import org.ccg.mpp.config.Globals;
 import org.ccg.mpp.data.DbEntry;
 import org.ccg.mpp.data.FieldIndexEntry;
 import org.ccg.mpp.data.PkIndexEntry;
-import org.ccg.mpp.data.admin.AdminCollEntry;
+import org.ccg.mpp.data.admin.AdminCollectionEntry;
 import org.ccg.mpp.ejson.elements.JsonObject;
 import org.ccg.mpp.ioc.IocContainer;
 import org.ccg.mpp.ops.IndexHelper;
@@ -29,7 +29,7 @@ public class IndexHelperNumericValueTest {
         TestUtils.standardInitialSetup();
         TestUtils.createTestProjectAndCollection();
         cache = IocContainer.get(Cache.class);
-        cache.putAdminCollectionEntry(new AdminCollEntry(TestGlobals.PROJECT, TestGlobals.COLL),
+        cache.putAdminCollectionEntry(new AdminCollectionEntry(TestGlobals.PROJECT, TestGlobals.COLL),
                 new PkIndexEntry(TestGlobals.PROJECT, TestGlobals.COLL, "1", 0, 100, 0));
     }
 

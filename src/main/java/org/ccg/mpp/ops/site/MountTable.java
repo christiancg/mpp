@@ -37,7 +37,7 @@ public class MountTable {
         }
         final List<String> names;
         try {
-            names = fs.metadataFiles().listMountNames(projectName);
+            names = fs.metadataFiles().listStaticMountNames(projectName);
         } catch (IOException | RuntimeException e) {
             logger.warning("Kept the previous static mounts of project '" + projectName
                     + "': they could not be listed: " + e.getMessage());

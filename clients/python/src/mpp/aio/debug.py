@@ -90,13 +90,13 @@ class AsyncDebugSession:
         run_id: str,
         variables_reference: int,
         *,
-        kind: VariablesFilter | None = None,
+        filter_: VariablesFilter | None = None,
         start: int | None = None,
         count: int | None = None,
     ) -> tuple[DebugVariable, ...]:
         reply = await self._channel.send(
             "DEBUG_VARIABLES",
-            debug_requests.variables(self._id, run_id, variables_reference, kind, start, count),
+            debug_requests.variables(self._id, run_id, variables_reference, filter_, start, count),
         )
         return debug_descriptors.variables(reply)
 

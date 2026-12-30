@@ -89,8 +89,8 @@ public class BulkSaveCommittedPartTest {
     }
 
     private static boolean isTheCommittedPart(OperationResponse response) {
-        return response instanceof BulkSaveResponse bulk && bulk.getInserted().equals(COMMITTED_INSERTS)
-                && bulk.getUpdated().equals(COMMITTED_UPDATES);
+        return response instanceof BulkSaveResponse bulk && bulk.getInsertedIds().equals(COMMITTED_INSERTS)
+                && bulk.getUpdatedIds().equals(COMMITTED_UPDATES);
     }
 
     @Test
@@ -100,7 +100,7 @@ public class BulkSaveCommittedPartTest {
                 var ignored = mockStatic(ClusterWriteHelper.class)) {
             save.when(() -> SaveOperationHelper.executeBulkSave(request)).thenThrow(partialFailure());
 
-            assertEquals(ErrorCode.ERROR_BULK_SAVING.getCode(), process(request).getErrorCode());
+            assertEquals(ErrorCode.ERROR_SAVING_DOCUMENTS.getCode(), process(request).getErrorCode());
 
             verify(staged).submitLanded(eq(COMMITTED_IDS), eq(TestGlobals.PROJECT), eq(TestGlobals.COLL), any(),
                     eq(DEPTH));
@@ -114,7 +114,7 @@ public class BulkSaveCommittedPartTest {
                 var cluster = mockStatic(ClusterWriteHelper.class)) {
             save.when(() -> SaveOperationHelper.executeBulkSave(request)).thenThrow(partialFailure());
 
-            assertEquals(ErrorCode.ERROR_BULK_SAVING.getCode(), process(request).getErrorCode());
+            assertEquals(ErrorCode.ERROR_SAVING_DOCUMENTS.getCode(), process(request).getErrorCode());
 
             cluster.verify(() -> ClusterWriteHelper.afterBulkSave(eq(TestGlobals.PROJECT), eq(TestGlobals.COLL),
                     argThat(BulkSaveCommittedPartTest::isTheCommittedPart)));
@@ -124,7 +124,7 @@ public class BulkSaveCommittedPartTest {
     @Test
     public void test_success_path_is_unchanged() {
         final var request = bulkRequest();
-        final var replicated = new OperationResponse(null, ErrorCode.ERROR_BULK_SAVING);
+        final var replicated = new OperationResponse(null, ErrorCode.ERROR_SAVING_DOCUMENTS);
         try (var save = mockStatic(SaveOperationHelper.class, CALLS_REAL_METHODS);
                 var cluster = mockStatic(ClusterWriteHelper.class)) {
             save.when(() -> SaveOperationHelper.executeBulkSave(request)).thenReturn(committed);
@@ -148,7 +148,7 @@ public class BulkSaveCommittedPartTest {
 
             final var response = IocContainer.get(OperationProcessor.class).processMessage(request);
 
-            assertEquals(ErrorCode.ERROR_BULK_SAVING.getCode(), response.getErrorCode(),
+            assertEquals(ErrorCode.ERROR_SAVING_DOCUMENTS.getCode(), response.getErrorCode(),
                     "publishing the committed part must not turn the failed request into a success");
             triggers.verify(() -> TriggerHelper.afterWriteIds(anyString(), anyString(), eq(EventType.CREATED),
                     eq(COMMITTED_INSERTS), any(), anyInt()));

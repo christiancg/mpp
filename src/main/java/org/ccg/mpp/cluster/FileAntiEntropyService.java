@@ -14,7 +14,7 @@ import org.ccg.mpp.cluster.membership.MembershipService;
 import org.ccg.mpp.cluster.msg.ClusterMessage;
 import org.ccg.mpp.cluster.msg.ClusterMessageType;
 import org.ccg.mpp.cluster.msg.FilePayload;
-import org.ccg.mpp.cluster.msg.FileReplicationOp;
+import org.ccg.mpp.cluster.msg.FileReplicationEntry;
 import org.ccg.mpp.config.Globals;
 import org.ccg.mpp.fs.ProjectFileReplica;
 import org.ccg.mpp.fs.ProjectFileStore;
@@ -92,19 +92,19 @@ public class FileAntiEntropyService implements MembershipListener {
         }
     }
 
-    private void pullNewer(NodeAddress peer, String projectName, List<FileReplicationOp> local,
-            List<FileReplicationOp> remote) throws Exception {
+    private void pullNewer(NodeAddress peer, String projectName, List<FileReplicationEntry> local,
+            List<FileReplicationEntry> remote) throws Exception {
         final Map<String, Long> localVersions = new HashMap<>();
         for (final var op : local) {
             localVersions.merge(op.getPath(), FilePayloads.longOf(op.getVersion()), Math::max);
         }
-        final var newer = new ArrayList<FileReplicationOp>();
+        final var newer = new ArrayList<FileReplicationEntry>();
         for (final var op : remote) {
             if (FilePayloads.longOf(op.getVersion()) > localVersions.getOrDefault(op.getPath(), 0L)) {
                 newer.add(op);
             }
         }
-        newer.sort(Comparator.comparing((FileReplicationOp op) -> FilePayloads.TOMBSTONE.equals(op.getType()))
+        newer.sort(Comparator.comparing((FileReplicationEntry op) -> FilePayloads.TOMBSTONE.equals(op.getType()))
                 .thenComparing(
                         op -> FilePayloads.TOMBSTONE.equals(op.getType()) ? invert(op.getPath()) : op.getPath()));
         final var replica = store.replica(projectName, clusterConfig.replicationAckTimeoutMs());
@@ -124,7 +124,7 @@ public class FileAntiEntropyService implements MembershipListener {
         return inverted.toString();
     }
 
-    private void pullOne(NodeAddress peer, String projectName, ProjectFileReplica replica, FileReplicationOp op)
+    private void pullOne(NodeAddress peer, String projectName, ProjectFileReplica replica, FileReplicationEntry op)
             throws Exception {
         final var version = FilePayloads.longOf(op.getVersion());
         final var applied = switch (op.getType()) {
@@ -153,7 +153,7 @@ public class FileAntiEntropyService implements MembershipListener {
             query.setPath(path);
             query.setOffset(offset);
             query.setLength((int) Math.min(Globals.FILE_FETCH_CHUNK_BYTES, size - offset));
-            final var answer = send(peer, ClusterMessageType.FILE_FETCH, query, ClusterMessageType.FILE_FETCH_ACK);
+            final var answer = send(peer, ClusterMessageType.FILE_PULL, query, ClusterMessageType.FILE_PULL_ACK);
             final var files = answer == null ? null : answer.getFiles();
             if (files == null || FilePayloads.longOf(files.getVersion()) != version || files.getContent() == null) {
                 return null;

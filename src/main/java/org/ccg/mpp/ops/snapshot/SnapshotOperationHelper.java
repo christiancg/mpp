@@ -30,7 +30,7 @@ public final class SnapshotOperationHelper {
     public static OperationResponse start(StartSnapshotRequest request, UUID clientId, String actingUser) {
         final var projectName = request.getProjectName();
         if (cache.getAdminProjectEntry(projectName) == null) {
-            return new OperationResponse(OperationType.START_SNAPSHOT, "Project " + projectName + " not found",
+            return new OperationResponse(OperationType.START_SNAPSHOT, "Project '" + projectName + "' not found",
                     ErrorCode.PROJECT_NOT_FOUND);
         }
         final var collections = readableCollections(projectName, request.getCollections(), actingUser);
@@ -42,7 +42,7 @@ public final class SnapshotOperationHelper {
                             .filter(collName -> cache.getAdminCollectionEntry(projectName, collName) != null).toList();
                     final var snapshot = registry.open(projectName, captured, clientId);
                     if (snapshot == null) {
-                        return new OperationResponse(OperationType.START_SNAPSHOT, ErrorCode.SNAPSHOT_LIMIT_REACHED);
+                        return new OperationResponse(OperationType.START_SNAPSHOT, ErrorCode.TOO_MANY_SNAPSHOTS);
                     }
                     return new StartSnapshotResponse("Ok", snapshot.id(), snapshot.collectionNames());
                 }), lockIds);

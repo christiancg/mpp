@@ -1,15 +1,3 @@
 # FieldFunction
 
-`ABS` or `SIZE` of one field. Built by `MidOps.abs` and `MidOps.size`.
-
-## kind
-
-Always `"function"`.
-
-## function
-
-`ABS` or `SIZE`.
-
-## field
-
-The field path.
+The functions of one field: `ABS`, built by `MidOps.abs`, and `SIZE`, built by `MidOps.size`.

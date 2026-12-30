@@ -4,7 +4,7 @@ import org.ccg.mpp.ops.OperationType;
 
 public class MakeDirectoryRequest extends OperationRequest {
     private String path;
-    private Boolean recursive;
+    private Boolean createParents;
 
     public MakeDirectoryRequest() {
         super(OperationType.MAKE_DIRECTORY, null, null);
@@ -22,11 +22,11 @@ public class MakeDirectoryRequest extends OperationRequest {
         this.path = path;
     }
 
-    public Boolean getRecursive() {
-        return recursive;
+    public Boolean getCreateParents() {
+        return createParents;
     }
 
-    public void setRecursive(Boolean recursive) {
-        this.recursive = recursive;
+    public void setCreateParents(Boolean createParents) {
+        this.createParents = createParents;
     }
 }

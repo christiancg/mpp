@@ -66,8 +66,8 @@ public class ClusterServerIntegrationTest {
     @Test
     public void test_join_request_returns_members_and_registers_sender() throws Exception {
         final var response = pool.request(serverAddress(),
-                message(ClusterMessageType.JOIN_REQUEST, SECRET, node("B", 9991), null), 3000);
-        assertEquals(ClusterMessageType.JOIN_RESPONSE, response.getType());
+                message(ClusterMessageType.JOIN, SECRET, node("B", 9991), null), 3000);
+        assertEquals(ClusterMessageType.JOIN_ACK, response.getType());
         assertNotNull(response.getMembers());
         assertNotNull(membershipService.membershipView().find("A"));
         assertNotNull(membershipService.membershipView().find("B"));
@@ -85,7 +85,7 @@ public class ClusterServerIntegrationTest {
     @Test
     public void test_wrong_secret_is_rejected() throws Exception {
         final var response = pool.request(serverAddress(),
-                message(ClusterMessageType.JOIN_REQUEST, "wrong", node("E", 9994), null), 3000);
+                message(ClusterMessageType.JOIN, "wrong", node("E", 9994), null), 3000);
         assertEquals(ClusterMessageType.ERROR, response.getType());
         assertEquals("Invalid cluster secret", response.getErrorMessage());
     }
@@ -100,9 +100,9 @@ public class ClusterServerIntegrationTest {
     @Test
     public void test_unsupported_message_type_is_rejected() throws Exception {
         final var response = pool.request(serverAddress(),
-                message(ClusterMessageType.JOIN_RESPONSE, SECRET, node("G", 9996), null), 3000);
+                message(ClusterMessageType.JOIN_ACK, SECRET, node("G", 9996), null), 3000);
         assertEquals(ClusterMessageType.ERROR, response.getType());
-        assertEquals("Unsupported cluster message type: JOIN_RESPONSE", response.getErrorMessage());
+        assertEquals("Unsupported cluster message type: JOIN_ACK", response.getErrorMessage());
     }
 
     @Test
@@ -127,7 +127,7 @@ public class ClusterServerIntegrationTest {
 
     @Test
     public void test_forward_with_unparseable_body_is_error() throws Exception {
-        final var request = message(ClusterMessageType.FORWARD_REQUEST, SECRET, node("J", 9999), null);
+        final var request = message(ClusterMessageType.FORWARD, SECRET, node("J", 9999), null);
         request.setForwardBody("not-valid-json");
         final var response = pool.request(serverAddress(), request, 3000);
         assertEquals(ClusterMessageType.ERROR, response.getType());

@@ -24,8 +24,8 @@ public class PkIndexEntryTest {
 
     @Test
     public void test_version_round_trip() {
-        PkIndexEntry original = new PkIndexEntry("db", "coll", "id-1", 10L, 20L, 3L, 1720000000123L);
-        PkIndexEntry parsed = PkIndexEntry.fromIndexFileEntry("db", "coll", original.toFileEntry());
+        PkIndexEntry original = new PkIndexEntry("project", "coll", "id-1", 10L, 20L, 3L, 1720000000123L);
+        PkIndexEntry parsed = PkIndexEntry.fromIndexFileEntry("project", "coll", original.toFileEntry());
         assertEquals("id-1", parsed.getValue());
         assertEquals(10L, parsed.getPosition());
         assertEquals(20L, parsed.getLength());
@@ -58,9 +58,9 @@ public class PkIndexEntryTest {
 
     @Test
     public void test_an_admin_page_row_id_round_trips() {
-        PkIndexEntry original = new PkIndexEntry("admin", "pages", "mydb|mycoll|3", 200L, 75L, 1L);
+        PkIndexEntry original = new PkIndexEntry("admin", "pages", "myProject|mycoll|3", 200L, 75L, 1L);
         PkIndexEntry parsed = PkIndexEntry.fromIndexFileEntry("admin", "pages", original.toFileEntry());
-        assertEquals("mydb|mycoll|3", parsed.getValue());
+        assertEquals("myProject|mycoll|3", parsed.getValue());
         assertEquals(original.getPosition(), parsed.getPosition());
         assertEquals(original.getLength(), parsed.getLength());
         assertEquals(original.getPage(), parsed.getPage());
@@ -112,21 +112,21 @@ public class PkIndexEntryTest {
 
     @Test
     public void test_compareTo_equal_values() {
-        PkIndexEntry entry = new PkIndexEntry("db", "collection", "value", 1L, 1L, 0);
+        PkIndexEntry entry = new PkIndexEntry("project", "collection", "value", 1L, 1L, 0);
         int result = entry.compareTo("value");
         assertEquals(0, result);
     }
 
     @Test
     public void test_compareTo_null_value() {
-        PkIndexEntry entry = new PkIndexEntry("db", "collection", "value", 1L, 1L, 0);
+        PkIndexEntry entry = new PkIndexEntry("project", "collection", "value", 1L, 1L, 0);
         assertThrows(NullPointerException.class, () -> entry.compareTo(null));
     }
 
     @Test
     public void test_getters_and_setters() {
-        PkIndexEntry entry = new PkIndexEntry("db", "coll", "val", 10L, 20L, 1L);
-        assertEquals("db", entry.getProjectName());
+        PkIndexEntry entry = new PkIndexEntry("project", "coll", "val", 10L, 20L, 1L);
+        assertEquals("project", entry.getProjectName());
         assertEquals("coll", entry.getCollectionName());
         assertEquals("val", entry.getValue());
         assertEquals(10L, entry.getPosition());
@@ -150,55 +150,55 @@ public class PkIndexEntryTest {
 
     @Test
     public void test_equals_symmetric() {
-        PkIndexEntry entry1 = new PkIndexEntry("db", "coll", "val", 1L, 2L, 0L);
-        PkIndexEntry entry2 = new PkIndexEntry("db", "coll", "val", 1L, 2L, 0L);
+        PkIndexEntry entry1 = new PkIndexEntry("project", "coll", "val", 1L, 2L, 0L);
+        PkIndexEntry entry2 = new PkIndexEntry("project", "coll", "val", 1L, 2L, 0L);
         assertEquals(entry1, entry2);
         assertEquals(entry2, entry1);
     }
 
     @Test
     public void test_equals_null_returns_false() {
-        PkIndexEntry entry = new PkIndexEntry("db", "coll", "val", 1L, 1L, 0L);
+        PkIndexEntry entry = new PkIndexEntry("project", "coll", "val", 1L, 1L, 0L);
         assertNotNull(entry);
     }
 
     @Test
     public void test_equals_different_class_returns_false() {
-        PkIndexEntry entry = new PkIndexEntry("db", "coll", "val", 1L, 1L, 0L);
+        PkIndexEntry entry = new PkIndexEntry("project", "coll", "val", 1L, 1L, 0L);
         assertDiffers(entry, "notAnEntry");
     }
 
     @Test
     public void test_equals_different_value_returns_false() {
-        PkIndexEntry entry1 = new PkIndexEntry("db", "coll", "val1", 1L, 1L, 0L);
-        PkIndexEntry entry2 = new PkIndexEntry("db", "coll", "val2", 1L, 1L, 0L);
+        PkIndexEntry entry1 = new PkIndexEntry("project", "coll", "val1", 1L, 1L, 0L);
+        PkIndexEntry entry2 = new PkIndexEntry("project", "coll", "val2", 1L, 1L, 0L);
         assertNotEquals(entry1, entry2);
     }
 
     @Test
     public void test_equals_different_position_returns_false() {
-        PkIndexEntry entry1 = new PkIndexEntry("db", "coll", "val", 1L, 1L, 0L);
-        PkIndexEntry entry2 = new PkIndexEntry("db", "coll", "val", 2L, 1L, 0L);
+        PkIndexEntry entry1 = new PkIndexEntry("project", "coll", "val", 1L, 1L, 0L);
+        PkIndexEntry entry2 = new PkIndexEntry("project", "coll", "val", 2L, 1L, 0L);
         assertNotEquals(entry1, entry2);
     }
 
     @Test
     public void test_hashCode_same_values_equal() {
-        PkIndexEntry entry1 = new PkIndexEntry("db", "coll", "val", 1L, 2L, 0L);
-        PkIndexEntry entry2 = new PkIndexEntry("db", "coll", "val", 1L, 2L, 0L);
+        PkIndexEntry entry1 = new PkIndexEntry("project", "coll", "val", 1L, 2L, 0L);
+        PkIndexEntry entry2 = new PkIndexEntry("project", "coll", "val", 1L, 2L, 0L);
         assertEquals(entry1.hashCode(), entry2.hashCode());
     }
 
     @Test
     public void test_hashCode_different_value_differs() {
-        PkIndexEntry entry1 = new PkIndexEntry("db", "coll", "val1", 1L, 2L, 0L);
-        PkIndexEntry entry2 = new PkIndexEntry("db", "coll", "val2", 1L, 2L, 0L);
+        PkIndexEntry entry1 = new PkIndexEntry("project", "coll", "val1", 1L, 2L, 0L);
+        PkIndexEntry entry2 = new PkIndexEntry("project", "coll", "val2", 1L, 2L, 0L);
         assertNotEquals(entry1.hashCode(), entry2.hashCode());
     }
 
     @Test
     public void test_toString_not_null() {
-        PkIndexEntry entry = new PkIndexEntry("db", "coll", "val", 1L, 2L, 0L);
+        PkIndexEntry entry = new PkIndexEntry("project", "coll", "val", 1L, 2L, 0L);
         assertNotNull(entry.toString());
     }
 }

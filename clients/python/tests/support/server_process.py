@@ -46,7 +46,7 @@ class ServerProcess:
         port = free_port()
         config = {
             "port": str(port),
-            "filePath": "db",
+            "dataPath": "db",
             "logPath": "logs",
             "defaultAdminPassword": PASSWORD,
             "maxMemory": "128Mb",

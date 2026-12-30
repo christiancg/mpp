@@ -9,7 +9,7 @@ import org.ccg.mpp.config.Configuration;
 import org.ccg.mpp.config.Globals;
 import org.ccg.mpp.data.DbEntry;
 import org.ccg.mpp.ops.req.DeleteRequest;
-import org.ccg.mpp.ops.resp.DeleteManyResponse;
+import org.ccg.mpp.ops.resp.ConditionalDeleteResponse;
 import org.ccg.mpp.ops.resp.OperationResponse;
 import org.ccg.mpp.simplejs.exceptions.ScriptCallableException;
 
@@ -90,13 +90,13 @@ final class ConditionalDelete {
 
     OperationResponse execute() throws Exception {
         if (ids.isEmpty()) {
-            return new DeleteManyResponse(0);
+            return new ConditionalDeleteResponse(0);
         }
         reserved = ClusterWriteHelper.deleteReserved(request.getProjectName(), request.getCollectionName(), ids);
         if (reserved == null) {
             return new OperationResponse(OperationType.DELETE, ErrorCode.NOT_COLLECTION_OWNER);
         }
-        return new DeleteManyResponse(reserved.removed().size());
+        return new ConditionalDeleteResponse(reserved.removed().size());
     }
 
     OperationResponse replicated(OperationResponse response) {

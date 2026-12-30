@@ -111,11 +111,11 @@ public class GroupedBatchCheckpointTest {
         assertTrue(recorder.forcedNames().contains(REWRITTEN_WAL), "the first write checkpointed the log");
         assertEquals(OperationStatus.OK, responses.getFirst().getStatus(),
                 "the checkpoint made the first write durable, so it stands: " + responses.getFirst().getMessage());
-        assertEquals(ErrorCode.ERROR_SAVING.getCode(), responses.get(1).getErrorCode());
+        assertEquals(ErrorCode.ERROR_SAVING_DOCUMENT.getCode(), responses.get(1).getErrorCode());
         assertEquals("x".repeat(LARGE_VALUE_CHARS), fixture.valueOf("w1"));
         assertNull(fixture.valueOf("w2"));
         final var ids = dispatchedIds();
-        assertTrue(ids.contains("w1"), "the durable write's after-trigger still runs: " + ids);
+        assertTrue(ids.contains("w1"), "the durable write's after trigger still runs: " + ids);
         assertFalse(ids.contains("w2"), "the taken-back write's trigger never runs: " + ids);
     }
 }

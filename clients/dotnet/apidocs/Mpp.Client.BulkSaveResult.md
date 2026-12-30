@@ -1,16 +1,16 @@
 The outcome of saving many documents.
 
-@param Inserted the ids of the inserted documents
-@param Updated the ids of the replaced documents
+@param InsertedIds the ids of the inserted documents
+@param UpdatedIds the ids of the replaced documents
 
 ## BulkSaveResult(IReadOnlyList<string>, IReadOnlyList<string>)
 Creates a result.
 
-@param Inserted the ids of the inserted documents
-@param Updated the ids of the replaced documents
+@param InsertedIds the ids of the inserted documents
+@param UpdatedIds the ids of the replaced documents
 
-## Inserted
+## InsertedIds
 The ids of the documents that were inserted.
 
-## Updated
+## UpdatedIds
 The ids of the documents that replaced an existing one.

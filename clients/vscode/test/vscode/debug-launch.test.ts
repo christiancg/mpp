@@ -24,7 +24,7 @@ async function debugProcedureCommand(): Promise<void> {
     await command;
     const stop = await world.log.awaitStop(mark, "the launched greet to stop");
     const [launch] = world.log.requests(mark, "launch");
-    assert.equal(launch?.procedure, "greet");
+    assert.equal(launch?.procedureName, "greet");
     const [session] = [...world.live];
     assert.ok(session);
     await resume(session, stop.threadId);
@@ -87,7 +87,7 @@ async function pressF5(): Promise<void> {
         "the F5 launch",
         15_000,
     );
-    assert.equal(launch?.procedure, "greet");
+    assert.equal(launch?.procedureName, "greet");
     await world.awaitEnded("the F5 launch to end");
     assert.ok(world.log.output(mark).some((line) => line.includes("hi world")));
 }
@@ -95,7 +95,12 @@ async function pressF5(): Promise<void> {
 async function launchWithArgs(): Promise<void> {
     vscode.debug.addBreakpoints([world.at("quote", 5)]);
     const mark = world.log.mark();
-    const session = await world.start({ request: "launch", name: "launch quote", procedure: "quote", args: { n: 20 } });
+    const session = await world.start({
+        request: "launch",
+        name: "launch quote",
+        procedureName: "quote",
+        args: { n: 20 },
+    });
     const stop = await world.log.awaitStop(mark, "the launched run to pause");
     const frame = await topFrame(session, stop.threadId);
     assert.equal((await evaluate(session, frame.id, "value")).result, "40");
@@ -107,7 +112,7 @@ async function launchWithArgs(): Promise<void> {
 
 async function failingLaunch(): Promise<void> {
     const mark = world.log.mark();
-    await world.start({ request: "launch", name: "fail", procedure: "thrower", args: {} });
+    await world.start({ request: "launch", name: "fail", procedureName: "thrower", args: {} });
     await until(
         () => world.log.events(mark, "terminated"),
         (found) => found.length > 0,
@@ -142,7 +147,7 @@ async function refusedConfigurations(): Promise<void> {
         name: "bad args",
         connection: world.options.connection,
         project: world.project,
-        procedure: "greet",
+        procedureName: "greet",
         args: "[1, 2]",
     });
     assert.equal(started, false);

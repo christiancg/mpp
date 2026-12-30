@@ -37,7 +37,7 @@ public class ScriptAdmissionSlicesTest {
         assertEquals(new ScriptAdmission.Refusal(ScriptAdmission.SCOPE_USER),
                 admission.acquire("alice", "project3", false));
         assertAdmitted(admission.acquire("bob", "project1", false), "another user still gets a node-wide permit");
-        assertEquals(1, admission.getRejectedPerUser());
+        assertEquals(1, admission.getRefusedPerUser());
     }
 
     @Test
@@ -49,7 +49,7 @@ public class ScriptAdmissionSlicesTest {
         assertEquals(new ScriptAdmission.Refusal(ScriptAdmission.SCOPE_PROJECT),
                 admission.acquire("carol", "shared", false));
         assertAdmitted(admission.acquire("carol", "other", false));
-        assertEquals(1, admission.getRejectedPerProject());
+        assertEquals(1, admission.getRefusedPerProject());
     }
 
     @Test
@@ -63,7 +63,7 @@ public class ScriptAdmissionSlicesTest {
 
         assertTrue(elapsedMs < 2_000L, "waited " + elapsedMs + "ms for a node-wide permit it could never use");
         assertEquals(new ScriptAdmission.Refusal(ScriptAdmission.SCOPE_USER), refused);
-        assertEquals(0, admission.getRejected(), "the node-wide pool was never asked");
+        assertEquals(0, admission.getRefused(), "the node-wide pool was never asked");
     }
 
     @Test

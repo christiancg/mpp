@@ -2,7 +2,7 @@ import type { Status } from "../protocol/status.js";
 import { errorCodeDetails, type ErrorCodeDetails } from "./error-codes.js";
 
 export interface MppErrorOptions {
-    readonly code?: string | undefined;
+    readonly rawCode?: string | undefined;
     readonly status?: Status | undefined;
     readonly operation?: string | undefined;
     readonly cause?: unknown;
@@ -16,7 +16,7 @@ export class MppError extends Error {
     constructor(message: string, options: MppErrorOptions = {}) {
         super(message, options.cause === undefined ? undefined : { cause: options.cause });
         this.name = new.target.name;
-        this.rawCode = options.code;
+        this.rawCode = options.rawCode;
         this.status = options.status;
         this.operation = options.operation;
     }

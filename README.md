@@ -38,8 +38,8 @@ someone in some cases.
 
 ## Design choices
 
-- Saving and updating a record is the same thing if you provide the primary key. In fact there's no specific command to insert or update, just save. A save can also change single fields of the documents that match a condition, for example to increment a counter.
-- Querying is always done in an aggregation pipeline. The only exemption is while getting a record by id
+- Saving and updating a document is the same thing if you provide the primary key. In fact there's no specific command to insert or update, just save. A save can also change single fields of the documents that match a condition, for example to increment a counter.
+- Querying is always done in an aggregation pipeline. The only exemption is while getting a document by id
 - IDs are always strings and must follow the next rules:
   - Between 1 and 64 characters
   - Only alphanumeric characters allowed and the following symbols are allowed: "_" and "-"
@@ -63,7 +63,7 @@ Documents are stored as JSON lines in paged files and queried through an
 [TLS](docs/operations.md#tls--secure-connections). On top of that it has:
 
 - dates, times, [geo points and vectors](docs/protocol.md#custom-operators-type-specific) as value types
-- [explain/analyze](docs/protocol.md#explain--analyze), [listenable queries](docs/protocol.md#listen) and
+- [explain/analyze](docs/protocol.md#explain--analyze), [live queries](docs/protocol.md#listen) and
   [dirty reads](#concurrency--locking)
 - [JSON Schema per collection](docs/protocol.md#schema-validation), [transactions](docs/protocol.md#transactions)
   and [users and permissions](docs/protocol.md#users--permissions)
@@ -144,24 +144,24 @@ starting one:
 java -jar mpp.jar --shell [connection]
 java -jar mpp.jar --exec '<json>' [--exec '<json>' ...] [connection]
 java -jar mpp.jar --exec [connection] < commands.jsonl
-java -jar mpp.jar --dump [--projects a,b | --collections project.coll,...] [--compress] [--no-files] [connection] > backup.ldump
-java -jar mpp.jar --restore [connection] < backup.ldump
+java -jar mpp.jar --dump [--projects a,b | --collections project.coll,...] [--compress] [--no-files] [connection] > backup.jsonl
+java -jar mpp.jar --restore [connection] < backup.jsonl
 java -jar mpp.jar --health [connection]
 java -jar mpp.jar --upload <local directory> --project <name> --to <remote directory> [--delete-extra] [connection]
-java -jar mpp.jar --download <remote directory> --project <name> --to <local directory> [--force] [connection]
+java -jar mpp.jar --download <remote directory> --project <name> --to <local directory> [--overwrite] [connection]
 java -jar mpp.jar --push <mirror directory> --project <name> [--with-shared] [connection]
 java -jar mpp.jar --test [paths...] --project <name> [--test-name-pattern <regex>]... [--junit <file>] [connection]
 java -jar mpp.jar --mcp [--local-root <directory>] [connection]
 ```
 
 The connection flags are `--host` (default `127.0.0.1`), `--port` (default `8989`), `--user` (default `admin`),
-`--password` (or the `MPP_PASSWORD` environment variable), `--tls` and `--insecure` (TLS without checking the
-certificate, only for the dev self-signed one).
+`--password` (or the `MPP_PASSWORD` environment variable), `--tls`, `--insecure` (TLS without checking the
+certificate, only for the dev self-signed one) and `--max-reply-bytes` (the largest reply it accepts).
 
 - `--shell` reads one JSON request per line and pretty-prints the reply.
 - `--exec` sends each request and prints each reply as is, stopping at the first one that is not `OK`.
-- `--dump` writes a backup to standard output, gzipped with `--compress`.
-- `--restore` reads a backup, plain or gzipped, from standard input.
+- `--dump` writes a dump to standard output, gzipped with `--compress`.
+- `--restore` reads a dump, plain or gzipped, from standard input.
 - `--health` asks [`SERVER_INFO`](docs/protocol.md#server_info) without a password and exits `0` when the server is
   `READY`.
 - `--upload` copies a local directory into a project's [files](docs/files.md), directories first and then every file one
@@ -169,7 +169,7 @@ certificate, only for the dev self-signed one).
   grammar refuses stops it before anything is sent. `--delete-extra` then deletes the remote files and directories under
   `--to` the local directory doesn't have. This is how a [static site](docs/files.md#static-sites) is deployed.
 - `--download` copies a project directory into a local one, read window by window and started again if a file changes
-  meanwhile. It refuses to replace a local file unless `--force` is given.
+  meanwhile. It refuses to replace a local file unless `--overwrite` is given.
 - `--push` deploys a directory laid out like a [VS Code extension mirror](clients/vscode/README.md) (`procedures/`,
   `collections/`, `files/`, `data/` and the rest) into `--project`, creating the project and its collections when
   missing. It writes over what is there and never deletes; `tests/` and `.mpp/` are never sent. A procedure keeps its
@@ -216,7 +216,7 @@ permissions of `--user`.
 From Docker, override the command (add `-i` to feed a restore):
 
 ```bash
-docker run --rm mpp java -jar app.jar --dump --compress --host db.internal --password … > backup.ldump.gz
+docker run --rm mpp java -jar app.jar --dump --compress --host db.internal --password … > backup.jsonl.gz
 ```
 
 ## Client libraries
@@ -290,7 +290,7 @@ What a single node promises (the cluster's are in [docs/clustering.md](docs/clus
 - A write or a transaction is either whole or absent after a crash.
 - An index and a scan always give the same answer. Indexes are updated in the background, but a read takes the
   pending writes into account, and an index that can't answer makes the query scan instead.
-- After-triggers are recorded before they run, so a crash doesn't lose them.
+- After triggers are recorded before they run, so a crash doesn't lose them.
 
 What it doesn't promise:
 

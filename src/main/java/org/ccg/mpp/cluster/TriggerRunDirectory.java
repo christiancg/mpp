@@ -71,9 +71,9 @@ public class TriggerRunDirectory {
         row.addProperty("status", run.getStatus());
         row.addProperty("project", run.getProject());
         row.addProperty("collection", run.getCollection());
-        row.addProperty("trigger", run.getTriggerName());
+        row.addProperty("triggerName", run.getTriggerName());
         row.addProperty("procedureName", run.getProcedureName());
-        row.addProperty("event", run.getEventType());
+        row.addProperty("event", run.getEvent());
         row.addProperty("attempts", (long) run.getAttempts());
         row.addProperty("lastError", run.getLastError());
         row.addProperty("ageMs", now - run.getFiredAt());
@@ -83,7 +83,7 @@ public class TriggerRunDirectory {
 
     private List<TriggerRunRow> requestList(NodeAddress address, TriggerRunStatus filter) {
         final var message = PeerRequest.message(ClusterMessageType.LIST_TRIGGER_RUNS);
-        message.setTriggerRunDecision(filter == null ? null : filter.name());
+        message.setTriggerRunStatus(filter == null ? null : filter.name());
         try {
             final var response = pool.request(address, message, clusterConfig.replicationAckTimeoutMs());
             if (response.getType() == ClusterMessageType.LIST_TRIGGER_RUNS_ACK && response.getTriggerRuns() != null) {

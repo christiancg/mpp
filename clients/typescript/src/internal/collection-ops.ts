@@ -60,19 +60,19 @@ export class CollectionOps<T, R> implements QueryTarget<R> {
         return { id: textOf(reply._id), inserted: booleanOf(reply.inserted, false) };
     }
 
-    async saveAll(values: readonly T[]): Promise<BulkSaveResult> {
+    async bulkSave(values: readonly T[]): Promise<BulkSaveResult> {
         const encoded = values.map((value) => this.#encode(value));
         return this.#sendBulk(this.context.encoder.bulkSave(this.project, this.collection, encoded));
     }
 
-    async insertAll(values: readonly T[]): Promise<BulkSaveResult> {
+    async bulkInsert(values: readonly T[]): Promise<BulkSaveResult> {
         const encoded = values.map((value) => this.#encode(value));
         return this.#sendBulk(this.context.encoder.bulkInsert(this.project, this.collection, encoded));
     }
 
     async #sendBulk(frame: JsonObject): Promise<BulkSaveResult> {
         const reply = await this.context.channel.send("BULK_SAVE", frame);
-        return { inserted: strings(reply.inserted), updated: strings(reply.updated) };
+        return { insertedIds: strings(reply.insertedIds), updatedIds: strings(reply.updatedIds) };
     }
 
     async findById(id: string, dirtyRead: boolean): Promise<R | undefined> {
@@ -98,14 +98,14 @@ export class CollectionOps<T, R> implements QueryTarget<R> {
         return numberOf(reply.deletedCount) ?? 0;
     }
 
-    async updateWhere(condition: Filter, patch: Record<string, unknown>): Promise<number> {
+    async updateWhere(condition: Filter, fields: Record<string, unknown>): Promise<number> {
         const reply = await this.context.channel.send(
             "SAVE",
             this.context.encoder.updateWhere(
                 this.project,
                 this.collection,
                 condition,
-                this.context.encoder.document(patch),
+                this.context.encoder.document(fields),
             ),
         );
         return numberOf(reply.updatedCount) ?? 0;

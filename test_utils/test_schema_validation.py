@@ -438,7 +438,7 @@ def many_patterns_schema(count) -> dict[str, Any]:
 
 
 def test_too_many_patterns_is_400_39(c):
-    section("SAVE_SCHEMA refuses a schema with more regular expressions than schemaMaxPatterns")
+    section("SAVE_SCHEMA refuses a schema with more regular expressions than maxPatternsPerSchema")
     resp, elapsed = timed(lambda: save_schema(c, COLL, many_patterns_schema(MAX_SCHEMA_PATTERNS + 1)))
     check_code(f"{MAX_SCHEMA_PATTERNS + 1} patterns (one a patternProperties key) are refused with 400-39",
                resp, "ERROR", "400-39")

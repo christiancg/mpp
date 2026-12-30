@@ -17,37 +17,37 @@ public interface ProjectAccess {
         return false;
     }
 
-    JsonObject findById(String db, String coll, String id);
+    JsonObject findById(String projectName, String collName, String id);
 
-    List<JsonObject> aggregate(String db, String coll, JsonArray pipeline);
+    List<JsonObject> aggregate(String projectName, String collName, JsonArray pipeline);
 
-    default boolean ordersResults(String db, String coll, JsonArray pipeline) {
+    default boolean ordersResults(String projectName, String collName, JsonArray pipeline) {
         return true;
     }
 
-    default int firstUnorderedCut(String db, String coll, JsonArray pipeline) {
+    default int firstUnorderedCut(String projectName, String collName, JsonArray pipeline) {
         return -1;
     }
 
-    JsonObject save(String db, String coll, JsonObject document);
+    JsonObject save(String projectName, String collName, JsonObject document);
 
-    JsonObject insert(String db, String coll, JsonObject document);
+    JsonObject insert(String projectName, String collName, JsonObject document);
 
-    BulkSaveOutcome bulkSave(String db, String coll, List<JsonObject> documents);
+    BulkSaveOutcome bulkSave(String projectName, String collName, List<JsonObject> documents);
 
-    BulkSaveOutcome bulkInsert(String db, String coll, List<JsonObject> documents);
+    BulkSaveOutcome bulkInsert(String projectName, String collName, List<JsonObject> documents);
 
-    void delete(String db, String coll, String id);
+    void delete(String projectName, String collName, String id);
 
-    long deleteWhere(String db, String coll, JsonObject condition);
+    long deleteWhere(String projectName, String collName, JsonObject condition);
 
-    long updateWhere(String db, String coll, JsonObject condition, JsonObject patch);
+    long updateWhere(String projectName, String collName, JsonObject condition, JsonObject fields);
 
-    long update(String db, String coll, JsonObject condition, JsonObject changes);
+    long update(String projectName, String collName, JsonObject condition, JsonObject changes);
 
-    boolean updateById(String db, String coll, String id, JsonObject changes);
+    boolean updateById(String projectName, String collName, String id, JsonObject changes);
 
-    List<String> listCollections(String db);
+    List<String> listCollections(String projectName);
 
     List<String> listProjects();
 

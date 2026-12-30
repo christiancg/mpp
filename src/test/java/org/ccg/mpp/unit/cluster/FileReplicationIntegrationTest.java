@@ -17,7 +17,7 @@ import org.ccg.mpp.cluster.files.FileReplicaApplier;
 import org.ccg.mpp.cluster.msg.ClusterMessage;
 import org.ccg.mpp.cluster.msg.ClusterMessageType;
 import org.ccg.mpp.cluster.msg.FilePayload;
-import org.ccg.mpp.cluster.msg.FileReplicationOp;
+import org.ccg.mpp.cluster.msg.FileReplicationEntry;
 import org.ccg.mpp.cluster.ownership.OwnershipManager;
 import org.ccg.mpp.config.Globals;
 import org.ccg.mpp.data.FileWriteMode;
@@ -58,8 +58,8 @@ public class FileReplicationIntegrationTest {
         TestUtils.standardTearDown();
     }
 
-    private static FileReplicationOp op(String type, String path, long version, String content) {
-        final var op = new FileReplicationOp();
+    private static FileReplicationEntry op(String type, String path, long version, String content) {
+        final var op = new FileReplicationEntry();
         op.setType(type);
         op.setPath(path);
         op.setVersion(Long.toString(version));
@@ -76,7 +76,7 @@ public class FileReplicationIntegrationTest {
         return pool.request(cluster.serverAddress(), message, 3000);
     }
 
-    private static FilePayload payload(FileReplicationOp... ops) {
+    private static FilePayload payload(FileReplicationEntry... ops) {
         final var payload = FilePayloads.header(PROJECT, 0L);
         payload.setOps(List.of(ops));
         return payload;
@@ -120,11 +120,11 @@ public class FileReplicationIntegrationTest {
         fetch.setPath("/served.txt");
         fetch.setOffset(2);
         fetch.setLength(100);
-        final var fetched = send(ClusterMessageType.FILE_FETCH, fetch).getFiles();
+        final var fetched = send(ClusterMessageType.FILE_PULL, fetch).getFiles();
         assertEquals("rved", new String(Base64.getDecoder().decode(fetched.getContent()), StandardCharsets.UTF_8));
         assertEquals(Long.toString(version), fetched.getVersion());
         fetch.setLength(0);
-        assertEquals(ClusterMessageType.ERROR, send(ClusterMessageType.FILE_FETCH, fetch).getType());
+        assertEquals(ClusterMessageType.ERROR, send(ClusterMessageType.FILE_PULL, fetch).getType());
     }
 
     @Test

@@ -8,8 +8,8 @@ import org.ccg.mpp.config.Configuration;
 import org.ccg.mpp.ejson.elements.JsonObject;
 import org.ccg.mpp.ops.req.BulkSaveRequest;
 import org.ccg.mpp.ops.req.SaveRequest;
+import org.ccg.mpp.ops.resp.ConditionalSaveResponse;
 import org.ccg.mpp.ops.resp.OperationResponse;
-import org.ccg.mpp.ops.resp.SaveWhereResponse;
 import org.ccg.mpp.simplejs.exceptions.ScriptCallableException;
 
 final class ConditionalSave {
@@ -24,7 +24,7 @@ final class ConditionalSave {
     }
 
     private static ConditionalSave answered(OperationResponse response) {
-        return new ConditionalSave(null, SaveWhereResponse.answering(response));
+        return new ConditionalSave(null, ConditionalSaveResponse.answering(response));
     }
 
     static ConditionalSave prepare(SaveRequest request, String actingUser) throws IOException {

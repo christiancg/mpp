@@ -2299,7 +2299,7 @@ def limits_suite(c):
                agg(c, COLL, [{"type": "FILTER", "operator": wide_and}]), "ERROR", "400-27")
     copies = [{"field": f"p{i}", "operator": {"type": "CONCAT", "operands": ["payload"]}}
               for i in range(MAX_ENTRY_BYTES // PAYLOAD_BYTES + 1)]
-    check_code("A MAP whose CONCATs add more than maxDocumentSize to one document -> 400-28",
+    check_code("A MAP whose CONCATs add more than maxDocumentBytes to one document -> 400-28",
                agg(c, COLL, [{"type": "LIMIT", "limit": 1}, {"type": "MAP", "operators": copies}]), "ERROR", "400-28")
     check_status("and the same MAP with half the copies still answers",
                  agg(c, COLL, [{"type": "LIMIT", "limit": 1}, {"type": "MAP", "operators": copies[:len(copies) // 2]}]),
@@ -2318,7 +2318,7 @@ JOIN_CAP_COLL = "idxagg_joincap"
 
 
 def join_cap_suite(c):
-    section("A JOIN row whose joined array passes maxDocumentSize is refused, indexed or not")
+    section("A JOIN row whose joined array passes maxDocumentBytes is refused, indexed or not")
     c.send({"type": "DROP_COLLECTION", "project": PROJECT, "collection": JOIN_CAP_COLL})
     c.send({"type": "CREATE_COLLECTION", "project": PROJECT, "collection": JOIN_CAP_COLL})
     shared = [{"_id": f"jc{i}", "key": "k", "pad": rand_payload(400)} for i in range(3000)]

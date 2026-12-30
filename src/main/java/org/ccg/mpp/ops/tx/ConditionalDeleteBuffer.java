@@ -13,7 +13,7 @@ import org.ccg.mpp.ops.ErrorCode;
 import org.ccg.mpp.ops.OperationType;
 import org.ccg.mpp.ops.ScriptOperationHelper;
 import org.ccg.mpp.ops.req.DeleteRequest;
-import org.ccg.mpp.ops.resp.DeleteManyResponse;
+import org.ccg.mpp.ops.resp.ConditionalDeleteResponse;
 import org.ccg.mpp.ops.resp.OperationResponse;
 import org.ccg.mpp.simplejs.exceptions.ScriptCallableException;
 
@@ -29,7 +29,7 @@ public final class ConditionalDeleteBuffer {
     public static OperationResponse buffer(DeleteRequest request, Transaction transaction, Runnable onLockTimeout) {
         final var projectName = request.getProjectName();
         final var collName = request.getCollectionName();
-        return OperationResponse.respondOrError(OperationType.DELETE, ErrorCode.ERROR_TRANSACTION, () -> {
+        return OperationResponse.respondOrError(OperationType.DELETE, ErrorCode.ERROR_PROCESSING_TRANSACTION, () -> {
             final var lockResult = TransactionBuffer.lockedRefusal(transaction, OperationType.DELETE, projectName,
                     collName, 1, onLockTimeout);
             if (lockResult != null) {
@@ -64,7 +64,7 @@ public final class ConditionalDeleteBuffer {
                 totalBytes += bytes;
             }
             if (prepared.isEmpty()) {
-                return new DeleteManyResponse(0);
+                return new ConditionalDeleteResponse(0);
             }
             final var sizeRefusal = TransactionBuffer.sizeRefusal(transaction, OperationType.DELETE, prepared.size(),
                     totalBytes);
@@ -75,7 +75,7 @@ public final class ConditionalDeleteBuffer {
                 TransactionBuffer.bufferPreparedDelete(transaction, projectName, collName, collId, delete.id(),
                         delete.payload(), delete.bytes());
             }
-            return new DeleteManyResponse(prepared.size());
+            return new ConditionalDeleteResponse(prepared.size());
         });
     }
 }

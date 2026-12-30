@@ -48,14 +48,14 @@ public class Tx2pcLogTest {
         final var transactionId = "11111111-1111-1111-1111-111111111111";
         assertFalse(Tx2pcLog.isPrepared(transactionId));
         Tx2pcLog.recordParticipantPrepared(transactionId, "127.0.0.1:9000", List.of("127.0.0.1:9000", "127.0.0.1:9001"),
-                List.of("db|collA", "db|collB"));
+                List.of("project|collA", "project|collB"));
         assertTrue(Tx2pcLog.isPrepared(transactionId));
         assertTrue(Tx2pcLog.preparedTransactionIds().contains(transactionId));
         final var marker = Tx2pcLog.readParticipantMarker(transactionId);
         assert marker != null;
         assertEquals("127.0.0.1:9000", marker.coordinatorAddress());
         assertEquals(List.of("127.0.0.1:9000", "127.0.0.1:9001"), marker.participants());
-        assertEquals(List.of("db|collA", "db|collB"), marker.collections());
+        assertEquals(List.of("project|collA", "project|collB"), marker.collections());
         assertTrue(marker.preparedAt() > 0);
         assertEquals(Tx2pcLog.Status.PREPARED, Tx2pcLog.status(transactionId, null));
         Tx2pcLog.deleteParticipantMarker(transactionId);
@@ -84,7 +84,7 @@ public class Tx2pcLogTest {
             return invocation.callRealMethod();
         })) {
             Tx2pcLog.recordParticipantPrepared(transactionId, "127.0.0.1:9000", List.of("127.0.0.1:9000"),
-                    List.of("db|coll"), transaction.getPendingOps());
+                    List.of("project|coll"), transaction.getPendingOps());
         }
 
         final var expected = new ArrayList<>(transaction.getBufferedOpIds());
@@ -130,7 +130,7 @@ public class Tx2pcLogTest {
         }
         final var inDoubt = "dddd0004-0000-0000-0000-000000000000";
         Tx2pcLog.recordOutcome(inDoubt, true, null);
-        Tx2pcLog.recordParticipantPrepared(inDoubt, "127.0.0.1:9000", List.of("127.0.0.1:9000"), List.of("db|c"));
+        Tx2pcLog.recordParticipantPrepared(inDoubt, "127.0.0.1:9000", List.of("127.0.0.1:9000"), List.of("project|c"));
 
         try (var admin = Mockito.mockStatic(AdminOperationHelper.class, Mockito.CALLS_REAL_METHODS)) {
             Tx2pcLog.garbageCollectOutcomes(Long.MAX_VALUE / 2);
@@ -158,7 +158,7 @@ public class Tx2pcLogTest {
                 Globals.ADMIN_TRANSACTIONS_COLLECTION_NAME)) {
             reloaded.put(row.getValue(), row);
         }
-        TestUtils.setPrivateField(IocContainer.get(AdminCache.class), "transactionsPkIndex", reloaded);
+        TestUtils.setPrivateField(IocContainer.get(AdminCache.class), "transactionPkIndexes", reloaded);
 
         try (var admin = Mockito.mockStatic(AdminOperationHelper.class, Mockito.CALLS_REAL_METHODS)) {
             assertEquals(5, OutcomeMarkers.rebuild());
@@ -204,7 +204,7 @@ public class Tx2pcLogTest {
     public void test_status_reads_the_decision_after_the_markers_it_answers_from() throws Exception {
         final var transactionId = "dddd4444-0000-0000-0000-000000000000";
         Tx2pcLog.recordParticipantPrepared(transactionId, "127.0.0.1:9000", List.of("127.0.0.1:9001"),
-                List.of("db|collA"));
+                List.of("project|collA"));
         try (MockedStatic<Tx2pcLog> log = Mockito.mockStatic(Tx2pcLog.class, Mockito.CALLS_REAL_METHODS)) {
             log.when(() -> Tx2pcLog.isPrepared(transactionId)).thenAnswer(_ -> {
                 Tx2pcLog.recordCoordinatorCommit(transactionId, "session", List.of("127.0.0.1:9001"));
@@ -231,7 +231,7 @@ public class Tx2pcLogTest {
     public void test_status_prepared_takes_precedence_over_a_late_decision() throws Exception {
         final var transactionId = "ffff6666-0000-0000-0000-000000000000";
         Tx2pcLog.recordParticipantPrepared(transactionId, "127.0.0.1:9000", List.of("127.0.0.1:9000"),
-                List.of("db|collA"));
+                List.of("project|collA"));
         try (MockedStatic<Tx2pcLog> log = Mockito.mockStatic(Tx2pcLog.class, Mockito.CALLS_REAL_METHODS)) {
             log.when(() -> Tx2pcLog.isCommitted(transactionId)).thenReturn(false);
 
@@ -243,7 +243,7 @@ public class Tx2pcLogTest {
     public void test_status_sees_a_local_commit_written_while_it_read_the_prepare_marker() throws Exception {
         final var transactionId = "77777777-0000-0000-0000-000000000000";
         Tx2pcLog.recordParticipantPrepared(transactionId, "127.0.0.1:9000", List.of("127.0.0.1:9000"),
-                List.of("db|collA"));
+                List.of("project|collA"));
         try (MockedStatic<Tx2pcLog> log = Mockito.mockStatic(Tx2pcLog.class, Mockito.CALLS_REAL_METHODS)) {
             log.when(() -> Tx2pcLog.isPrepared(transactionId)).thenAnswer(_ -> {
                 SliceCommit.beginFromDurable(transactionId, Tx2pcLog.readParticipantMarker(transactionId));

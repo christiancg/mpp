@@ -90,7 +90,7 @@ describe("PooledChannel retries", () => {
         expect(isRetryable("SAVE", new Error("x"))).toBe(false);
         expect(isRetryable("SAVE", new UnavailableError("x"))).toBe(false);
         expect(isRetryable("FIND_BY_ID", new ConnectionLostError("x"))).toBe(true);
-        expect(isRetryable("SAVE", new UnknownOutcomeError("x", { code: "500-33" }))).toBe(false);
+        expect(isRetryable("SAVE", new UnknownOutcomeError("x", { rawCode: "500-33" }))).toBe(false);
     });
 });
 

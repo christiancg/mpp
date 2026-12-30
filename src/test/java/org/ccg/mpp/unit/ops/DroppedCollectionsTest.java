@@ -109,7 +109,7 @@ public class DroppedCollectionsTest {
     @Test
     public void dropProjectEvictsTheDefinitionFolderLocks() throws Exception {
         final var folders = List.of(Globals.PROCEDURES_FOLDER, Globals.ENTRYPOINTS_FOLDER, Globals.MIDDLEWARES_FOLDER,
-                Globals.MOUNTS_FOLDER, Globals.RESOURCES_FOLDER);
+                Globals.STATIC_MOUNTS_FOLDER, Globals.RESOURCES_FOLDER);
         for (final var folder : folders) {
             locks.lock(TestGlobals.PROJECT, folder);
             locks.release(TestGlobals.PROJECT, folder);

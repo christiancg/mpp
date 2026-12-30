@@ -96,7 +96,7 @@ final class LocalFileTools {
         final var info = new JsonObject();
         info.add("host", options.host());
         info.addProperty("port", options.port());
-        info.add("user", options.user());
+        info.add("username", options.user());
         info.addProperty("admin", session.isAdmin());
         info.addProperty("tls", options.tls());
         info.addProperty("transactionOpen", session.transactionOpen());

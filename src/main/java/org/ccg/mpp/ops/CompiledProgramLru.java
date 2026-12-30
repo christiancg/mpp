@@ -18,7 +18,7 @@ final class CompiledProgramLru<V> {
     }
 
     boolean isDisabled() {
-        return configuration.getProcedureCacheSize() <= 0;
+        return configuration.getProcedureCacheMaxEntries() <= 0;
     }
 
     V get(String key, Predicate<V> stillValid) {
@@ -34,7 +34,7 @@ final class CompiledProgramLru<V> {
     V admit(String key, V compiled, String source, Predicate<V> stillValid) {
         final var bytes = (long) source.length() * ESTIMATED_HEAP_BYTES_PER_SOURCE_CHAR;
         final var maxBytes = configuration.sizeValue(ConfigKey.PROCEDURE_CACHE_MAX_BYTES);
-        final var maxEntries = configuration.getProcedureCacheSize();
+        final var maxEntries = configuration.getProcedureCacheMaxEntries();
         lock.lock();
         try {
             final var raced = entries.get(key);

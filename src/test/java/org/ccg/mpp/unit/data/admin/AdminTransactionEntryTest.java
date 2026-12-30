@@ -36,7 +36,7 @@ public class AdminTransactionEntryTest {
         assertEquals(2, entry.getSeq());
         assertEquals(AdminTransactionEntry.OP_TYPE_SAVE, entry.getOpType());
         assertEquals("myProject", entry.getTargetProject());
-        assertEquals("myColl", entry.getTargetColl());
+        assertEquals("myColl", entry.getTargetCollection());
         assertEquals("alice", entry.getPayload().get("name").asJsonString().getValue());
         assertEquals(Globals.ADMIN_PROJECT_NAME, entry.getProjectName());
         assertEquals(Globals.ADMIN_TRANSACTIONS_COLLECTION_NAME, entry.getCollectionName());
@@ -54,16 +54,16 @@ public class AdminTransactionEntryTest {
         assertEquals(original.getSeq(), restored.getSeq());
         assertEquals(original.getOpType(), restored.getOpType());
         assertEquals(original.getTargetProject(), restored.getTargetProject());
-        assertEquals(original.getTargetColl(), restored.getTargetColl());
+        assertEquals(original.getTargetCollection(), restored.getTargetCollection());
         assertEquals(original, restored);
         assertEquals(original.hashCode(), restored.hashCode());
     }
 
     @Test
     public void test_equals_and_hashcode_distinguish_entries() {
-        final var a = new AdminTransactionEntry("txn-3", "c", 1, AdminTransactionEntry.OP_TYPE_SAVE, "db", "coll",
+        final var a = new AdminTransactionEntry("txn-3", "c", 1, AdminTransactionEntry.OP_TYPE_SAVE, "project", "coll",
                 payload("x"));
-        final var b = new AdminTransactionEntry("txn-3", "c", 2, AdminTransactionEntry.OP_TYPE_SAVE, "db", "coll",
+        final var b = new AdminTransactionEntry("txn-3", "c", 2, AdminTransactionEntry.OP_TYPE_SAVE, "project", "coll",
                 payload("x"));
         assertNotEquals(a, b);
         assertNotNull(a);
@@ -81,8 +81,8 @@ public class AdminTransactionEntryTest {
 
     @Test
     public void test_a_buffered_op_remembers_the_cascade_depth() {
-        final var entry = new AdminTransactionEntry("tx", "client", 0, AdminTransactionEntry.OP_TYPE_SAVE, "db", "coll",
-                new JsonObject());
+        final var entry = new AdminTransactionEntry("tx", "client", 0, AdminTransactionEntry.OP_TYPE_SAVE, "project",
+                "coll", new JsonObject());
         entry.setTriggerContext(List.of("id"), "someone", 3);
         final var data = entry.getData();
         data.addProperty(Globals.PK_FIELD, entry.get_id());
@@ -97,8 +97,8 @@ public class AdminTransactionEntryTest {
 
     @Test
     public void test_an_op_written_before_the_depth_field_reads_as_zero() {
-        final var entry = new AdminTransactionEntry("tx", "client", 0, AdminTransactionEntry.OP_TYPE_SAVE, "db", "coll",
-                new JsonObject());
+        final var entry = new AdminTransactionEntry("tx", "client", 0, AdminTransactionEntry.OP_TYPE_SAVE, "project",
+                "coll", new JsonObject());
         entry.setTriggerContext(List.of(), "someone", 0);
         final var data = entry.getData();
         data.addProperty(Globals.PK_FIELD, entry.get_id());

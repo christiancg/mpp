@@ -23,9 +23,9 @@ import org.ccg.mpp.ops.OperationType;
 import org.ccg.mpp.ops.SchemaValidationHelper;
 import org.ccg.mpp.ops.req.RequestParser;
 import org.ccg.mpp.ops.resp.AggregateResponse;
+import org.ccg.mpp.ops.resp.ConditionalSaveResponse;
 import org.ccg.mpp.ops.resp.FindByIdResponse;
 import org.ccg.mpp.ops.resp.OperationResponse;
-import org.ccg.mpp.ops.resp.SaveWhereResponse;
 import org.ccg.mpp.test.TestGlobals;
 import org.ccg.mpp.test.TestUtils;
 import org.junit.jupiter.api.AfterEach;
@@ -51,7 +51,7 @@ public class SaveFieldChangeTest {
     @AfterEach
     void tearDown() throws Exception {
         TestUtils.setPrivateField(configuration, "updateMaxMatches", ConfigKey.UPDATE_MAX_MATCHES.defaultValue());
-        TestUtils.setPrivateField(configuration, "maxDocumentSize", ConfigKey.MAX_DOCUMENT_SIZE.defaultValue());
+        TestUtils.setPrivateField(configuration, "maxDocumentBytes", ConfigKey.MAX_DOCUMENT_BYTES.defaultValue());
         TestUtils.releaseAllLocks();
         TestUtils.standardTearDown();
     }
@@ -85,7 +85,7 @@ public class SaveFieldChangeTest {
 
     private static void assertUpdated(long count, OperationResponse response) {
         assertEquals(count,
-                assertInstanceOf(SaveWhereResponse.class, response, response.getMessage()).getUpdatedCount());
+                assertInstanceOf(ConditionalSaveResponse.class, response, response.getMessage()).getUpdatedCount());
     }
 
     private void assertRefusedWhole(ErrorCode expected, OperationResponse response) {
@@ -103,7 +103,7 @@ public class SaveFieldChangeTest {
     @Test
     public void test_one_document_by_id() {
         assertUpdated(1, save("'_id':'d1','unset':['meta.drop','group'],'set':[{'field':'state','value':'x'},"
-                + "{'field':'n','operator':{'type':'SUBS','operands':['n',5]}}]"));
+                + "{'field':'n','operator':{'type':'SUBTRACT','operands':['n',5]}}]"));
 
         assertEquals(document("{'_id':'d1','n':-4,'code':'c1','meta':{'keep':1},'state':'x'}"), find(1));
         assertEquals(document(seeded(2)), find(2));
@@ -187,8 +187,8 @@ public class SaveFieldChangeTest {
     }
 
     @Test
-    public void test_max_document_size_and_the_match_cap() throws Exception {
-        TestUtils.setPrivateField(configuration, "maxDocumentSize", "1Kb");
+    public void test_max_document_bytes_and_the_match_cap() throws Exception {
+        TestUtils.setPrivateField(configuration, "maxDocumentBytes", "1Kb");
         assertRefusedWhole(ErrorCode.DOCUMENT_TOO_LARGE,
                 save("'_id':'d1','set':[{'field':'x','value':'" + "x".repeat(2048) + "'}]"));
 

@@ -9,7 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.List;
 import java.util.Set;
 import org.ccg.mpp.cache.Cache;
-import org.ccg.mpp.data.admin.AdminCollEntry;
+import org.ccg.mpp.data.admin.AdminCollectionEntry;
 import org.ccg.mpp.fs.FileSystem;
 import org.ccg.mpp.ioc.IocContainer;
 import org.ccg.mpp.ops.OperationProcessor;
@@ -143,7 +143,7 @@ public class UniqueIndexCreationTest {
         fixture.unique("tenant,email");
         final var stored = cache.getAdminCollectionEntry(TestGlobals.PROJECT, TestGlobals.COLL);
 
-        final var read = AdminCollEntry.fromJsonObject(stored.getData());
+        final var read = AdminCollectionEntry.fromJsonObject(stored.getData());
 
         assertEquals(Set.of("tenant,email"), read.getUniqueIndexes());
         assertEquals(read.getIndexes(), stored.getIndexes());

@@ -2,24 +2,24 @@ from __future__ import annotations
 
 from mpp.admin_types import ScriptRun, ServerInfo, TransactionInfo, TriggerRun, UserInfo
 from mpp.document import Document
-from mpp.files_types import StaticMountInfo
+from mpp.file_types import StaticMountInfo
 from mpp.internal.response_decoder import boolean_of, document, strings, text_of
 from mpp.internal.values_codec import JsonObject, decode_value
-from mpp.quota_types import EffectiveQuota, ProjectQuota
+from mpp.quota_types import ProjectQuota, QuotaLimit
 from mpp.resource_types import ResourceInfo, ServiceInstanceInfo, ServiceOptions
 from mpp.results import ScriptResult
 from mpp.scripting_types import (
     EntrypointInfo,
     EntrypointMethod,
+    MiddlewareCriteria,
     MiddlewareInfo,
     MiddlewareMatch,
-    MiddlewareRule,
     MiddlewareTarget,
     ProcedureInfo,
     ScheduleInfo,
     TriggerInfo,
 )
-from mpp.shared_types import SharedModuleInfo
+from mpp.shared_module_types import SharedModuleInfo
 
 _METHODS = {method.value: method for method in EntrypointMethod}
 _TARGETS = {target.value: target for target in MiddlewareTarget}
@@ -135,8 +135,8 @@ def _targets(row: Document) -> tuple[MiddlewareTarget, ...] | None:
     return None if names is None else tuple(_TARGETS[name] for name in names if name in _TARGETS)
 
 
-def _rule(row: Document) -> MiddlewareRule:
-    return MiddlewareRule(
+def _criteria(row: Document) -> MiddlewareCriteria:
+    return MiddlewareCriteria(
         methods=_methods(row),
         path_prefix=_optional_text(row, "pathPrefix"),
         entrypoints=_optional_list(row, "entrypoints"),
@@ -148,8 +148,10 @@ def _match(row: Document) -> MiddlewareMatch | None:
     value = row.get("match")
     if not isinstance(value, dict):
         return None
-    rules = value.get("exclude")
-    exclude = tuple(_rule(rule) for rule in rules if isinstance(rule, dict)) if isinstance(rules, list) else None
+    excluded = value.get("exclude")
+    exclude = (
+        tuple(_criteria(entry) for entry in excluded if isinstance(entry, dict)) if isinstance(excluded, list) else None
+    )
     return MiddlewareMatch(
         methods=_methods(value),
         path_prefix=_optional_text(value, "pathPrefix"),
@@ -308,7 +310,7 @@ def trigger_run(row: Document) -> TriggerRun:
         status=_text(row, "status"),
         project=_optional_text(row, "project"),
         collection=_optional_text(row, "collection"),
-        trigger=_optional_text(row, "trigger"),
+        trigger_name=_optional_text(row, "triggerName"),
         procedure_name=_optional_text(row, "procedureName"),
         event=_optional_text(row, "event"),
         attempts=_number(row, "attempts"),
@@ -331,10 +333,10 @@ def script_result(reply: JsonObject) -> ScriptResult:
     )
 
 
-def effective_quotas(reply: JsonObject) -> dict[ProjectQuota, EffectiveQuota]:
+def quota_limits(reply: JsonObject) -> dict[ProjectQuota, QuotaLimit]:
     quotas = document(reply, "quotas") or {}
     return {
-        _QUOTAS[name]: EffectiveQuota(
+        _QUOTAS[name]: QuotaLimit(
             limit=int(_number(row, "limit")),
             unlimited=_flag(row, "unlimited", fallback=False),
             overridden=_flag(row, "overridden", fallback=False),

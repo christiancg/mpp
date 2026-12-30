@@ -16,12 +16,12 @@ import org.ccg.mpp.ejson.elements.JsonString;
 import org.junit.jupiter.api.Test;
 
 public class ScanOrderMemoTest {
-    private static final String COLLECTION = "db|coll";
+    private static final String COLLECTION = "project|coll";
 
     private static DbEntry entry(String id, long page) {
         final var data = new JsonObject();
         data.add("_id", new JsonString(id));
-        final var entry = DbEntry.fromJsonObject("db", "coll", data);
+        final var entry = DbEntry.fromJsonObject("project", "coll", data);
         entry.setPage(page);
         return entry;
     }
@@ -82,7 +82,7 @@ public class ScanOrderMemoTest {
         for (var i = 0; i < 12; i++) {
             final var cached = collection(entry("a", i));
             maps.add(cached);
-            memo.inScanOrder("db|c" + i, cached);
+            memo.inScanOrder("project|c" + i, cached);
         }
         assertEquals(8, memo.rememberedCollections());
         final Field orders = ScanOrderMemo.class.getDeclaredField("orders");

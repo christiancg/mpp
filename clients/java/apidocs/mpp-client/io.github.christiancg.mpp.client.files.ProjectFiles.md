@@ -29,7 +29,7 @@ Replaces the file's content, creating it and any missing parent directory.
 @param content its new content; it travels base64-encoded in one request, so use `upload` for large files
 @return its new version and size
 
-## write(String, byte[], WriteOptions)
+## write(String, byte[], FileWriteOptions)
 
 @param path the file
 @param content the bytes to write
@@ -41,13 +41,13 @@ Replaces the file's content, creating it and any missing parent directory.
 Replaces the file's content with UTF-8 text, creating it and any missing parent directory.
 
 @param path the file
-@param text its new content
+@param content its new text
 @return its new version and size
 
-## writeText(String, String, WriteOptions)
+## writeText(String, String, FileWriteOptions)
 
 @param path the file
-@param text the text to write, as UTF-8
+@param content the text to write, as UTF-8
 @param options the mode, whether to create parents and the version it must have
 @return its new version and size
 
@@ -66,7 +66,7 @@ the target's directory, then moves the sibling over the target, so a reader sees
 failure it deletes the sibling, best effort, and rethrows. The stream is read to its end and left open.
 
 @param path the file
-@param content the bytes to upload
+@param source the bytes to upload
 @return the target's new version and the number of bytes uploaded
 @throws IOException when the stream cannot be read
 
@@ -126,7 +126,7 @@ Nothing at the path fails with a `NotFoundException` carrying `404-14` (`FILE_NO
 @param path a directory, `/` for the root
 @return its direct children in path order, fetched a page at a time as the iteration needs them
 
-## list(String, ListOptions)
+## list(String, FileListOptions)
 
 @param path a directory, `/` for the root
 @param options whether to list the subtree, the page size and where to start
@@ -171,7 +171,7 @@ Creates a directory and any missing parent. An existing directory is not an erro
 ## uploadDirectory(Path, String)
 
 Uploads a local directory's whole tree under a remote directory, keeping the remote files the local directory doesn't have.
-See `uploadDirectory(Path, String, UploadDirectoryOptions)`.
+See `uploadDirectory(Path, String, DirectoryUploadOptions)`.
 
 @param local the local directory
 @param remote the remote directory, `/` for the root
@@ -179,14 +179,14 @@ See `uploadDirectory(Path, String, UploadDirectoryOptions)`.
 @throws IOException when the local tree cannot be walked or a file cannot be read
 @throws IllegalArgumentException when `local` is not an existing directory; nothing is sent then
 
-## uploadDirectory(Path, String, UploadDirectoryOptions)
+## uploadDirectory(Path, String, DirectoryUploadOptions)
 
 Uploads a local directory's whole tree under a remote directory. It walks `local` first, collecting its directories and regular
 files by their path relative to it, joined with `/` and sorted as plain strings; a symbolic link to a file is uploaded
 as that file and a symbolic link to a directory is skipped, never descended. Then it creates the remote directory and every
 local directory below it, empty ones included, and uploads the files one at a time in that order, each through `upload`,
 so a reader never sees half a file. The first failure stops it and is rethrown, leaving what was already uploaded in
-place. With `UploadDirectoryOptions.deleteExtra` it then lists the remote directory's subtree and deletes every entry
+place. With `DirectoryUploadOptions.deleteExtra` it then lists the remote directory's subtree and deletes every entry
 that is neither a local file nor a local directory, a directory with everything in it.
 
 @param local the local directory

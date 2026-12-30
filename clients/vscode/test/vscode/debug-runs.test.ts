@@ -200,7 +200,7 @@ async function restartAPausedLaunch(): Promise<void> {
     const stop = await world.log.awaitStop(mark, "the relaunch to stop");
     const commands = world.log.commands(mark);
     assert.ok(commands.includes("disconnect") && commands.includes("launch"), commands.join(","));
-    assert.equal((await world.client.admin().scripts().list()).length, 1);
+    assert.equal((await world.client.admin().scriptRuns().list()).length, 1);
     const [session] = [...world.live];
     assert.ok(session);
     await resume(session, stop.threadId);

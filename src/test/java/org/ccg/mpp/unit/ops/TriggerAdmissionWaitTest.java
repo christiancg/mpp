@@ -21,7 +21,7 @@ import org.ccg.mpp.config.Configuration;
 import org.ccg.mpp.config.Globals;
 import org.ccg.mpp.data.DbEntry;
 import org.ccg.mpp.data.TriggerDefinition;
-import org.ccg.mpp.data.admin.AdminCollEntry;
+import org.ccg.mpp.data.admin.AdminCollectionEntry;
 import org.ccg.mpp.ejson.elements.JsonObject;
 import org.ccg.mpp.fs.FileSystem;
 import org.ccg.mpp.ioc.IocContainer;
@@ -61,7 +61,7 @@ public class TriggerAdmissionWaitTest {
         TestUtils.createTestProjectAndCollection();
         IocContainer.get(FileSystem.class).createCollectionFile(TestGlobals.PROJECT, OUTPUT_COLL);
         AdminOperationHelper.createPageCollections(TestGlobals.PROJECT, OUTPUT_COLL);
-        AdminOperationHelper.saveCollectionEntry(new AdminCollEntry(TestGlobals.PROJECT, OUTPUT_COLL));
+        AdminOperationHelper.saveCollectionEntry(new AdminCollectionEntry(TestGlobals.PROJECT, OUTPUT_COLL));
         TriggerTestSupport.createDefiner(OWNER);
     }
 
@@ -130,7 +130,7 @@ public class TriggerAdmissionWaitTest {
         dispatcher.join(DEADLINE_MS);
 
         assertTrue(written("waited-for"), "the trigger ran once the slice came back");
-        assertEquals(0L, admission.getRejectedPerUser());
+        assertEquals(0L, admission.getRefusedPerUser());
         assertEquals(retriedBefore, triggerExecutor.getRetried());
     }
 
@@ -150,7 +150,7 @@ public class TriggerAdmissionWaitTest {
         final var retry = retried.poll(DEADLINE_MS, TimeUnit.MILLISECONDS);
         assertNotNull(retry, "a timed-out wait must defer the run, not drop it");
         assertEquals(original.getAttempt(), retry.getAttempt(), "deferring for admission consumes no attempt");
-        assertEquals(1L, admission.getRejectedPerUser());
+        assertEquals(1L, admission.getRefusedPerUser());
         assertFalse(written("timed-out"));
     }
 
@@ -202,7 +202,7 @@ public class TriggerAdmissionWaitTest {
         assertEquals(BURST, landed(ids), "every run must land");
         assertEquals(retriedBefore, triggerExecutor.getRetried(),
                 "no run may be pushed into the one-second retry backoff");
-        assertEquals(0L, admission.getRejectedPerUser());
+        assertEquals(0L, admission.getRefusedPerUser());
         Await.until(() -> admission.tenantPools() == 0, DEADLINE_MS);
         assertEquals(0, admission.tenantPools(), "the definer's pools are pruned once the burst is over");
     }

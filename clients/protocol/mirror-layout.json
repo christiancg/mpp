@@ -22,7 +22,7 @@
     {"path": "entrypoints/a/b.json", "kind": null},
     {"path": "middlewares/auth.json", "kind": "middleware", "name": "auth"},
     {"path": "middlewares/auth.js", "kind": null},
-    {"path": "mounts/site.json", "kind": "mount", "name": "site"},
+    {"path": "mounts/site.json", "kind": "staticMount", "name": "site"},
     {"path": "mounts/site.txt", "kind": null},
     {"path": "schedules/nightly.json", "kind": "schedule", "name": "nightly"},
     {"path": "schedules/nightly.JSON", "kind": null},

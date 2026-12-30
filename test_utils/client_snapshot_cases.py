@@ -188,7 +188,7 @@ def test_snapshots_are_released_on_disconnect_and_when_idle(port: int):
     holder = Conn.authenticated(port=port)
     with Conn.authenticated(port=port) as other:
         check_status("the first START_SNAPSHOT", _start(holder, SNAP), "OK")
-        check_code("a second one past snapshotMaxOpen answers 503-22", _start(other, SNAP), "ERROR", "503-22")
+        check_code("a second one past maxSnapshots answers 503-22", _start(other, SNAP), "ERROR", "503-22")
         holder.close()
         reopened = bu.wait_until(lambda: _start(other, SNAP).get("status") == "OK", 10.0)
         check("closing the holder's connection released its snapshot", bool(reopened))

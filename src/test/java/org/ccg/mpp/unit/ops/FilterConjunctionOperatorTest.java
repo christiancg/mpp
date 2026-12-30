@@ -10,7 +10,7 @@ import org.ccg.mpp.cache.Cache;
 import org.ccg.mpp.config.Globals;
 import org.ccg.mpp.data.DbEntry;
 import org.ccg.mpp.data.PkIndexEntry;
-import org.ccg.mpp.data.admin.AdminCollEntry;
+import org.ccg.mpp.data.admin.AdminCollectionEntry;
 import org.ccg.mpp.ejson.elements.JsonArray;
 import org.ccg.mpp.ejson.elements.JsonBoolean;
 import org.ccg.mpp.ejson.elements.JsonNumber;
@@ -86,8 +86,8 @@ public class FilterConjunctionOperatorTest {
             entry.setData(obj);
             TestUtils.cacheEntry(cache, TestGlobals.PROJECT, TestGlobals.COLL, entry);
         }
-        final var adminCollEntry = new AdminCollEntry(TestGlobals.PROJECT, TestGlobals.COLL);
-        cache.putAdminCollectionEntry(adminCollEntry,
+        final var adminCollectionEntry = new AdminCollectionEntry(TestGlobals.PROJECT, TestGlobals.COLL);
+        cache.putAdminCollectionEntry(adminCollectionEntry,
                 new PkIndexEntry(TestGlobals.PROJECT, TestGlobals.COLL, "a", 0, 100, 0));
 
         ConjunctionOperator norOp = new ConjunctionOperator(ConjunctionOperatorType.NOR,
@@ -121,8 +121,8 @@ public class FilterConjunctionOperatorTest {
             entry.setData(obj);
             TestUtils.cacheEntry(cache, TestGlobals.PROJECT, TestGlobals.COLL, entry);
         }
-        final var adminCollEntry = new AdminCollEntry(TestGlobals.PROJECT, TestGlobals.COLL);
-        cache.putAdminCollectionEntry(adminCollEntry,
+        final var adminCollectionEntry = new AdminCollectionEntry(TestGlobals.PROJECT, TestGlobals.COLL);
+        cache.putAdminCollectionEntry(adminCollectionEntry,
                 new PkIndexEntry(TestGlobals.PROJECT, TestGlobals.COLL, "1", 0, 100, 0));
 
         ConjunctionOperator nandOp = new ConjunctionOperator(ConjunctionOperatorType.NAND,
@@ -156,8 +156,8 @@ public class FilterConjunctionOperatorTest {
             entry.setData(obj);
             TestUtils.cacheEntry(cache, TestGlobals.PROJECT, TestGlobals.COLL, entry);
         }
-        final var adminCollEntry = new AdminCollEntry(TestGlobals.PROJECT, TestGlobals.COLL);
-        cache.putAdminCollectionEntry(adminCollEntry,
+        final var adminCollectionEntry = new AdminCollectionEntry(TestGlobals.PROJECT, TestGlobals.COLL);
+        cache.putAdminCollectionEntry(adminCollectionEntry,
                 new PkIndexEntry(TestGlobals.PROJECT, TestGlobals.COLL, "1", 0, 100, 0));
 
         ConjunctionOperator xorOp = new ConjunctionOperator(ConjunctionOperatorType.XOR,
@@ -227,8 +227,8 @@ public class FilterConjunctionOperatorTest {
         entry.setCollectionName(TestGlobals.COLL);
         final var cache = IocContainer.get(Cache.class);
         TestUtils.cacheEntry(cache, TestGlobals.PROJECT, TestGlobals.COLL, entry);
-        final var adminCollEntry = new AdminCollEntry(TestGlobals.PROJECT, TestGlobals.COLL);
-        cache.putAdminCollectionEntry(adminCollEntry,
+        final var adminCollectionEntry = new AdminCollectionEntry(TestGlobals.PROJECT, TestGlobals.COLL);
+        cache.putAdminCollectionEntry(adminCollectionEntry,
                 new PkIndexEntry(TestGlobals.PROJECT, TestGlobals.COLL, "nested1", 0, 100, 0));
 
         FieldOperator opA = new FieldOperator(FieldOperatorType.EQUALS, "a", new JsonString("x"));

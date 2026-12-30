@@ -66,12 +66,12 @@ class DebugSession:
         run_id: str,
         variables_reference: int,
         *,
-        kind: VariablesFilter | None = None,
+        filter_: VariablesFilter | None = None,
         start: int | None = None,
         count: int | None = None,
     ) -> tuple[DebugVariable, ...]:
         return self._runtime.run(
-            self._inner.variables(run_id, variables_reference, kind=kind, start=start, count=count)
+            self._inner.variables(run_id, variables_reference, filter_=filter_, start=start, count=count)
         )
 
     def evaluate(self, run_id: str, frame_id: int, expression: str) -> DebugEvaluation:

@@ -9,7 +9,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import io.github.christiancg.mpp.client.Collection;
 import io.github.christiancg.mpp.client.Document;
 import io.github.christiancg.mpp.client.MppClient;
-import io.github.christiancg.mpp.client.ReadMode;
 import io.github.christiancg.mpp.client.error.ConflictException;
 import io.github.christiancg.mpp.client.error.MppException;
 import io.github.christiancg.mpp.client.error.NotFoundException;
@@ -44,8 +43,8 @@ public class TransactionIT extends ServerIT {
         final var seen = client.transaction(transaction -> {
             final var inside = transaction.collection("tx_it", "accounts");
             inside.save(Document.of("_id", "a1", "balance", 100));
-            inside.saveAll(List.of(Document.of("_id", "a2", "balance", 50)));
-            assertTrue(accounts.findById("a1", ReadMode.DIRTY).isEmpty());
+            inside.bulkSave(List.of(Document.of("_id", "a2", "balance", 50)));
+            assertTrue(accounts.findById("a1", true).isEmpty());
             assertEquals(1, inside.query().filter(field("_id").eq("a2")).count());
             return inside.findById("a1").orElseThrow().getLong("balance").orElseThrow();
         });
@@ -88,8 +87,8 @@ public class TransactionIT extends ServerIT {
     public void test_a_bulk_insert_in_a_transaction_buffers_nothing_when_one_id_is_taken() {
         client.transaction(transaction -> {
             final var inside = transaction.collection("tx_it", "accounts");
-            inside.insertAll(List.of(Document.of("_id", "ba-1", "balance", 1)));
-            assertThrows(ConflictException.class, () -> inside.insertAll(
+            inside.bulkInsert(List.of(Document.of("_id", "ba-1", "balance", 1)));
+            assertThrows(ConflictException.class, () -> inside.bulkInsert(
                     List.of(Document.of("_id", "ba-2", "balance", 2), Document.of("_id", "ba-1", "balance", 9))));
             return null;
         });
@@ -111,24 +110,24 @@ public class TransactionIT extends ServerIT {
 
     @Test
     public void test_an_update_where_in_a_transaction_is_invisible_until_commit_and_undone_by_rollback() {
-        accounts.saveAll(List.of(Document.of("_id", "uw-a", "tier", "basic", "balance", 5),
+        accounts.bulkSave(List.of(Document.of("_id", "uw-a", "tier", "basic", "balance", 5),
                 Document.of("_id", "uw-b", "tier", "basic")));
         try (var transaction = client.beginTransaction()) {
             final var inside = transaction.collection("tx_it", "accounts");
             assertEquals(2, inside.updateWhere(field("tier").eq("basic"), Document.of("tier", "gold")));
             assertEquals("gold", inside.findById("uw-a").orElseThrow().getString("tier").orElseThrow());
-            assertEquals("basic", tierOf("uw-a", ReadMode.DIRTY));
+            assertEquals("basic", tierOf("uw-a", true));
             transaction.rollback();
         }
-        assertEquals("basic", tierOf("uw-a", ReadMode.COMMITTED));
+        assertEquals("basic", tierOf("uw-a", false));
         final long updated = client.transaction(transaction -> {
             final var count = transaction.collection("tx_it", "accounts").updateWhere(field("tier").eq("basic"),
                     Document.of("tier", "gold"));
-            assertEquals("basic", tierOf("uw-b", ReadMode.DIRTY));
+            assertEquals("basic", tierOf("uw-b", true));
             return count;
         });
         assertEquals(2, updated);
-        assertEquals("gold", tierOf("uw-b", ReadMode.COMMITTED));
+        assertEquals("gold", tierOf("uw-b", false));
         final var merged = accounts.findById("uw-a").orElseThrow();
         assertEquals("gold", merged.getString("tier").orElseThrow());
         assertEquals(5, merged.getLong("balance").orElseThrow());
@@ -141,10 +140,10 @@ public class TransactionIT extends ServerIT {
             final var inside = transaction.collection("tx_it", "accounts");
             inside.updateById("up-a", Update.create().increment("balance", 1));
             assertEquals(6, inside.findById("up-a").orElseThrow().getLong("balance").orElseThrow());
-            assertEquals(5, balanceOf("up-a", ReadMode.DIRTY));
+            assertEquals(5, balanceOf("up-a", true));
             transaction.rollback();
         }
-        assertEquals(5, balanceOf("up-a", ReadMode.COMMITTED));
+        assertEquals(5, balanceOf("up-a", false));
         final long updated = client.transaction(transaction -> {
             final var inside = transaction.collection("tx_it", "accounts");
             inside.save(Document.of("_id", "up-b", "kind", "counter", "note", "x"));
@@ -152,8 +151,8 @@ public class TransactionIT extends ServerIT {
             return inside.update(field("kind").eq("counter"), Update.create().increment("balance", 1).unset("note"));
         });
         assertEquals(2, updated);
-        assertEquals(7, balanceOf("up-a", ReadMode.COMMITTED));
-        assertEquals(1, balanceOf("up-b", ReadMode.COMMITTED));
+        assertEquals(7, balanceOf("up-a", false));
+        assertEquals(1, balanceOf("up-b", false));
         assertFalse(accounts.findById("up-b").orElseThrow().has("note"));
     }
 
@@ -170,7 +169,7 @@ public class TransactionIT extends ServerIT {
             return inside.save(Document.of("_id", "up-d", "balance", 1));
         });
         assertEquals("none", accounts.findById("up-c").orElseThrow().getString("balance").orElseThrow());
-        assertEquals(1, balanceOf("up-d", ReadMode.COMMITTED));
+        assertEquals(1, balanceOf("up-d", false));
     }
 
     @Test
@@ -225,11 +224,11 @@ public class TransactionIT extends ServerIT {
         assertTrue(accounts.findById("s1").isPresent());
     }
 
-    private long balanceOf(String id, ReadMode mode) {
-        return accounts.findById(id, mode).orElseThrow().getLong("balance").orElseThrow();
+    private long balanceOf(String id, boolean dirtyRead) {
+        return accounts.findById(id, dirtyRead).orElseThrow().getLong("balance").orElseThrow();
     }
 
-    private String tierOf(String id, ReadMode mode) {
-        return accounts.findById(id, mode).orElseThrow().getString("tier").orElseThrow();
+    private String tierOf(String id, boolean dirtyRead) {
+        return accounts.findById(id, dirtyRead).orElseThrow().getString("tier").orElseThrow();
     }
 }

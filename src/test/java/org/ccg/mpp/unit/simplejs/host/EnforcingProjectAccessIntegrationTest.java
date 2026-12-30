@@ -215,8 +215,8 @@ public class EnforcingProjectAccessIntegrationTest {
         db.save(TestGlobals.PROJECT, TestGlobals.COLL, doc("bulk-existing"));
         final var outcome = db.bulkSave(TestGlobals.PROJECT, TestGlobals.COLL,
                 List.of(doc("bulk-new"), doc("bulk-existing")));
-        assertEquals(List.of("bulk-new"), outcome.inserted());
-        assertEquals(List.of("bulk-existing"), outcome.updated());
+        assertEquals(List.of("bulk-new"), outcome.insertedIds());
+        assertEquals(List.of("bulk-existing"), outcome.updatedIds());
         assertNotNull(db.findById(TestGlobals.PROJECT, TestGlobals.COLL, "bulk-new"));
     }
 

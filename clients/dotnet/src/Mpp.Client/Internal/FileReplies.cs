@@ -8,7 +8,7 @@ internal static class FileReplies
 {
     public static FileWritten Written(JsonObject reply) => new(Path(reply), Version(reply), Whole(reply, "size"));
 
-    public static FileChunk Chunk(JsonObject reply) => new(
+    public static FileRange Range(JsonObject reply) => new(
         Path(reply),
         Version(reply),
         Whole(reply, "size"),
@@ -16,7 +16,7 @@ internal static class FileReplies
         Convert.FromBase64String(ResponseDecoder.TextOf(reply["content"]) ?? string.Empty),
         ResponseDecoder.BooleanOf(reply["eof"], false));
 
-    public static FileTextChunk TextChunk(JsonObject reply) => new(
+    public static FileTextRange TextRange(JsonObject reply) => new(
         Path(reply),
         Version(reply),
         Whole(reply, "size"),
@@ -24,7 +24,7 @@ internal static class FileReplies
         ResponseDecoder.TextOf(reply["content"]) ?? string.Empty,
         ResponseDecoder.BooleanOf(reply["eof"], false));
 
-    public static FileEntry Entry(JsonObject row) => new(
+    public static FileInfo Info(JsonObject row) => new(
         Path(row),
         ResponseDecoder.TextOf(row["kind"]) == "DIRECTORY" ? FileKind.Directory : FileKind.File,
         Whole(row, "size"),

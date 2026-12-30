@@ -28,7 +28,7 @@ final class MidOperatorValues {
         return switch (operator.getType()) {
             case AVG -> average((ArrayParamMidOperator) operator, source, scope, operands);
             case SUM -> folded(operator, source, scope, operands, Double::sum);
-            case SUBS -> folded(operator, source, scope, operands, (left, right) -> left - right);
+            case SUBTRACT -> folded(operator, source, scope, operands, (left, right) -> left - right);
             case MAX -> folded(operator, source, scope, operands, Math::max);
             case MIN -> folded(operator, source, scope, operands, Math::min);
             case MULTIPLY -> folded(operator, source, scope, operands, (left, right) -> left * right);
@@ -136,7 +136,7 @@ final class MidOperatorValues {
             } else if (concatStep.isJsonNull()) {
                 result.append(concatTextOf(concatStep));
             }
-            if (DocumentSizeGuard.exceedsMaxDocumentSize(result)) {
+            if (DocumentSizeGuard.exceedsMaxDocumentBytes(result)) {
                 throw new AggregateLimitException(ErrorCode.MAP_RESULT_TOO_LARGE);
             }
         }

@@ -442,8 +442,8 @@ def test_bulk_save_in_transaction(c):
     check_status("START_TRANSACTION", start_txn(c), "OK")
     r = bulk_save(c, [{"_id": "b1"}, {"_id": "b2"}])
     check_status("BULK_SAVE buffered returns OK", r, "OK")
-    check("both ids reported as inserted", sorted(r.get("inserted") or []) == ["b1", "b2"],
-               f"inserted={r.get('inserted')!r}")
+    check("both ids reported as inserted", sorted(r.get("insertedIds") or []) == ["b1", "b2"],
+               f"insertedIds={r.get('insertedIds')!r}")
     check_status("COMMIT_TRANSACTION", commit_txn(c), "OK")
 
     with authed_conn() as oc:
@@ -667,8 +667,8 @@ def test_entry_size_is_checked_after_the_id_is_assigned(c):
     check_status("ROLLBACK_TRANSACTION", rollback_txn(c), "OK")
 
 
-def test_a_buffered_save_over_max_document_size_is_refused(c):
-    section("A buffered SAVE or BULK_SAVE element over maxDocumentSize is refused and buffers nothing")
+def test_a_buffered_save_over_max_document_bytes_is_refused(c):
+    section("A buffered SAVE or BULK_SAVE element over maxDocumentBytes is refused and buffers nothing")
     padding = "x" * (1024 * 1024)
     check_status("START_TRANSACTION", start_txn(c), "OK")
     check_code("an oversized SAVE is refused at buffer time", save(c, {"_id": "too_big_single", "pad": padding}),
@@ -1098,7 +1098,7 @@ def main():
     with authed_conn() as (c):
         test_a_transaction_over_four_megabytes_commits_whole(c)
     with authed_conn() as (c):
-        test_a_buffered_save_over_max_document_size_is_refused(c)
+        test_a_buffered_save_over_max_document_bytes_is_refused(c)
     with authed_conn() as (c):
         test_a_many_write_transaction_commits_every_write(c)
     with authed_conn() as (c):

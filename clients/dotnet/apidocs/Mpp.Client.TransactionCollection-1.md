@@ -38,14 +38,14 @@ Reads one document by its exact, case-sensitive `_id`, seeing the transaction's 
 @param ct cancels the wait; a request already sent closes the transaction's connection, since its outcome is unknown
 @returns the document, or the default value of `T` when there is none
 
-## InsertAllAsync(IEnumerable<T>, CancellationToken)
+## BulkInsertAsync(IEnumerable<T>, CancellationToken)
 Inserts many documents as part of the transaction, never replacing one. If the transaction's view already holds the
 `_id` of any of them, its own writes included, the whole batch is refused and nothing is buffered; the transaction stays
 open.
 
 @param values the documents; two with the same `_id` are refused with `400-3`
 @param ct cancels the wait; a request already sent closes the transaction's connection, since its outcome is unknown
-@returns the inserted ids; `Updated` is always empty
+@returns the inserted ids; `UpdatedIds` is always empty
 @exception Mpp.Client.Errors.ConflictException with code `409-18` when a document with one of the ids already exists
 
 ## InsertAsync(T, CancellationToken)
@@ -62,7 +62,7 @@ Starts a fluent query over the collection, sent on the transaction's connection.
 
 @returns an empty pipeline
 
-## SaveAllAsync(IEnumerable<T>, CancellationToken)
+## BulkSaveAsync(IEnumerable<T>, CancellationToken)
 Inserts or replaces many documents as part of the transaction.
 
 @param values the documents; two with the same `_id` are refused with `400-3`
@@ -111,24 +111,24 @@ Changes single fields of one document as part of the transaction.
 
 ## UpdateWhereAsync(Filter, object, CancellationToken)
 Updates every document the filter matches in the transaction's view, its own writes included, as part of the
-transaction, by merging the patch's top-level fields into it. The patch is mapped as in
+transaction, by merging the top-level fields of `fields` into it. The fields are mapped as in
 `Collection<T>.UpdateWhereAsync`.
 
 @param condition the documents to update, built like a query filter
-@param patch the fields to set on every matching document
+@param fields the fields to set on every matching document
 @param ct cancels the wait; a request already sent closes the transaction's connection, since its outcome is unknown
 @returns how many documents matched and were buffered
-@exception Mpp.Client.Errors.MappingException when the patch does not map to a JSON object
+@exception Mpp.Client.Errors.MappingException when the fields do not map to a JSON object
 
 ## UpdateWhereAsync(Expression<Func<T, bool>>, object, CancellationToken)
 Updates every document the predicate matches as part of the transaction, translated to a server filter as `Where` is.
 
 @param predicate the documents to update, over the stored members of `T`
-@param patch the fields to set on every matching document
+@param fields the fields to set on every matching document
 @param ct cancels the wait; a request already sent closes the transaction's connection, since its outcome is unknown
 @returns how many documents matched and were buffered
 @exception System.NotSupportedException when the predicate cannot run on the server
-@exception Mpp.Client.Errors.MappingException when the patch does not map to a JSON object
+@exception Mpp.Client.Errors.MappingException when the fields do not map to a JSON object
 
 ## ProjectName
 The project the collection belongs to.

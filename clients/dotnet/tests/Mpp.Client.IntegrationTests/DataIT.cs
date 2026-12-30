@@ -43,7 +43,7 @@ public sealed class DataIT(DefaultServer fixture) : IClassFixture<DefaultServer>
     public async Task DeleteWhereRemovesEveryMatchAndReportsTheCount()
     {
         var orders = await Orders("delete_where");
-        await orders.SaveAllAsync([
+        await orders.BulkSaveAsync([
             Document.Of("_id", "dw-1", "status", "archived", "total", 10),
             Document.Of("_id", "dw-2", "status", "archived", "total", 500),
             Document.Of("_id", "dw-3", "status", "active", "total", 10),
@@ -57,10 +57,10 @@ public sealed class DataIT(DefaultServer fixture) : IClassFixture<DefaultServer>
     }
 
     [Fact]
-    public async Task UpdateWhereMergesThePatchIntoEveryMatchAndReportsTheCount()
+    public async Task UpdateWhereMergesTheFieldsIntoEveryMatchAndReportsTheCount()
     {
         var orders = await Orders("update_where");
-        await orders.SaveAllAsync([
+        await orders.BulkSaveAsync([
             Document.Of("_id", "uw-1", "status", "pending", "total", 10, "note", "keep"),
             Document.Of("_id", "uw-2", "status", "pending", "total", 500),
             Document.Of("_id", "uw-3", "status", "active", "total", 10),
@@ -86,7 +86,7 @@ public sealed class DataIT(DefaultServer fixture) : IClassFixture<DefaultServer>
     {
         await Orders("update_where_typed");
         var items = fixture.Client.Project("data_it").Collection<Item>("update_where_typed");
-        await items.SaveAllAsync([new Item { Id = "t-1", Total = 3 }, new Item { Id = "t-2", Total = 30 }]);
+        await items.BulkSaveAsync([new Item { Id = "t-1", Total = 3 }, new Item { Id = "t-2", Total = 30 }]);
         Assert.Equal(1, await items.UpdateWhereAsync(item => item.Total < 10, new { Status = "cheap" }));
         var cheap = await items.FindByIdAsync("t-1");
         Assert.Equal(("cheap", 3.0), (cheap!.Status, cheap.Total));
@@ -97,7 +97,7 @@ public sealed class DataIT(DefaultServer fixture) : IClassFixture<DefaultServer>
     public async Task UpdateChangesFieldsOfEveryMatchAndReportsTheCount()
     {
         var orders = await Orders("update");
-        await orders.SaveAllAsync([
+        await orders.BulkSaveAsync([
             Document.Of("_id", "up-1", "status", "pending", "total", 10, "meta", Document.Of("draft", true, "views", 2), "note", "keep"),
             Document.Of("_id", "up-2", "status", "active", "total", 20),
         ]);
@@ -148,7 +148,7 @@ public sealed class DataIT(DefaultServer fixture) : IClassFixture<DefaultServer>
     {
         await Orders("update_typed");
         var items = fixture.Client.Project("data_it").Collection<Item>("update_typed");
-        await items.SaveAllAsync([new Item { Id = "t-1", Total = 3, Qty = 1 }, new Item { Id = "t-2", Total = 30, Qty = 1 }]);
+        await items.BulkSaveAsync([new Item { Id = "t-1", Total = 3, Qty = 1 }, new Item { Id = "t-2", Total = 30, Qty = 1 }]);
         Assert.Equal(1, await items.UpdateAsync(item => item.Total < 10, Query.Update.Empty.Increment("qty", 4)));
         Assert.Equal(5, (await items.FindByIdAsync("t-1"))!.Qty);
         Assert.Equal(1, (await items.FindByIdAsync("t-2"))!.Qty);
@@ -188,14 +188,14 @@ public sealed class DataIT(DefaultServer fixture) : IClassFixture<DefaultServer>
     }
 
     [Fact]
-    public async Task InsertAllRefusesTheWholeBatchForOneExistingId()
+    public async Task BulkInsertRefusesTheWholeBatchForOneExistingId()
     {
         var orders = await Orders("insert_all");
-        var result = await orders.InsertAllAsync([Document.Of("_id", "ia-1", "v", 1), Document.Of("_id", "ia-2", "v", 2)]);
-        Assert.Equal(["ia-1", "ia-2"], result.Inserted);
-        Assert.Empty(result.Updated);
+        var result = await orders.BulkInsertAsync([Document.Of("_id", "ia-1", "v", 1), Document.Of("_id", "ia-2", "v", 2)]);
+        Assert.Equal(["ia-1", "ia-2"], result.InsertedIds);
+        Assert.Empty(result.UpdatedIds);
         var refused = await Assert.ThrowsAsync<ConflictException>(
-            () => orders.InsertAllAsync([Document.Of("_id", "ia-3"), Document.Of("_id", "ia-2", "v", 9), Document.Of("v", 4)]));
+            () => orders.BulkInsertAsync([Document.Of("_id", "ia-3"), Document.Of("_id", "ia-2", "v", 9), Document.Of("v", 4)]));
         Assert.Equal("409-18", refused.RawCode);
         Assert.Contains("ia-2", refused.Message);
         Assert.Null(await orders.FindByIdAsync("ia-3"));
@@ -203,9 +203,9 @@ public sealed class DataIT(DefaultServer fixture) : IClassFixture<DefaultServer>
         await using (var transaction = await fixture.Client.BeginTransactionAsync())
         {
             var inside = transaction.Collection("data_it", "insert_all");
-            await inside.InsertAllAsync([Document.Of("_id", "ia-4")]);
+            await inside.BulkInsertAsync([Document.Of("_id", "ia-4")]);
             await Assert.ThrowsAsync<ConflictException>(
-                () => inside.InsertAllAsync([Document.Of("_id", "ia-5"), Document.Of("_id", "ia-4")]));
+                () => inside.BulkInsertAsync([Document.Of("_id", "ia-5"), Document.Of("_id", "ia-4")]));
             await transaction.CommitAsync();
         }
         Assert.NotNull(await orders.FindByIdAsync("ia-4"));
@@ -217,11 +217,11 @@ public sealed class DataIT(DefaultServer fixture) : IClassFixture<DefaultServer>
     {
         var orders = await Orders("bulk");
         await orders.SaveAsync(Document.Of("_id", "b-1"));
-        var result = await orders.SaveAllAsync([Document.Of("_id", "b-1", "v", 2), Document.Of("_id", "b-2"), Document.Of("v", 3)]);
-        Assert.Equal(["b-1"], result.Updated);
-        Assert.Equal(2, result.Inserted.Count);
-        Assert.Contains("b-2", result.Inserted);
-        await Assert.ThrowsAsync<MppException>(() => orders.SaveAllAsync([Document.Of("_id", "d"), Document.Of("_id", "d")]));
+        var result = await orders.BulkSaveAsync([Document.Of("_id", "b-1", "v", 2), Document.Of("_id", "b-2"), Document.Of("v", 3)]);
+        Assert.Equal(["b-1"], result.UpdatedIds);
+        Assert.Equal(2, result.InsertedIds.Count);
+        Assert.Contains("b-2", result.InsertedIds);
+        await Assert.ThrowsAsync<MppException>(() => orders.BulkSaveAsync([Document.Of("_id", "d"), Document.Of("_id", "d")]));
     }
 
     [Fact]

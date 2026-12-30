@@ -24,7 +24,7 @@ import {
 import { PERMISSION_KEYS } from "../../src/core/permissions.js";
 import { holds } from "./support/schema-check.js";
 
-const DEFINITIONS: readonly DefinitionKind[] = ["entrypoint", "middleware", "mount", "schedule", "trigger"];
+const DEFINITIONS: readonly DefinitionKind[] = ["entrypoint", "middleware", "staticMount", "schedule", "trigger"];
 
 type Properties = Record<string, JsonSchema>;
 
@@ -68,12 +68,12 @@ describe("the definition schemas", () => {
         expect(enumOf(at(schemaFor("trigger"), "events"))).toEqual(Object.values(TriggerEvent));
         expect(enumOf(at(schemaFor("trigger"), "timing"))).toEqual(Object.values(TriggerTiming));
         expect(enumOf(at(schemaFor("trigger"), "mode"))).toEqual(Object.values(TriggerMode));
-        expect(enumOf(at(schemaFor("permissions"), "global"))).toEqual(Object.values(GlobalPermission));
+        expect(enumOf(at(schemaFor("permissions"), "globalPermissions"))).toEqual(Object.values(GlobalPermission));
         const grants = (key: string): unknown =>
             (at(schemaFor("permissions"), key).additionalProperties as JsonSchema).enum;
-        expect(grants("projects")).toEqual(Object.values(DataPermission));
-        expect(grants("collections")).toEqual(Object.values(DataPermission));
-        expect(grants("scripts")).toEqual(Object.values(ScriptPermission));
+        expect(grants("projectPermissions")).toEqual(Object.values(DataPermission));
+        expect(grants("collectionPermissions")).toEqual(Object.values(DataPermission));
+        expect(grants("scriptPermissions")).toEqual(Object.values(ScriptPermission));
     });
 
     test.each(DEFINITIONS)("every %s field has hover text", (kind) => {
@@ -142,9 +142,9 @@ describe("the other schemas", () => {
         const permissions = schemaFor("permissions");
         expect(Object.keys(propertiesOf(permissions))).toEqual([...PERMISSION_KEYS]);
         expect(permissions.additionalProperties).toBe(false);
-        expect(holds(permissions, { collections: { "shop|orders": "READ" } })).toBe(true);
-        expect(holds(permissions, { collections: { "shop|": "READ" } })).toBe(false);
-        expect(holds(permissions, { collections: { shop: "READ" } })).toBe(false);
+        expect(holds(permissions, { collectionPermissions: { "shop|orders": "READ" } })).toBe(true);
+        expect(holds(permissions, { collectionPermissions: { "shop|": "READ" } })).toBe(false);
+        expect(holds(permissions, { collectionPermissions: { shop: "READ" } })).toBe(false);
     });
 
     test("allSchemas names one file per guided kind, and every mirror glob points at a kind or the collection schema", () => {

@@ -53,8 +53,8 @@ Code `400-16` (`INVALID_SCHEDULE`). The schedule definition is not valid.
 ## TooManySchedules
 Code `400-17` (`TOO_MANY_SCHEDULES`). The project already has the maximum number of schedules.
 
-## ProcedureImportNotFound
-Code `400-18` (`PROCEDURE_IMPORT_NOT_FOUND`). The source imports a procedure or shared module that does not exist.
+## ImportNotFound
+Code `400-18` (`IMPORT_NOT_FOUND`). The source imports a procedure or shared module that does not exist.
 
 ## ScriptNotAllowedInListen
 Code `400-19` (`SCRIPT_NOT_ALLOWED_IN_LISTEN`). A SCRIPT operator is not allowed in a LISTEN pipeline.
@@ -80,8 +80,8 @@ Code `400-25` (`TOO_MANY_LISTENS`). Too many listen registrations.
 ## TransactionTooLarge
 Code `400-26` (`TRANSACTION_TOO_LARGE`). The transaction would exceed its size limit.
 
-## FilterOperandLimit
-Code `400-27` (`FILTER_OPERAND_LIMIT`). The filter has more operands than allowed.
+## TooManyFilterOperands
+Code `400-27` (`TOO_MANY_FILTER_OPERANDS`). The filter has more operands than allowed.
 
 ## MapResultTooLarge
 Code `400-28` (`MAP_RESULT_TOO_LARGE`). A MAP result exceeds the maximum document size.
@@ -116,8 +116,8 @@ Code `400-37` (`LISTEN_REQUEST_TOO_LARGE`). The listen request exceeds the maxim
 ## TooManyListensForUser
 Code `400-38` (`TOO_MANY_LISTENS_FOR_USER`). The user has the maximum number of listen registrations.
 
-## SchemaTooManyPatterns
-Code `400-39` (`SCHEMA_TOO_MANY_PATTERNS`). The schema has more regular expressions than allowed.
+## TooManySchemaPatterns
+Code `400-39` (`TOO_MANY_SCHEMA_PATTERNS`). The schema has more regular expressions than allowed.
 
 ## TooManyCollections
 Code `400-40` (`TOO_MANY_COLLECTIONS`). The project has the maximum number of collections.
@@ -186,7 +186,7 @@ Code `400-60` (`UPDATE_NOT_APPLICABLE`). The update can't be applied to a matchi
 Code `400-61` (`INVALID_TEXT_SEARCH`). The REGEX pattern, its flags or the TEXT query is invalid.
 
 ## RegexStepBudget
-Code `400-62` (`REGEX_STEP_BUDGET`). A REGEX filter ran out of steps or stack depth on one value.
+Code `400-62` (`REGEX_STEP_BUDGET_EXCEEDED`). A REGEX filter ran out of steps or stack depth on one value.
 
 ## InvalidProjectQuota
 Code `400-63` (`INVALID_PROJECT_QUOTA`). A project quota is unknown, not a whole number or negative.
@@ -339,7 +339,7 @@ Code `409-15` (`PRIMARY_KEY_REBUILD_REFUSED`). The primary-key index cannot be r
 Code `409-16` (`TRANSACTION_IDLE_TIMEOUT`). The transaction was rolled back after being idle too long.
 
 ## SnapshotAborted
-Code `409-17` (`SNAPSHOT_ABORTED`). The snapshot was aborted and holds nothing any more; open a new one.
+Code `409-17` (`SNAPSHOT_ABORTED`). The snapshot was aborted and holds nothing any more; start a new one.
 
 ## DocumentAlreadyExists
 Code `409-18` (`DOCUMENT_ALREADY_EXISTS`). A document with this _id already exists.
@@ -359,8 +359,8 @@ Code `409-22` (`DIRECTORY_NOT_EMPTY`). The directory is not empty.
 ## FileVersionConflict
 Code `409-23` (`FILE_VERSION_CONFLICT`). The file was changed by someone else.
 
-## StaticMountPrefixTaken
-Code `409-24` (`STATIC_MOUNT_PREFIX_TAKEN`). Another static mount of the project already serves this path prefix.
+## StaticMountPrefixConflict
+Code `409-24` (`STATIC_MOUNT_PREFIX_CONFLICT`). Another static mount of the project already serves this path prefix.
 
 ## DebugRunNotPaused
 Code `409-25` (`DEBUG_RUN_NOT_PAUSED`). The run is not paused in this debug session.
@@ -392,101 +392,101 @@ Code `421-1` (`NOT_COLLECTION_OWNER`). This node is not the owner of the target 
 ## TransactionReadSpansNodes
 Code `421-3` (`TRANSACTION_READ_SPANS_NODES`). This read joins collections the transaction wrote on different nodes.
 
-## AuthenticationError
-Code `500-1` (`AUTHENTICATION_ERROR`). Error during authentication.
+## ErrorAuthenticating
+Code `500-1` (`ERROR_AUTHENTICATING`). Error authenticating.
 
 ## ErrorCreatingUser
-Code `500-2` (`ERROR_CREATING_USER`). Error creating user.
+Code `500-2` (`ERROR_CREATING_USER`). Error creating the user.
 
 ## ErrorDeletingUser
-Code `500-3` (`ERROR_DELETING_USER`). Error deleting user.
+Code `500-3` (`ERROR_DELETING_USER`). Error deleting the user.
 
 ## ErrorSettingPassword
-Code `500-4` (`ERROR_SETTING_PASSWORD`). Error setting password.
+Code `500-4` (`ERROR_SETTING_PASSWORD`). Error setting the password.
 
 ## ErrorChangingPermissions
-Code `500-5` (`ERROR_CHANGING_PERMISSIONS`). Error changing permissions.
+Code `500-5` (`ERROR_CHANGING_PERMISSIONS`). Error changing the permissions.
 
-## ErrorBulkSaving
-Code `500-6` (`ERROR_BULK_SAVING`). Error while saving documents.
+## ErrorSavingDocuments
+Code `500-6` (`ERROR_SAVING_DOCUMENTS`). Error saving the documents.
 
-## ErrorSaving
-Code `500-7` (`ERROR_SAVING`). Error while saving document.
+## ErrorSavingDocument
+Code `500-7` (`ERROR_SAVING_DOCUMENT`). Error saving the document.
 
-## ErrorRetrieving
-Code `500-8` (`ERROR_RETRIEVING`). Error while retrieving document.
+## ErrorFindingDocument
+Code `500-8` (`ERROR_FINDING_DOCUMENT`). Error finding the document.
 
 ## ErrorAggregating
-Code `500-9` (`ERROR_AGGREGATING`). Error while processing aggregation.
+Code `500-9` (`ERROR_AGGREGATING`). Error processing the aggregation.
 
-## ErrorDeleting
-Code `500-10` (`ERROR_DELETING`). Error while deleting document.
+## ErrorDeletingDocument
+Code `500-10` (`ERROR_DELETING_DOCUMENT`). Error deleting the document.
 
 ## ErrorCreatingProject
-Code `500-11` (`ERROR_CREATING_PROJECT`). Error while creating project.
+Code `500-11` (`ERROR_CREATING_PROJECT`). Error creating the project.
 
-## ErrorUpdatingProjectOwners
-Code `500-12` (`ERROR_UPDATING_PROJECT_OWNERS`). Error updating project owners.
+## ErrorSettingProjectOwners
+Code `500-12` (`ERROR_SETTING_PROJECT_OWNERS`). Error setting the project owners.
 
 ## ErrorDroppingProject
-Code `500-13` (`ERROR_DROPPING_PROJECT`). Error while dropping project.
+Code `500-13` (`ERROR_DROPPING_PROJECT`). Error dropping the project.
 
 ## ErrorListingProjects
-Code `500-14` (`ERROR_LISTING_PROJECTS`). Error while listing projects.
+Code `500-14` (`ERROR_LISTING_PROJECTS`). Error listing the projects.
 
 ## ErrorCreatingCollection
-Code `500-15` (`ERROR_CREATING_COLLECTION`). Error while creating collection.
+Code `500-15` (`ERROR_CREATING_COLLECTION`). Error creating the collection.
 
 ## ErrorDroppingCollection
-Code `500-16` (`ERROR_DROPPING_COLLECTION`). Error while dropping collection.
+Code `500-16` (`ERROR_DROPPING_COLLECTION`). Error dropping the collection.
 
 ## ErrorListingCollections
-Code `500-17` (`ERROR_LISTING_COLLECTIONS`). Error while listing collections.
+Code `500-17` (`ERROR_LISTING_COLLECTIONS`). Error listing the collections.
 
 ## ErrorCreatingIndex
-Code `500-18` (`ERROR_CREATING_INDEX`). Error while creating index.
+Code `500-18` (`ERROR_CREATING_INDEX`). Error creating the index.
 
 ## ErrorListingUsers
-Code `500-19` (`ERROR_LISTING_USERS`). Error listing users.
+Code `500-19` (`ERROR_LISTING_USERS`). Error listing the users.
 
 ## ErrorDroppingIndex
-Code `500-20` (`ERROR_DROPPING_INDEX`). Error while dropping index.
+Code `500-20` (`ERROR_DROPPING_INDEX`). Error dropping the index.
 
 ## ErrorReindexing
-Code `500-21` (`ERROR_REINDEXING`). Error while reindexing.
+Code `500-21` (`ERROR_REINDEXING`). Error reindexing the collection.
 
 ## ErrorGatheringStats
-Code `500-22` (`ERROR_GATHERING_STATS`). Error while gathering project stats.
+Code `500-22` (`ERROR_GATHERING_STATS`). Error gathering the project stats.
 
-## ErrorListen
-Code `500-23` (`ERROR_LISTEN`). Error while processing listen operation.
+## ErrorListening
+Code `500-23` (`ERROR_LISTENING`). Error processing the listen operation.
 
-## ErrorTransaction
-Code `500-24` (`ERROR_TRANSACTION`). Error while processing transaction operation.
+## ErrorProcessingTransaction
+Code `500-24` (`ERROR_PROCESSING_TRANSACTION`). Error processing the transaction operation.
 
 ## ErrorSavingSchema
-Code `500-25` (`ERROR_SAVING_SCHEMA`). Error while saving collection schema.
+Code `500-25` (`ERROR_SAVING_SCHEMA`). Error saving the schema.
 
 ## ErrorDeletingSchema
-Code `500-26` (`ERROR_DELETING_SCHEMA`). Error while deleting collection schema.
+Code `500-26` (`ERROR_DELETING_SCHEMA`). Error deleting the schema.
 
 ## ErrorSavingProcedure
-Code `500-27` (`ERROR_SAVING_PROCEDURE`). Error while saving the procedure.
+Code `500-27` (`ERROR_SAVING_PROCEDURE`). Error saving the procedure.
 
 ## ErrorDeletingProcedure
-Code `500-28` (`ERROR_DELETING_PROCEDURE`). Error while deleting the procedure.
+Code `500-28` (`ERROR_DELETING_PROCEDURE`). Error deleting the procedure.
 
 ## ErrorSavingTrigger
-Code `500-29` (`ERROR_SAVING_TRIGGER`). Error while saving the trigger.
+Code `500-29` (`ERROR_SAVING_TRIGGER`). Error saving the trigger.
 
 ## ErrorDeletingTrigger
-Code `500-30` (`ERROR_DELETING_TRIGGER`). Error while deleting the trigger.
+Code `500-30` (`ERROR_DELETING_TRIGGER`). Error deleting the trigger.
 
 ## ErrorSavingSchedule
-Code `500-31` (`ERROR_SAVING_SCHEDULE`). Error while saving the schedule.
+Code `500-31` (`ERROR_SAVING_SCHEDULE`). Error saving the schedule.
 
 ## ErrorDeletingSchedule
-Code `500-32` (`ERROR_DELETING_SCHEDULE`). Error while deleting the schedule.
+Code `500-32` (`ERROR_DELETING_SCHEDULE`). Error deleting the schedule.
 
 ## TransactionHalfApplied
 Code `500-33` (`TRANSACTION_HALF_APPLIED`). A committed transaction could not be fully applied; its collections are fenced until it is finished.
@@ -495,55 +495,55 @@ Code `500-33` (`TRANSACTION_HALF_APPLIED`). A committed transaction could not be
 Code `500-34` (`WRITE_LOGGED_NOT_APPLIED`). The write was logged durably but could not be applied; it is applied before the collection is next used, or at the next startup, so it may already have taken effect.
 
 ## ErrorGatheringServerInfo
-Code `500-35` (`ERROR_GATHERING_SERVER_INFO`). Error while gathering server info.
+Code `500-35` (`ERROR_GATHERING_SERVER_INFO`). Error gathering the server info.
 
 ## ErrorStartingSnapshot
-Code `500-36` (`ERROR_STARTING_SNAPSHOT`). Error while opening the snapshot.
+Code `500-36` (`ERROR_STARTING_SNAPSHOT`). Error starting the snapshot.
 
 ## ErrorReadingSnapshot
-Code `500-37` (`ERROR_READING_SNAPSHOT`). Error while reading the snapshot.
+Code `500-37` (`ERROR_READING_SNAPSHOT`). Error reading the snapshot.
 
 ## ErrorSavingEntrypoint
-Code `500-38` (`ERROR_SAVING_ENTRYPOINT`). Error while saving the entrypoint.
+Code `500-38` (`ERROR_SAVING_ENTRYPOINT`). Error saving the entrypoint.
 
 ## ErrorDeletingEntrypoint
-Code `500-39` (`ERROR_DELETING_ENTRYPOINT`). Error while deleting the entrypoint.
+Code `500-39` (`ERROR_DELETING_ENTRYPOINT`). Error deleting the entrypoint.
 
 ## ErrorSavingMiddleware
-Code `500-40` (`ERROR_SAVING_MIDDLEWARE`). Error while saving the middleware.
+Code `500-40` (`ERROR_SAVING_MIDDLEWARE`). Error saving the middleware.
 
 ## ErrorDeletingMiddleware
-Code `500-41` (`ERROR_DELETING_MIDDLEWARE`). Error while deleting the middleware.
+Code `500-41` (`ERROR_DELETING_MIDDLEWARE`). Error deleting the middleware.
 
 ## FileApplyPending
 Code `500-42` (`FILE_APPLY_PENDING`). The file change was committed but could not be applied yet; it is applied on the next access to the project's files, or at the next startup.
 
 ## ErrorAccessingFiles
-Code `500-43` (`ERROR_ACCESSING_FILES`). Error while accessing the project's files.
+Code `500-43` (`ERROR_ACCESSING_FILES`). Error accessing the project's files.
 
 ## ErrorSavingStaticMount
-Code `500-44` (`ERROR_SAVING_STATIC_MOUNT`). Error while saving the static mount.
+Code `500-44` (`ERROR_SAVING_STATIC_MOUNT`). Error saving the static mount.
 
 ## ErrorDeletingStaticMount
-Code `500-45` (`ERROR_DELETING_STATIC_MOUNT`). Error while deleting the static mount.
+Code `500-45` (`ERROR_DELETING_STATIC_MOUNT`). Error deleting the static mount.
 
 ## ErrorSavingSharedModule
-Code `500-46` (`ERROR_SAVING_SHARED_MODULE`). Error while saving the shared module.
+Code `500-46` (`ERROR_SAVING_SHARED_MODULE`). Error saving the shared module.
 
 ## ErrorDeletingSharedModule
-Code `500-47` (`ERROR_DELETING_SHARED_MODULE`). Error while deleting the shared module.
+Code `500-47` (`ERROR_DELETING_SHARED_MODULE`). Error deleting the shared module.
 
 ## ErrorSavingResource
-Code `500-48` (`ERROR_SAVING_RESOURCE`). Error while saving the resource.
+Code `500-48` (`ERROR_SAVING_RESOURCE`). Error saving the resource.
 
 ## ErrorDeletingResource
-Code `500-49` (`ERROR_DELETING_RESOURCE`). Error while deleting the resource.
+Code `500-49` (`ERROR_DELETING_RESOURCE`). Error deleting the resource.
 
-## ErrorUpdatingProjectQuotas
-Code `500-50` (`ERROR_UPDATING_PROJECT_QUOTAS`). Error updating project quotas.
+## ErrorSettingProjectQuotas
+Code `500-50` (`ERROR_SETTING_PROJECT_QUOTAS`). Error setting the project quotas.
 
-## MaxConnectionsReached
-Code `503-1` (`MAX_CONNECTIONS_REACHED`). Max number of connections reached.
+## TooManyConnections
+Code `503-1` (`TOO_MANY_CONNECTIONS`). Max number of connections reached.
 
 ## NoQuorum
 Code `503-2` (`NO_QUORUM`). Cluster does not have a write quorum. Safe to retry.
@@ -557,8 +557,8 @@ Code `503-4` (`OWNER_UNREACHABLE`). The collection's owner node is unreachable. 
 ## AdminSyncing
 Code `503-5` (`ADMIN_SYNCING`). Admin coordinator is synchronizing, retry shortly. Safe to retry.
 
-## ScriptConcurrencyLimit
-Code `503-6` (`SCRIPT_CONCURRENCY_LIMIT`). Too many scripts running, retry shortly.
+## TooManyRunningScripts
+Code `503-6` (`TOO_MANY_RUNNING_SCRIPTS`). Too many scripts running, retry shortly.
 
 ## ScriptOutcomeUnknown
 Code `503-7` (`SCRIPT_OUTCOME_UNKNOWN`). The node the script was placed on did not report an outcome; it was not run again in case it already had.
@@ -602,17 +602,17 @@ Code `503-20` (`AGGREGATE_BUDGET_EXHAUSTED`). The server holds the maximum bytes
 ## TransactionBudgetExhausted
 Code `503-21` (`TRANSACTION_BUDGET_EXHAUSTED`). The server holds the maximum bytes of buffered transactions; the write was not buffered, retry shortly. Safe to retry.
 
-## SnapshotLimitReached
-Code `503-22` (`SNAPSHOT_LIMIT_REACHED`). The server holds the maximum number of open snapshots; retry shortly. Safe to retry.
+## TooManySnapshots
+Code `503-22` (`TOO_MANY_SNAPSHOTS`). The server holds the maximum number of open snapshots; retry shortly. Safe to retry.
 
-## DebugSessionLimit
-Code `503-23` (`DEBUG_SESSION_LIMIT`). The server holds the maximum number of debug sessions; retry shortly. Safe to retry.
+## TooManyDebugSessions
+Code `503-23` (`TOO_MANY_DEBUG_SESSIONS`). The server holds the maximum number of debug sessions; retry shortly. Safe to retry.
 
 ## TooManyServices
 Code `503-24` (`TOO_MANY_SERVICES`). The node runs the maximum number of services; retry shortly.
 
-## ProjectServicesAtQuota
-Code `503-25` (`PROJECT_SERVICES_AT_QUOTA`). The project runs the maximum number of services or service memory on this node; retry shortly.
+## ProjectServiceQuotaExceeded
+Code `503-25` (`PROJECT_SERVICE_QUOTA_EXCEEDED`). The project runs the maximum number of services or service memory on this node; retry shortly.
 
 ## Of(string)
 Looks a code up in the catalogue.

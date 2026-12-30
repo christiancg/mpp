@@ -74,9 +74,9 @@ export class DataTransfer {
         const batches = batchesOf(documents, IMPORT_BATCH);
         for (const batch of batches) {
             try {
-                const saved = await this.#use(target, (collection) => collection.saveAll(batch));
-                totals.inserted += saved.inserted.length;
-                totals.updated += saved.updated.length;
+                const saved = await this.#use(target, (collection) => collection.bulkSave(batch));
+                totals.inserted += saved.insertedIds.length;
+                totals.updated += saved.updatedIds.length;
                 totals.batches += 1;
             } catch (failure) {
                 throw new Error(

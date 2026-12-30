@@ -7,7 +7,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.christiancg.mpp.client.Collection;
 import io.github.christiancg.mpp.client.Document;
-import io.github.christiancg.mpp.client.ReadMode;
 import io.github.christiancg.mpp.client.error.ConflictException;
 import io.github.christiancg.mpp.client.error.MppException;
 import io.github.christiancg.mpp.client.error.NotFoundException;
@@ -41,7 +40,7 @@ public class DataIT extends ServerIT {
         final var read = orders.findById("o-1").orElseThrow();
         assertEquals("paid", read.getString("status").orElseThrow());
         assertEquals(12.5, read.getDouble("total").orElseThrow());
-        assertEquals("paid", orders.findById("o-1", ReadMode.DIRTY).orElseThrow().getString("status").orElseThrow());
+        assertEquals("paid", orders.findById("o-1", true).orElseThrow().getString("status").orElseThrow());
     }
 
     @Test
@@ -57,11 +56,11 @@ public class DataIT extends ServerIT {
     public void test_save_all_reports_inserts_and_updates_and_refuses_duplicates() {
         orders.save(Document.of("_id", "b-1", "v", 1));
         final var result = orders
-                .saveAll(List.of(Document.of("_id", "b-1", "v", 2), Document.of("_id", "b-2", "v", 3)));
-        assertEquals(List.of("b-1"), result.updated());
-        assertEquals(List.of("b-2"), result.inserted());
+                .bulkSave(List.of(Document.of("_id", "b-1", "v", 2), Document.of("_id", "b-2", "v", 3)));
+        assertEquals(List.of("b-1"), result.updatedIds());
+        assertEquals(List.of("b-2"), result.insertedIds());
         final var error = assertThrows(MppException.class,
-                () -> orders.saveAll(List.of(Document.of("_id", "d-1"), Document.of("_id", "d-1"))));
+                () -> orders.bulkSave(List.of(Document.of("_id", "d-1"), Document.of("_id", "d-1"))));
         assertEquals("400-3", error.rawCode().orElseThrow());
     }
 
@@ -83,10 +82,10 @@ public class DataIT extends ServerIT {
     @Test
     public void test_insert_all_stores_a_new_batch_and_refuses_one_with_a_taken_id() {
         final var result = orders
-                .insertAll(List.of(Document.of("_id", "ia-1", "v", 1), Document.of("_id", "ia-2", "v", 2)));
-        assertEquals(List.of("ia-1", "ia-2"), result.inserted());
-        assertTrue(result.updated().isEmpty());
-        final var error = assertThrows(ConflictException.class, () -> orders.insertAll(
+                .bulkInsert(List.of(Document.of("_id", "ia-1", "v", 1), Document.of("_id", "ia-2", "v", 2)));
+        assertEquals(List.of("ia-1", "ia-2"), result.insertedIds());
+        assertTrue(result.updatedIds().isEmpty());
+        final var error = assertThrows(ConflictException.class, () -> orders.bulkInsert(
                 List.of(Document.of("_id", "ia-3", "v", 3), Document.of("_id", "ia-2", "v", 9), Document.of("v", 4))));
         assertTrue(error.hasCode(ErrorCode.DOCUMENT_ALREADY_EXISTS));
         assertTrue(error.getMessage().contains("ia-2"), error.getMessage());
@@ -104,7 +103,7 @@ public class DataIT extends ServerIT {
 
     @Test
     public void test_delete_where_removes_every_match_and_reports_the_count() {
-        orders.saveAll(List.of(Document.of("_id", "dw-1", "status", "archived", "total", 10),
+        orders.bulkSave(List.of(Document.of("_id", "dw-1", "status", "archived", "total", 10),
                 Document.of("_id", "dw-2", "status", "archived", "total", 500),
                 Document.of("_id", "dw-3", "status", "active", "total", 10)));
         assertEquals(1, orders
@@ -117,7 +116,7 @@ public class DataIT extends ServerIT {
 
     @Test
     public void test_update_where_merges_the_patch_into_every_match_and_keeps_other_fields() {
-        orders.saveAll(List.of(Document.of("_id", "uw-1", "status", "pending", "total", 10, "note", "keep"),
+        orders.bulkSave(List.of(Document.of("_id", "uw-1", "status", "pending", "total", 10, "note", "keep"),
                 Document.of("_id", "uw-2", "status", "pending", "total", 500),
                 Document.of("_id", "uw-3", "status", "active", "total", 10)));
         assertEquals(1,
@@ -147,13 +146,13 @@ public class DataIT extends ServerIT {
 
     @Test
     public void test_update_sets_computes_copies_and_removes_fields_of_every_match() {
-        orders.saveAll(List.of(
+        orders.bulkSave(List.of(
                 Document.of("_id", "up-1", "lot", "open", "stock", 3, "price", 10, "meta", Document.of("draft", true)),
                 Document.of("_id", "up-2", "lot", "open", "stock", 0), Document.of("_id", "up-3", "lot", "closed")));
         assertEquals(1,
                 orders.update(Filters.and(Filters.field("lot").eq("open"), Filters.field("stock").gt(0)),
                         Update.create().set("lot", "sold").set("note", null).copy("oldPrice", "price")
-                                .set("stock", MidOps.subs("stock", 1)).increment("meta.views", 2)
+                                .set("stock", MidOps.subtract("stock", 1)).increment("meta.views", 2)
                                 .unset("meta.draft", "absent")));
         final var updated = orders.findById("up-1").orElseThrow();
         assertEquals("sold", updated.getString("lot").orElseThrow());
@@ -183,7 +182,7 @@ public class DataIT extends ServerIT {
 
     @Test
     public void test_an_update_that_cannot_be_applied_leaves_every_document_unchanged() {
-        orders.saveAll(List.of(Document.of("_id", "un-1", "lot", "mixed", "stock", 5),
+        orders.bulkSave(List.of(Document.of("_id", "un-1", "lot", "mixed", "stock", 5),
                 Document.of("_id", "un-2", "lot", "mixed", "stock", "many")));
         final var error = assertThrows(MppException.class, () -> orders.update(Filters.field("lot").eq("mixed"),
                 Update.create().increment("stock", 1).set("lot", "counted")));

@@ -16,7 +16,8 @@ import org.ccg.mpp.ops.OperationStatus;
 import org.ccg.mpp.ops.OperationType;
 import org.ccg.mpp.ops.resp.AggregateResponse;
 import org.ccg.mpp.ops.resp.BulkSaveResponse;
-import org.ccg.mpp.ops.resp.DeleteManyResponse;
+import org.ccg.mpp.ops.resp.ConditionalDeleteResponse;
+import org.ccg.mpp.ops.resp.ConditionalSaveResponse;
 import org.ccg.mpp.ops.resp.DeleteResponse;
 import org.ccg.mpp.ops.resp.FileInfo;
 import org.ccg.mpp.ops.resp.FindByIdResponse;
@@ -28,7 +29,6 @@ import org.ccg.mpp.ops.resp.OperationResponse;
 import org.ccg.mpp.ops.resp.ReadFileResponse;
 import org.ccg.mpp.ops.resp.ResponseParser;
 import org.ccg.mpp.ops.resp.SaveResponse;
-import org.ccg.mpp.ops.resp.SaveWhereResponse;
 import org.ccg.mpp.ops.resp.StartTransactionResponse;
 import org.ccg.mpp.ops.resp.StatFileResponse;
 import org.junit.jupiter.api.Test;
@@ -66,8 +66,8 @@ public class ResponseParserTest {
     public void test_parses_bulk_save_response() {
         final var parsed = roundTrip(new BulkSaveResponse("ok", List.of("a", "b"), List.of("c")));
         final var response = assertInstanceOf(BulkSaveResponse.class, parsed);
-        assertEquals(List.of("a", "b"), response.getInserted());
-        assertEquals(List.of("c"), response.getUpdated());
+        assertEquals(List.of("a", "b"), response.getInsertedIds());
+        assertEquals(List.of("c"), response.getUpdatedIds());
     }
 
     @Test
@@ -86,7 +86,8 @@ public class ResponseParserTest {
 
     @Test
     public void test_parses_a_conditional_save_response_with_its_count() {
-        final var response = assertInstanceOf(SaveWhereResponse.class, roundTrip(new SaveWhereResponse(12L)));
+        final var response = assertInstanceOf(ConditionalSaveResponse.class,
+                roundTrip(new ConditionalSaveResponse(12L)));
         assertEquals(12L, response.getUpdatedCount());
         assertEquals("Updated 12 document(s)", response.getMessage());
         assertEquals(OperationType.SAVE, response.getType());
@@ -94,7 +95,8 @@ public class ResponseParserTest {
 
     @Test
     public void test_parses_a_conditional_delete_response_with_its_count() {
-        final var response = assertInstanceOf(DeleteManyResponse.class, roundTrip(new DeleteManyResponse(42L)));
+        final var response = assertInstanceOf(ConditionalDeleteResponse.class,
+                roundTrip(new ConditionalDeleteResponse(42L)));
         assertEquals(42L, response.getDeletedCount());
         assertEquals("Deleted 42 document(s)", response.getMessage());
     }

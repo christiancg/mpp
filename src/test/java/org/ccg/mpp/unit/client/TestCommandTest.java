@@ -30,18 +30,18 @@ import org.junit.jupiter.api.io.TempDir;
 
 public class TestCommandTest {
     private static final String PASSED = "{\"name\":\"applies the discount\",\"path\":[\"pricing\",\"applies the"
-            + " discount\"],\"status\":\"passed\",\"line\":4,\"durationMs\":3,\"logs\":[0,1]}";
+            + " discount\"],\"status\":\"passed\",\"line\":4,\"durationMs\":3,\"logRange\":[0,1]}";
     private static final String FAILED = "{\"name\":\"rounds\",\"path\":[\"pricing\",\"rounds\"],\"status\":\"failed\","
-            + "\"line\":14,\"durationMs\":2.6,\"logs\":[1,4],\"error\":{\"name\":\"AssertionError\",\"code\":"
+            + "\"line\":14,\"durationMs\":2.6,\"logRange\":[1,4],\"error\":{\"name\":\"AssertionError\",\"code\":"
             + "\"ERR_ASSERTION\",\"operator\":\"strictEqual\",\"message\":\"Expected values to be strictly"
             + " equal:\\n\\n90 !== 95\\n\",\"actual\":\"90\",\"expected\":\"95\",\"stack\":\"AssertionError"
             + " [ERR_ASSERTION]: Expected\\n    at <anonymous> (main:15:12)\"}}";
     private static final String SKIPPED = "{\"name\":\"later\",\"path\":[\"later\"],\"status\":\"skipped\","
-            + "\"line\":20,\"durationMs\":0,\"logs\":[4,4],\"reason\":\"not yet\"}";
+            + "\"line\":20,\"durationMs\":0,\"logRange\":[4,4],\"reason\":\"not yet\"}";
     private static final String TODO = "{\"name\":\"someday\",\"path\":[\"someday\"],\"status\":\"todo\",\"line\":21,"
-            + "\"durationMs\":0,\"logs\":[4,4]}";
+            + "\"durationMs\":0,\"logRange\":[4,4]}";
     private static final String CANCELLED = "{\"name\":\"after hook\",\"path\":[\"db\",\"after hook\"],\"status\":"
-            + "\"cancelled\",\"line\":30,\"durationMs\":0,\"logs\":[4,4],\"error\":{\"name\":\"Error\",\"message\":"
+            + "\"cancelled\",\"line\":30,\"durationMs\":0,\"logRange\":[4,4],\"error\":{\"name\":\"Error\",\"message\":"
             + "\"before hook failed\"}}";
 
     @TempDir
@@ -229,7 +229,7 @@ public class TestCommandTest {
     public void test_a_malformed_report_is_a_file_error_and_odd_entries_are_read_leniently() throws IOException {
         file("tests/a.test.js", "a", "{\"tests\":[{\"name\":\"x\",\"path\":[1]}],\"summary\":{}}");
         file("tests/b.test.js", "b",
-                "{\"tests\":[{\"name\":\"y\",\"status\":\"weird\",\"logs\":[0]},{\"name\":\"z\"},7],"
+                "{\"tests\":[{\"name\":\"y\",\"status\":\"weird\",\"logRange\":[0]},{\"name\":\"z\"},7],"
                         + "\"summary\":{},\"logLinesEmitted\":0}");
 
         assertEquals(ClientException.FAILED, test());

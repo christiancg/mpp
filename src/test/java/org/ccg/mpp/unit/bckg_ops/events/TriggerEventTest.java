@@ -15,21 +15,21 @@ public class TriggerEventTest {
     private static DbEntry entry(String id) {
         final var data = new JsonObject();
         data.addProperty("v", 1L);
-        final var dbEntry = DbEntry.fromJsonObject("db", "coll", data);
+        final var dbEntry = DbEntry.fromJsonObject("project", "coll", data);
         dbEntry.set_id(id);
         return dbEntry;
     }
 
     private static TriggerEvent event() {
-        return new TriggerEvent(EventType.CREATED, "db", "coll", "audit", "recalc", false, List.of(entry("a")), "alice",
-                0);
+        return new TriggerEvent(EventType.CREATED, "project", "coll", "audit", "recalc", false, List.of(entry("a")),
+                "alice", 0);
     }
 
     @Test
     public void test_getters() {
         final var event = event();
         assertEquals(EventType.CREATED, event.getType());
-        assertEquals("db", event.getProjectName());
+        assertEquals("project", event.getProjectName());
         assertEquals("coll", event.getCollName());
         assertEquals("audit", event.getTriggerName());
         assertEquals("recalc", event.getProcedureName());
@@ -42,7 +42,7 @@ public class TriggerEventTest {
 
     @Test
     public void test_batch_mode_and_depth_are_carried() {
-        final var batch = new TriggerEvent(EventType.UPDATED, "db", "coll", "t", "p", true,
+        final var batch = new TriggerEvent(EventType.UPDATED, "project", "coll", "t", "p", true,
                 List.of(entry("a"), entry("b")), "bob", 2);
         assertTrue(batch.isBatchMode());
         assertEquals(2, batch.getDepth());
@@ -53,7 +53,7 @@ public class TriggerEventTest {
     @Test
     public void test_equals_is_reflexive_and_matches_an_identical_event() {
         final var event = event();
-        final var same = new TriggerEvent(EventType.CREATED, "db", "coll", "audit", "recalc", false,
+        final var same = new TriggerEvent(EventType.CREATED, "project", "coll", "audit", "recalc", false,
                 List.of(entry("a")), "alice", 0);
         assertEquals(event, same);
         assertEquals(event.hashCode(), same.hashCode());
@@ -62,29 +62,29 @@ public class TriggerEventTest {
     @Test
     public void test_equals_honours_every_field() {
         final var event = event();
-        assertNotEquals(event, new TriggerEvent(EventType.UPDATED, "db", "coll", "audit", "recalc", false,
+        assertNotEquals(event, new TriggerEvent(EventType.UPDATED, "project", "coll", "audit", "recalc", false,
                 List.of(entry("a")), "alice", 0));
         assertNotEquals(event, new TriggerEvent(EventType.CREATED, "otherProject", "coll", "audit", "recalc", false,
                 List.of(entry("a")), "alice", 0));
         assertNotEquals(event, new TriggerEvent(EventType.CREATED, "db", "otherColl", "audit", "recalc", false,
                 List.of(entry("a")), "alice", 0));
-        assertNotEquals(event, new TriggerEvent(EventType.CREATED, "db", "coll", "other", "recalc", false,
+        assertNotEquals(event, new TriggerEvent(EventType.CREATED, "project", "coll", "other", "recalc", false,
                 List.of(entry("a")), "alice", 0));
-        assertNotEquals(event, new TriggerEvent(EventType.CREATED, "db", "coll", "audit", "other", false,
+        assertNotEquals(event, new TriggerEvent(EventType.CREATED, "project", "coll", "audit", "other", false,
                 List.of(entry("a")), "alice", 0));
-        assertNotEquals(event, new TriggerEvent(EventType.CREATED, "db", "coll", "audit", "recalc", true,
+        assertNotEquals(event, new TriggerEvent(EventType.CREATED, "project", "coll", "audit", "recalc", true,
                 List.of(entry("a")), "alice", 0));
-        assertNotEquals(event, new TriggerEvent(EventType.CREATED, "db", "coll", "audit", "recalc", false,
+        assertNotEquals(event, new TriggerEvent(EventType.CREATED, "project", "coll", "audit", "recalc", false,
                 List.of(entry("b")), "alice", 0));
-        assertNotEquals(event, new TriggerEvent(EventType.CREATED, "db", "coll", "audit", "recalc", false,
+        assertNotEquals(event, new TriggerEvent(EventType.CREATED, "project", "coll", "audit", "recalc", false,
                 List.of(entry("a")), "bob", 0));
-        assertNotEquals(event, new TriggerEvent(EventType.CREATED, "db", "coll", "audit", "recalc", false,
+        assertNotEquals(event, new TriggerEvent(EventType.CREATED, "project", "coll", "audit", "recalc", false,
                 List.of(entry("a")), "alice", 1));
     }
 
     @Test
     public void test_not_equal_to_another_event_type_or_a_plain_object() {
-        assertDiffers(event(), new EntityEvent(EventType.CREATED, "db", "coll", entry("a")));
+        assertDiffers(event(), new EntityEvent(EventType.CREATED, "project", "coll", entry("a")));
         assertDiffers(event(), "not an event");
         assertNotNull(event());
     }

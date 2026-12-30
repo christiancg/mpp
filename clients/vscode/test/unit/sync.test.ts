@@ -156,7 +156,7 @@ describe("push", () => {
         "%s means the server's copy changed, so it is a conflict",
         async (code) => {
             await edit("procedures/lib.js", "export default 'mine';");
-            remote.failNextWrite = new ConflictError("changed", { code });
+            remote.failNextWrite = new ConflictError("changed", { rawCode: code });
             const result = await pushAll();
             expect(result.outcomes[0]).toEqual({ path: "procedures/lib.js", kind: "conflict", message: "changed" });
         },
@@ -164,7 +164,7 @@ describe("push", () => {
 
     test.each(["409-11", "409-19", "409-24", "409-26"])("%s is a refusal with the server's reason", async (code) => {
         await edit("procedures/lib.js", "export default 'mine';");
-        remote.failNextWrite = new ConflictError("already taken", { code });
+        remote.failNextWrite = new ConflictError("already taken", { rawCode: code });
         const result = await pushAll();
         expect(result.outcomes[0]).toMatchObject({
             path: "procedures/lib.js",
@@ -179,7 +179,7 @@ describe("push", () => {
         await edit("procedures/lib.js", "export default (;");
         remote.failNextWrite = new MppError(
             "The script source could not be parsed: Unexpected token ; at line: 1, column: 17",
-            { code: "400-13" },
+            { rawCode: "400-13" },
         );
         const result = await pushAll();
         expect(result.outcomes[0]).toEqual({
@@ -196,7 +196,7 @@ describe("push", () => {
     test("a refusal without a position, and an invalid local file", async () => {
         await edit("procedures/lib.js", "export default 3;");
         await edit("entrypoints/app.json", "{");
-        remote.failNextWrite = new MppError("not allowed", { code: "403-1" });
+        remote.failNextWrite = new MppError("not allowed", { rawCode: "403-1" });
         const outcomes = (await pushAll()).outcomes;
         expect(outcomes[0]).toMatchObject({ kind: "refused", code: "403-1", line: undefined });
         expect(outcomes[1]).toMatchObject({
@@ -261,7 +261,7 @@ describe("push", () => {
     test("a refused delete is reported and a failure stops", async () => {
         await removeLocal(root, "procedures/lib.js");
         const refusing = Object.assign(Object.create(gateway) as ClientGateway, {
-            remove: () => Promise.reject(new MppError("in use", { code: "400-14" })),
+            remove: () => Promise.reject(new MppError("in use", { rawCode: "400-14" })),
         });
         const plan = pushPlan(await inspect(root, state, gateway), { allowDeletes: true });
         expect((await push(root, state, refusing, plan)).outcomes[0]).toMatchObject({

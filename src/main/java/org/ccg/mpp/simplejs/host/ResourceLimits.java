@@ -5,7 +5,7 @@ import java.util.List;
 public record ResourceLimits(long instructionBudget, long wallClockMillis, int maxDepth,
         boolean reportUnhandledRejections, boolean fetchEnabled, List<String> fetchHostAllowlist, long maxResponseBytes,
         long fetchTimeoutMillis, boolean strictScriptGoal, boolean textImportEnabled, int maxModuleDepth,
-        int maxLogLines, int maxLogLineChars, long memoryBudget, long maxResultBytes, int cursorBatchSize,
+        int maxLogLines, int maxLogLineChars, long memoryBudgetBytes, long maxResultBytes, int cursorBatchSize,
         int cursorMaxBatchSize, int fetchMaxConcurrent, int maxArrayLength) {
     public static final int DEFAULT_MAX_MODULE_DEPTH = 16;
     public static final int DEFAULT_FETCH_MAX_CONCURRENT = 8;
@@ -31,10 +31,10 @@ public record ResourceLimits(long instructionBudget, long wallClockMillis, int m
     public ResourceLimits(long instructionBudget, long wallClockMillis, int maxDepth, boolean reportUnhandledRejections,
             boolean fetchEnabled, List<String> fetchHostAllowlist, long maxResponseBytes, long fetchTimeoutMillis,
             boolean strictScriptGoal, boolean textImportEnabled, int maxModuleDepth, int maxLogLines,
-            int maxLogLineChars, long memoryBudget) {
+            int maxLogLineChars, long memoryBudgetBytes) {
         this(instructionBudget, wallClockMillis, maxDepth, reportUnhandledRejections, fetchEnabled, fetchHostAllowlist,
                 maxResponseBytes, fetchTimeoutMillis, strictScriptGoal, textImportEnabled, maxModuleDepth, maxLogLines,
-                maxLogLineChars, memoryBudget, -1, -1, -1, DEFAULT_FETCH_MAX_CONCURRENT, UNLIMITED_ARRAY_LENGTH);
+                maxLogLineChars, memoryBudgetBytes, -1, -1, -1, DEFAULT_FETCH_MAX_CONCURRENT, UNLIMITED_ARRAY_LENGTH);
     }
 
     public ResourceLimits(long instructionBudget, long wallClockMillis, int maxDepth, boolean reportUnhandledRejections,
@@ -73,9 +73,9 @@ public record ResourceLimits(long instructionBudget, long wallClockMillis, int m
         this(instructionBudget, wallClockMillis, maxDepth, true);
     }
 
-    public ResourceLimits(long instructionBudget, long wallClockMillis, int maxDepth, long memoryBudget) {
+    public ResourceLimits(long instructionBudget, long wallClockMillis, int maxDepth, long memoryBudgetBytes) {
         this(instructionBudget, wallClockMillis, maxDepth, true, false, List.of(), -1, -1, false, false,
-                DEFAULT_MAX_MODULE_DEPTH, DEFAULT_MAX_LOG_LINES, DEFAULT_MAX_LOG_LINE_CHARS, memoryBudget);
+                DEFAULT_MAX_MODULE_DEPTH, DEFAULT_MAX_LOG_LINES, DEFAULT_MAX_LOG_LINE_CHARS, memoryBudgetBytes);
     }
 
     public static ResourceLimits unlimited() {
@@ -85,14 +85,14 @@ public record ResourceLimits(long instructionBudget, long wallClockMillis, int m
     public ResourceLimits withWallClockMillis(long millis) {
         return new ResourceLimits(instructionBudget, millis, maxDepth, reportUnhandledRejections, fetchEnabled,
                 fetchHostAllowlist, maxResponseBytes, fetchTimeoutMillis, strictScriptGoal, textImportEnabled,
-                maxModuleDepth, maxLogLines, maxLogLineChars, memoryBudget, maxResultBytes, cursorBatchSize,
+                maxModuleDepth, maxLogLines, maxLogLineChars, memoryBudgetBytes, maxResultBytes, cursorBatchSize,
                 cursorMaxBatchSize, fetchMaxConcurrent, maxArrayLength);
     }
 
     public ResourceLimits withMaxResultBytes(long bytes) {
         return new ResourceLimits(instructionBudget, wallClockMillis, maxDepth, reportUnhandledRejections, fetchEnabled,
                 fetchHostAllowlist, maxResponseBytes, fetchTimeoutMillis, strictScriptGoal, textImportEnabled,
-                maxModuleDepth, maxLogLines, maxLogLineChars, memoryBudget, bytes, cursorBatchSize, cursorMaxBatchSize,
-                fetchMaxConcurrent, maxArrayLength);
+                maxModuleDepth, maxLogLines, maxLogLineChars, memoryBudgetBytes, bytes, cursorBatchSize,
+                cursorMaxBatchSize, fetchMaxConcurrent, maxArrayLength);
     }
 }

@@ -23,7 +23,7 @@ export interface TestEntry {
     readonly status: TestStatus;
     readonly line: number | undefined;
     readonly durationMs: number | undefined;
-    readonly logs: readonly [number, number] | undefined;
+    readonly logRange: readonly [number, number] | undefined;
     readonly error: TestError | undefined;
     readonly reason: string | undefined;
 }
@@ -114,7 +114,7 @@ function entryOf(value: unknown): TestEntry | undefined {
         status: status as TestStatus,
         line: count(value.line),
         durationMs: count(value.durationMs),
-        logs: rangeOf(value.logs),
+        logRange: rangeOf(value.logRange),
         error: errorOf(value.error),
         reason: text(value.reason),
     };
@@ -165,11 +165,11 @@ export function readReport(value: unknown): TestReport {
 }
 
 export function logsFor(entry: TestEntry, logs: readonly string[], logLinesEmitted: number): LogSlice {
-    if (entry.logs === undefined) {
+    if (entry.logRange === undefined) {
         return { lines: [], truncated: false };
     }
     const offset = Math.max(0, logLinesEmitted - logs.length);
-    const [first, end] = entry.logs;
+    const [first, end] = entry.logRange;
     return {
         lines: logs.slice(Math.max(0, first - offset), Math.max(0, end - offset)),
         truncated: first < offset,
@@ -184,8 +184,8 @@ export function unclaimedLogs(
     const offset = Math.max(0, logLinesEmitted - logs.length);
     const claimed = new Set<number>();
     for (const entry of entries) {
-        if (entry.logs !== undefined) {
-            const [first, end] = entry.logs;
+        if (entry.logRange !== undefined) {
+            const [first, end] = entry.logRange;
             for (let line = Math.max(first, offset); line < end; line += 1) {
                 claimed.add(line - offset);
             }

@@ -1,6 +1,6 @@
 import { midOperation } from "../internal/mid-operations.js";
 import { CustomType } from "../values/custom-type.js";
-import { ArrayOperator, CastType, Literal, requireText, type MidOperation } from "./types.js";
+import { ArrayOperator, CastType, FieldFunction, Literal, requireText, type MidOperation } from "./types.js";
 
 function array(operator: ArrayOperator, operands: readonly unknown[]): MidOperation {
     if (operands.length === 0) {
@@ -17,8 +17,8 @@ export function sum(...operands: unknown[]): MidOperation {
     return array(ArrayOperator.SUM, operands);
 }
 
-export function subs(...operands: unknown[]): MidOperation {
-    return array(ArrayOperator.SUBS, operands);
+export function subtract(...operands: unknown[]): MidOperation {
+    return array(ArrayOperator.SUBTRACT, operands);
 }
 
 export function max(...operands: unknown[]): MidOperation {
@@ -54,11 +54,11 @@ export function literal(text: string): Literal {
 }
 
 export function abs(field: string): MidOperation {
-    return midOperation({ kind: "function", function: "ABS", field: requireText(field, "field") });
+    return midOperation({ kind: "function", function: FieldFunction.ABS, field: requireText(field, "field") });
 }
 
 export function size(field: string): MidOperation {
-    return midOperation({ kind: "function", function: "SIZE", field: requireText(field, "field") });
+    return midOperation({ kind: "function", function: FieldFunction.SIZE, field: requireText(field, "field") });
 }
 
 export function cast(field: string, type: CastType | CustomType): MidOperation {

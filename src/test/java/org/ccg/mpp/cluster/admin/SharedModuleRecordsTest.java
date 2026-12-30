@@ -107,7 +107,7 @@ public class SharedModuleRecordsTest extends AdminRecordTestBase {
         final var eJson = IocContainer.get(EJson.class);
         final var serving = new StaticMountDefinition.Serving("/", "/public", "index.html", null, null, false);
         final var mount = new StaticMountDefinition("site", serving, true, "alice", null, 1L, 0L, 0L, "alice");
-        fs.metadataFiles().writeMount(TestGlobals.PROJECT, "site", eJson.toJson(mount.toJsonObject()));
+        fs.metadataFiles().writeStaticMount(TestGlobals.PROJECT, "site", eJson.toJson(mount.toJsonObject()));
         final var shared = new SharedModuleDefinition("postgres", "export const one = 1;", null, true,
                 Scope.everyProject(), new Audit(1L, 0L, 0L, "admin"));
         fs.metadataFiles().writeSharedModule("postgres", eJson.toJson(shared.toJsonObject()));
@@ -117,7 +117,7 @@ public class SharedModuleRecordsTest extends AdminRecordTestBase {
         assertTrue(AdminStamp.versionOf(StoredDefinitions.mount(TestGlobals.PROJECT, "site")) > 0);
         assertTrue(AdminStamp.versionOf(StoredDefinitions.sharedModule("postgres")) > 0);
         assertNull(fs.metadataFiles().readMiddleware(TestGlobals.PROJECT, "site"));
-        fs.metadataFiles().deleteMount(TestGlobals.PROJECT, "site");
+        fs.metadataFiles().deleteStaticMount(TestGlobals.PROJECT, "site");
         cache.removeMount(TestGlobals.PROJECT, "site");
     }
 }

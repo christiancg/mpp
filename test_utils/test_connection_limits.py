@@ -48,7 +48,7 @@ _unread: "weakref.WeakKeyDictionary[socket.socket, bytes]" = weakref.WeakKeyDict
 
 
 def write_config(work_dir: str):
-    bu.write_config(work_dir, PORT, maxRequestSize="128Kb", maxDocumentSize="64Kb", maxPageSize="256Kb",
+    bu.write_config(work_dir, PORT, maxRequestBytes="128Kb", maxDocumentBytes="64Kb", maxPageBytes="256Kb",
                     authTimeoutMs=int(AUTH_TIMEOUT_S * 1000), transactionIdleTimeoutMs=int(IDLE_TIMEOUT_S * 1000),
                     maxConnections=MAX_CONNECTIONS, transactionMaxOps=TRANSACTION_MAX_OPS,
                     transactionMaxAgeMs=int(TRANSACTION_MAX_AGE_S * 1000),
@@ -565,7 +565,7 @@ def test_an_unauthenticated_request_is_answered_401_1_without_validation():
 
 
 def write_budget_config(work_dir: str):
-    bu.write_config(work_dir, PORT, maxRequestSize="128Kb", maxDocumentSize="64Kb",
+    bu.write_config(work_dir, PORT, maxRequestBytes="128Kb", maxDocumentBytes="64Kb",
                     maxUnsentResponseBytes=f"{UNSENT_RESPONSE_BYTES}",
                     clientWriteStallTimeoutMs=int(WRITE_STALL_TIMEOUT_S * 1000),
                     transactionTotalMaxBytes=connection_budgets.TRANSACTION_POOL)

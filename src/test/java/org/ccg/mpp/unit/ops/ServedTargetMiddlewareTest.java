@@ -255,17 +255,17 @@ public class ServedTargetMiddlewareTest extends MiddlewareHttpFixture {
     public void test_args_target_kind_and_name_per_kind() throws Exception {
         expose("getOrder", "GET", "/orders/{id}", "return 1;");
         targeted("echo", MiddlewarePhase.EGRESS,
-                "reject(200, {kind: args.target.kind, name: args.target.name, entrypoint: args.entrypoint});",
+                "reject(200, {kind: args.target.kind, name: args.target.name, entrypointName: args.entrypointName});",
                 "ENTRYPOINT", "FILE", "UNROUTED");
 
         final var entrypoint = json(call("GET " + BASE + "/orders/o1"));
         assertEquals("ENTRYPOINT", text(entrypoint, "kind"));
         assertEquals("getOrder", text(entrypoint, "name"));
-        assertEquals("getOrder", text(entrypoint, "entrypoint"));
+        assertEquals("getOrder", text(entrypoint, "entrypointName"));
         final var file = json(call("GET " + SITE + "/app.js"));
         assertEquals("FILE", text(file, "kind"));
         assertEquals("site", text(file, "name"));
-        assertTrue(file.get("entrypoint").isJsonNull());
+        assertTrue(file.get("entrypointName").isJsonNull());
         final var unrouted = json(call("GET " + BASE + "/missing"));
         assertEquals("UNROUTED", text(unrouted, "kind"));
         assertTrue(unrouted.get("name").isJsonNull());

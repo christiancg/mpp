@@ -101,7 +101,7 @@ public class SimpleJsMetricsTest {
     public void test_memory_budget_is_reported_and_peaks() {
         final var result = engine.run("const s = 'x'.repeat(4096); return s.length;",
                 withLimits(new ResourceLimits(-1, -1, 100, 1_000_000L)));
-        assertEquals(1_000_000L, result.getMetrics().memoryBudget());
+        assertEquals(1_000_000L, result.getMetrics().memoryBudgetBytes());
         assertTrue(result.getMetrics().peakMemoryBytes() > 0);
     }
 

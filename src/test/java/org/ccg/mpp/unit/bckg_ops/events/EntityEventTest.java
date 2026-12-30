@@ -55,28 +55,28 @@ public class EntityEventTest {
 
     @Test
     public void test_equals_same_instance() {
-        DbEntry dbEntry = DbEntry.fromJsonObject("db", "coll", new JsonObject());
-        EntityEvent event = new EntityEvent(EventType.CREATED, "db", "coll", dbEntry);
+        DbEntry dbEntry = DbEntry.fromJsonObject("project", "coll", new JsonObject());
+        EntityEvent event = new EntityEvent(EventType.CREATED, "project", "coll", dbEntry);
         assertEquals(event, event);
     }
 
     @Test
     public void test_equals_null_returns_false() {
-        DbEntry dbEntry = DbEntry.fromJsonObject("db", "coll", new JsonObject());
-        EntityEvent event = new EntityEvent(EventType.CREATED, "db", "coll", dbEntry);
+        DbEntry dbEntry = DbEntry.fromJsonObject("project", "coll", new JsonObject());
+        EntityEvent event = new EntityEvent(EventType.CREATED, "project", "coll", dbEntry);
         assertNotNull(event);
     }
 
     @Test
     public void test_equals_different_class_returns_false() {
-        DbEntry dbEntry = DbEntry.fromJsonObject("db", "coll", new JsonObject());
-        EntityEvent event = new EntityEvent(EventType.CREATED, "db", "coll", dbEntry);
+        DbEntry dbEntry = DbEntry.fromJsonObject("project", "coll", new JsonObject());
+        EntityEvent event = new EntityEvent(EventType.CREATED, "project", "coll", dbEntry);
         assertDiffers(event, "notAnEvent");
     }
 
     @Test
     public void test_equals_different_collName_returns_false() {
-        DbEntry dbEntry = DbEntry.fromJsonObject("db", "coll", new JsonObject());
+        DbEntry dbEntry = DbEntry.fromJsonObject("project", "coll", new JsonObject());
         EntityEvent event1 = new EntityEvent(EventType.CREATED, "db", "coll1", dbEntry);
         EntityEvent event2 = new EntityEvent(EventType.CREATED, "db", "coll2", dbEntry);
         assertNotEquals(event1, event2);
@@ -84,8 +84,8 @@ public class EntityEventTest {
 
     @Test
     public void test_hashCode_different_value_differs() {
-        DbEntry dbEntry1 = DbEntry.fromJsonObject("db", "coll1", new JsonObject());
-        DbEntry dbEntry2 = DbEntry.fromJsonObject("db", "coll2", new JsonObject());
+        DbEntry dbEntry1 = DbEntry.fromJsonObject("project", "coll1", new JsonObject());
+        DbEntry dbEntry2 = DbEntry.fromJsonObject("project", "coll2", new JsonObject());
         EntityEvent event1 = new EntityEvent(EventType.CREATED, "db", "coll1", dbEntry1);
         EntityEvent event2 = new EntityEvent(EventType.CREATED, "db", "coll2", dbEntry2);
         assertNotEquals(event1.hashCode(), event2.hashCode());
@@ -93,8 +93,8 @@ public class EntityEventTest {
 
     @Test
     public void test_toString_not_null() {
-        DbEntry dbEntry = DbEntry.fromJsonObject("db", "coll", new JsonObject());
-        EntityEvent event = new EntityEvent(EventType.CREATED, "db", "coll", dbEntry);
+        DbEntry dbEntry = DbEntry.fromJsonObject("project", "coll", new JsonObject());
+        EntityEvent event = new EntityEvent(EventType.CREATED, "project", "coll", dbEntry);
         assertNotNull(event.toString());
     }
 }

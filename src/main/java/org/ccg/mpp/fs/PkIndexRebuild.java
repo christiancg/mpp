@@ -141,16 +141,17 @@ final class PkIndexRebuild {
     }
 
     static PkRebuildRefusedException refused(String projectName, String collName, String reason) {
-        return new PkRebuildRefusedException("The PK index of " + projectName + "|" + collName
+        return new PkRebuildRefusedException("The primary-key index of " + projectName + "|" + collName
                 + " was not rebuilt and is left untouched: " + reason);
     }
 
     private static void logRebuild(String projectName, String collName, PkRebuild rebuild) {
-        final var summary = "Rebuilt the PK index of " + projectName + "|" + collName + " from its page files: "
-                + rebuild.entries() + " entr" + (rebuild.entries() == 1 ? "y" : "ies");
+        final var summary = "Rebuilt the primary-key index of " + projectName + "|" + collName
+                + " from its page files: " + rebuild.entries() + " entr" + (rebuild.entries() == 1 ? "y" : "ies");
         if (!rebuild.previousReadable()) {
-            logger.warning(summary + "; the previous PK index could not be read, so every entry is at version 0 and"
-                    + " any replica's copy or tombstone outranks it");
+            logger.warning(
+                    summary + "; the previous primary-key index could not be read, so every entry is at version 0 and"
+                            + " any replica's copy or tombstone outranks it");
             return;
         }
         logger.warning(summary + "; adopted " + rebuild.appeared().stream().map(PkIndexEntry::getValue).toList()

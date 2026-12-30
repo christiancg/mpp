@@ -12,7 +12,7 @@ import org.ccg.mpp.fs.PkRebuild;
 import org.ccg.mpp.ioc.IocContainer;
 import org.ccg.mpp.ops.OperationStatus;
 import org.ccg.mpp.ops.OperationType;
-import org.ccg.mpp.ops.resp.PrimaryKeyReindexResponse;
+import org.ccg.mpp.ops.resp.PkReindexResponse;
 import org.ccg.mpp.ops.resp.ReindexResponse;
 import org.junit.jupiter.api.Test;
 
@@ -59,24 +59,24 @@ public class ReindexResponseTest {
 
     @Test
     public void test_primary_key_response_carries_the_rebuild_counts_on_the_wire() {
-        final var response = new PrimaryKeyReindexResponse("Rebuilt the primary-key index (3 entries)", List.of(),
-                new PkRebuild(Collections.nCopies(3, new PkIndexEntry("db", "coll", "id", 0, 1, 0, 0)), 1, true,
+        final var response = new PkReindexResponse("Rebuilt the primary-key index (3 entries)", List.of(),
+                new PkRebuild(Collections.nCopies(3, new PkIndexEntry("project", "coll", "id", 0, 1, 0, 0)), 1, true,
                         List.of(), List.of()));
 
         final var json = IocContainer.get(EJson.class).toJson(response);
 
-        assertTrue(json.contains("\"primaryKeyEntries\":3"), json);
-        assertTrue(json.contains("\"unversionedEntries\":1"), json);
+        assertTrue(json.contains("\"primaryKeyEntryCount\":3"), json);
+        assertTrue(json.contains("\"unversionedEntryCount\":1"), json);
         assertTrue(json.contains("\"rebuiltFields\":[]"), json);
     }
 
     @Test
     public void test_primary_key_response_setters_update_the_counts() {
-        final var response = new PrimaryKeyReindexResponse("ok", List.of(),
+        final var response = new PkReindexResponse("ok", List.of(),
                 new PkRebuild(List.of(), 0, true, List.of(), List.of()));
-        response.setPrimaryKeyEntries(5);
-        response.setUnversionedEntries(2);
-        assertEquals(5, response.getPrimaryKeyEntries());
-        assertEquals(2, response.getUnversionedEntries());
+        response.setPrimaryKeyEntryCount(5);
+        response.setUnversionedEntryCount(2);
+        assertEquals(5, response.getPrimaryKeyEntryCount());
+        assertEquals(2, response.getUnversionedEntryCount());
     }
 }

@@ -8,7 +8,7 @@ import org.ccg.mpp.cluster.ClusterConfig;
 import org.ccg.mpp.cluster.HybridClock;
 import org.ccg.mpp.concurrency.ResourceLocking;
 import org.ccg.mpp.config.Globals;
-import org.ccg.mpp.data.admin.AdminCollEntry;
+import org.ccg.mpp.data.admin.AdminCollectionEntry;
 import org.ccg.mpp.fs.FileSystem;
 import org.ccg.mpp.ioc.IocContainer;
 import org.ccg.mpp.log.Logger;
@@ -74,13 +74,13 @@ final class CollectionRecordApplier {
                         + " settles the pair by version.");
                 return false;
             }
-            return installUnderLocks(record, AdminCollEntry.fromJsonObject(record.body()));
+            return installUnderLocks(record, AdminCollectionEntry.fromJsonObject(record.body()));
         } finally {
             locks.release(projectName, Globals.COLLECTION_NAMES_LOCK);
         }
     }
 
-    private static boolean installUnderLocks(AdminRecord record, AdminCollEntry desired) throws Exception {
+    private static boolean installUnderLocks(AdminRecord record, AdminCollectionEntry desired) throws Exception {
         if (!AdminRecords.stillOutranks(record)) {
             return true;
         }
@@ -111,7 +111,8 @@ final class CollectionRecordApplier {
         final var removed = new HashSet<>(existing);
         removed.removeAll(desiredIndexes);
         markAll(projectName, collName, added, removed);
-        final var installed = new AdminCollEntry(projectName, collName, desiredIndexes, desired.getUniqueIndexes());
+        final var installed = new AdminCollectionEntry(projectName, collName, desiredIndexes,
+                desired.getUniqueIndexes());
         installed.setIncarnation(incarnation);
         installed.setVersion(record.version());
         AdminOperationHelper.saveCollectionEntry(installed);
@@ -141,9 +142,9 @@ final class CollectionRecordApplier {
     }
 
     static boolean indexFieldsAreValid(AdminRecord record) {
-        final AdminCollEntry entry;
+        final AdminCollectionEntry entry;
         try {
-            entry = AdminCollEntry.fromJsonObject(record.body());
+            entry = AdminCollectionEntry.fromJsonObject(record.body());
         } catch (RuntimeException unreadable) {
             return true;
         }
@@ -155,7 +156,7 @@ final class CollectionRecordApplier {
     static boolean incarnationWithinSkew(AdminRecord record) {
         final long incarnation;
         try {
-            incarnation = AdminCollEntry.fromJsonObject(record.body()).getIncarnation();
+            incarnation = AdminCollectionEntry.fromJsonObject(record.body()).getIncarnation();
         } catch (RuntimeException unreadable) {
             return true;
         }

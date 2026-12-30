@@ -64,7 +64,7 @@ public class MppTransactionManagerTest {
     public void test_every_template_operation_runs_inside_the_bound_transaction() throws Exception {
         stack.results("[{\"_id\":\"w1\",\"name\":\"a\",\"size\":1}]");
         transactions.executeWithoutResult(status -> {
-            stack.template.saveAll(List.of(Widget.of("w1", "a", 1)));
+            stack.template.bulkSave(List.of(Widget.of("w1", "a", 1)));
             stack.template.findById("w1", Widget.class);
             stack.template.deleteById("w1", Widget.class);
             stack.template.findAll(Widget.class);

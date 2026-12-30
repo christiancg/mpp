@@ -44,35 +44,36 @@ public final class TransactionRecovery {
         }
     }
 
-    private static boolean incomplete(String txId, List<String> expectedOpIds) {
+    private static boolean incomplete(String transactionId, List<String> expectedOpIds) {
         if (expectedOpIds == null) {
             return false;
         }
-        final var present = new HashSet<>(Tx2pcLog.sliceOpIds(txId));
+        final var present = new HashSet<>(Tx2pcLog.sliceOpIds(transactionId));
         final var missing = expectedOpIds.stream().filter(id -> !present.contains(id)).toList();
         if (missing.isEmpty()) {
             return false;
         }
-        logger.error("Transaction " + txId + " is missing " + missing.size() + " of its " + expectedOpIds.size()
-                + " durable op record(s) (" + missing.getFirst() + (missing.size() > 1 ? ", ..." : "")
+        logger.error("Transaction " + transactionId + " is missing " + missing.size() + " of its "
+                + expectedOpIds.size() + " durable op record(s) (" + missing.getFirst()
+                + (missing.size() > 1 ? ", ..." : "")
                 + "); none of its remaining ops is applied and its records are kept for an operator to inspect");
         return true;
     }
 
-    private static boolean replayDurableSlice(String txId, List<String> collections, List<String> expectedOpIds,
-            long timeoutMillis) throws Exception {
+    private static boolean replayDurableSlice(String transactionId, List<String> collections,
+            List<String> expectedOpIds, long timeoutMillis) throws Exception {
         locks.acquireWriteLocksNotHeld(collections, timeoutMillis);
-        if (incomplete(txId, expectedOpIds)) {
+        if (incomplete(transactionId, expectedOpIds)) {
             locks.fence(collections);
-            logger.error("Transaction " + txId + " may be partly applied; its collections stay locked until an"
+            logger.error("Transaction " + transactionId + " may be partly applied; its collections stay locked until an"
                     + " operator resolves its records");
             return false;
         }
         var finished = false;
         try {
-            final var ops = AdminOperationHelper.readTransactionOps(Tx2pcLog.sliceOpIds(txId));
+            final var ops = AdminOperationHelper.readTransactionOps(Tx2pcLog.sliceOpIds(transactionId));
             ops.sort(Comparator.comparingLong(AdminTransactionEntry::getSeq));
-            final var reconstructed = new Transaction(UUID.fromString(txId), UUID.randomUUID());
+            final var reconstructed = new Transaction(UUID.fromString(transactionId), UUID.randomUUID());
             reconstructed.setTriggerDepth(triggerDepthOf(ops));
             collections.forEach(reconstructed::addHeldLock);
             for (final var op : ops) {
@@ -81,12 +82,12 @@ public final class TransactionRecovery {
             finished = SliceCommit.finish(reconstructed, ops, actingUserOf(ops),
                     clusterConfig.isEnabled()) != SliceCommit.Result.HALF_APPLIED;
             if (!finished) {
-                logger.error("Transaction " + txId
+                logger.error("Transaction " + transactionId
                         + " could not finish its durable replay; its collections stay locked pending a retry");
             }
             return finished;
         } catch (Exception e) {
-            logger.error("Transaction " + txId
+            logger.error("Transaction " + transactionId
                     + " could not finish its durable replay; its collections stay locked pending a retry", e);
             throw e;
         } finally {
@@ -146,7 +147,7 @@ public final class TransactionRecovery {
     }
 
     public static void recordIntoOverlay(Transaction transaction, AdminTransactionEntry op) {
-        final var collId = Cache.getCollectionIdentifier(op.getTargetProject(), op.getTargetColl());
+        final var collId = Cache.getCollectionIdentifier(op.getTargetProject(), op.getTargetCollection());
         if (!op.getInsertedIds().isEmpty()) {
             transaction.recordInserts(op.getSeq(), op.getInsertedIds());
         }
@@ -177,7 +178,7 @@ public final class TransactionRecovery {
         inDoubt.addAll(Tx2pcLog.outcomeTransactionIds());
         // A failed local-commit replay keeps its marker and slice so the next restart can retry a commit
         // that was already decided.
-        inDoubt.addAll(TxCommitLog.localCommitTxIds());
+        inDoubt.addAll(TxCommitLog.localCommitTransactionIds());
         final var orphans = cache.getTransactionPkIndexes().keySet().stream()
                 .filter(id -> !inDoubt.contains(transactionIdOf(id))).toList();
         if (orphans.isEmpty()) {
@@ -190,23 +191,24 @@ public final class TransactionRecovery {
     // Runs before the orphan sweep so a decided commit is completed rather than discarded with the
     // undecided ones.
     private static void finishLocalCommitsAtStartup() {
-        for (final var txId : TxCommitLog.localCommitTxIds()) {
+        for (final var transactionId : TxCommitLog.localCommitTransactionIds()) {
             try {
-                if (finishLocalCommit(txId)) {
-                    logger.info("Finished transaction " + txId + " that was interrupted mid-commit at startup");
+                if (finishLocalCommit(transactionId)) {
+                    logger.info(
+                            "Finished transaction " + transactionId + " that was interrupted mid-commit at startup");
                 } else {
-                    logger.warning("Transaction " + txId
+                    logger.warning("Transaction " + transactionId
                             + " is still stuck mid-commit after startup recovery; its collections stay locked");
                 }
             } catch (Throwable failure) {
-                logger.error("Failed to finish interrupted transaction " + txId + " at startup", failure);
+                logger.error("Failed to finish interrupted transaction " + transactionId + " at startup", failure);
             }
         }
     }
 
-    public static boolean finishLocalCommit(String txId) throws Exception {
-        final var marker = TxCommitLog.readLocalCommitMarker(txId);
-        return replayDurableSlice(txId, marker == null ? List.of() : marker.collections(),
+    public static boolean finishLocalCommit(String transactionId) throws Exception {
+        final var marker = TxCommitLog.readLocalCommitMarker(transactionId);
+        return replayDurableSlice(transactionId, marker == null ? List.of() : marker.collections(),
                 marker == null ? null : marker.opIds(), 0L);
     }
 
@@ -215,7 +217,8 @@ public final class TransactionRecovery {
         return sep > 0 ? recordId.substring(0, sep) : recordId;
     }
 
-    public static boolean applyAllWithRetry(List<AdminTransactionEntry> ops, String txId, VersionedApply applier) {
+    public static boolean applyAllWithRetry(List<AdminTransactionEntry> ops, String transactionId,
+            VersionedApply applier) {
         var next = 0;
         for (var attempt = 1; attempt <= COMMIT_APPLY_ATTEMPTS; attempt++) {
             try {
@@ -225,8 +228,8 @@ public final class TransactionRecovery {
                 }
                 return true;
             } catch (Exception e) {
-                logger.warning("Transaction " + txId + " failed to apply op " + next + " on attempt " + attempt + ": "
-                        + e.getMessage());
+                logger.warning("Transaction " + transactionId + " failed to apply op " + next + " on attempt " + attempt
+                        + ": " + e.getMessage());
             }
         }
         return false;

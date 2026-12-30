@@ -15,7 +15,7 @@ function entry(overrides: Partial<TestEntry>): TestEntry {
         status: "passed",
         line: 3,
         durationMs: 1,
-        logs: undefined,
+        logRange: undefined,
         error: undefined,
         reason: undefined,
         ...overrides,

@@ -229,7 +229,7 @@ public class OperationProcessorTransactionTest {
         bulk.setDocuments(objects);
         final var response = processor.processMessage(bulk, clientId);
         assertInstanceOf(BulkSaveResponse.class, response);
-        assertEquals(2, ((BulkSaveResponse) response).getInserted().size());
+        assertEquals(2, ((BulkSaveResponse) response).getInsertedIds().size());
         processor.processMessage(new CommitTransactionRequest(), clientId);
 
         final var find = new FindByIdRequest(TestGlobals.PROJECT, TestGlobals.COLL);
@@ -292,8 +292,8 @@ public class OperationProcessorTransactionTest {
         objects.add(fresh);
         bulk.setDocuments(objects);
         final var response = (BulkSaveResponse) processor.processMessage(bulk, clientId);
-        assertEquals(1, response.getUpdated().size());
-        assertEquals(1, response.getInserted().size());
+        assertEquals(1, response.getUpdatedIds().size());
+        assertEquals(1, response.getInsertedIds().size());
         processor.processMessage(new RollbackTransactionRequest(), clientId);
     }
 
@@ -330,15 +330,15 @@ public class OperationProcessorTransactionTest {
     @Test
     public void test_buffered_save_too_large_returns_400_2() throws Exception {
         final var config = org.ccg.mpp.config.Configuration.getInstance();
-        final var original = config.getMaxDocumentSize();
-        TestUtils.setPrivateField(config, "maxDocumentSize", 5L);
+        final var original = config.getMaxDocumentBytes();
+        TestUtils.setPrivateField(config, "maxDocumentBytes", 5L);
         final var clientId = newClient();
         try {
             processor.processMessage(new StartTransactionRequest(), clientId);
             final var response = processor.processMessage(saveRequest("txn-big-1", "name", "way-too-large"), clientId);
             assertEquals("400-2", response.getErrorCode());
         } finally {
-            TestUtils.setPrivateField(config, "maxDocumentSize", original);
+            TestUtils.setPrivateField(config, "maxDocumentBytes", original);
             processor.processMessage(new RollbackTransactionRequest(), clientId);
         }
     }
@@ -346,8 +346,8 @@ public class OperationProcessorTransactionTest {
     @Test
     public void test_buffered_bulk_save_too_large_returns_400_2() throws Exception {
         final var config = org.ccg.mpp.config.Configuration.getInstance();
-        final var original = config.getMaxDocumentSize();
-        TestUtils.setPrivateField(config, "maxDocumentSize", 5L);
+        final var original = config.getMaxDocumentBytes();
+        TestUtils.setPrivateField(config, "maxDocumentBytes", 5L);
         final var clientId = newClient();
         try {
             processor.processMessage(new StartTransactionRequest(), clientId);
@@ -361,7 +361,7 @@ public class OperationProcessorTransactionTest {
             final var response = processor.processMessage(bulk, clientId);
             assertEquals("400-2", response.getErrorCode());
         } finally {
-            TestUtils.setPrivateField(config, "maxDocumentSize", original);
+            TestUtils.setPrivateField(config, "maxDocumentBytes", original);
             processor.processMessage(new RollbackTransactionRequest(), clientId);
         }
     }

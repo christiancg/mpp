@@ -97,6 +97,6 @@ public sealed class Indexes
 
     private static ReindexResult Result(JsonObject reply) => new(
         ResponseDecoder.Strings(reply["rebuiltFields"]),
-        ResponseDecoder.WholeOf(reply["primaryKeyEntries"]),
-        ResponseDecoder.WholeOf(reply["unversionedEntries"]));
+        ResponseDecoder.WholeOf(reply["primaryKeyEntryCount"]),
+        ResponseDecoder.WholeOf(reply["unversionedEntryCount"]));
 }

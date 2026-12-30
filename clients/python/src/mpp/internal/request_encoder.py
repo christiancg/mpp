@@ -72,21 +72,21 @@ class RequestEncoder:
     def delete(project: str, collection: str, document_id: str) -> JsonObject:
         return {**request("DELETE", project, collection), "_id": document_id}
 
-    def update_where(self, project: str, collection: str, condition: Filter, patch: JsonObject) -> JsonObject:
-        return {**request("SAVE", project, collection), "condition": self.pipeline.filter(condition), "document": patch}
+    def update_where(self, project: str, collection: str, filter_: Filter, fields: JsonObject) -> JsonObject:
+        return {**request("SAVE", project, collection), "condition": self.pipeline.filter(filter_), "document": fields}
 
-    def update(self, project: str, collection: str, condition: Filter, changes: Update) -> JsonObject:
+    def update(self, project: str, collection: str, filter_: Filter, changes: Update) -> JsonObject:
         return {
             **request("SAVE", project, collection),
-            "condition": self.pipeline.filter(condition),
+            "condition": self.pipeline.filter(filter_),
             **self.pipeline.changes(changes),
         }
 
     def update_by_id(self, project: str, collection: str, document_id: str, changes: Update) -> JsonObject:
         return {**request("SAVE", project, collection), "_id": document_id, **self.pipeline.changes(changes)}
 
-    def delete_where(self, project: str, collection: str, condition: Filter) -> JsonObject:
-        return {**request("DELETE", project, collection), "condition": self.pipeline.filter(condition)}
+    def delete_where(self, project: str, collection: str, filter_: Filter) -> JsonObject:
+        return {**request("DELETE", project, collection), "condition": self.pipeline.filter(filter_)}
 
     def aggregate(
         self,
@@ -194,8 +194,8 @@ class RequestEncoder:
         return request("SERVER_INFO")
 
     @staticmethod
-    def project_stats(project: str | None = None) -> JsonObject:
-        return request("GET_PROJECT_STATS", project)
+    def project_stats() -> JsonObject:
+        return request("GET_PROJECT_STATS")
 
     @staticmethod
     def close_connection() -> JsonObject:

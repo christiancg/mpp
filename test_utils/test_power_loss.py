@@ -24,9 +24,9 @@ bu.configure(host=HOST, port=PORT)
 CASES = "cases"
 ALL = "all"
 
-SERVER_SETTINGS = {"maxPageSize": "8kb", "maxDocumentSize": "4kb", "walCheckpointBytes": "4kb",
+SERVER_SETTINGS = {"maxPageBytes": "8kb", "maxDocumentBytes": "4kb", "walCheckpointBytes": "4kb",
                    "walIdleCheckpointMs": 200, "maxMemory": "1mb", "syncWrites": True, "faultInjectionEnabled": True}
-CASE_SETTINGS = {"maxMemory": "256mb", "maxPageSize": "4kb", "maxDocumentSize": "1kb", "scriptsEnabled": True,
+CASE_SETTINGS = {"maxMemory": "256mb", "maxPageBytes": "4kb", "maxDocumentBytes": "1kb", "scriptsEnabled": True,
                  "faultInjectionEnabled": True, "syncWrites": True, "walCheckpointBytes": "16kb",
                  "walIdleCheckpointMs": 0, "triggersEnabled": True}
 CASES_PROJECT = write_intent_kills.PROJECT

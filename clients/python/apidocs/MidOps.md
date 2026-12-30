@@ -11,7 +11,7 @@ The average of the operands.
 
 The sum of the operands.
 
-## subs
+## subtract
 
 The first operand minus the others.
 

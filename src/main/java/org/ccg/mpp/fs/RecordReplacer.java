@@ -89,7 +89,7 @@ final class RecordReplacer {
             plan.commit(null, FaultPoint.PK_ROW_COMMITTED);
             if (before != null) {
                 final var after = new PageOccupancy(before.liveBytes() - oldRow.getLength(), before.rows() - 1);
-                if (PagePlacement.vacuumsAfterDelete(after.liveBytes(), fileLength, maxPageSize())) {
+                if (PagePlacement.vacuumsAfterDelete(after.liveBytes(), fileLength, maxPageBytes())) {
                     vacuumWrittenPage(projectName, collName, oldRow.getPage(), residentRows, after, page,
                             WrittenRows.deleted(oldRow.getValue()), "Deleted '" + oldRow.getValue() + "'");
                 }
@@ -107,7 +107,7 @@ final class RecordReplacer {
             try {
                 final var after = occupancy.apply(pageNumber);
                 if (after != null && PagePlacement.vacuumsAfterDelete(after.liveBytes(), PageLengths.lengthOf(page),
-                        maxPageSize())) {
+                        maxPageBytes())) {
                     vacuumWrittenPage(projectName, collName, pageNumber, residentRows, after, page, WrittenRows.NONE,
                             "Deleted records");
                 }
@@ -126,14 +126,14 @@ final class RecordReplacer {
         final var fileLength = samePage
                 ? Math.max(sourceLength, newRow.getPosition() + newRow.getLength())
                 : sourceLength;
-        if (PagePlacement.vacuumsAfterWrite(after.liveBytes(), fileLength, maxPageSize())) {
+        if (PagePlacement.vacuumsAfterWrite(after.liveBytes(), fileLength, maxPageBytes())) {
             vacuumWrittenPage(oldRow.getProjectName(), oldRow.getCollectionName(), oldRow.getPage(), residentRows,
                     after, source, WrittenRows.replaced(List.of(newRow)), "Updated '" + oldRow.getValue() + "'");
         }
     }
 
-    private long maxPageSize() {
-        return configuration.getMaxPageSize();
+    private long maxPageBytes() {
+        return configuration.getMaxPageBytes();
     }
 
     private void vacuumWrittenPage(String projectName, String collName, long pageNumber,
@@ -233,7 +233,7 @@ final class RecordReplacer {
                 liveAfter += newRow.getLength() - entries.get(index).getIndex().getLength();
                 fileLength = Math.max(fileLength, newRow.getPosition() + newRow.getLength());
             }
-            if (!PagePlacement.vacuumsAfterWrite(liveAfter, fileLength, maxPageSize())) {
+            if (!PagePlacement.vacuumsAfterWrite(liveAfter, fileLength, maxPageBytes())) {
                 continue;
             }
             final var written = new ArrayList<PkIndexEntry>(group.getValue().size());
@@ -271,7 +271,7 @@ final class RecordReplacer {
 
     static void requireWithinPage(PkIndexEntry entry, long position, long pageLength) throws IOException {
         if (position + entry.getLength() > pageLength) {
-            throw new IOException("The PK index places '" + entry.getValue() + "' at " + position + "+"
+            throw new IOException("The primary-key index places '" + entry.getValue() + "' at " + position + "+"
                     + entry.getLength() + " on page " + entry.getPage() + ", past its " + pageLength
                     + "-byte end; refusing to write around a record that is not there");
         }

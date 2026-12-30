@@ -84,7 +84,7 @@ final class DefinitionRecordApplier {
             case SCHEDULE -> fs.metadataFiles().writeSchedule(key.projectName(), key.name(), json);
             case ENTRYPOINT -> fs.metadataFiles().writeEntrypoint(key.projectName(), key.name(), json);
             case MIDDLEWARE -> fs.metadataFiles().writeMiddleware(key.projectName(), key.name(), json);
-            case STATIC_MOUNT -> fs.metadataFiles().writeMount(key.projectName(), key.name(), json);
+            case STATIC_MOUNT -> fs.metadataFiles().writeStaticMount(key.projectName(), key.name(), json);
             case SHARED_MODULE -> fs.metadataFiles().writeSharedModule(key.name(), json);
             case RESOURCE -> fs.metadataFiles().writeResource(key.projectName(), key.name(), json);
             default -> throw new IllegalArgumentException(NOT_A_DEFINITION + key.id());
@@ -99,7 +99,7 @@ final class DefinitionRecordApplier {
             case SCHEDULE -> fs.metadataFiles().deleteSchedule(key.projectName(), key.name());
             case ENTRYPOINT -> fs.metadataFiles().deleteEntrypoint(key.projectName(), key.name());
             case MIDDLEWARE -> fs.metadataFiles().deleteMiddleware(key.projectName(), key.name());
-            case STATIC_MOUNT -> fs.metadataFiles().deleteMount(key.projectName(), key.name());
+            case STATIC_MOUNT -> fs.metadataFiles().deleteStaticMount(key.projectName(), key.name());
             case SHARED_MODULE -> fs.metadataFiles().deleteSharedModule(key.name());
             case RESOURCE -> fs.metadataFiles().deleteResource(key.projectName(), key.name());
             default -> throw new IllegalArgumentException(NOT_A_DEFINITION + key.id());
@@ -148,7 +148,7 @@ final class DefinitionRecordApplier {
             case SCHEDULE -> Globals.SCHEDULES_FOLDER;
             case ENTRYPOINT -> Globals.ENTRYPOINTS_FOLDER;
             case MIDDLEWARE -> Globals.MIDDLEWARES_FOLDER;
-            case STATIC_MOUNT -> Globals.MOUNTS_FOLDER;
+            case STATIC_MOUNT -> Globals.STATIC_MOUNTS_FOLDER;
             case SHARED_MODULE -> Globals.SHARED_MODULES_FOLDER;
             case RESOURCE -> Globals.RESOURCES_FOLDER;
             default -> key.name();

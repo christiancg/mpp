@@ -1,7 +1,7 @@
 import { GeoPoint, Order } from "mpp-client";
 import { afterEach, beforeAll, describe, expect, test } from "vitest";
 import { ACTIVITY_LIMIT, RUN_STARTED_FIELD, runRowOf, type RunRow } from "../../src/core/activity.js";
-import { RUN_HISTORY_COLLECTION } from "../../src/core/catalogue.js";
+import { SCRIPT_RUNS_COLLECTION } from "../../src/core/catalogue.js";
 import { encodeDocument } from "../../src/core/codecs.js";
 import { contentVersion } from "../../src/core/gateway.js";
 import { removeLocal } from "../../src/core/local.js";
@@ -28,7 +28,7 @@ beforeAll(async () => {
     const project = it.client.project(PROJECT);
     await project.create();
     await project.collection("orders").create();
-    await project.collection("orders").saveAll([
+    await project.collection("orders").bulkSave([
         { _id: "o1", total: 3, at: GeoPoint.of(1, 2) },
         { _id: "o2", total: 5 },
     ]);
@@ -99,7 +99,7 @@ describe("documents in a mirror", () => {
             .project(PROJECT)
             .collection(file.collection)
             .query()
-            .raw(...file.steps)
+            .raw(...file.pipeline)
             .toDocuments();
         expect(rows).toEqual([{ _id: "o2", total: 99 }]);
     });
@@ -111,12 +111,12 @@ describe("the activity of a project", () => {
         await project.procedures().save({ name: "ping", source: 'console.log("pong");\nreturn 1;' });
         await project.procedures().call("ping");
         const runs = await eventually(
-            async () => (await project.listCollections()).includes(RUN_HISTORY_COLLECTION),
+            async () => (await project.listCollections()).includes(SCRIPT_RUNS_COLLECTION),
             (present) => present,
         );
         expect(runs).toBe(true);
         let rows: readonly RunRow[] = [];
-        const history = project.collection(RUN_HISTORY_COLLECTION);
+        const history = project.collection(SCRIPT_RUNS_COLLECTION);
         const subscription = await history.listen(
             history.query().sort(RUN_STARTED_FIELD, Order.DESC).limit(ACTIVITY_LIMIT),
             {

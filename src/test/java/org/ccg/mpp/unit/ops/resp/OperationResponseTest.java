@@ -70,7 +70,7 @@ public class OperationResponseTest {
     }
     @Test
     public void test_respondOrError_returns_what_the_attempt_produced() {
-        final var response = OperationResponse.respondOrError(OperationType.SAVE, ErrorCode.ERROR_SAVING,
+        final var response = OperationResponse.respondOrError(OperationType.SAVE, ErrorCode.ERROR_SAVING_DOCUMENT,
                 () -> OperationResponse.ok(OperationType.SAVE, "Ok"));
 
         assertEquals(OperationStatus.OK, response.getStatus());
@@ -82,13 +82,14 @@ public class OperationResponseTest {
     @Test
     public void test_respondOrError_logs_the_failure_it_swallows() {
         try (var logWriter = mockStatic(LogWriter.class)) {
-            final var response = OperationResponse.respondOrError(OperationType.SAVE, ErrorCode.ERROR_SAVING, () -> {
-                throw new IllegalStateException("disk gone");
-            });
+            final var response = OperationResponse.respondOrError(OperationType.SAVE, ErrorCode.ERROR_SAVING_DOCUMENT,
+                    () -> {
+                        throw new IllegalStateException("disk gone");
+                    });
 
-            assertEquals(ErrorCode.ERROR_SAVING.getCode(), response.getErrorCode());
+            assertEquals(ErrorCode.ERROR_SAVING_DOCUMENT.getCode(), response.getErrorCode());
             logWriter.verify(() -> LogWriter.writeLogEntry(
-                    argThat(entry -> entry.contains("SAVE failed with " + ErrorCode.ERROR_SAVING.getCode())
+                    argThat(entry -> entry.contains("SAVE failed with " + ErrorCode.ERROR_SAVING_DOCUMENT.getCode())
                             && entry.contains("disk gone"))));
         }
     }

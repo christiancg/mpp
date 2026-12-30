@@ -14,9 +14,9 @@ import io.github.christiancg.mpp.client.admin.Permissions;
 import io.github.christiancg.mpp.client.error.AuthenticationException;
 import io.github.christiancg.mpp.client.error.ForbiddenException;
 import io.github.christiancg.mpp.client.error.MppException;
-import io.github.christiancg.mpp.client.quotas.Quota;
+import io.github.christiancg.mpp.client.quotas.ProjectQuota;
+import io.github.christiancg.mpp.client.quotas.ProjectQuotaChanges;
 import io.github.christiancg.mpp.client.quotas.QuotaLimit;
-import io.github.christiancg.mpp.client.quotas.Quotas;
 import java.util.List;
 import java.util.OptionalLong;
 import org.junit.jupiter.api.Test;
@@ -73,22 +73,23 @@ public class AdminIT extends ServerIT {
     @Test
     public void test_quotas_are_set_at_creation_changed_reset_and_enforced() {
         final var project = client.project("quota_it");
-        project.create(Quotas.create().set(Quota.COLLECTIONS, 1).set(Quota.SERVICES, 4));
+        project.create(ProjectQuotaChanges.create().set(ProjectQuota.COLLECTIONS, 1).set(ProjectQuota.SERVICES, 4));
         project.collection("first").create();
         final var created = project.quotas();
         assertEquals(15, created.size());
-        assertEquals(new QuotaLimit(1, false, true, OptionalLong.of(1)), created.get(Quota.COLLECTIONS));
-        assertEquals(4, created.get(Quota.SERVICES).limit());
+        assertEquals(new QuotaLimit(1, false, true, OptionalLong.of(1)), created.get(ProjectQuota.COLLECTIONS));
+        assertEquals(4, created.get(ProjectQuota.SERVICES).limit());
         assertThrows(MppException.class, () -> project.collection("second").create());
-        final var changed = project.setQuotas(Quotas.create().set(Quota.COLLECTIONS, 2).reset(Quota.SERVICES));
+        final var changed = project
+                .setQuotas(ProjectQuotaChanges.create().set(ProjectQuota.COLLECTIONS, 2).reset(ProjectQuota.SERVICES));
         assertEquals(15, changed.size());
-        assertEquals(2, changed.get(Quota.COLLECTIONS).limit());
-        assertTrue(changed.get(Quota.COLLECTIONS).overridden());
-        assertFalse(changed.get(Quota.SERVICES).overridden());
+        assertEquals(2, changed.get(ProjectQuota.COLLECTIONS).limit());
+        assertTrue(changed.get(ProjectQuota.COLLECTIONS).overridden());
+        assertFalse(changed.get(ProjectQuota.SERVICES).overridden());
         project.collection("second").create();
-        assertEquals(OptionalLong.of(2), project.quotas().get(Quota.COLLECTIONS).used());
-        final var invalid = assertThrows(MppException.class,
-                () -> client.project("missing_quota_it").setQuotas(Quotas.create().set(Quota.SERVICES, 1)));
+        assertEquals(OptionalLong.of(2), project.quotas().get(ProjectQuota.COLLECTIONS).used());
+        final var invalid = assertThrows(MppException.class, () -> client.project("missing_quota_it")
+                .setQuotas(ProjectQuotaChanges.create().set(ProjectQuota.SERVICES, 1)));
         assertTrue(invalid.rawCode().isPresent());
     }
 }

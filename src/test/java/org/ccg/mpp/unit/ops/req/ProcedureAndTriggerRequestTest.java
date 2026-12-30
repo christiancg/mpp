@@ -98,7 +98,7 @@ public class ProcedureAndTriggerRequestTest {
         delete.setName("t");
         assertEquals("t", delete.getName());
         assertEquals(OperationType.LIST_TRIGGERS, new ListTriggersRequest().getType());
-        assertEquals("coll", new ListTriggersRequest("db", "coll").getCollectionName());
+        assertEquals("coll", new ListTriggersRequest("project", "coll").getCollectionName());
     }
 
     @Test

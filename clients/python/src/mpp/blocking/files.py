@@ -5,7 +5,7 @@ from collections.abc import Iterable, Iterator
 from typing import BinaryIO
 
 from mpp.aio.files import AsyncProjectFiles
-from mpp.files_types import (
+from mpp.file_types import (
     DirectoryCreated,
     DirectoryUploadResult,
     FileEncoding,
@@ -30,18 +30,18 @@ class ProjectFiles:
     def write(
         self,
         path: str,
-        data: bytes | str,
+        content: bytes | str,
         *,
         mode: FileWriteMode = FileWriteMode.REPLACE,
         create_parents: bool = True,
         if_version: str | None = None,
     ) -> FileWritten:
         return self._runtime.run(
-            self._inner.write(path, data, mode=mode, create_parents=create_parents, if_version=if_version)
+            self._inner.write(path, content, mode=mode, create_parents=create_parents, if_version=if_version)
         )
 
-    def append(self, path: str, data: bytes | str, *, create_parents: bool = True) -> FileWritten:
-        return self._runtime.run(self._inner.append(path, data, create_parents=create_parents))
+    def append(self, path: str, content: bytes | str, *, create_parents: bool = True) -> FileWritten:
+        return self._runtime.run(self._inner.append(path, content, create_parents=create_parents))
 
     def upload(self, path: str, source: BinaryIO | Iterable[bytes]) -> FileWritten:
         return self._runtime.run(self._inner.upload(path, source))
@@ -74,15 +74,15 @@ class ProjectFiles:
     def move(self, from_: str, to: str, overwrite: bool = False, *, create_parents: bool = True) -> FileMoved:
         return self._runtime.run(self._inner.move(from_, to, overwrite, create_parents=create_parents))
 
-    def make_directory(self, path: str, recursive: bool = True) -> DirectoryCreated:
-        return self._runtime.run(self._inner.make_directory(path, recursive))
+    def make_directory(self, path: str, create_parents: bool = True) -> DirectoryCreated:
+        return self._runtime.run(self._inner.make_directory(path, create_parents))
 
     def list(
-        self, path: str = "/", recursive: bool = False, *, limit: int | None = None, after: str | None = None
+        self, path: str = "/", recursive: bool = False, *, page_size: int | None = None, after: str | None = None
     ) -> Iterator[FileInfo]:
         cursor = after
         while True:
-            request = wire.list_files(self._project, path, recursive, limit, cursor)
+            request = wire.list_files(self._project, path, recursive, page_size, cursor)
             entries, cursor = wire.file_page(self._runtime.run(self._context.channel.send("LIST_FILES", request)))
             yield from entries
             if cursor is None:

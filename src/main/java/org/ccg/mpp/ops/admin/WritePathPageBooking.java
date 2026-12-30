@@ -43,8 +43,8 @@ final class WritePathPageBooking {
             }
             final var row = missing.computeIfAbsent(ref.page(),
                     page -> new AdminPageEntry(projectName, collName, page));
-            row.setEntryCount(row.getEntryCount() + 1);
-            row.setPageSize(row.getPageSize() + ref.byteSize());
+            row.setDocumentCount(row.getDocumentCount() + 1);
+            row.setSizeBytes(row.getSizeBytes() + ref.byteSize());
         }
     }
 

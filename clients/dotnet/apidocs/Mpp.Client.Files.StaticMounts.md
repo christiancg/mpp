@@ -1,4 +1,4 @@
-The static mounts of one project. Obtained from `Project.Mounts()`.
+The static mounts of one project. Obtained from `Project.StaticMounts()`.
 
 A static mount publishes a directory of the project's files over the HTTP listener: a `GET` or `HEAD` under its `PathPrefix` that no entrypoint answers is served from the directory, the mount with the longest matching prefix winning. A mount runs no script; its definer needs read access to the project's files. Saving or deleting one needs the script permission `Manage`, and listing them needs `Read`.
 

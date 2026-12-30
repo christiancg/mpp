@@ -62,8 +62,8 @@ final class WriteIntentRecovery {
         final var rows = pkIndexStore.readRecognisedPkIndex(intent.projectName(), intent.collName());
         if (rows.isEmpty()) {
             logger.error("Leaving the interrupted vacuum " + intent.label() + " of " + label + " unrecovered: no line"
-                    + " of its pk index could be read. Run REINDEX with \"primaryKey\": true on the collection, which"
-                    + " recovers this intent and rebuilds the pk index, or repair or restore the pk index; the intent"
+                    + " of its primary-key index could be read. Run REINDEX with \"primaryKey\": true on the collection, which"
+                    + " recovers this intent and rebuilds the primary-key index, or repair or restore the primary-key index; the intent"
                     + " is recovered at the next startup");
             return false;
         }
@@ -86,8 +86,8 @@ final class WriteIntentRecovery {
         }
         pkIndexStore.appendReplacements(intent.projectName(), intent.collName(), corrections);
         journal.end(intent);
-        logger.warning("Recovered the interrupted vacuum " + intent.label() + " of " + label + ": the pk index now"
-                + " names where its records are");
+        logger.warning("Recovered the interrupted vacuum " + intent.label() + " of " + label
+                + ": the primary-key index now" + " names where its records are");
         return true;
     }
 
@@ -101,7 +101,7 @@ final class WriteIntentRecovery {
             }
             journal.end(intent);
             logger.warning("Recovered the pages of the interrupted vacuum " + intent.label() + " of " + projectName
-                    + Globals.COLL_IDENTIFIER_SEPARATOR + collName + " ahead of a PK index rebuild");
+                    + Globals.COLL_IDENTIFIER_SEPARATOR + collName + " ahead of a primary-key index rebuild");
             recovered++;
         }
         return recovered;

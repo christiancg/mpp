@@ -18,7 +18,7 @@ final class PageSkip {
         var remaining = skip;
         var first = 0;
         while (first < sortedPages.size()) {
-            final var live = sortedPages.get(first).getEntryCount();
+            final var live = sortedPages.get(first).getDocumentCount();
             if (live < 0) {
                 return null;
             }
@@ -34,7 +34,7 @@ final class PageSkip {
     private static long totalOf(List<AdminPageEntry> sortedPages) {
         var total = 0L;
         for (final var page : sortedPages) {
-            total += page.getEntryCount();
+            total += page.getDocumentCount();
         }
         return total;
     }

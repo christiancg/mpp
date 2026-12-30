@@ -160,7 +160,7 @@ describe("the debug adapter against a real server", () => {
             connection: "it",
             project: PROJECT,
             root,
-            procedure: "quote",
+            procedureName: "quote",
             args: { n: 2 },
         });
         await driver.request("setBreakpoints", {

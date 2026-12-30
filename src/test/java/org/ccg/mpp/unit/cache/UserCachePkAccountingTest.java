@@ -63,7 +63,7 @@ public class UserCachePkAccountingTest {
         @SuppressWarnings("NullableProblems")
         public Iterator<PkIndexEntry> iterator() {
             if (PK_LIST_ARMED.get()) {
-                throw new AssertionError("the sweep walked the cached PK index");
+                throw new AssertionError("the sweep walked the cached primary-key index");
             }
             return super.iterator();
         }

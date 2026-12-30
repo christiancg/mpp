@@ -13,12 +13,12 @@ import org.junit.jupiter.api.Test;
 public class SingleDefinitionTest {
     private static final String OPS = "src/main/java/org/ccg/mpp/ops/";
     private static final Set<String> SYNCED_FILE_MODES = Set.of("rwd", "rws");
-    private static final Set<String> MAX_DOCUMENT_SIZE_READERS = Set.of(
+    private static final Set<String> MAX_DOCUMENT_BYTES_READERS = Set.of(
             "src/main/java/org/ccg/mpp/config/Configuration.java", OPS + "DocumentSizeGuard.java",
             OPS + "TriggerRunLog.java");
     private static final Set<String> TRIGGER_STAGERS = Set.of(OPS + "OperationProcessor.java",
             OPS + "tx/CommittedOpTriggers.java");
-    private static final Pattern MAX_DOCUMENT_SIZE_READ = Pattern.compile("\\bgetMaxDocumentSize\\(");
+    private static final Pattern MAX_DOCUMENT_BYTES_READ = Pattern.compile("\\bgetMaxDocumentBytes\\(");
     private static final Pattern TRIGGER_STAGING = Pattern.compile("\\bTriggerHelper\\.(stage\\w*|runStaged)\\(");
     private static final Pattern DIRECT_LISTEN_MARK = Pattern.compile("\\blistenManager\\.markDirty\\(");
 
@@ -50,10 +50,10 @@ public class SingleDefinitionTest {
     }
 
     @Test
-    public void test_only_the_size_guard_and_the_trigger_chunker_read_max_document_size() {
-        assertEquals(MAX_DOCUMENT_SIZE_READERS,
-                filesWhoseCodeMatches(JavaSources.under(JavaSources.MAIN), MAX_DOCUMENT_SIZE_READ),
-                "maxDocumentSize is refused in one place, DocumentSizeGuard; call it instead of reading the limit");
+    public void test_only_the_size_guard_and_the_trigger_chunker_read_max_document_bytes() {
+        assertEquals(MAX_DOCUMENT_BYTES_READERS,
+                filesWhoseCodeMatches(JavaSources.under(JavaSources.MAIN), MAX_DOCUMENT_BYTES_READ),
+                "maxDocumentBytes is refused in one place, DocumentSizeGuard; call it instead of reading the limit");
     }
 
     @Test
@@ -89,13 +89,13 @@ public class SingleDefinitionTest {
     @Test
     public void test_a_synthetic_reader_or_stager_is_caught_but_not_inside_a_string_or_comment() {
         final var reader = JavaSources.parse("Reader.java",
-                "class Reader { long f() { return c.getMaxDocumentSize(); } }");
+                "class Reader { long f() { return c.getMaxDocumentBytes(); } }");
         final var mentioned = JavaSources.parse("Mentioned.java",
-                "class Mentioned { String s = \"getMaxDocumentSize()\"; }\n// TriggerHelper.runStaged(x)\n");
+                "class Mentioned { String s = \"getMaxDocumentBytes()\"; }\n// TriggerHelper.runStaged(x)\n");
         final var stager = JavaSources.parse("Stager.java",
                 "class Stager { void f() { TriggerHelper.stageSave(r); } }");
         final var files = List.of(reader, mentioned, stager);
-        assertEquals(Set.of("Reader.java"), filesWhoseCodeMatches(files, MAX_DOCUMENT_SIZE_READ));
+        assertEquals(Set.of("Reader.java"), filesWhoseCodeMatches(files, MAX_DOCUMENT_BYTES_READ));
         assertEquals(Set.of("Stager.java"), filesWhoseCodeMatches(files, TRIGGER_STAGING));
     }
 }

@@ -20,7 +20,7 @@ import org.junit.jupiter.api.Test;
 public class LiveModuleTest {
     private static final SimpleJs simpleJs = IocContainer.get(SimpleJs.class);
     private static final String IMPORT = "import { stream } from \"live\";\n";
-    private static final String ORDERS = "{collection: \"orders\", steps: []}";
+    private static final String ORDERS = "{collection: \"orders\", pipeline: []}";
 
     private record Bindings(LiveDecision liveDecision) implements HostBindings {
         @Override
@@ -59,7 +59,7 @@ public class LiveModuleTest {
     @Test
     public void test_a_single_query_becomes_the_message_event() {
         final var decision = new LiveDecision(8);
-        final var result = run(decision, "stream({collection: \"orders\", steps: [{type: \"COUNT\"}]});\nreturn 5;");
+        final var result = run(decision, "stream({collection: \"orders\", pipeline: [{type: \"COUNT\"}]});\nreturn 5;");
 
         assertFalse(result.isError(), result.getErrorMessage());
         final var stream = decision.outcome();
@@ -67,7 +67,7 @@ public class LiveModuleTest {
         final var query = stream.queries().get(LiveDecision.DEFAULT_EVENT);
         assertEquals("orders", query.collectionName());
         assertNull(query.projectName());
-        assertEquals(1, query.steps().size());
+        assertEquals(1, query.pipeline().size());
         assertNull(stream.whileQuery());
     }
 
@@ -75,9 +75,9 @@ public class LiveModuleTest {
     public void test_named_queries_options_and_another_project() {
         final var decision = new LiveDecision(8);
         final var result = run(decision,
-                "stream({order: " + ORDERS + ", lines: {collection: \"lines\", steps: [],"
+                "stream({order: " + ORDERS + ", lines: {collection: \"lines\", pipeline: [],"
                         + " project: \"other\"}}, {headers: {\"x-a\": \"1\", \"set-cookie\": [\"a=1\", \"b=2\"]},"
-                        + " while: {collection: \"sessions\", steps: []}});");
+                        + " while: {collection: \"sessions\", pipeline: []}});");
 
         assertFalse(result.isError(), result.getErrorMessage());
         final var stream = decision.outcome();
@@ -104,10 +104,10 @@ public class LiveModuleTest {
     public void test_malformed_queries_are_refused() {
         assertRefused("stream();", "TypeError", "query");
         assertRefused("stream({});", "TypeError", "at least one");
-        assertRefused("stream({collection: 5, steps: []});", "TypeError", "collection");
-        assertRefused("stream({collection: \"o\", steps: \"x\"});", "TypeError", "steps");
-        assertRefused("stream({collection: \"o\", steps: [], sort: 1});", "TypeError", "sort");
-        assertRefused("stream({collection: \"o\", steps: [], project: 3});", "TypeError", "project");
+        assertRefused("stream({collection: 5, pipeline: []});", "TypeError", "collection");
+        assertRefused("stream({collection: \"o\", pipeline: \"x\"});", "TypeError", "steps");
+        assertRefused("stream({collection: \"o\", pipeline: [], sort: 1});", "TypeError", "sort");
+        assertRefused("stream({collection: \"o\", pipeline: [], project: 3});", "TypeError", "project");
         assertRefused("stream({a: 1});", "TypeError", "object");
     }
 

@@ -96,7 +96,7 @@ public class ReadPathHelperPointModeTest {
     }
 
     private static CompletableFuture<OperationResponse> inBackground(AggregateRequest request) {
-        return CompletableFuture.supplyAsync(() -> ReadPathHelper.processAggregateOperation(request, null),
+        return CompletableFuture.supplyAsync(() -> ReadPathHelper.processAggregate(request, null),
                 command -> Thread.ofVirtual().start(command));
     }
 
@@ -171,7 +171,7 @@ public class ReadPathHelperPointModeTest {
         aggregate.setAnalyze(true);
 
         final var analyzed = assertInstanceOf(AggregateAnalyzeResponse.class,
-                ReadPathHelper.processAggregateOperation(aggregate, null));
+                ReadPathHelper.processAggregate(aggregate, null));
 
         assertEquals(3, analyzed.getResults().size());
         assertEquals(List.of(ID),

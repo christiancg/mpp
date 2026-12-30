@@ -14,9 +14,9 @@ import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.stream.Stream;
 
-record LocalTree(SortedSet<String> folders, SortedMap<String, Path> files) {
+record LocalTree(SortedSet<String> directories, SortedMap<String, Path> files) {
     LocalTree {
-        folders = Collections.unmodifiableSortedSet(folders);
+        directories = Collections.unmodifiableSortedSet(directories);
         files = Collections.unmodifiableSortedMap(files);
     }
 
@@ -26,19 +26,19 @@ record LocalTree(SortedSet<String> folders, SortedMap<String, Path> files) {
                     "an upload of a directory needs an existing local directory, not " + local);
         }
         final var root = local.toRealPath();
-        final var folders = new TreeSet<String>();
+        final var directories = new TreeSet<String>();
         final var files = new TreeMap<String, Path>();
         for (final var path : pathsUnder(root)) {
             if (path.equals(root)) {
                 continue;
             }
             if (Files.isDirectory(path, LinkOption.NOFOLLOW_LINKS)) {
-                folders.add(relativeOf(root, path));
+                directories.add(relativeOf(root, path));
             } else if (Files.isRegularFile(path)) {
                 files.put(relativeOf(root, path), path);
             }
         }
-        return new LocalTree(folders, files);
+        return new LocalTree(directories, files);
     }
 
     private static List<Path> pathsUnder(Path root) throws IOException {
@@ -50,7 +50,7 @@ record LocalTree(SortedSet<String> folders, SortedMap<String, Path> files) {
     }
 
     boolean holds(String relative) {
-        return files.containsKey(relative) || folders.contains(relative);
+        return files.containsKey(relative) || directories.contains(relative);
     }
 
     private static String relativeOf(Path root, Path path) {

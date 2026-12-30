@@ -31,7 +31,7 @@ public class SearchUtilsMembershipRunsTest {
             for (var copy = 0; copy <= i % 3; copy++) {
                 ids.add("id-" + i + "-" + copy);
             }
-            entries.add(new FieldIndexEntry<>("db", "coll", valueOf.apply(i), ids));
+            entries.add(new FieldIndexEntry<>("project", "coll", valueOf.apply(i), ids));
         }
         entries.sort(FieldIndexLoader.orderFor(type));
         return entries;
@@ -160,10 +160,10 @@ public class SearchUtilsMembershipRunsTest {
     @Test
     public void test_booleans_and_one_entry_lists_agree() {
         final var booleans = new ArrayList<FieldIndexEntry<Boolean>>();
-        booleans.add(new FieldIndexEntry<>("db", "coll", false, Set.of("f")));
-        booleans.add(new FieldIndexEntry<>("db", "coll", true, Set.of("t1", "t2")));
+        booleans.add(new FieldIndexEntry<>("project", "coll", false, Set.of("f")));
+        booleans.add(new FieldIndexEntry<>("project", "coll", true, Set.of("t1", "t2")));
         assertAgreesForEveryShape(booleans, List.of(true, false), List.of(true));
-        final var single = List.of(new FieldIndexEntry<>("db", "coll", "Only", Set.of("o")));
+        final var single = List.of(new FieldIndexEntry<>("project", "coll", "Only", Set.of("o")));
         assertAgrees(single, List.of("only", "ONLY", "x"), "one entry");
         assertAgrees(List.of(), List.of("x", "y"), "empty index");
     }
@@ -176,10 +176,10 @@ public class SearchUtilsMembershipRunsTest {
             for (var bit = 0; bit < 8; bit++) {
                 spelling.append((mask & (1 << bit)) == 0 ? 'q' : 'Q');
             }
-            entries.add(new FieldIndexEntry<>("db", "coll", spelling.toString(), Set.of("v" + mask)));
+            entries.add(new FieldIndexEntry<>("project", "coll", spelling.toString(), Set.of("v" + mask)));
         }
-        entries.add(new FieldIndexEntry<>("db", "coll", "a", Set.of("a")));
-        entries.add(new FieldIndexEntry<>("db", "coll", "z", Set.of("z")));
+        entries.add(new FieldIndexEntry<>("project", "coll", "a", Set.of("a")));
+        entries.add(new FieldIndexEntry<>("project", "coll", "z", Set.of("z")));
         entries.sort(FieldIndexLoader.orderFor(String.class));
         final var operands = new ArrayList<String>();
         for (var i = 0; i < 300; i++) {

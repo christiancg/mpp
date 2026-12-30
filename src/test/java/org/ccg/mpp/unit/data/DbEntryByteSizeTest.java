@@ -75,11 +75,11 @@ public class DbEntryByteSizeTest {
 
     @Test
     public void test_admin_page_entry_size_tracks_in_place_updates() {
-        final var entry = new AdminPageEntry("db", "coll", 0);
-        entry.setPageSize(1);
+        final var entry = new AdminPageEntry("project", "coll", 0);
+        entry.setSizeBytes(1);
         final var before = entry.byteSize();
 
-        entry.setPageSize(123456789L);
+        entry.setSizeBytes(123456789L);
 
         assertNotEquals(before, entry.byteSize());
         assertEquals(actualBytes(entry), entry.byteSize());
@@ -87,7 +87,7 @@ public class DbEntryByteSizeTest {
 
     @Test
     public void test_admin_usage_entry_size_tracks_in_place_updates() {
-        final var entry = new AdminCollectionUsageEntry(AccessKind.COLLECTION, "db", "coll", null, 1, 1);
+        final var entry = new AdminCollectionUsageEntry(AccessKind.COLLECTION, "project", "coll", null, 1, 1);
         final var before = entry.byteSize();
 
         entry.setAccessCount(9999999999L);

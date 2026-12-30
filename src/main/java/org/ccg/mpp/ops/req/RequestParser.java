@@ -351,7 +351,7 @@ public final class RequestParser {
     private static BaseMidOperator parseMidOperator(final JsonObject obj) {
         final var midOperationType = eJson.fromJson(obj.get("type"), MidOperationType.class);
         return switch (midOperationType) {
-            case AVG, SUM, SUBS, MAX, MIN, MULTIPLY, DIVIDE, POW, ROOT, CONCAT ->
+            case AVG, SUM, SUBTRACT, MAX, MIN, MULTIPLY, DIVIDE, POW, ROOT, CONCAT ->
                 new ArrayParamMidOperator(midOperationType, obj.get("operands").asJsonArray());
             case ABS, SIZE -> new OneParamMidOperator(midOperationType, obj.get("operand").asJsonString().getValue());
             case CAST -> {

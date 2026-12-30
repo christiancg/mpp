@@ -57,9 +57,9 @@ public sealed class ProjectFilesTests
     public async Task RangesDecodeTheirWindowAndCheckTheirArguments()
     {
         ReplyWith("ok.read_file");
-        var chunk = await Files.ReadRangeAsync("/public/index.html", 0, 1024);
-        Assert.Equal("<h1>hi</h1>", Encoding.UTF8.GetString(chunk.Content.Span));
-        Assert.Equal(("/public/index.html", "117673399272407040", 11L, 0L, true), (chunk.Path, chunk.Version, chunk.Size, chunk.Offset, chunk.Eof));
+        var range = await Files.ReadRangeAsync("/public/index.html", 0, 1024);
+        Assert.Equal("<h1>hi</h1>", Encoding.UTF8.GetString(range.Content.Span));
+        Assert.Equal(("/public/index.html", "117673399272407040", 11L, 0L, true), (range.Path, range.Version, range.Size, range.Offset, range.Eof));
         Assert.Equal(1024, _recorder.Channel.Last["length"]!.GetValue<long>());
         _recorder.Channel.Replies = request => RecordingChannel.Ok(request, new JsonObject
         {
@@ -89,7 +89,7 @@ public sealed class ProjectFilesTests
     {
         ReplyWith("ok.stat_file");
         var stat = await Files.StatAsync("/public");
-        Assert.Equal(new FileEntry("/public", FileKind.Directory, 0, "117673399272407040", DateTimeOffset.FromUnixTimeMilliseconds(1795553577765)), stat);
+        Assert.Equal(new FileInfo("/public", FileKind.Directory, 0, "117673399272407040", DateTimeOffset.FromUnixTimeMilliseconds(1795553577765)), stat);
         ReplyWith("ok.delete_file");
         Assert.Equal(2, await Files.DeleteAsync("/public"));
         Assert.False(_recorder.Channel.Last["recursive"]!.GetValue<bool>());
@@ -98,7 +98,7 @@ public sealed class ProjectFilesTests
         Assert.Equal((true, true), (_recorder.Channel.Last["overwrite"]!.GetValue<bool>(), _recorder.Channel.Last["createParents"]!.GetValue<bool>()));
         ReplyWith("ok.make_directory");
         Assert.Equal(new DirectoryCreated("/assets/img", "117673399272407040", 2), await Files.MakeDirectoryAsync("/assets/img", false));
-        Assert.False(_recorder.Channel.Last["recursive"]!.GetValue<bool>());
+        Assert.False(_recorder.Channel.Last["createParents"]!.GetValue<bool>());
         _recorder.Channel.Replies = request => RecordingChannel.Ok(request, new JsonObject { ["kind"] = "FILE" });
         Assert.Equal(FileKind.File, (await Files.StatAsync("/x")).Kind);
         Assert.Equal(DateTimeOffset.UnixEpoch, (await Files.StatAsync("/x")).UpdatedAt);
@@ -115,7 +115,7 @@ public sealed class ProjectFilesTests
             ["/docs/b"] = Page(null, Entry("/docs/b/c", "FILE"), JsonValue.Create(1)),
         };
         _recorder.Channel.Replies = request => RecordingChannel.Ok(request, pages[request["after"]?.GetValue<string>() ?? string.Empty]);
-        var listed = new List<FileEntry>();
+        var listed = new List<FileInfo>();
         await foreach (var entry in Files.ListAsync("/docs"))
         {
             listed.Add(entry);
@@ -163,15 +163,15 @@ public sealed class ProjectFilesTests
     {
         var frame = ProtocolFixtures.Responses().Single(response => response.Name == "ok.list_files").Body["frame"]!.AsObject();
         _recorder.Channel.Replies = request => request["after"] is null ? (JsonObject)frame.DeepClone() : RecordingChannel.Ok(request, Page(null));
-        var listed = new List<FileEntry>();
+        var listed = new List<FileInfo>();
         await foreach (var entry in Files.ListAsync("/", new FileListOptions { Recursive = true }))
         {
             listed.Add(entry);
         }
         Assert.Equal(
             [
-                new FileEntry("/public", FileKind.Directory, 0, "117673399272407040", DateTimeOffset.FromUnixTimeMilliseconds(1795553577765)),
-                new FileEntry("/public/index.html", FileKind.File, 11, "117673399272407040", DateTimeOffset.FromUnixTimeMilliseconds(1795553577765)),
+                new FileInfo("/public", FileKind.Directory, 0, "117673399272407040", DateTimeOffset.FromUnixTimeMilliseconds(1795553577765)),
+                new FileInfo("/public/index.html", FileKind.File, 11, "117673399272407040", DateTimeOffset.FromUnixTimeMilliseconds(1795553577765)),
             ],
             listed);
         Assert.Equal("/public/index.html", Text(_recorder.Channel.Last, "after"));

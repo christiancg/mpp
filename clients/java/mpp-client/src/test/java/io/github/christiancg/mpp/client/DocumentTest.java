@@ -41,7 +41,7 @@ public class DocumentTest {
         assertEquals(List.of("a", "b"), SAMPLE.getList("tags").orElseThrow());
         assertEquals(LocalDateTime.of(2024, 1, 1, 10, 0), SAMPLE.getDateTime("at").orElseThrow());
         assertEquals(LocalTime.of(9, 30), SAMPLE.getTime("opens").orElseThrow());
-        assertEquals(GeoPoint.of(1, 2), SAMPLE.getGeo("where").orElseThrow());
+        assertEquals(GeoPoint.of(1, 2), SAMPLE.getGeoPoint("where").orElseThrow());
         assertEquals(Vector.of(1, 0), SAMPLE.getVector("embedding").orElseThrow());
         assertEquals(Instant.parse("2024-01-01T10:00:00Z"), SAMPLE.getInstant("at", ZoneOffset.UTC).orElseThrow());
         assertEquals("#geo(1.0,2.0)", SAMPLE.get("where").orElseThrow());
@@ -65,7 +65,7 @@ public class DocumentTest {
         assertThrows(MappingException.class, () -> SAMPLE.getLong("total"));
         assertThrows(MappingException.class, () -> SAMPLE.getDocument("name"));
         assertThrows(MappingException.class, () -> SAMPLE.getList("name"));
-        assertThrows(MappingException.class, () -> SAMPLE.getGeo("name"));
+        assertThrows(MappingException.class, () -> SAMPLE.getGeoPoint("name"));
         assertThrows(MappingException.class, () -> SAMPLE.getVector("where"));
         assertThrows(MappingException.class, () -> SAMPLE.getBoolean("name"));
         assertThrows(MappingException.class, () -> SAMPLE.getDouble("name"));

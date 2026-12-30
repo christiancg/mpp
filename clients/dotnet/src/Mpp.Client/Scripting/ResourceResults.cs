@@ -19,9 +19,9 @@ public sealed record ResourceInfo(
     ServiceOptions? Options,
     IReadOnlyList<string> Exports,
     string? Definer,
-    ServiceInstance? Instance,
+    ServiceInstanceInfo? Instance,
     Document Raw);
 
-public sealed record ServiceInstance(string State, DateTimeOffset? StartedAt, int PendingCalls, string? LastError);
+public sealed record ServiceInstanceInfo(string State, DateTimeOffset? StartedAt, int PendingCalls, string? LastError);
 
 public sealed record ResourceSaved(long Version);

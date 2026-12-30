@@ -56,7 +56,7 @@ public sealed class FilesIT(FilesIT.Server fixture) : IClassFixture<FilesIT.Serv
     }
 
     [Fact]
-    public async Task ListingPagesThroughAFolder()
+    public async Task ListingPagesThroughADirectory()
     {
         var made = await Files.MakeDirectoryAsync("/list/deep/er");
         Assert.Equal(3, made.CreatedCount);
@@ -113,7 +113,7 @@ public sealed class FilesIT(FilesIT.Server fixture) : IClassFixture<FilesIT.Serv
     }
 
     [Fact]
-    public async Task AFolderUploadMirrorsTheLocalTreeAndDeletesTheExtras()
+    public async Task ADirectoryUploadMirrorsTheLocalTreeAndDeletesTheExtras()
     {
         var local = Directory.CreateTempSubdirectory("mpp-it-upload-");
         try
@@ -135,7 +135,7 @@ public sealed class FilesIT(FilesIT.Server fixture) : IClassFixture<FilesIT.Serv
             Assert.True(big.AsSpan().SequenceEqual(read));
             await Files.WriteTextAsync("/tree/extra.txt", "extra");
             await Files.WriteTextAsync("/tree/gone/deep/x.txt", "x");
-            var second = await Files.UploadDirectoryAsync(local.FullName, "tree/", new UploadDirectoryOptions { DeleteExtra = true });
+            var second = await Files.UploadDirectoryAsync(local.FullName, "tree/", new DirectoryUploadOptions { DeleteExtra = true });
             Assert.Equal(new DirectoryUploadResult(3, 4), second);
             var after = await Collect(Files.ListAsync("/tree", new FileListOptions { Recursive = true }));
             Assert.Equal(expected, after.Select(entry => entry.Path).Order(StringComparer.Ordinal));
@@ -158,7 +158,7 @@ public sealed class FilesIT(FilesIT.Server fixture) : IClassFixture<FilesIT.Serv
     [Fact]
     public async Task StaticMountsAreSavedListedRefusedAndDeleted()
     {
-        var mounts = fixture.Client.Project("files_it").Mounts();
+        var mounts = fixture.Client.Project("files_it").StaticMounts();
         await Files.WriteTextAsync("/site/index.html", "<h1>hi</h1>");
         var site = await mounts.SaveAsync(new StaticMountDefinition("site", "/", "/site") { FallbackFile = "index.html", Description = "The storefront" });
         Assert.Equal(1, site.Version);
@@ -178,7 +178,7 @@ public sealed class FilesIT(FilesIT.Server fixture) : IClassFixture<FilesIT.Serv
         var downloadsInfo = listed[0];
         Assert.Equal(("/files_it/downloads", null, "max-age=60"), (downloadsInfo.Url, downloadsInfo.IndexFile, downloadsInfo.CacheControl));
         var taken = await Assert.ThrowsAsync<ConflictException>(() => mounts.SaveAsync(new StaticMountDefinition("other", "/downloads", "/site")));
-        Assert.True(taken.HasCode(ErrorCode.StaticMountPrefixTaken));
+        Assert.True(taken.HasCode(ErrorCode.StaticMountPrefixConflict));
         var stale = await Assert.ThrowsAsync<ConflictException>(() => mounts.SaveAsync(new StaticMountDefinition("site", "/", "/site") { IfVersion = 5 }));
         Assert.True(stale.HasCode(ErrorCode.DefinitionVersionConflict));
         var invalid = await Assert.ThrowsAsync<MppException>(() => mounts.SaveAsync(new StaticMountDefinition("bad", "/{id}", "/site")));
@@ -189,9 +189,9 @@ public sealed class FilesIT(FilesIT.Server fixture) : IClassFixture<FilesIT.Serv
         Assert.Equal("<h1>hi</h1>", await Files.ReadTextAsync("/site/index.html"));
     }
 
-    private static async Task<List<FileEntry>> Collect(IAsyncEnumerable<FileEntry> entries)
+    private static async Task<List<Files.FileInfo>> Collect(IAsyncEnumerable<Files.FileInfo> entries)
     {
-        var collected = new List<FileEntry>();
+        var collected = new List<Files.FileInfo>();
         await foreach (var entry in entries)
         {
             collected.Add(entry);

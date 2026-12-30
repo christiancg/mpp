@@ -51,7 +51,7 @@ public class AdminPageTailHealTest {
     }
 
     private static File lastPage(File folder) {
-        final var pages = folder.listFiles((_, name) -> name.endsWith(Globals.DB_FILE_EXTENSION));
+        final var pages = folder.listFiles((_, name) -> name.endsWith(Globals.PAGE_FILE_EXTENSION));
         assertNotNull(pages, folder + " has no pages");
         assertTrue(pages.length > 0, folder + " has no pages");
         return Arrays.stream(pages).max(Comparator.comparingLong(AdminPageTailHealTest::pageNumber)).orElseThrow();
@@ -99,7 +99,7 @@ public class AdminPageTailHealTest {
         final var folder = pageRowFolder(TestGlobals.PROJECT, TestGlobals.COLL);
         assertTrue(folder.isDirectory() || folder.mkdirs());
         final var page = new File(folder,
-                folder.getName() + Globals.FILE_PAGE_SEPARATOR + "0" + Globals.DB_FILE_EXTENSION);
+                folder.getName() + Globals.FILE_PAGE_SEPARATOR + "0" + Globals.PAGE_FILE_EXTENSION);
         Files.writeString(page.toPath(), "{\"_id\":\"row\"}\n", StandardCharsets.UTF_8);
 
         assertHealed(page);

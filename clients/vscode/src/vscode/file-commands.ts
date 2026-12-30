@@ -2,7 +2,7 @@ import { createReadStream, existsSync } from "node:fs";
 import { readdir, rmdir } from "node:fs/promises";
 import { basename, join } from "node:path";
 import * as vscode from "vscode";
-import { MppError, type MppClient, type Files } from "mpp-client";
+import { MppError, type MppClient, type ProjectFiles } from "mpp-client";
 import { fileNameProblem, filePathIn, movedPaths, movePathProblem } from "../core/creation.js";
 import { FILES_FOLDER, ItemKind } from "../core/layout.js";
 import { writeLocal } from "../core/local.js";
@@ -94,7 +94,7 @@ export class FileCommands {
     async move(argument: unknown): Promise<boolean> {
         const node = movable(argument);
         if (node === undefined) {
-            throw new Error("pick a file or directory of a project's Files in the MPP Servers view to rename or move");
+            throw new Error("pick a file or directory of a project's Files in the Servers view to rename or move");
         }
         const from = node.type === "directory" ? node.path : node.item.name;
         const nameStart = from.lastIndexOf("/") + 1;
@@ -107,7 +107,7 @@ export class FileCommands {
         if (to === undefined) {
             return false;
         }
-        const files = (client: MppClient): Files => client.project(node.project).files();
+        const files = (client: MppClient): ProjectFiles => client.project(node.project).files();
         try {
             await this.#connections.use(node.connection, (client) =>
                 files(client).move(from, to, { createParents: true }),

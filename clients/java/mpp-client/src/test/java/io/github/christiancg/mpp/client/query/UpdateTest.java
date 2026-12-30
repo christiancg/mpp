@@ -27,9 +27,9 @@ public class UpdateTest {
     @Test
     public void test_every_method_adds_its_change_in_order() {
         final var update = Update.create().set("status", "sold").copy("old", "price")
-                .set("stock", MidOps.subs("stock", 1)).increment("views", 2).unset("x", "y.z").unset("w");
+                .set("stock", MidOps.subtract("stock", 1)).increment("views", 2).unset("x", "y.z").unset("w");
         assertEquals(List.of(new ValueAssignment("status", "sold"), new CopyAssignment("old", "price"),
-                new ComputedAssignment("stock", MidOps.subs("stock", 1)),
+                new ComputedAssignment("stock", MidOps.subtract("stock", 1)),
                 new ComputedAssignment("views", MidOps.sum("views", 2))), update.assignments());
         assertEquals(List.of("status", "old", "stock", "views"),
                 update.assignments().stream().map(FieldAssignment::field).toList());

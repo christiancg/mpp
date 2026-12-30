@@ -18,7 +18,7 @@ import org.ccg.mpp.cache.Cache;
 import org.ccg.mpp.config.Configuration;
 import org.ccg.mpp.data.ProcedureDefinition;
 import org.ccg.mpp.data.TriggerDefinition;
-import org.ccg.mpp.data.admin.AdminCollEntry;
+import org.ccg.mpp.data.admin.AdminCollectionEntry;
 import org.ccg.mpp.data.admin.TriggerRunStatus;
 import org.ccg.mpp.ejson.EJson;
 import org.ccg.mpp.ejson.elements.JsonObject;
@@ -58,7 +58,7 @@ public class TriggerExactlyOnceTest {
         TestUtils.createTestProjectAndCollection();
         IocContainer.get(FileSystem.class).createCollectionFile(TestGlobals.PROJECT, COUNTER_COLL);
         AdminOperationHelper.createPageCollections(TestGlobals.PROJECT, COUNTER_COLL);
-        AdminOperationHelper.saveCollectionEntry(new AdminCollEntry(TestGlobals.PROJECT, COUNTER_COLL));
+        AdminOperationHelper.saveCollectionEntry(new AdminCollectionEntry(TestGlobals.PROJECT, COUNTER_COLL));
         TriggerTestSupport.createDefiner(DEFINER);
     }
 
@@ -219,7 +219,7 @@ public class TriggerExactlyOnceTest {
         assertNotNull(event);
         TriggerDispatcher.dispatch(event);
 
-        assertEquals(TriggerRunStatus.DEAD, statusOf(event.getRunId()),
+        assertEquals(TriggerRunStatus.DEAD_LETTERED, statusOf(event.getRunId()),
                 "a failed run must be dead-lettered rather than replay forever");
         assertEquals(0L, counterValue(), "a failed run's writes must roll back");
 
@@ -254,7 +254,7 @@ public class TriggerExactlyOnceTest {
                 event.getTriggerName(), event.getProcedureName(), event.isBatchMode(), event.getEntries(),
                 event.getActingUser(), event.getDepth(), event.getRunId(), 2));
 
-        assertEquals(TriggerRunStatus.DEAD, statusOf(event.getRunId()),
+        assertEquals(TriggerRunStatus.DEAD_LETTERED, statusOf(event.getRunId()),
                 "the last attempt must dead-letter rather than retry forever");
         assertEquals(0L, counterValue(), "a failed run's writes must roll back");
 

@@ -166,7 +166,7 @@ public final class LiveStreamOpening {
         message.add("type", new JsonString("LISTEN"));
         message.add("project", new JsonString(projectName));
         message.add("collection", new JsonString(query.collectionName()));
-        message.add("pipeline", query.steps());
+        message.add("pipeline", query.pipeline());
         return eJson.toJson(message);
     }
 

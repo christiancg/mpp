@@ -81,13 +81,13 @@ public class TransactionCrashAtomicityTest {
     @Test
     public void test_buffered_ops_are_not_on_disk_before_commit() throws Exception {
         final var transaction = bufferInMemory("in-memory-a", "in-memory-b");
-        final var txId = transaction.getTransactionId().toString();
+        final var transactionId = transaction.getTransactionId().toString();
 
         assertEquals(2, transaction.getPendingOps().size());
         assertTrue(transaction.getBufferedOpIds().stream().noneMatch(cache.getTransactionPkIndexes()::containsKey),
                 "a buffered op reaches admin/transactions only with the record that decides or prepares it");
         assertTrue(fs.readWholePkIndexFile(Globals.ADMIN_PROJECT_NAME, Globals.ADMIN_TRANSACTIONS_COLLECTION_NAME)
-                .stream().noneMatch(row -> row.getValue().startsWith(txId)));
+                .stream().noneMatch(row -> row.getValue().startsWith(transactionId)));
         TestUtils.releaseAllLocks();
         TransactionOperationHelper.cleanupOrphansAtStartup();
         assertFalse(documentExists("in-memory-a"), "a crash before the commit leaves nothing to replay");
@@ -133,16 +133,16 @@ public class TransactionCrashAtomicityTest {
     @Test
     public void test_partially_applied_commit_is_finished_at_startup() throws Exception {
         final var transaction = bufferSlice("a", "b", "c");
-        final var txId = transaction.getTransactionId().toString();
-        TxCommitLog.recordLocalCommit(txId, transaction.getBufferedOpIds(),
+        final var transactionId = transaction.getTransactionId().toString();
+        TxCommitLog.recordLocalCommit(transactionId, transaction.getBufferedOpIds(),
                 List.of(Cache.getCollectionIdentifier(TestGlobals.PROJECT, TestGlobals.COLL)));
         // Simulates the crash: the first op landed, the rest did not.
-        assertTrue(TransactionRecovery.finishLocalCommit(txId));
+        assertTrue(TransactionRecovery.finishLocalCommit(transactionId));
 
         assertTrue(documentExists("a"));
         assertTrue(documentExists("b"));
         assertTrue(documentExists("c"));
-        assertFalse(TxCommitLog.isLocallyCommitted(txId));
+        assertFalse(TxCommitLog.isLocallyCommitted(transactionId));
     }
 
     @Test
@@ -164,15 +164,15 @@ public class TransactionCrashAtomicityTest {
     @Test
     public void test_replay_is_idempotent_for_already_applied_ops() throws Exception {
         final var transaction = bufferSlice("dup");
-        final var txId = transaction.getTransactionId().toString();
+        final var transactionId = transaction.getTransactionId().toString();
         final var opIds = List.copyOf(transaction.getBufferedOpIds());
-        TxCommitLog.recordLocalCommit(txId, opIds,
+        TxCommitLog.recordLocalCommit(transactionId, opIds,
                 List.of(Cache.getCollectionIdentifier(TestGlobals.PROJECT, TestGlobals.COLL)));
         final var ops = AdminOperationHelper.readTransactionOps(opIds);
         assertEquals(1, ops.size());
 
-        assertTrue(TransactionRecovery.finishLocalCommit(txId));
-        assertTrue(TransactionRecovery.finishLocalCommit(txId));
+        assertTrue(TransactionRecovery.finishLocalCommit(transactionId));
+        assertTrue(TransactionRecovery.finishLocalCommit(transactionId));
 
         assertEquals(1, cache.getEntriesByIds(TestGlobals.PROJECT, TestGlobals.COLL, java.util.Set.of("dup")).size());
     }
@@ -180,29 +180,29 @@ public class TransactionCrashAtomicityTest {
     @Test
     public void test_a_partially_applied_startup_replay_keeps_its_collection_locked() throws Exception {
         final var transaction = bufferSlice("stuck-at-startup");
-        final var txId = transaction.getTransactionId().toString();
-        final var corrupt = new AdminTransactionEntry(txId, "client", 99, AdminTransactionEntry.OP_TYPE_SAVE,
+        final var transactionId = transaction.getTransactionId().toString();
+        final var corrupt = new AdminTransactionEntry(transactionId, "client", 99, AdminTransactionEntry.OP_TYPE_SAVE,
                 TestGlobals.PROJECT, "ghost-collection", document("unreachable"));
         AdminOperationHelper.saveTransactionOp(corrupt);
         transaction.getBufferedOpIds().add(corrupt.get_id());
         final var collId = Cache.getCollectionIdentifier(TestGlobals.PROJECT, TestGlobals.COLL);
-        TxCommitLog.recordLocalCommit(txId, transaction.getBufferedOpIds(), List.of(collId));
+        TxCommitLog.recordLocalCommit(transactionId, transaction.getBufferedOpIds(), List.of(collId));
         TestUtils.releaseAllLocks();
 
-        assertFalse(TransactionRecovery.finishLocalCommit(txId));
+        assertFalse(TransactionRecovery.finishLocalCommit(transactionId));
 
         final var locks = IocContainer.get(ResourceLocking.class);
         try {
             assertTrue(documentExists("stuck-at-startup"), "the op that landed before the corrupt one stays applied");
             assertTrue(locks.isWriteLockedByCurrentThread(collId),
                     "a replay that could not finish applying must keep its collection locked, not release it");
-            assertTrue(TxCommitLog.isLocallyCommitted(txId),
+            assertTrue(TxCommitLog.isLocallyCommitted(transactionId),
                     "the local-commit marker must survive so a later attempt can retry the slice");
             assertEquals(2, AdminOperationHelper.readTransactionOps(transaction.getBufferedOpIds()).size(),
                     "the op slice must not be discarded while the replay is stuck");
         } finally {
             locks.releaseWrite(collId);
-            TxCommitLog.clearLocalCommit(txId);
+            TxCommitLog.clearLocalCommit(transactionId);
         }
     }
 
@@ -239,34 +239,34 @@ public class TransactionCrashAtomicityTest {
     @Test
     public void test_a_fully_applied_startup_replay_still_releases_its_lock() throws Exception {
         final var transaction = bufferSlice("released-at-startup");
-        final var txId = transaction.getTransactionId().toString();
+        final var transactionId = transaction.getTransactionId().toString();
         final var collId = Cache.getCollectionIdentifier(TestGlobals.PROJECT, TestGlobals.COLL);
-        TxCommitLog.recordLocalCommit(txId, transaction.getBufferedOpIds(), List.of(collId));
+        TxCommitLog.recordLocalCommit(transactionId, transaction.getBufferedOpIds(), List.of(collId));
         TestUtils.releaseAllLocks();
 
-        assertTrue(TransactionRecovery.finishLocalCommit(txId));
+        assertTrue(TransactionRecovery.finishLocalCommit(transactionId));
 
         final var locks = IocContainer.get(ResourceLocking.class);
         assertTrue(documentExists("released-at-startup"));
         assertFalse(locks.isWriteLockedByCurrentThread(collId),
                 "a replay that finishes applying must still release its lock, not hold it forever");
-        assertFalse(TxCommitLog.isLocallyCommitted(txId));
+        assertFalse(TxCommitLog.isLocallyCommitted(transactionId));
     }
 
     @Test
     public void test_local_commit_marker_round_trips() throws Exception {
-        final var txId = UUID.randomUUID().toString();
-        TxCommitLog.recordLocalCommit(txId, List.of("op1", "op2"), List.of("db|coll"));
+        final var transactionId = UUID.randomUUID().toString();
+        TxCommitLog.recordLocalCommit(transactionId, List.of("op1", "op2"), List.of("project|coll"));
 
-        assertTrue(TxCommitLog.isLocallyCommitted(txId));
-        assertTrue(TxCommitLog.localCommitTxIds().contains(txId));
-        final var marker = TxCommitLog.readLocalCommitMarker(txId);
+        assertTrue(TxCommitLog.isLocallyCommitted(transactionId));
+        assertTrue(TxCommitLog.localCommitTransactionIds().contains(transactionId));
+        final var marker = TxCommitLog.readLocalCommitMarker(transactionId);
         assertNotNull(marker);
         assertEquals(List.of("op1", "op2"), marker.opIds());
-        assertEquals(List.of("db|coll"), marker.collections());
+        assertEquals(List.of("project|coll"), marker.collections());
 
-        TxCommitLog.clearLocalCommit(txId);
-        assertFalse(TxCommitLog.isLocallyCommitted(txId));
+        TxCommitLog.clearLocalCommit(transactionId);
+        assertFalse(TxCommitLog.isLocallyCommitted(transactionId));
     }
 
     @Test

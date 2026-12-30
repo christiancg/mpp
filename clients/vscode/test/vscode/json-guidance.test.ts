@@ -151,7 +151,7 @@ async function seedDefinitions(): Promise<void> {
         procedureName: PROCEDURE,
         match: { methods: [EntrypointMethod.GET] },
     });
-    await project.mounts().save({ name: "site", pathPrefix: "/", directory: "/public" });
+    await project.staticMounts().save({ name: "site", pathPrefix: "/", directory: "/public" });
     await project.resources().save({ name: "flags", kind: ResourceKind.CONFIG, value: { beta: true } });
     await vscode.commands.executeCommand("mpp.pull", vscode.Uri.file(world.rootOf(world.project)));
 }
@@ -194,7 +194,7 @@ suite("JSON guidance", () => {
         assert.deepEqual(associated(root), [
             [`${root}/entrypoints/*.json`, schemaUrl("entrypoint")],
             [`${root}/middlewares/*.json`, schemaUrl("middleware")],
-            [`${root}/mounts/*.json`, schemaUrl("mount")],
+            [`${root}/mounts/*.json`, schemaUrl("staticMount")],
             [`${root}/schedules/*.json`, schemaUrl("schedule")],
             [`${root}/resources/*.json`, schemaUrl("resource")],
             [`${root}/collections/*/triggers/*.json`, schemaUrl("trigger")],
@@ -307,7 +307,7 @@ suite("JSON guidance", () => {
         const editor = await show(permissions(DANA));
         const uri = editor.document.uri;
         const original = editor.document.getText();
-        await replaceText(editor, '{"global": ["FLY"]}');
+        await replaceText(editor, '{"globalPermissions": ["FLY"]}');
         await diagnosticsOf(uri, "CREATE_PROJECT");
         await replaceText(editor, original);
         assert.deepEqual(titles(await lenses(uri)), [
@@ -318,19 +318,23 @@ suite("JSON guidance", () => {
             `$(remove) Remove ${world.project}`,
         ]);
 
-        await withAnswers(["CREATE_PROJECT"], () => vscode.commands.executeCommand(ADD, uri, "permissions.global"));
+        await withAnswers(["CREATE_PROJECT"], () =>
+            vscode.commands.executeCommand(ADD, uri, "permissions.globalPermissions"),
+        );
         const projects = await world.client.listProjects();
         const project = await withAnswers([world.project, "READ"], () =>
-            vscode.commands.executeCommand(ADD, uri, "permissions.projects"),
+            vscode.commands.executeCommand(ADD, uri, "permissions.projectPermissions"),
         );
         assert.deepEqual(project.picks, [projects, ["READ", "READ_WRITE"]]);
         const collection = await withAnswers([world.project, "orders", "READ_WRITE"], () =>
-            vscode.commands.executeCommand(ADD, uri, "permissions.collections"),
+            vscode.commands.executeCommand(ADD, uri, "permissions.collectionPermissions"),
         );
         assert.deepEqual(collection.picks[1], ["orders"]);
-        await withAnswers([], () => vscode.commands.executeCommand(REMOVE, uri, "permissions.scripts", world.project));
+        await withAnswers([], () =>
+            vscode.commands.executeCommand(REMOVE, uri, "permissions.scriptPermissions", world.project),
+        );
         const again = await withAnswers([world.project], () =>
-            vscode.commands.executeCommand(ADD, uri, "permissions.collections"),
+            vscode.commands.executeCommand(ADD, uri, "permissions.collectionPermissions"),
         );
         assert.deepEqual(again.infos, [`${world.project} has no collection left to grant.`]);
 
@@ -347,7 +351,7 @@ suite("JSON guidance", () => {
         assert.deepEqual(await world.client.listProjects(), [world.project]);
         const editor = await show(permissions(DANA));
         const seen = await withAnswers([], () =>
-            vscode.commands.executeCommand(ADD, editor.document.uri, "permissions.projects"),
+            vscode.commands.executeCommand(ADD, editor.document.uri, "permissions.projectPermissions"),
         );
         assert.deepEqual(seen.picks, []);
         assert.deepEqual(seen.infos, ["Every project already has a project grant."]);

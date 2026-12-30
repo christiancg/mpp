@@ -152,34 +152,34 @@ public class FileRepliesTest {
         assertTrue(missing.hasCode(ErrorCode.FILE_NOT_FOUND));
         channel.replyWith(request -> FakeServer.error(request, "ERROR", "409-23"));
         final var conflict = assertThrows(ConflictException.class,
-                () -> files.write("/a", new byte[0], WriteOptions.builder().ifVersion("3").build()));
+                () -> files.write("/a", new byte[0], FileWriteOptions.builder().ifVersion("3").build()));
         assertTrue(conflict.hasCode(ErrorCode.FILE_VERSION_CONFLICT));
         assertEquals("3", channel.last().get("ifVersion").asString());
         channel.replyWith(request -> FakeServer.error(request, "ERROR", "413-2"));
         final var tooLarge = assertThrows(MppException.class, () -> files.write("/a", new byte[0]));
-        assertEquals(Optional.of(ErrorCode.FILE_TOO_LARGE), tooLarge.errorCode());
+        assertEquals(Optional.of(ErrorCode.FILE_TOO_LARGE), tooLarge.code());
         assertInstanceOf(MppException.class, tooLarge);
     }
 
     @Test
     public void test_write_options_default_to_replace_with_parents_and_no_version() {
-        final var defaults = WriteOptions.defaults();
-        assertEquals(WriteMode.REPLACE, defaults.mode());
+        final var defaults = FileWriteOptions.defaults();
+        assertEquals(FileWriteMode.REPLACE, defaults.mode());
         assertTrue(defaults.createParents());
         assertTrue(defaults.ifVersion().isEmpty());
-        assertEquals(Optional.of(WriteOptions.ABSENT), WriteOptions.builder().ifAbsent().build().ifVersion());
+        assertEquals(Optional.of(FileWriteOptions.ABSENT), FileWriteOptions.builder().ifAbsent().build().ifVersion());
     }
 
     @Test
-    public void test_list_options_default_to_one_folder_and_bound_the_page_size() {
-        final var defaults = ListOptions.defaults();
+    public void test_list_options_default_to_one_directory_and_bound_the_page_size() {
+        final var defaults = FileListOptions.defaults();
         assertFalse(defaults.recursive());
         assertEquals(OptionalInt.empty(), defaults.pageSize());
-        assertTrue(defaults.startAfter().isEmpty());
-        assertEquals(OptionalInt.of(ListOptions.MAX_PAGE_SIZE),
-                ListOptions.builder().pageSize(ListOptions.MAX_PAGE_SIZE).build().pageSize());
-        assertThrows(IllegalArgumentException.class, () -> ListOptions.builder().pageSize(0).build());
+        assertTrue(defaults.after().isEmpty());
+        assertEquals(OptionalInt.of(FileListOptions.MAX_PAGE_SIZE),
+                FileListOptions.builder().pageSize(FileListOptions.MAX_PAGE_SIZE).build().pageSize());
+        assertThrows(IllegalArgumentException.class, () -> FileListOptions.builder().pageSize(0).build());
         assertThrows(IllegalArgumentException.class,
-                () -> ListOptions.builder().pageSize(ListOptions.MAX_PAGE_SIZE + 1).build());
+                () -> FileListOptions.builder().pageSize(FileListOptions.MAX_PAGE_SIZE + 1).build());
     }
 }

@@ -18,16 +18,17 @@ public final class StaticMounts {
 
     public StaticMountSaved save(StaticMountDefinition mount) {
         final var reply = context.channel().send(Operation.SAVE_STATIC_MOUNT,
-                FileRequestEncoder.saveMount(project, mount));
+                FileRequestEncoder.saveStaticMount(project, mount));
         return new StaticMountSaved(reply.path("version").asLong(0));
     }
 
     public void delete(String name) {
-        context.channel().send(Operation.DELETE_STATIC_MOUNT, FileRequestEncoder.deleteMount(project, name));
+        context.channel().send(Operation.DELETE_STATIC_MOUNT, FileRequestEncoder.deleteStaticMount(project, name));
     }
 
     public List<StaticMountInfo> list() {
-        final var reply = context.channel().send(Operation.LIST_STATIC_MOUNTS, FileRequestEncoder.listMounts(project));
+        final var reply = context.channel().send(Operation.LIST_STATIC_MOUNTS,
+                FileRequestEncoder.listStaticMounts(project));
         return ResponseDecoder.documents(reply, "staticMounts").stream().map(Descriptors::staticMount).toList();
     }
 }

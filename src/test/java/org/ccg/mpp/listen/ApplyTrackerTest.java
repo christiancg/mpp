@@ -12,7 +12,7 @@ import org.ccg.mpp.test.TestUtils;
 import org.junit.jupiter.api.Test;
 
 public class ApplyTrackerTest {
-    private static final List<String> KEYS = List.of("db|coll");
+    private static final List<String> KEYS = List.of("project|coll");
     private final ApplyTracker tracker = new ApplyTracker();
 
     @Test
@@ -67,7 +67,7 @@ public class ApplyTrackerTest {
 
     @Test
     public void test_an_unrelated_key_does_not_block_a_snapshot() {
-        tracker.begin(List.of("db|other"));
+        tracker.begin(List.of("project|other"));
 
         assertNotNull(tracker.snapshot(KEYS));
     }
@@ -87,7 +87,7 @@ public class ApplyTrackerTest {
         tracker.begin(KEYS);
         tracker.end(KEYS);
 
-        tracker.forget("db|coll");
+        tracker.forget("project|coll");
 
         assertFalse(tracker.unchangedSince(snapshot), "a forgotten epoch must not read back as the absent one");
         final var after = tracker.snapshot(KEYS);
@@ -99,7 +99,7 @@ public class ApplyTrackerTest {
     public void test_forgetting_an_active_key_keeps_its_apply_visible() {
         tracker.begin(KEYS);
 
-        tracker.forget("db|coll");
+        tracker.forget("project|coll");
 
         assertTrue(tracker.anyActive(KEYS));
         assertNull(tracker.snapshot(KEYS));
@@ -112,7 +112,7 @@ public class ApplyTrackerTest {
         final var snapshot = tracker.snapshot(KEYS);
         assertNotNull(snapshot);
 
-        tracker.forget("db|coll");
+        tracker.forget("project|coll");
         tracker.forgetPrefix("other|");
 
         assertTrue(tracker.unchangedSince(snapshot));
@@ -120,18 +120,18 @@ public class ApplyTrackerTest {
 
     @Test
     public void test_forgetting_a_project_drops_only_its_idle_keys() {
-        tracker.begin(List.of("db|a", "db|b", "dbx|a"));
-        tracker.end(List.of("db|a", "dbx|a"));
+        tracker.begin(List.of("project|a", "project|b", "dbx|a"));
+        tracker.end(List.of("project|a", "dbx|a"));
         final var survivor = tracker.snapshot(List.of("dbx|a"));
         assertNotNull(survivor);
 
-        tracker.forgetPrefix("db|");
+        tracker.forgetPrefix("project|");
 
-        assertTrue(tracker.anyActive(List.of("db|b")));
+        assertTrue(tracker.anyActive(List.of("project|b")));
         assertFalse(tracker.unchangedSince(survivor));
-        final var after = tracker.snapshot(List.of("dbx|a", "db|a"));
+        final var after = tracker.snapshot(List.of("dbx|a", "project|a"));
         assertNotNull(after);
-        assertEquals(0L, after.epochs().get("db|a"));
+        assertEquals(0L, after.epochs().get("project|a"));
         assertTrue(after.epochs().get("dbx|a") > 0L);
     }
 
@@ -139,11 +139,11 @@ public class ApplyTrackerTest {
     public void aDropDuringAnActiveApplyLeavesNoStateOnceItEnds() throws Exception {
         tracker.begin(KEYS);
 
-        tracker.forget("db|coll");
+        tracker.forget("project|coll");
         tracker.end(KEYS);
 
         final Map<?, ?> states = TestUtils.getPrivateField(tracker, "states", Map.class);
-        assertFalse(states.containsKey("db|coll"), "a key dropped while applying must not outlive its apply");
+        assertFalse(states.containsKey("project|coll"), "a key dropped while applying must not outlive its apply");
         assertFalse(tracker.anyActive(KEYS));
     }
 }

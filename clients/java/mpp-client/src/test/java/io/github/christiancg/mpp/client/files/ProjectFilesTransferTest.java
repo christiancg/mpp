@@ -235,7 +235,7 @@ public class ProjectFilesTransferTest {
         final var calls = new AtomicInteger();
         channel.replyWith(request -> pages.get(calls.getAndIncrement()).deepCopy());
         final var paths = new ArrayList<String>();
-        final var listed = files.list("/", ListOptions.builder().pageSize(2).build());
+        final var listed = files.list("/", FileListOptions.builder().pageSize(2).build());
         listed.forEach(info -> paths.add(info.path()));
         assertEquals(List.of("/a", "/b", "/c", "/d", "/e"), paths);
         final var requests = channel.requests();
@@ -262,7 +262,7 @@ public class ProjectFilesTransferTest {
     public void test_a_list_stops_when_next_does_not_move() {
         channel.replyWith(request -> page("/a").put("next", "/a"));
         final var paths = new ArrayList<String>();
-        files.list("/", ListOptions.builder().startAfter("/a").build()).forEach(info -> paths.add(info.path()));
+        files.list("/", FileListOptions.builder().after("/a").build()).forEach(info -> paths.add(info.path()));
         assertEquals(List.of("/a"), paths);
         assertEquals(1, channel.requests().size());
     }

@@ -110,7 +110,7 @@ class DebugSource:
 
 
 @dataclass(frozen=True, slots=True)
-class DebugStopped:
+class DebugStoppedEvent:
     session_id: str
     run_id: str
     node: str
@@ -128,13 +128,13 @@ class DebugStopped:
 
 
 @dataclass(frozen=True, slots=True)
-class DebugContinued:
+class DebugContinuedEvent:
     session_id: str
     run_id: str
 
 
 @dataclass(frozen=True, slots=True)
-class DebugOutput:
+class DebugOutputEvent:
     session_id: str
     run_id: str
     category: str
@@ -142,17 +142,19 @@ class DebugOutput:
 
 
 @dataclass(frozen=True, slots=True)
-class DebugRunEnded:
+class DebugEndedEvent:
     session_id: str
     run_id: str
     outcome: str
 
 
 @dataclass(frozen=True, slots=True)
-class DebugReleased:
+class DebugReleasedEvent:
     session_id: str
     run_id: str
     reason: str
 
 
-DebugEvent: TypeAlias = DebugStopped | DebugContinued | DebugOutput | DebugRunEnded | DebugReleased
+DebugEvent: TypeAlias = (
+    DebugStoppedEvent | DebugContinuedEvent | DebugOutputEvent | DebugEndedEvent | DebugReleasedEvent
+)

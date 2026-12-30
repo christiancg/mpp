@@ -1,21 +1,21 @@
 package io.github.christiancg.mpp.client.internal;
 
 import io.github.christiancg.mpp.client.debug.BreakpointsSet;
-import io.github.christiancg.mpp.client.debug.ContinuedEvent;
+import io.github.christiancg.mpp.client.debug.DebugContinuedEvent;
+import io.github.christiancg.mpp.client.debug.DebugEndedEvent;
+import io.github.christiancg.mpp.client.debug.DebugEvaluation;
 import io.github.christiancg.mpp.client.debug.DebugEvent;
+import io.github.christiancg.mpp.client.debug.DebugOutputEvent;
+import io.github.christiancg.mpp.client.debug.DebugReleasedEvent;
 import io.github.christiancg.mpp.client.debug.DebugScope;
 import io.github.christiancg.mpp.client.debug.DebugSource;
+import io.github.christiancg.mpp.client.debug.DebugStoppedEvent;
+import io.github.christiancg.mpp.client.debug.DebugUnknownEvent;
 import io.github.christiancg.mpp.client.debug.DebugVariable;
-import io.github.christiancg.mpp.client.debug.Evaluation;
-import io.github.christiancg.mpp.client.debug.OutputEvent;
 import io.github.christiancg.mpp.client.debug.PlacedBreakpoint;
-import io.github.christiancg.mpp.client.debug.ReleasedEvent;
-import io.github.christiancg.mpp.client.debug.RunEndedEvent;
 import io.github.christiancg.mpp.client.debug.ScriptBreakpointsSet;
 import io.github.christiancg.mpp.client.debug.StackFrame;
 import io.github.christiancg.mpp.client.debug.StackTrace;
-import io.github.christiancg.mpp.client.debug.StoppedEvent;
-import io.github.christiancg.mpp.client.debug.UnknownEvent;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -76,8 +76,8 @@ final class DebugReplies {
                         variable.path(INDEXED).asInt(0)));
     }
 
-    static Evaluation evaluation(ObjectNode reply) {
-        return new Evaluation(text(reply, "value"), text(reply, "valueType"), reply.path(REFERENCE).asLong(0),
+    static DebugEvaluation evaluation(ObjectNode reply) {
+        return new DebugEvaluation(text(reply, "value"), text(reply, "valueType"), reply.path(REFERENCE).asLong(0),
                 reply.path(INDEXED).asInt(0));
     }
 
@@ -91,16 +91,16 @@ final class DebugReplies {
         final var event = text(frame, "event");
         return switch (event) {
             case "stopped" -> stopped(frame, sessionId, runId);
-            case "continued" -> new ContinuedEvent(sessionId, runId);
-            case "output" -> new OutputEvent(sessionId, runId, text(frame, "category"), text(frame, "text"));
-            case "ended" -> new RunEndedEvent(sessionId, runId, text(frame, "outcome"));
-            case "released" -> new ReleasedEvent(sessionId, runId, text(frame, REASON));
-            default -> new UnknownEvent(sessionId, runId, event, Documents.wrap(frame.deepCopy()));
+            case "continued" -> new DebugContinuedEvent(sessionId, runId);
+            case "output" -> new DebugOutputEvent(sessionId, runId, text(frame, "category"), text(frame, "text"));
+            case "ended" -> new DebugEndedEvent(sessionId, runId, text(frame, "outcome"));
+            case "released" -> new DebugReleasedEvent(sessionId, runId, text(frame, REASON));
+            default -> new DebugUnknownEvent(sessionId, runId, event, Documents.wrap(frame.deepCopy()));
         };
     }
 
-    private static StoppedEvent stopped(ObjectNode frame, String sessionId, String runId) {
-        return new StoppedEvent(sessionId, runId, text(frame, "node"), text(frame, "kind"),
+    private static DebugStoppedEvent stopped(ObjectNode frame, String sessionId, String runId) {
+        return new DebugStoppedEvent(sessionId, runId, text(frame, "node"), text(frame, "kind"),
                 text(frame, "procedureName"), text(frame, REASON), list(frame.get("breakpointIds"), id -> id.asInt(0)),
                 text(frame, MODULE), frame.path(LINE).asInt(0), frame.path("column").asInt(0),
                 frame.path("holdsLocks").asBoolean(false), optional(frame, "exceptionName"),

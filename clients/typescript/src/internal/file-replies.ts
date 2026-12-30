@@ -1,9 +1,9 @@
 import {
     FileKind,
-    type DirectoryMade,
+    type DirectoryCreated,
     type FileMoved,
     type FileRange,
-    type FileStat,
+    type FileInfo,
     type FileWritten,
 } from "../files/types.js";
 import { booleanOf, numberOf, textOf } from "./response-decoder.js";
@@ -43,7 +43,7 @@ export function range<C>(frame: JsonObject, content: C): FileRange<C> {
     };
 }
 
-export function stat(frame: JsonObject): FileStat {
+export function stat(frame: JsonObject): FileInfo {
     return {
         path: text(frame, "path"),
         kind: frame.kind === FileKind.DIRECTORY ? FileKind.DIRECTORY : FileKind.FILE,
@@ -57,7 +57,7 @@ function isObject(node: Json): node is JsonObject {
     return typeof node === "object" && node !== null && !Array.isArray(node);
 }
 
-export function entries(frame: JsonObject): FileStat[] {
+export function entries(frame: JsonObject): FileInfo[] {
     const node = frame.entries;
     return Array.isArray(node) ? node.filter(isObject).map(stat) : [];
 }
@@ -66,6 +66,6 @@ export function moved(frame: JsonObject): FileMoved {
     return { path: text(frame, "path"), version: text(frame, "version"), movedCount: whole(frame, "movedCount") };
 }
 
-export function directoryMade(frame: JsonObject): DirectoryMade {
+export function directoryCreated(frame: JsonObject): DirectoryCreated {
     return { path: text(frame, "path"), version: text(frame, "version"), createdCount: whole(frame, "createdCount") };
 }

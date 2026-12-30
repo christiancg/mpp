@@ -124,7 +124,7 @@ public final class IndexEntryReader {
             if (typeLists.isEmpty() || coversFewer(covered, projectName, collName)) {
                 return null;
             }
-            final var walked = SortedIdWalk.idsInOrder(typeLists, order, maxIds);
+            final var walked = SortedIdMerge.idsInOrder(typeLists, order, maxIds);
             ordered = walked != null ? walked : copiedAndSorted(typeLists, order, maxIds);
         } finally {
             rl.releaseIndexRead(projectName, collName, fieldName);

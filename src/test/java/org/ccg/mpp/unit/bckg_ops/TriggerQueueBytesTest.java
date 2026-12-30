@@ -46,13 +46,14 @@ public class TriggerQueueBytesTest {
 
     @BeforeEach
     void reset() throws Exception {
-        TestUtils.setPrivateField(configuration, "triggerQueueSize", 100);
+        TestUtils.setPrivateField(configuration, "triggerQueueMaxRuns", 100);
         TestUtils.setPrivateField(configuration, "triggerRunLogEnabled", false);
     }
 
     @AfterEach
     void restore() throws Exception {
-        TestUtils.setPrivateField(configuration, "triggerQueueSize", ConfigKey.TRIGGER_QUEUE_SIZE.defaultValue());
+        TestUtils.setPrivateField(configuration, "triggerQueueMaxRuns",
+                ConfigKey.TRIGGER_QUEUE_MAX_RUNS.defaultValue());
         TestUtils.setPrivateField(configuration, "triggerQueueMaxBytes",
                 ConfigKey.TRIGGER_QUEUE_MAX_BYTES.defaultValue());
         TestUtils.setPrivateField(configuration, "triggerRunLogEnabled",

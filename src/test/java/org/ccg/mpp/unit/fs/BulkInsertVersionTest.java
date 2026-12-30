@@ -36,7 +36,7 @@ public class BulkInsertVersionTest extends FileSystemTestBase {
     private PkIndexEntry pkById(String id) throws IOException {
         final var found = fs.readWholePkIndexFile(TestGlobals.PROJECT, TestGlobals.COLL).stream()
                 .filter(e -> e.getValue().equals(id)).findFirst().orElse(null);
-        assertNotNull(found, "the bulk insert must write a pk index row for " + id);
+        assertNotNull(found, "the bulk insert must write a primary-key index row for " + id);
         return found;
     }
 

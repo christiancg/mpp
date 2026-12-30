@@ -3,7 +3,7 @@ package org.ccg.mpp.ioc;
 import java.lang.reflect.InvocationTargetException;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
-import org.ccg.mpp.ex.DependencyInjectionFailed;
+import org.ccg.mpp.ex.DependencyInjectionException;
 
 public final class IocContainer {
 
@@ -26,7 +26,7 @@ public final class IocContainer {
             return clazz.cast(winner != null ? winner : created);
         } catch (NoSuchMethodException | InvocationTargetException | InstantiationException
                 | IllegalAccessException exception) {
-            throw new DependencyInjectionFailed(exception);
+            throw new DependencyInjectionException(exception);
         }
     }
 }

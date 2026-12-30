@@ -9,7 +9,7 @@ import java.util.Set;
 public final class DebugOptions {
     private static final DebugOptions DEFAULTS = builder().build();
 
-    private final List<DebugKind> kinds;
+    private final List<DebugRunKind> kinds;
     private final Boolean pauseOnThrow;
 
     private DebugOptions(Builder builder) {
@@ -25,7 +25,7 @@ public final class DebugOptions {
         return new Builder();
     }
 
-    public List<DebugKind> kinds() {
+    public List<DebugRunKind> kinds() {
         return kinds;
     }
 
@@ -34,13 +34,13 @@ public final class DebugOptions {
     }
 
     public static final class Builder {
-        private final Set<DebugKind> kinds = new LinkedHashSet<>();
+        private final Set<DebugRunKind> kinds = new LinkedHashSet<>();
         private Boolean pauseOnThrow;
 
         private Builder() {
         }
 
-        public Builder kinds(DebugKind... kinds) {
+        public Builder kinds(DebugRunKind... kinds) {
             for (final var kind : kinds) {
                 this.kinds.add(Objects.requireNonNull(kind, "kind"));
             }

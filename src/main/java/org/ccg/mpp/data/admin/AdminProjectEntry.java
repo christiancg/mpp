@@ -15,10 +15,10 @@ import org.ccg.mpp.ejson.elements.JsonObject;
 import org.ccg.mpp.ejson.elements.JsonString;
 
 public class AdminProjectEntry extends DbEntry {
-    private static final String COLLECTIONS_FIELD_NAME = "collections";
-    private static final String OWNERS_FIELD_NAME = "owners";
-    private static final String INCARNATION_FIELD_NAME = "incarnation";
-    private static final String QUOTAS_FIELD_NAME = "quotas";
+    private static final String COLLECTIONS_FIELD = "collections";
+    private static final String OWNERS_FIELD = "owners";
+    private static final String INCARNATION_FIELD = "incarnation";
+    private static final String QUOTAS_FIELD = "quotas";
     private List<String> collections;
     private List<String> owners;
     private long incarnation;
@@ -66,21 +66,21 @@ public class AdminProjectEntry extends DbEntry {
         result.setData(object);
         final var id = object.get(Globals.PK_FIELD).asJsonString().getValue();
         result.set_id(id);
-        final var collectionsEl = object.get(COLLECTIONS_FIELD_NAME);
+        final var collectionsEl = object.get(COLLECTIONS_FIELD);
         result.collections = collectionsEl != null && !collectionsEl.isJsonNull()
                 ? collectionsEl.asJsonArray().asList().stream().map(element -> element.asJsonString().getValue())
                         .collect(Collectors.toList())
                 : new ArrayList<>();
-        final var ownersEl = object.get(OWNERS_FIELD_NAME);
+        final var ownersEl = object.get(OWNERS_FIELD);
         result.owners = ownersEl != null && !ownersEl.isJsonNull()
                 ? ownersEl.asJsonArray().asList().stream().map(element -> element.asJsonString().getValue())
                         .collect(Collectors.toList())
                 : new ArrayList<>();
-        final var incarnationEl = object.get(INCARNATION_FIELD_NAME);
+        final var incarnationEl = object.get(INCARNATION_FIELD);
         result.incarnation = incarnationEl != null && incarnationEl.isJsonString()
                 ? Long.parseLong(incarnationEl.asJsonString().getValue())
                 : 0L;
-        result.quotas = quotasOf(object.get(QUOTAS_FIELD_NAME));
+        result.quotas = quotasOf(object.get(QUOTAS_FIELD));
         result.setProjectName(Globals.ADMIN_PROJECT_NAME);
         result.setCollectionName(Globals.ADMIN_PROJECTS_COLLECTION_NAME);
         return result;
@@ -103,17 +103,17 @@ public class AdminProjectEntry extends DbEntry {
         }
         final var collectionsArr = new JsonArray();
         collections.forEach(collectionsArr::add);
-        data.add(COLLECTIONS_FIELD_NAME, collectionsArr);
+        data.add(COLLECTIONS_FIELD, collectionsArr);
         final var ownersArr = new JsonArray();
         owners.forEach(ownersArr::add);
-        data.add(OWNERS_FIELD_NAME, ownersArr);
+        data.add(OWNERS_FIELD, ownersArr);
         if (incarnation != 0L) {
-            data.add(INCARNATION_FIELD_NAME, new JsonString(Long.toString(incarnation)));
+            data.add(INCARNATION_FIELD, new JsonString(Long.toString(incarnation)));
         }
         if (!quotas.isEmpty()) {
             final var quotasObject = new JsonObject();
             quotas.forEach((name, value) -> quotasObject.add(name, new JsonString(Long.toString(value))));
-            data.add(QUOTAS_FIELD_NAME, quotasObject);
+            data.add(QUOTAS_FIELD, quotasObject);
         }
         this.setData(data);
     }

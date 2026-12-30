@@ -35,11 +35,11 @@ import org.ccg.mpp.ops.req.SaveRequest;
 import org.ccg.mpp.ops.req.agg.FieldOperatorType;
 import org.ccg.mpp.ops.req.agg.operators.FieldOperator;
 import org.ccg.mpp.ops.resp.BulkSaveResponse;
-import org.ccg.mpp.ops.resp.DeleteManyResponse;
+import org.ccg.mpp.ops.resp.ConditionalDeleteResponse;
+import org.ccg.mpp.ops.resp.ConditionalSaveResponse;
 import org.ccg.mpp.ops.resp.DeleteResponse;
 import org.ccg.mpp.ops.resp.FindByIdResponse;
 import org.ccg.mpp.ops.resp.SaveResponse;
-import org.ccg.mpp.ops.resp.SaveWhereResponse;
 import org.ccg.mpp.test.TestGlobals;
 import org.ccg.mpp.test.TestUtils;
 import org.junit.jupiter.api.AfterEach;
@@ -306,7 +306,7 @@ public class OperationProcessorClusterWriteTest {
 
         final var response = processor.processMessage(deleteWhereFlagged(TestGlobals.COLL));
 
-        assertEquals(2L, assertInstanceOf(DeleteManyResponse.class, response).getDeletedCount());
+        assertEquals(2L, assertInstanceOf(ConditionalDeleteResponse.class, response).getDeletedCount());
     }
 
     @Test
@@ -355,7 +355,7 @@ public class OperationProcessorClusterWriteTest {
 
         final var response = processor.processMessage(saveWhereFlagged(TestGlobals.COLL));
 
-        assertEquals(2L, assertInstanceOf(SaveWhereResponse.class, response).getUpdatedCount());
+        assertEquals(2L, assertInstanceOf(ConditionalSaveResponse.class, response).getUpdatedCount());
     }
 
     @Test

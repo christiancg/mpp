@@ -410,7 +410,7 @@ def test_data_and_keystore_folders_are_owner_only(work_dir: str, log_path: str):
         bu.stop_server(proc)
     log = bu.read_log(log_path)
     check("A group/world-accessible data root is warned about at startup",
-          "data directory (filePath)" in log and "chmod 700" in log)
+          "data directory (dataPath)" in log and "chmod 700" in log)
     check("The warning never chmod-ed the existing data root", mode_of(data_root) == 0o755, oct(mode_of(data_root)))
 
 

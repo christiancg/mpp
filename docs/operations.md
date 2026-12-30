@@ -29,9 +29,9 @@ guide describes what the server does today, not a promise that it is ready for d
 |---|---|---|
 | Runtime | JDK 27 or newer, or the Docker image | The build requires it |
 | Admin password | `defaultAdminPassword` for the first start, then a second admin with [`CREATE_USER`](protocol.md#create_user-admin-only) | The server won't start without one, and a lost admin password can't be reset ([Bootstrap](#bootstrap), [Recovery](#a-lost-admin-password)) |
-| Data directory | `filePath` on a local disk that honours `fsync`, with `syncWrites=true` | Otherwise a power loss can lose acknowledged writes ([Durability](#durability)) |
+| Data directory | `dataPath` on a local disk that honours `fsync`, with `syncWrites=true` | Otherwise a power loss can lose acknowledged writes ([Durability](#durability)) |
 | Files directory | `filesPath` on its own volume (`/app/files` in Docker), on a disk that honours `fsync` | Uploaded files never share space or I/O with the documents, and a full files volume doesn't stop document writes ([files.md](files.md)) |
-| File modes | `chmod 700` on `filePath`, `filesPath` and `logPath`, `chmod 600` on `mpp.cfg`, the keystore and the resource key | They hold password hashes, data and secrets ([File permissions](#file-permissions)) |
+| File modes | `chmod 700` on `dataPath`, `filesPath` and `logPath`, `chmod 600` on `mpp.cfg`, the keystore and the resource key | They hold password hashes, data and secrets ([File permissions](#file-permissions)) |
 | Resource key | `resourceKeyPath` on a volume that outlives the container (mount `/app/certs` in Docker), backed up with the data, and the same file copied to every node of a cluster before it starts | Every [secret](simplejs.md#configs-and-secrets) is sealed with it: without the file no secret can be read, so a server whose projects hold a secret, and every cluster node, refuses to start without it ([Backups](#backups)) |
 | Network | `bindAddress` set to the interface clients use | Blank binds every interface |
 | HTTP entrypoints | `httpPort=0` if you don't use [entrypoints](protocol.md#http-entrypoints), otherwise `httpBindAddress` and a firewall rule for `8990` | The listener is on by default on every interface, HTTPS-only with the client port's keystore when `tlsEnabled=true` |
@@ -43,7 +43,7 @@ guide describes what the server does today, not a promise that it is ready for d
 | Memory | A container memory limit or `-Xmx`, and `maxMemory=auto` unless you measured | [Sizing](#sizing) |
 | Monitoring | `metricsPort`, a `metricsToken` if it leaves loopback, and the alerts below | [Monitoring](#monitoring) |
 | Backups | A scheduled `--dump`, a script that recreates users, grants, shared modules and secrets, and a restore drill | A dump carries no users, no shared modules and no secret values ([Backups](#backups)) |
-| Logs | `logPath` with room for `(maxLogFiles + 1) x 2 x maxLogFileSize` | [Logs](#logs) |
+| Logs | `logPath` with room for `(maxLogFiles + 1) x 2 x maxLogFileBytes` | [Logs](#logs) |
 | Health check | The image's `HEALTHCHECK`, or `--health` from your supervisor | [Health checks](#health-checks) |
 
 ## Running the server
@@ -90,7 +90,7 @@ Windows, Linux and macOS as they are. What differs:
 
 - Java can't sync a directory to disk on Windows, so the server logs a `DURABILITY WARNING` and runs with
   `syncWrites=false` ([Durability](#durability)). Set `syncWrites=false` yourself to silence it.
-- The owner-only file modes are POSIX only. On NTFS put `filePath`, `logPath`, the keystore and the resource key under
+- The owner-only file modes are POSIX only. On NTFS put `dataPath`, `logPath`, the keystore and the resource key under
   a directory only the server's account can read.
 - Windows Defender Firewall blocks `java.exe` until you allow it:
   `New-NetFirewallRule -DisplayName mpp -Direction Inbound -Protocol TCP -LocalPort 8989 -Action Allow`.
@@ -151,7 +151,7 @@ shutdownTimeoutMs=8000
 | `maxUnauthenticatedConnectionsPerAddress` | `16` | Connections one address may hold before logging in, then `503-14`. Clients behind one NAT share it |
 | `maxUnauthenticatedInvalidRequests` | `5` | Bad requests a connection may send before logging in, then it is closed |
 | `authTimeoutMs` | `10000` | Time a new connection has to log in, then `408-4` and it is closed |
-| `maxRequestSize` | `64Mb` | Largest request line once logged in (64 KB before), then `400-22` and the connection is closed |
+| `maxRequestBytes` | `64Mb` | Largest request line once logged in (64 KB before), then `400-22` and the connection is closed |
 | `clientOutboundQueueMaxBytes` | `16Mb` | Unread responses and LISTEN updates one connection may pile up before it is closed with `413-1` |
 | `maxUnsentResponseBytes` | `0` | Unsent responses the whole server may hold before large reads answer `503-17`. `0` means a quarter of the heap |
 | `clientWriteStallTimeoutMs` | `30000` | A client that reads less than 64 KB of its responses in this time is disconnected |
@@ -188,9 +188,9 @@ shutdownTimeoutMs=8000
 
 | Key | Default | What it does |
 |---|---|---|
-| `filePath` | `db` | Data directory, created `0700` if missing |
-| `maxPageSize` | `2Mb` | Size of a page file, larger than `maxDocumentSize` |
-| `maxDocumentSize` | `1Mb` | Largest document |
+| `dataPath` | `db` | Data directory, created `0700` if missing |
+| `maxPageBytes` | `2Mb` | Size of a page file, larger than `maxDocumentBytes` |
+| `maxDocumentBytes` | `1Mb` | Largest document |
 | `syncWrites` | `true` | Force every write to disk before answering, see [Durability](#durability) |
 | `walCheckpointBytes` | `8Mb` | Write-ahead log size that starts a checkpoint. Bigger means fewer checkpoints and a longer replay after a crash |
 | `walIdleCheckpointMs` | `60000` | Checkpoint a log that has been idle this long. `0` turns it off |
@@ -203,7 +203,7 @@ shutdownTimeoutMs=8000
 | `logPath` | `logs` | Log directory, created `0700` if missing. Only expired `yyyy-MM-dd.log` files are ever deleted from it |
 | `logLevel` | `INFO` | Lowest severity written: `FATAL`, `ERROR`, `WARNING` or `INFO` |
 | `maxLogFiles` | `7` | Days of logs kept |
-| `maxLogFileSize` | `100Mb` | Size at which the day's file rolls over to `yyyy-MM-dd.1.log` |
+| `maxLogFileBytes` | `100Mb` | Size at which the day's file rolls over to `yyyy-MM-dd.1.log` |
 
 ### Memory and caches
 
@@ -213,7 +213,7 @@ shutdownTimeoutMs=8000
 | `transientLoadPermits` | `4` | Index loads too big for the cache that may run at once. The rest wait |
 | `metadataCacheMaxBytes` | `72Mb` | Cache of procedures, schemas, schedules and entrypoints, on top of `maxMemory` |
 | `metadataCacheMaxEntries` | `4096` | Cache of trigger lists and "not found" answers, by count. `0` reads from disk every time |
-| `procedureCacheSize` | `128` | Compiled procedures kept. `0` compiles on every call |
+| `procedureCacheMaxEntries` | `128` | Compiled procedures kept. `0` compiles on every call |
 | `procedureCacheMaxBytes` | `16Mb` | Heap the compiled procedures and scripts may hold |
 | `schemaPatternCacheMaxBytes` | `32Mb` | Heap the compiled schema regular expressions may hold |
 
@@ -234,7 +234,7 @@ shutdownTimeoutMs=8000
 | `maxVectorDimensions` | `16384` | Components of a `#vector(...)` value |
 | `aggregateTimeoutMs` | `300000` | Time budget of an `AGGREGATE` or a `LISTEN`'s first run, then `408-6` |
 | `aggregateMaxResultBytes` | `auto` | Memory one `AGGREGATE` may build, then `400-36`. `auto` is a quarter of the heap |
-| `aggregateTotalHeldBytes` | `auto` | Memory all running pipelines may hold together, then `503-20`. `auto` is a quarter of the heap |
+| `aggregateTotalMaxBytes` | `auto` | Memory all running pipelines may hold together, then `503-20`. `auto` is a quarter of the heap |
 | `deleteMaxMatches` | `100000` | Documents a `DELETE` with a `condition` may delete, then `400-44` and nothing is deleted |
 | `updateMaxMatches` | `100000` | Documents a `SAVE` with a `condition` may update, then `400-45` and nothing is written |
 
@@ -249,7 +249,7 @@ shutdownTimeoutMs=8000
 | `transactionMaxBytes` | `256Mb` | Document bytes one transaction may buffer, then `400-26` |
 | `transactionTotalMaxBytes` | `auto` | Document bytes all open transactions may buffer together, then `503-21`. `auto` is a quarter of the heap |
 | `snapshotMaxBytes` | `1Gb` | Old document versions one [snapshot](protocol.md#snapshots-start_snapshot-read_snapshot-release_snapshot) may keep, then `409-17` |
-| `snapshotMaxOpen` | `4` | Snapshots open at once, then `503-22` |
+| `maxSnapshots` | `4` | Snapshots open at once, then `503-22` |
 | `snapshotIdleTimeoutMs` | `300000` | A snapshot unread this long is released |
 
 ### LISTEN
@@ -268,9 +268,9 @@ shutdownTimeoutMs=8000
 
 | Key | Default | What it does |
 |---|---|---|
-| `schemaValidationBudget` | `5000000` | Validation steps one write may spend on its schema, then `400-23`. A big `BULK_SAVE` may need more |
+| `schemaValidationStepBudget` | `5000000` | Validation steps one write may spend on its schema, then `400-23`. A big `BULK_SAVE` may need more |
 | `schemaMaxPatternLength` | `4096` | Longest regular expression in a schema, then `400-31`. Keep it equal on every node |
-| `schemaMaxPatterns` | `256` | Regular expressions in one schema, then `400-39`. Keep it equal on every node |
+| `maxPatternsPerSchema` | `256` | Regular expressions in one schema, then `400-39`. Keep it equal on every node |
 | `filterMaxPatternLength` | `4096` | Longest pattern of a `REGEX` filter operator, then `400-61`. Keep it equal on every node |
 | `filterRegexStepBudget` | `1000000` | Steps a `REGEX` filter operator may take on one value, then `400-62`. Keep it equal on every node |
 | `maxProjects` | `1000` | User projects, then `400-41` |
@@ -309,8 +309,8 @@ What scripts can do is in [simplejs.md](simplejs.md).
 | `maxConcurrentScriptsPerUser` | `32` | Script runs at once per user, triggers, schedules and entrypoints included |
 | `maxConcurrentScriptsPerProject` | `48` | Script runs at once per project. The last slot is kept for owners and admins |
 | `scriptDebugEnabled` | `true` | Allow [debug sessions](simplejs.md#debugging) (`DEBUG_ATTACH`); off answers `403-7` |
-| `scriptDebugMaxSessions` | `16` | Debug sessions attached through a node at once (`503-23` past it); `0` lifts it |
-| `scriptDebugMaxPausedRunsPerSession` | `8` | Runs one debug session keeps paused at once; a further run reaching a breakpoint runs on |
+| `maxDebugSessions` | `16` | Debug sessions attached through a node at once (`503-23` past it); `0` lifts it |
+| `maxPausedRunsPerDebugSession` | `8` | Runs one debug session keeps paused at once; a further run reaching a breakpoint runs on |
 | `scriptDebugMaxPauseMs` | `600000` | Longest single pause; past it the run is released and runs to its end |
 | `scriptQueueWaitMs` | `250` | How long a run waits for a free slot before `503-6` |
 
@@ -320,7 +320,7 @@ What scripts can do is in [simplejs.md](simplejs.md).
 |---|---|---|
 | `scriptFetchEnabled` | `true` | Allow `fetch` from scripts, procedures, triggers and schedules. Needs the server running from its jar |
 | `scriptFetchAllowlist` | `*` | Hosts scripts may call: exact hosts, `*.example.com`, or `*` for every public host. Private addresses need an exact entry, an empty list denies all |
-| `scriptFetchMaxConcurrent` | `8` | Fetches one run may have in flight |
+| `maxConcurrentFetchesPerRun` | `8` | Fetches one run may have in flight |
 | `scriptFetchProxy` | empty | HTTP proxy for every script fetch, `host:port` or `http://host:port`; https tunnels with CONNECT. A target that doesn't resolve locally goes to the proxy only when `scriptFetchAllowlist` names it exactly. No proxy authentication |
 | `scriptFetchMaxResponseBytes` | `1Mb` | Largest response body read whole (`text()`, `json()`, `arrayBuffer()`...); a body read through `response.body` is bound by `scriptMaxMemoryBytes` instead |
 | `scriptFetchTimeoutMs` | `5000` | Time budget of one fetch |
@@ -348,7 +348,7 @@ What scripts can do is in [simplejs.md](simplejs.md).
 | `scriptRunHistoryMaxQueued` | `10000` | Rows waiting to be written. More are dropped and counted |
 | `scriptRunHistoryMaxRows` | `100000` | Rows kept per project. `0` means no cap |
 | `scriptRunHistoryRetentionMs` | `604800000` | How long a row is kept (7 days) |
-| `scriptRunHistorySweepMs` | `3600000` | How often old rows are deleted |
+| `scriptRunHistorySweepIntervalMs` | `3600000` | How often old rows are deleted |
 
 ### Triggers
 
@@ -356,7 +356,7 @@ What scripts can do is in [simplejs.md](simplejs.md).
 |---|---|---|
 | `triggersEnabled` | `true` | Fire after triggers on committed writes and run before triggers on writes |
 | `triggerThreads` | `2` | Trigger workers |
-| `triggerQueueSize` | `10000` | Trigger runs queued. When full the oldest is dropped and counted |
+| `triggerQueueMaxRuns` | `10000` | Trigger runs queued. When full the oldest is dropped and counted |
 | `triggerQueueMaxBytes` | `64Mb` | The same queue, in bytes |
 | `maxTriggersPerCollection` | `50` | Triggers per collection, then `400-32` |
 | `triggerMaxDepth` | `3` | How deep a chain of trigger-fired writes may go |
@@ -368,7 +368,7 @@ What scripts can do is in [simplejs.md](simplejs.md).
 | `triggerRetryBackoffMs` | `1000` | Pause before a retry, doubled each time |
 | `triggerRetryMaxBackoffMs` | `60000` | Longest pause between retries |
 | `triggerDeadLetterRetentionMs` | `604800000` | How long a dead-lettered run is kept (7 days) |
-| `triggerDeadLetterMaxRuns` | `10000` | Dead-lettered runs kept per project. `0` means no cap |
+| `maxDeadLetteredRunsPerProject` | `10000` | Dead-lettered runs kept per project. `0` means no cap |
 | `beforeTriggerInstructionBudget` | `200000` | Instructions all the before triggers of one request may run |
 | `beforeTriggerTimeoutMs` | `200` | Time for the same. Past it the write is refused with `408-1` |
 
@@ -378,9 +378,9 @@ What scripts can do is in [simplejs.md](simplejs.md).
 |---|---|---|
 | `schedulesEnabled` | `true` | Fire schedules. Off answers `403-2` to the schedule operations |
 | `scheduleThreads` | `2` | Schedule workers |
-| `scheduleQueueSize` | `100` | Due runs waiting. When full the oldest is dropped |
-| `scheduleTickMs` | `1000` | How often due schedules are checked, the finest a schedule can fire |
-| `scheduleRefreshMs` | `60000` | How often the schedule list is reloaded from disk |
+| `scheduleQueueMaxRuns` | `100` | Due runs waiting. When full the oldest is dropped |
+| `scheduleTickIntervalMs` | `1000` | How often due schedules are checked, the finest a schedule can fire |
+| `scheduleRefreshIntervalMs` | `60000` | How often the schedule list is reloaded from disk |
 | `scheduleTimeoutMs` | `30000` | Default time per run |
 | `scheduleMaxTimeoutMs` | `300000` | Largest `timeoutMs` a schedule may ask for, then `400-29` |
 | `maxSchedulesPerProject` | `100` | Schedules per project |
@@ -406,11 +406,11 @@ never sees the name the browser asked for.
 | `entrypointTimeoutMs` | `30000` | Default time per run |
 | `entrypointMaxTimeoutMs` | `300000` | Largest `timeoutMs` an entrypoint may ask for, then `400-48` |
 | `maxEntrypointsPerProject` | `1000` | Entrypoints per project, then `400-47` |
-| `liveMaxStreams` | `10000` | [Live entrypoint](protocol.md#live-entrypoints) streams open on a node, then `503`. `0` turns live entrypoints off |
-| `liveMaxStreamsPerProject` | `1000` | Live streams open in one project on a node, then `503`. `0` means no per-project cap |
-| `liveMaxQueriesPerStream` | `8` | Queries one `stream()` call may name, then the run throws `RangeError` |
+| `maxLiveStreams` | `10000` | [Live entrypoint](protocol.md#live-entrypoints) streams open on a node, then `503`. `0` turns live entrypoints off |
+| `maxLiveStreamsPerProject` | `1000` | Live streams open in one project on a node, then `503`. `0` means no per-project cap |
+| `maxLiveQueriesPerStream` | `8` | Queries one `stream()` call may name, then the run throws `RangeError` |
 | `liveStreamLifetimeMs` | `3600000` | Longest a live stream stays open before it closes and the browser reconnects, re-running the procedure |
-| `liveHeartbeatMs` | `15000` | Keep-alive interval on a live stream; a redeployed entrypoint or procedure closes its open streams within this time |
+| `liveHeartbeatIntervalMs` | `15000` | Keep-alive interval on a live stream; a redeployed entrypoint or procedure closes its open streams within this time |
 | `liveMaxEventBytes` | `1Mb` | Largest result one live event may carry; a larger one closes the stream |
 | `liveRetryMs` | `3000` | The `retry:` a live stream sends, plus up to the same again at random, so reconnects after a restart spread out |
 | `maxMiddlewaresPerProject` | `64` | HTTP middlewares per project, then `400-50` |
@@ -423,11 +423,11 @@ What project files are and how they behave is in [files.md](files.md).
 
 | Key | Default | What it does |
 |---|---|---|
-| `filesPath` | `files` | Directory of the projects' files, created `0700` if missing. It must neither equal, contain nor sit inside `filePath` or `logPath`; in Docker it is its own volume, `/app/files` |
-| `filesMaxFileSize` | `64Mb` | Largest file, then `413-2` |
+| `filesPath` | `files` | Directory of the projects' files, created `0700` if missing. It must neither equal, contain nor sit inside `dataPath` or `logPath`; in Docker it is its own volume, `/app/files` |
+| `filesMaxFileBytes` | `64Mb` | Largest file, then `413-2` |
 | `filesMaxReadBytes` | `16Mb` | Most bytes one `READ_FILE` answers; a client reads a larger file window by window |
 | `filesMaxBytesPerProject` | `0` | Most bytes of files one project holds, then `413-3`. `0` means no cap |
-| `filesMaxEntriesPerProject` | `100000` | Most files and directories one project holds, then `413-3`. A project's file index stays in memory once used, about 200 bytes per entry |
+| `maxFileEntriesPerProject` | `100000` | Most files and directories one project holds, then `413-3`. A project's file index stays in memory once used, about 200 bytes per entry |
 | `dataMaxBytesPerProject` | `0` | Default `dataBytes` [project quota](#project-quotas): bytes of stored documents one project holds, then `413-4` on the next save. `0` means no cap |
 
 ### Project resources
@@ -446,7 +446,7 @@ default below, within the `serviceMax*` ceilings.
 | `servicesEnabled` | `true` | Whether this node starts service instances. With `false`, a script's `resources.get` of a service throws, while services can still be saved |
 | `maxServicesPerNode` | `64` | Service instances running on one node at once; a call that would start one more rejects, and a run that lets it escape answers `503-24` (never retried, since the run may have written first) |
 | `maxServicesPerProject` | `16` | Default `services` [project quota](#project-quotas): service instances one project runs on one node; past it a call that would start one more rejects with `ProjectServiceCapacityError`, `503-25` if it escapes (never retried) |
-| `serviceMaxMemoryBytesPerProject` | `auto` | Default `serviceMemoryBytes` [project quota](#project-quotas): memory one project's running service instances reserve on one node, each reserving `serviceTurnMemoryBytes`. `auto` is half the JVM's max heap |
+| `serviceMaxMemoryBytesPerProject` | `auto` | Default `serviceMemoryBytes` [project quota](#project-quotas): memory one project's running service instances reserve on one node, each reserving `serviceTurnMaxMemoryBytes`. `auto` is half the JVM's max heap |
 | `serviceMaxInstructionsPerSecondPerProject` | `50000000` | Default `serviceInstructionsPerSecond` [project quota](#project-quotas): SimpleJS instructions per second one project's services run on one node, averaged over 10 seconds; past it the next turn waits instead of failing |
 | `serviceIdleTimeoutMs` | `300000` | A service instance with no call for this long is stopped, unless the service sets `idleTimeoutMs` |
 | `serviceStartTimeoutMs` | `10000` | Budget of a service's `start()` |
@@ -456,7 +456,7 @@ default below, within the `serviceMax*` ceilings.
 | `serviceMaxPendingCalls` | `256` | Calls one instance may have waiting or running at once, and the largest `maxPendingCalls` a service may set (then `400-58`) |
 | `serviceTurnInstructionBudget` | `10000000` | Instructions one service turn (a call, a timer or a finished read, with its promise callbacks) may run before the instance fails |
 | `serviceTurnTimeoutMs` | `5000` | Time one service turn may spend running JavaScript before the instance fails. Waiting on I/O between turns doesn't count |
-| `serviceTurnMemoryBytes` | `64Mb` | Memory one service turn may allocate, less what the instance's event loop still holds, before the instance fails |
+| `serviceTurnMaxMemoryBytes` | `64Mb` | Memory one service turn may allocate, less what the instance's event loop still holds, before the instance fails |
 | `serviceNetMaxSockets` | `32` | Sockets one service instance may hold open. A service has no `scriptNetMaxBytes` budget |
 | `serviceRestartBackoffMs` | `1000` | How long a failed instance keeps answering its failure before the next call starts a new one |
 
@@ -471,11 +471,11 @@ How a cluster behaves is in [clustering.md](clustering.md).
 | `clusterBindAddress` | `0.0.0.0` | Interface the cluster port binds to |
 | `clusterAdvertisedAddress` | `127.0.0.1` | Address the other nodes use to reach this one |
 | `clusterSeeds` | blank | Comma-separated `host:port` of nodes to join through. Empty on the first node |
-| `nodeId` | blank | Stable node id. Blank generates one and keeps it in `filePath/cluster/node.id` |
+| `nodeId` | blank | Stable node id. Blank generates one and keeps it in `dataPath/cluster/node.id` |
 | `clusterExpectedSize` | `1` | Node count the write quorum is based on until membership settles |
 | `clusterSecret` | blank | Shared secret of the cluster port, at least 32 characters. Required in a cluster |
 | `clusterTlsEnabled` | `false` | Mutual TLS between nodes, with one keystore shared by all of them |
-| `clusterMaxFrameSize` | `256Mb` | Largest node-to-node message, at least twice `maxRequestSize` |
+| `clusterMaxFrameBytes` | `256Mb` | Largest node-to-node message, at least twice `maxRequestBytes` |
 | `clusterHandshakeTimeoutMs` | `5000` | Time a new peer connection has to introduce itself |
 | `clusterMaxClockSkewMs` | `3600000` | A version further than this in the future is refused. Keep it above the real clock skew |
 | `gossipIntervalMs` | `1000` | Heartbeat interval |
@@ -496,7 +496,7 @@ How a cluster behaves is in [clustering.md](clustering.md).
 | Key | Default | What it does |
 |---|---|---|
 | `faultInjectionEnabled` | `false` | Lets an admin pause or halt the node over the wire. Never in production |
-| `powerLossShadowPath` | blank | Directory for the power-loss test harness. Needs `faultInjectionEnabled`, outside `filePath` |
+| `powerLossShadowPath` | blank | Directory for the power-loss test harness. Needs `faultInjectionEnabled`, outside `dataPath` |
 
 ## Sizing
 
@@ -509,7 +509,7 @@ The heap holds four things:
 - script sockets, up to `maxConcurrentScripts x scriptNetMaxSockets` (64 x 8) open connections, each holding a virtual
   thread and one read's worth of bytes while a read is pending; a busy `net` user needs a file-descriptor limit to
   match;
-- [services](simplejs.md#services), up to `maxServicesPerNode x serviceTurnMemoryBytes` (64 x 64 MB) while every
+- [services](simplejs.md#services), up to `maxServicesPerNode x serviceTurnMaxMemoryBytes` (64 x 64 MB) while every
   instance runs a greedy turn, plus whatever each one keeps between turns, which only `scriptHeapCeilingPercent` bounds,
   and up to `maxServicesPerNode x serviceNetMaxSockets` (64 x 32) more open connections. Services don't take script
   slots, so this comes on top of the scripts' share;
@@ -566,10 +566,10 @@ bodies in memory are bounded by `maxConcurrentScripts x httpMaxRequestBytes`, no
 
 [Live entrypoint](protocol.md#live-entrypoints) streams hold their connection for up to `liveStreamLifetimeMs` but no
 script slot once open, so they count against `httpMaxConnections`, not the script keys. Size `httpMaxConnections` above
-`liveMaxStreams` plus the ordinary request traffic. Each stream's queries are re-run like a `LISTEN` on every write to
+`maxLiveStreams` plus the ordinary request traffic. Each stream's queries are re-run like a `LISTEN` on every write to
 the collections they read, so many streams over a busy collection cost `listenThreads` time, as many `LISTEN`s would.
 Behind a reverse proxy, turn off response buffering for live paths (the server sends `X-Accel-Buffering: no` for nginx)
-and set the proxy's read timeout above `liveHeartbeatMs`.
+and set the proxy's read timeout above `liveHeartbeatIntervalMs`.
 
 Each open connection holds a file descriptor. `httpMaxConnections=10000` needs a limit above it (`ulimit -n`) plus room
 for the client port and the data files. Docker's default is usually enough, a bare Linux login shell's 1024 is not.
@@ -592,21 +592,21 @@ gives by default. Set the defaults for the projects you don't watch, and raise t
 - Scripts, live streams, services, service memory and service CPU are counted per node, like `maxServicesPerNode`.
 - `dataBytes` is soft: a save is refused once the project's stored bytes have reached the quota, so the last one
   accepted can cross it, and the total can lag another node's writes by a moment. Deletes are always accepted.
-- Service memory is a reservation: each running instance holds `serviceTurnMemoryBytes` of the project's
+- Service memory is a reservation: each running instance holds `serviceTurnMaxMemoryBytes` of the project's
   `serviceMemoryBytes` for as long as it runs.
 - Service CPU is counted in SimpleJS instructions over the last 10 seconds. A project past its share has its next
   service turn wait, so its calls get slower rather than failing, and every service turn yields its carrier thread.
 - Lowering a quota below what a project already uses deletes nothing; new definitions, writes and starts are refused
   until it is under the quota again.
 
-`GET_PROJECT_STATS` shows each project's limits and use, and `mpp_quota_refusals_total` counts the refusals.
+`GET_PROJECT_STATS` shows each project's limits and use, and `mpp_quota_refused_total` counts the refusals.
 
 ### Debugging
 
 A paused run keeps everything a running one holds: its script slots (so paused runs count against the three concurrency
 keys), a trigger thread for a trigger run, the collection's write lock for a before trigger, and the locks of an open
 `db.transaction`. A paused schedule run makes the schedule skip its next occurrence. Each pause is bounded by
-`scriptDebugMaxPauseMs` and each session by `scriptDebugMaxPausedRunsPerSession`, and a session ends with its
+`scriptDebugMaxPauseMs` and each session by `maxPausedRunsPerDebugSession`, and a session ends with its
 connection, so a forgotten debugger releases everything it paused. `script_debug_paused_runs` above zero for long is a
 debugger left attached to a busy project.
 
@@ -625,13 +625,13 @@ And the server as a whole:
 
 | What | Up to |
 |---|---|
-| Snapshots while a dump runs | `snapshotMaxBytes` (1 GB) for each of up to `snapshotMaxOpen` (4), deleted when released |
+| Snapshots while a dump runs | `snapshotMaxBytes` (1 GB) for each of up to `maxSnapshots` (4), deleted when released |
 | Script run history | `scriptRunHistoryMaxRows` (100,000) rows per project, for `scriptRunHistoryRetentionMs` (7 days) |
-| Dead-lettered trigger runs | `triggerDeadLetterMaxRuns` (10,000) per project |
+| Dead-lettered trigger runs | `maxDeadLetteredRunsPerProject` (10,000) per project |
 | Cluster tombstones | One line per deleted document, for `tombstoneRetentionMs` (1 day) |
-| Logs | `(maxLogFiles + 1) x 2 x maxLogFileSize`, 1.6 GB with the defaults |
+| Logs | `(maxLogFiles + 1) x 2 x maxLogFileBytes`, 1.6 GB with the defaults |
 
-`mpp_live_bytes` and [`GET_PROJECT_STATS`](protocol.md#get_project_stats) give the live document bytes. Keep free
+`mpp_document_bytes` and [`GET_PROJECT_STATS`](protocol.md#get_project_stats) give the live document bytes. Keep free
 at least the size of the biggest collection's files, plus twice `walCheckpointBytes` for every collection written at
 once, plus `snapshotMaxBytes` while dumps run. On a full disk the server stays up and recovers once space is back
 ([Disk full](#disk-full)), but every write fails until then.
@@ -647,7 +647,7 @@ clean startup log:
 | `SECURITY WARNING: tlsEnabled=false, so client connections are plaintext` | `tlsEnabled=true` and a CA-issued keystore ([TLS](#tls--secure-connections)) |
 | `SECURITY WARNING: tlsKeystorePassword is still the shipped value` | Your own `tlsKeystorePassword` |
 | `SECURITY WARNING: these limits are set to 0, which turns them off` | A positive value for each key it names, unless something in front of the server enforces it |
-| `SECURITY WARNING: the data directory (filePath) at ... is accessible by group or other users` (also the log directory, the keystore, the resource key and `mpp.cfg`) | The `chmod` the line prints ([File permissions](#file-permissions)) |
+| `SECURITY WARNING: the data directory (dataPath) at ... is accessible by group or other users` (also the log directory, the keystore, the resource key and `mpp.cfg`) | The `chmod` the line prints ([File permissions](#file-permissions)) |
 | `SECURITY WARNING: the metrics endpoint on port ... without a metricsToken` | `metricsToken`, or `metricsBindAddress=127.0.0.1` |
 | `SECURITY WARNING: clusterTlsEnabled=false` | `clusterTlsEnabled=true` with one keystore shared by every node |
 | `SECURITY WARNING: scriptFetchAllowlist names ... exactly` | Removing that internal host from `scriptFetchAllowlist`, unless scripts must reach it |
@@ -669,7 +669,7 @@ Beyond that:
   inside the procedure, and set `httpPort=0` or `httpBindAddress` when nothing outside should reach them.
 - Give an AI assistant connected through [`--mcp`](mcp.md#choose-the-user-it-acts-as) its own user with the narrowest
   grants that work, and pass its password through `MPP_PASSWORD`. The triggers, schedules, entrypoints and mounts it
-  installs run as that user afterwards.
+  saves run as that user afterwards.
 - Grant script `RUN` only to people you would hand the project's [secrets](simplejs.md#configs-and-secrets): any script
   of the project can read every secret. Masking keeps them out of logs, errors and run history by accident, not from a
   script written to return them. Save services as a user with only the grants they need, since they run as that user.
@@ -742,19 +742,19 @@ services on this node.
 | `heap_used_bytes`, `heap_max_bytes` | gauge | | JVM heap |
 | `gc_collections_total`, `gc_seconds_total` | counter | `gc` | Garbage collections and their time, per collector |
 | `background_queued` | gauge | `queue` (`index`, `maintenance`, `history`) | Background work waiting |
-| `triggers_total` | counter | `outcome` (`fired`, `failed`, `dropped`, `retried`, `dead_lettered`) | Trigger runs |
-| `trigger_queue`, `schedule_queue` | gauge | | Trigger and schedule runs waiting |
-| `schedules_total` | counter | `outcome` (`fired`, `failed`, `skipped`, `dropped`) | Scheduled runs |
-| `scripts_running`, `scripts_rejected_total` | gauge, counter | | Scripts running, and scripts refused for lack of a slot |
+| `trigger_runs_total` | counter | `outcome` (`fired`, `failed`, `dropped`, `retried`, `dead_lettered`) | Trigger runs |
+| `trigger_runs_queued`, `schedule_runs_queued` | gauge | | Trigger and schedule runs waiting |
+| `schedule_runs_total` | counter | `outcome` (`fired`, `failed`, `skipped`, `dropped`) | Scheduled runs |
+| `scripts_running`, `scripts_refused_total` | gauge, counter | | Scripts running, and scripts refused for lack of a slot |
 | `script_debug_sessions`, `script_debug_paused_runs` | gauge | | Debug sessions attached through this node, and runs a debugger keeps paused here |
 | `script_debug_pauses_total` | counter | `reason` | Times a debugger paused a run here: `breakpoint`, `step`, `pause`, `debugger`, `exception` |
 | `in_doubt_transactions` | gauge | | Distributed transactions prepared here and not resolved yet |
 | `fsync_total`, `fsync_failures_total` | counter | | Forces to disk, and the ones that failed |
 | `fsync_duration_seconds` | histogram | | Time of one force |
-| `projects`, `collections`, `documents`, `live_bytes` | gauge | | Totals across all user projects |
+| `projects`, `collections`, `documents`, `document_bytes` | gauge | | Totals across all user projects |
 | `service_instances`, `service_reserved_memory_bytes` | gauge | `project` | Service instances running on this node, and the memory they reserve against the project's `serviceMemoryBytes` quota |
 | `service_instructions_total`, `service_throttled_turns_total` | counter | `project` | SimpleJS instructions a project's services ran on this node, and turns that waited for its `serviceInstructionsPerSecond` quota |
-| `quota_refusals_total` | counter | `quota` | Requests refused, and service turns throttled, by a [project quota](#project-quotas), by quota name |
+| `quota_refused_total` | counter | `quota` | Requests refused, and service turns throttled, by a [project quota](#project-quotas), by quota name |
 
 The histogram buckets go from 0.5 ms to 10 s.
 
@@ -778,22 +778,22 @@ Starting points in PromQL. Tune the windows to your traffic.
 | `increase(mpp_fsync_failures_total[5m]) > 0` | The disk refused to persist a write | [A failed fsync](#a-failed-fsync) |
 | `histogram_quantile(0.99, sum by (le) (rate(mpp_fsync_duration_seconds_bucket[5m]))) > 0.05` | Forces take over 50 ms, and every write waits for them | Check the disk's latency and what else writes to it |
 | `mpp_in_doubt_transactions > 0` for 10 minutes | A distributed transaction lost its coordinator | [In-doubt distributed transactions](#in-doubt-distributed-transactions) |
-| `increase(mpp_triggers_total{outcome="dead_lettered"}[1h]) > 0` | A trigger kept failing and was set aside | [Dead-lettered trigger runs](#dead-lettered-trigger-runs) |
-| `increase(mpp_triggers_total{outcome="dropped"}[1h]) > 0`, or the same for `mpp_schedules_total` | A full queue dropped a run | Raise the queue size or slow down what fires it |
+| `increase(mpp_trigger_runs_total{outcome="dead_lettered"}[1h]) > 0` | A trigger kept failing and was set aside | [Dead-lettered trigger runs](#dead-lettered-trigger-runs) |
+| `increase(mpp_trigger_runs_total{outcome="dropped"}[1h]) > 0`, or the same for `mpp_schedule_runs_total` | A full queue dropped a run | Raise the queue size or slow down what fires it |
 | `deriv(mpp_background_queued{queue="index"}[15m]) > 0` for 15 minutes | Index updates fall behind the writes | Writes will start answering `503-16`, check CPU and disk |
 | `mpp_heap_used_bytes / mpp_heap_max_bytes > 0.9` for 15 minutes | The heap is nearly full | [Sizing](#sizing) |
 | `mpp_unsent_response_bytes / mpp_unsent_response_limit_bytes > 0.8` | Clients read slower than they ask | Reads will start answering `503-17`, find the slow client |
 | `rate(mpp_connections_refused_total[5m]) > 0` | Connections hit a cap | Raise it, or find the client that leaks connections |
 | `sum by (code) (rate(mpp_requests_total{code=~"5.."}[5m])) > 0` | Server-side errors | Look the code up in the [error table](protocol.md#error-codes) |
-| `rate(mpp_scripts_rejected_total[5m]) > 0` | Every script slot was busy | Raise `maxConcurrentScripts` or find the slow script in `script_runs` |
-| `rate(mpp_quota_refusals_total[15m]) > 0` | A project hit one of its quotas | Find the project in `GET_PROJECT_STATS` `quotas`, then [raise its quota](protocol.md#set_project_quotas) or ask its owner why |
+| `rate(mpp_scripts_refused_total[5m]) > 0` | Every script slot was busy | Raise `maxConcurrentScripts` or find the slow script in `script_runs` |
+| `rate(mpp_quota_refused_total[15m]) > 0` | A project hit one of its quotas | Find the project in `GET_PROJECT_STATS` `quotas`, then [raise its quota](protocol.md#set_project_quotas) or ask its owner why |
 | `rate(mpp_service_throttled_turns_total[5m]) > 0` | A project's services run past their CPU share and are slowed | Raise its `serviceInstructionsPerSecond` quota or find the busy service |
-| `mpp_live_streams` near `liveMaxStreams` | New live streams will answer `503` | Raise `liveMaxStreams` and `httpMaxConnections`, or [close streams](protocol.md#close_live_streams) of a runaway entrypoint |
+| `mpp_live_streams` near `maxLiveStreams` | New live streams will answer `503` | Raise `maxLiveStreams` and `httpMaxConnections`, or [close streams](protocol.md#close_live_streams) of a runaway entrypoint |
 
 ## Logs
 
 Every entry goes to `logPath` and to standard output, so `docker logs` shows it too. There is one file per day,
-`yyyy-MM-dd.log`, rolled over to `yyyy-MM-dd.1.log` once it reaches `maxLogFileSize`. Files older than `maxLogFiles` days
+`yyyy-MM-dd.log`, rolled over to `yyyy-MM-dd.1.log` once it reaches `maxLogFileBytes`. Files older than `maxLogFiles` days
 are deleted.
 
 A line looks like `14:02:11.348519-INFO-org.ccg.mpp.ServerMain - MPP 0.1.0 starting`. An exception adds ` -> `
@@ -808,14 +808,14 @@ Every refusal is one `FATAL` line and exit status `1`. Nothing on disk changes, 
 
 | Line starts with | Cause and action |
 |---|---|
-| `Configuration validation failed, the application will not start:` | Every invalid key follows, separated by a literal `\n`. Fix `mpp.cfg` ([Configuration](#configuration)). This includes `httpPort (...) must be different from port`, `metricsPort` or `clusterPort` |
-| `Insecure configuration, the application will not start:` | A weak or missing `defaultAdminPassword` ([Bootstrap](#bootstrap)), or script fetch outside the jar. The line says which |
+| `Configuration validation failed, the server will not start:` | Every invalid key follows, separated by a literal `\n`. Fix `mpp.cfg` ([Configuration](#configuration)). This includes `httpPort (...) must be different from port`, `metricsPort` or `clusterPort` |
+| `Insecure configuration, the server will not start:` | A weak or missing `defaultAdminPassword` ([Bootstrap](#bootstrap)), or script fetch outside the jar. The line says which |
 | `The server will not start: .../format.json says this directory holds storage format` | The data directory belongs to another release. The line says which one to run ([compatibility.md](compatibility.md#the-format-stamp)) |
 | `The server will not start: could not bind the HTTP entrypoint listener to port` | `httpPort` is taken, or can't be bound on `httpBindAddress`. Pick a free port, or `httpPort=0` to turn the listener off |
 | `The server will not start: the resource key ... does not exist. Every node of a cluster` | A cluster node never generates the key. Copy `resourceKeyPath` from a running node and start again ([clustering.md](clustering.md#project-resources)) |
 | `The server will not start: the resource key ... does not exist (resourceKeyPath), and the projects hold secrets` | The key file is gone (a container recreated without `/app/certs`, a lost volume) and a new key couldn't read the stored secrets, so the server doesn't make one. Restore the file from the backup and start again. To give those secrets up, write a new key there yourself (32 random bytes in Base64 on one line), start, and save or delete each secret again |
 | `The server will not start: the resource key ... cannot be read` | The file is unreadable or doesn't hold 32 bytes in Base64, and some project holds a secret. Restore the file from the backup |
-| `The server will not start:` followed by anything else | The server can't prepare `filePath` or `logPath`, for example a missing permission. The line names the path |
+| `The server will not start:` followed by anything else | The server can't prepare `dataPath` or `logPath`, for example a missing permission. The line names the path |
 | `I/O error while starting server on port` | The client port is taken, or can't be bound on `bindAddress` |
 | `Failed to start the cluster server` | The cluster port couldn't open. The exception that follows says why |
 
@@ -879,10 +879,10 @@ Run it as the admin so every project is included, and keep the password in `MPP_
 ```sh
 #!/bin/sh
 set -eu
-out=/backups/mpp-$(date +%F).ldump.gz
+out=/backups/mpp-$(date +%F).jsonl.gz
 java -jar /opt/mpp/mpp.jar --dump --compress --host db.internal --tls > "$out.partial"
 mv "$out.partial" "$out"
-find /backups -name 'mpp-*.ldump.gz' -mtime +14 -delete
+find /backups -name 'mpp-*.jsonl.gz' -mtime +14 -delete
 ```
 
 The client exits with `1` when the dump stops and `3` when it can't connect or log in, so `set -e` leaves only the
@@ -927,7 +927,7 @@ mkdir -p /tmp/drill && cd /tmp/drill
 printf 'port=9899\nhttpPort=0\ndefaultAdminPassword=%s\n' "$DRILL_PASSWORD" > mpp.cfg
 java -XX:+UseG1GC -jar /opt/mpp/mpp.jar &
 until java -jar /opt/mpp/mpp.jar --health --port 9899 > /dev/null 2>&1; do sleep 1; done
-MPP_PASSWORD="$DRILL_PASSWORD" java -jar /opt/mpp/mpp.jar --restore --port 9899 < /backups/mpp-2026-11-12.ldump.gz
+MPP_PASSWORD="$DRILL_PASSWORD" java -jar /opt/mpp/mpp.jar --restore --port 9899 < /backups/mpp-2026-11-12.jsonl.gz
 MPP_PASSWORD="$DRILL_PASSWORD" java -jar /opt/mpp/mpp.jar --exec '{"type":"GET_PROJECT_STATS"}' --port 9899
 ```
 
@@ -936,7 +936,7 @@ delete `/tmp/drill`. A restore merges into what the server already has. To repla
 
 ### Copying the data directory
 
-A copy of `filePath` is only a valid backup when the server is stopped, and only as a whole: the `.wal` files,
+A copy of `dataPath` is only a valid backup when the server is stopped, and only as a whole: the `.wal` files,
 `format.json` and everything under `admin/` belong to it. Copying a running server's directory isn't supported. Restore
 such a copy only into the same release, with the resource key it was running with, or its secrets can't be read.
 
@@ -1022,7 +1022,7 @@ While full:
 - A read answered `503-19` hit a collection with such a write still pending. Retry once space is back.
 - Any other error means the write didn't happen.
 
-Free space under `filePath` (and `logPath` if it's the same disk), then watch the `Could not checkpoint` lines stop.
+Free space under `dataPath` (and `logPath` if it's the same disk), then watch the `Could not checkpoint` lines stop.
 
 ### A failed fsync
 
@@ -1058,7 +1058,7 @@ If it answers `409-15`, restart the server and run it again.
 A trigger that fails `triggerMaxAttempts` times is set aside with its last error.
 [`LIST_TRIGGER_RUNS`](protocol.md#list_trigger_runs-admin-only) lists them. Fix the cause, then replay or discard each
 one with [`RESOLVE_TRIGGER_RUN`](protocol.md#resolve_trigger_run-admin-only). They are deleted after
-`triggerDeadLetterRetentionMs`, or past `triggerDeadLetterMaxRuns` per project.
+`triggerDeadLetterRetentionMs`, or past `maxDeadLetteredRunsPerProject` per project.
 
 ### In-doubt distributed transactions
 

@@ -41,7 +41,7 @@ public class ClusterServerHandshakeTest {
     public void setUp() throws Exception {
         TestUtils.standardInitialSetup();
         origHandshake = config.longValue(ConfigKey.CLUSTER_HANDSHAKE_TIMEOUT_MS);
-        origFrame = config.sizeValue(ConfigKey.CLUSTER_MAX_FRAME_SIZE);
+        origFrame = config.sizeValue(ConfigKey.CLUSTER_MAX_FRAME_BYTES);
         cluster.start();
         cluster.configureMembership(1, ClusterTestHarness.node("self", cluster.serverPort()));
     }
@@ -53,7 +53,7 @@ public class ClusterServerHandshakeTest {
         }
         cluster.stop();
         TestUtils.setPrivateField(config, "clusterHandshakeTimeoutMs", origHandshake);
-        TestUtils.setPrivateField(config, "clusterMaxFrameSize", origFrame);
+        TestUtils.setPrivateField(config, "clusterMaxFrameBytes", origFrame);
         TestUtils.standardTearDown();
     }
 
@@ -177,8 +177,8 @@ public class ClusterServerHandshakeTest {
     }
 
     @Test
-    public void aFrameOverClusterMaxFrameSizeClosesTheConnection() throws Exception {
-        TestUtils.setPrivateField(config, "clusterMaxFrameSize", "8kb");
+    public void aFrameOverClusterMaxFrameBytesClosesTheConnection() throws Exception {
+        TestUtils.setPrivateField(config, "clusterMaxFrameBytes", "8kb");
         final var socket = authenticated();
         sendRaw(socket, "x".repeat(16 * 1024) + "\n");
         assertTrue(closedWithoutReply(socket));

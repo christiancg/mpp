@@ -62,7 +62,7 @@ public class LeftoverFolderAdoptionTest {
 
     private void createCollection(String db) {
         final var response = CollectionOperationHelper
-                .processCreateCollectionOperation(new CreateCollectionRequest(db, COLLECTION));
+                .processCreateCollection(new CreateCollectionRequest(db, COLLECTION));
         assertEquals(OperationStatus.OK, response.getStatus());
     }
 
@@ -145,7 +145,7 @@ public class LeftoverFolderAdoptionTest {
         assertTrue(dbDir.setWritable(false));
         try {
             final var response = CollectionOperationHelper
-                    .processCreateCollectionOperation(new CreateCollectionRequest(TestGlobals.PROJECT, COLLECTION));
+                    .processCreateCollection(new CreateCollectionRequest(TestGlobals.PROJECT, COLLECTION));
 
             assertEquals(ErrorCode.ERROR_CREATING_COLLECTION.getCode(), response.getErrorCode());
         } finally {
@@ -155,15 +155,14 @@ public class LeftoverFolderAdoptionTest {
 
     @Test
     public void test_create_project_moves_aside_a_populated_unregistered_folder() throws Exception {
-        assertEquals(OperationStatus.OK, ProjectOperationHelper
-                .processCreateProjectOperation(new CreateProjectRequest(PROJECT), null).getStatus());
+        assertEquals(OperationStatus.OK,
+                ProjectOperationHelper.processCreateProject(new CreateProjectRequest(PROJECT), null).getStatus());
         createCollection(PROJECT);
         fs.metadataFiles().writeProcedure(PROJECT, "oldproc", "{\"name\":\"oldproc\"}");
         cache.evictProject(PROJECT);
         AdminOperationHelper.deleteProjectEntry(PROJECT);
 
-        final var response = ProjectOperationHelper.processCreateProjectOperation(new CreateProjectRequest(PROJECT),
-                null);
+        final var response = ProjectOperationHelper.processCreateProject(new CreateProjectRequest(PROJECT), null);
 
         assertEquals(OperationStatus.OK, response.getStatus());
         assertTrue(fs.metadataFiles().listProcedureNames(PROJECT).isEmpty(),
@@ -180,8 +179,7 @@ public class LeftoverFolderAdoptionTest {
         final var root = new File(TestGlobals.PATH);
         assertTrue(root.setWritable(false));
         try {
-            final var response = ProjectOperationHelper.processCreateProjectOperation(new CreateProjectRequest(PROJECT),
-                    null);
+            final var response = ProjectOperationHelper.processCreateProject(new CreateProjectRequest(PROJECT), null);
 
             assertEquals(ErrorCode.ERROR_CREATING_PROJECT.getCode(), response.getErrorCode());
         } finally {

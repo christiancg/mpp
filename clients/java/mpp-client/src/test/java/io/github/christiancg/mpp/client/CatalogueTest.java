@@ -43,7 +43,7 @@ public class CatalogueTest {
         final var actual = new ArrayList<String>();
         for (final var code : ErrorCode.values()) {
             actual.add(code.code() + " " + code.name() + " " + code.status() + " " + code.isRetryable() + " "
-                    + code.defaultMessage().orElse(null));
+                    + code.message().orElse(null));
         }
         assertEquals(expected, actual);
     }

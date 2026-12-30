@@ -66,7 +66,7 @@ async def test_a_text_index_answers_text_filters_is_listed_apart_rebuilt_and_dro
     await shop.create()
     posts = shop.collection("posts")
     await posts.create()
-    await posts.save_all(
+    await posts.bulk_save(
         [
             {"_id": "p1", "title": "Red running shoes"},
             {"_id": "p2", "title": "Blue shoes for running"},

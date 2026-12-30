@@ -83,7 +83,7 @@ def raise_for(frame: JsonObject) -> MppError:
     message = text_of(frame.get("message")) or (details.message if details is not None else None) or "request failed"
     text = message if code is None else f"{message} ({code})"
     error_class = _error_class(code, status)
-    return error_class(text, code=code, status=status, operation=text_of(frame.get("type")))
+    return error_class(text, raw_code=code, status=status, operation=text_of(frame.get("type")))
 
 
 def documents(frame: JsonObject, field: str) -> list[Document]:

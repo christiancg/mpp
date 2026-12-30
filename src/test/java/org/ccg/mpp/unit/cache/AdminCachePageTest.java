@@ -84,7 +84,7 @@ public class AdminCachePageTest {
     public void test_reposition_after_vacuum_for_pages_collection()
             throws NoSuchFieldException, IllegalAccessException {
         AdminCache cache = new AdminCache();
-        final var pagesCollName = String.format(Globals.ADMIN_PAGES_PER_COLLECTION_NAME, "db", "coll");
+        final var pagesCollName = String.format(Globals.ADMIN_PAGES_PER_COLLECTION_NAME, "project", "coll");
         final var entry = new PkIndexEntry(Globals.ADMIN_PAGES_PROJECT_NAME, pagesCollName, "p1", 30, 10, 0);
         final var type = new ReflectionUtils.TypeToken<Map<String, List<PkIndexEntry>>>() {
         };
@@ -117,14 +117,14 @@ public class AdminCachePageTest {
             throws NoSuchFieldException, IllegalAccessException {
         AdminCache cache = new AdminCache();
         final var p0 = new AdminPageEntry("myProject", "myColl", 0L);
-        p0.setPageSize(Long.parseLong(System.getProperty("maxPageBytesOverride", "2097150")));
-        p0.setEntryCount(10);
+        p0.setSizeBytes(Long.parseLong(System.getProperty("maxPageBytesOverride", "2097150")));
+        p0.setDocumentCount(10);
         final var p1 = new AdminPageEntry("myProject", "myColl", 1L);
-        p1.setPageSize(200L);
-        p1.setEntryCount(1);
+        p1.setSizeBytes(200L);
+        p1.setDocumentCount(1);
         final var p2 = new AdminPageEntry("myProject", "myColl", 2L);
-        p2.setPageSize(Long.parseLong(System.getProperty("maxPageBytesOverride", "2097100")));
-        p2.setEntryCount(5);
+        p2.setSizeBytes(Long.parseLong(System.getProperty("maxPageBytesOverride", "2097100")));
+        p2.setDocumentCount(5);
 
         final var list = new ArrayList<AdminPageEntry>();
         list.add(p0);
@@ -144,11 +144,11 @@ public class AdminCachePageTest {
             throws NoSuchFieldException, IllegalAccessException {
         AdminCache cache = new AdminCache();
         final var p0 = new AdminPageEntry("myProject", "myColl", 0L);
-        p0.setPageSize(2_097_150L);
-        p0.setEntryCount(10);
+        p0.setSizeBytes(2_097_150L);
+        p0.setDocumentCount(10);
         final var p1 = new AdminPageEntry("myProject", "myColl", 1L);
-        p1.setPageSize(2_097_150L);
-        p1.setEntryCount(10);
+        p1.setSizeBytes(2_097_150L);
+        p1.setDocumentCount(10);
 
         final var list = new ArrayList<AdminPageEntry>();
         list.add(p0);
@@ -166,8 +166,8 @@ public class AdminCachePageTest {
     public void test_select_page_for_insert_with_pending_bytes() throws NoSuchFieldException, IllegalAccessException {
         AdminCache cache = new AdminCache();
         final var p0 = new AdminPageEntry("myProject", "myColl", 0L);
-        p0.setPageSize(1_000_000L);
-        p0.setEntryCount(10);
+        p0.setSizeBytes(1_000_000L);
+        p0.setDocumentCount(10);
 
         final var list = new ArrayList<AdminPageEntry>();
         list.add(p0);
@@ -199,8 +199,8 @@ public class AdminCachePageTest {
     @Test
     public void test_get_admin_page_entry_returns_correct_entry() {
         AdminCache cache = new AdminCache();
-        cache.updatePageSizeInMemory("db", "coll", 0L, 100L);
-        var entry = cache.getAdminPageEntry("db", "coll", 0L);
+        cache.updatePageSizeInMemory("project", "coll", 0L, 100L);
+        var entry = cache.getAdminPageEntry("project", "coll", 0L);
         assertNotNull(entry);
         assertEquals(0L, entry.getPage());
     }
@@ -208,15 +208,15 @@ public class AdminCachePageTest {
     @Test
     public void test_get_admin_page_entry_returns_null_for_missing_page() {
         AdminCache cache = new AdminCache();
-        cache.updatePageSizeInMemory("db", "coll", 0L, 100L);
-        var entry = cache.getAdminPageEntry("db", "coll", 99L);
+        cache.updatePageSizeInMemory("project", "coll", 0L, 100L);
+        var entry = cache.getAdminPageEntry("project", "coll", 99L);
         assertNull(entry);
     }
 
     @Test
     public void test_get_admin_page_entry_returns_null_when_no_pages() {
         AdminCache cache = new AdminCache();
-        var entry = cache.getAdminPageEntry("db", "coll", 0L);
+        var entry = cache.getAdminPageEntry("project", "coll", 0L);
         assertNull(entry);
     }
 
@@ -251,7 +251,7 @@ public class AdminCachePageTest {
                 "run1", 30, 10, 0);
         final var type = new ReflectionUtils.TypeToken<Map<String, PkIndexEntry>>() {
         };
-        TestUtils.getPrivateField(cache, "triggerRunsPkIndex", type).put("run1", adminRow);
+        TestUtils.getPrivateField(cache, "triggerRunPkIndexes", type).put("run1", adminRow);
 
         cache.repositionAfterVacuum(new VacuumedPage(Globals.ADMIN_PAGES_PROJECT_NAME,
                 String.format(Globals.ADMIN_PAGES_PER_COLLECTION_NAME, "trigger", "runs"), 0,
@@ -282,23 +282,23 @@ public class AdminCachePageTest {
         }
         final var row = cache.getPkIndexAndLoadIfNecessary(TestGlobals.PROJECT, TestGlobals.COLL).get(1);
         final var page = cache.getAdminPageEntry(TestGlobals.PROJECT, TestGlobals.COLL, row.getPage());
-        final var sizeBefore = page.getPageSize();
-        final var countBefore = page.getEntryCount();
+        final var sizeBefore = page.getSizeBytes();
+        final var countBefore = page.getDocumentCount();
         final var request = new DeleteRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         request.set_id("b");
 
         assertEquals(OperationStatus.OK, processor.processMessage(request).getStatus());
 
-        assertEquals(sizeBefore - row.getLength(), page.getPageSize(),
+        assertEquals(sizeBefore - row.getLength(), page.getSizeBytes(),
                 "the live bytes drop before the background worker runs, so the next placement sees them");
-        assertEquals(countBefore - 1, page.getEntryCount());
+        assertEquals(countBefore - 1, page.getDocumentCount());
     }
 
     @Test
     public void test_a_relocation_applies_the_source_page_delta_on_the_write_path() throws Exception {
         final var configuration = Configuration.getInstance();
-        final var shipped = configuration.getMaxPageSize();
-        TestUtils.setPrivateField(configuration, "maxPageSize", 1024L);
+        final var shipped = configuration.getMaxPageBytes();
+        TestUtils.setPrivateField(configuration, "maxPageBytes", 1024L);
         try {
             TestUtils.createTestProjectAndCollection();
             final var processor = IocContainer.get(OperationProcessor.class);
@@ -308,17 +308,17 @@ public class AdminCachePageTest {
             }
             final var row = cache.getPkIndexAndLoadIfNecessary(TestGlobals.PROJECT, TestGlobals.COLL).getFirst();
             final var source = cache.getAdminPageEntry(TestGlobals.PROJECT, TestGlobals.COLL, row.getPage());
-            final var sizeBefore = source.getPageSize();
-            final var countBefore = source.getEntryCount();
+            final var sizeBefore = source.getSizeBytes();
+            final var countBefore = source.getDocumentCount();
 
             assertEquals(OperationStatus.OK, save(processor, "a", 700));
 
             final var moved = cache.getPkIndexAndLoadIfNecessary(TestGlobals.PROJECT, TestGlobals.COLL).getFirst();
             assertNotEquals(row.getPage(), moved.getPage(), "the grown document must have been relocated");
-            assertEquals(sizeBefore - row.getLength(), source.getPageSize());
-            assertEquals(countBefore - 1, source.getEntryCount());
+            assertEquals(sizeBefore - row.getLength(), source.getSizeBytes());
+            assertEquals(countBefore - 1, source.getDocumentCount());
         } finally {
-            TestUtils.setPrivateField(configuration, "maxPageSize", shipped);
+            TestUtils.setPrivateField(configuration, "maxPageBytes", shipped);
         }
     }
 
@@ -326,8 +326,8 @@ public class AdminCachePageTest {
     public void test_a_negative_delta_for_an_untracked_page_creates_no_row() {
         AdminCache cache = new AdminCache();
 
-        cache.updatePageSizeInMemory("db", "coll", 3L, -100L, -1);
+        cache.updatePageSizeInMemory("project", "coll", 3L, -100L, -1);
 
-        assertNull(cache.getAdminPageEntry("db", "coll", 3L));
+        assertNull(cache.getAdminPageEntry("project", "coll", 3L));
     }
 }

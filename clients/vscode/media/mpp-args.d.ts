@@ -1,5 +1,5 @@
 declare namespace args {
-    type HttpArgs = mpp.HttpArgs;
+    type EntrypointArgs = mpp.EntrypointArgs;
     type MiddlewareArgs = mpp.MiddlewareArgs;
     type TriggerArgs = mpp.TriggerArgs;
     type AnyArgs = mpp.AnyArgs;

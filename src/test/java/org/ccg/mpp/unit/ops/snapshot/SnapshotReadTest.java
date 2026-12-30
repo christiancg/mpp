@@ -162,7 +162,7 @@ public class SnapshotReadTest {
 
     @Test
     public void test_a_document_relocated_by_growing_is_read_once_in_its_snapshot_version() throws Exception {
-        TestUtils.setPrivateField(Configuration.getInstance(), "maxPageSize", 1024L);
+        TestUtils.setPrivateField(Configuration.getInstance(), "maxPageBytes", 1024L);
         try {
             seed(5);
             final var snapshotId = support.start();
@@ -172,8 +172,8 @@ public class SnapshotReadTest {
             assertTrue(support.fs.pageFileCount(SnapshotTestSupport.PROJECT, SnapshotTestSupport.COLL) > pagesBefore);
             assertEquals(List.of("d0=0", "d1=1", "d2=2", "d3=3", "d4=4"), readAll(snapshotId, 2));
         } finally {
-            TestUtils.setPrivateField(Configuration.getInstance(), "maxPageSize",
-                    ConfigKey.MAX_PAGE_SIZE.defaultValue());
+            TestUtils.setPrivateField(Configuration.getInstance(), "maxPageBytes",
+                    ConfigKey.MAX_PAGE_BYTES.defaultValue());
         }
     }
 }

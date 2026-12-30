@@ -1,4 +1,4 @@
-An event the server pushes to a debug session. The known events arrive as the subclasses `DebugStopped`, `DebugContinued`, `DebugOutput`, `DebugRunEnded` and `DebugRunReleased`; any other arrives as a plain `DebugEvent`.
+An event the server pushes to a debug session. The known events arrive as the subclasses `DebugStoppedEvent`, `DebugContinuedEvent`, `DebugOutputEvent`, `DebugEndedEvent` and `DebugReleasedEvent`; any other arrives as a plain `DebugEvent`.
 
 @param SessionId the session's id
 @param Name the event's wire name, such as `stopped`

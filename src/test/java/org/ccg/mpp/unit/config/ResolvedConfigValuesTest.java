@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
 
 public class ResolvedConfigValuesTest {
     private static final ConfigKey[] KEYS = {ConfigKey.MAX_CONNECTIONS, ConfigKey.AUTH_FAILURE_DELAY_MAX_MS,
-            ConfigKey.MAX_PAGE_SIZE, ConfigKey.SYNC_WRITES};
+            ConfigKey.MAX_PAGE_BYTES, ConfigKey.SYNC_WRITES};
 
     private final Configuration config = Configuration.getInstance();
     private final String[] saved = new String[KEYS.length];
@@ -35,17 +35,17 @@ public class ResolvedConfigValuesTest {
     public void anOverrideReplacesTheResolvedValueOfEveryKind() {
         config.intValue(ConfigKey.MAX_CONNECTIONS);
         config.longValue(ConfigKey.AUTH_FAILURE_DELAY_MAX_MS);
-        config.sizeValue(ConfigKey.MAX_PAGE_SIZE);
+        config.sizeValue(ConfigKey.MAX_PAGE_BYTES);
         config.booleanValue(ConfigKey.SYNC_WRITES);
 
         config.override(ConfigKey.MAX_CONNECTIONS, "7");
         config.override(ConfigKey.AUTH_FAILURE_DELAY_MAX_MS, "1234");
-        config.override(ConfigKey.MAX_PAGE_SIZE, "4Kb");
+        config.override(ConfigKey.MAX_PAGE_BYTES, "4Kb");
         config.override(ConfigKey.SYNC_WRITES, "false");
 
         assertEquals(7, config.intValue(ConfigKey.MAX_CONNECTIONS));
         assertEquals(1234L, config.longValue(ConfigKey.AUTH_FAILURE_DELAY_MAX_MS));
-        assertEquals(4096L, config.sizeValue(ConfigKey.MAX_PAGE_SIZE));
+        assertEquals(4096L, config.sizeValue(ConfigKey.MAX_PAGE_BYTES));
         assertFalse(config.booleanValue(ConfigKey.SYNC_WRITES));
 
         config.override(ConfigKey.SYNC_WRITES, "true");

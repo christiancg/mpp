@@ -6,7 +6,7 @@ import java.util.List;
 import org.ccg.mpp.cache.Cache;
 import org.ccg.mpp.cluster.HybridClock;
 import org.ccg.mpp.cluster.msg.FilePayload;
-import org.ccg.mpp.cluster.msg.FileReplicationOp;
+import org.ccg.mpp.cluster.msg.FileReplicationEntry;
 import org.ccg.mpp.data.ProjectFilePath;
 import org.ccg.mpp.ex.InvalidFilePathException;
 import org.ccg.mpp.fs.FileChange;
@@ -75,7 +75,8 @@ public final class FileReplicaApplier {
         return true;
     }
 
-    private static boolean applyOne(ProjectFileReplica replica, FileReplicationOp op, long version) throws IOException {
+    private static boolean applyOne(ProjectFileReplica replica, FileReplicationEntry op, long version)
+            throws IOException {
         if (op.getType() == null) {
             return false;
         }
@@ -95,11 +96,11 @@ public final class FileReplicaApplier {
         };
     }
 
-    private static byte[] decode(FileReplicationOp op) {
+    private static byte[] decode(FileReplicationEntry op) {
         return Base64.getDecoder().decode(op.getContent());
     }
 
-    public static List<FileReplicationOp> listing(String projectName, long waitMillis) throws IOException {
+    public static List<FileReplicationEntry> listing(String projectName, long waitMillis) throws IOException {
         return FilePayloads.listing(store.replica(projectName, waitMillis).describe());
     }
 }

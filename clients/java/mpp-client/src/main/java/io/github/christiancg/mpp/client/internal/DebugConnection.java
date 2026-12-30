@@ -1,6 +1,6 @@
 package io.github.christiancg.mpp.client.internal;
 
-import io.github.christiancg.mpp.client.debug.DebugListener;
+import io.github.christiancg.mpp.client.debug.DebugHandler;
 import io.github.christiancg.mpp.client.error.DebugSessionEndedException;
 import io.github.christiancg.mpp.client.error.MppException;
 import io.github.christiancg.mpp.client.protocol.Operation;
@@ -17,15 +17,15 @@ final class DebugConnection implements RequestChannel {
 
     private final WireConnection connection;
     private final Duration requestTimeout;
-    private final DebugListener listener;
+    private final DebugHandler handler;
     private final ExecutorService dispatcher;
     private volatile boolean closing;
 
-    DebugConnection(WireConnection connection, Duration requestTimeout, DebugListener listener,
+    DebugConnection(WireConnection connection, Duration requestTimeout, DebugHandler handler,
             Consumer<DebugConnection> onGone) {
         this.connection = connection;
         this.requestTimeout = requestTimeout;
-        this.listener = listener;
+        this.handler = handler;
         this.dispatcher = Executors.newSingleThreadExecutor(runnable -> {
             final var thread = new Thread(runnable, "mpp-debug-" + DISPATCHER_IDS.incrementAndGet());
             thread.setDaemon(true);
@@ -63,10 +63,10 @@ final class DebugConnection implements RequestChannel {
     private void deliver(ObjectNode frame) {
         if (FrameRouter.isDebugEnd(frame)) {
             closing = true;
-            notify(() -> listener.onEnded((DebugSessionEndedException) ResponseDecoder.raise(frame)));
+            notify(() -> handler.onEnded((DebugSessionEndedException) ResponseDecoder.raise(frame)));
             connection.close();
         } else {
-            notify(() -> listener.onEvent(DebugReplies.event(frame)));
+            notify(() -> handler.onEvent(DebugReplies.event(frame)));
         }
     }
 
@@ -88,7 +88,7 @@ final class DebugConnection implements RequestChannel {
 
     private void failed(Throwable error) {
         try {
-            listener.onError(error);
+            handler.onError(error);
         } catch (RuntimeException ignored) {
         }
     }

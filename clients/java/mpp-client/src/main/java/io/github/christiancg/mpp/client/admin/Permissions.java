@@ -82,7 +82,7 @@ public final class Permissions {
             return this;
         }
 
-        public Builder scripts(String project, ScriptPermission permission) {
+        public Builder script(String project, ScriptPermission permission) {
             scripts.put(Objects.requireNonNull(project, "project"), Objects.requireNonNull(permission, "permission"));
             return this;
         }

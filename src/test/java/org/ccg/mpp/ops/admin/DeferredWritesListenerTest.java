@@ -108,7 +108,7 @@ public class DeferredWritesListenerTest {
         saveOne();
         final var id = TestGlobals.PROJECT + Globals.COLL_IDENTIFIER_SEPARATOR + TestGlobals.COLL;
         final var row = cache.getAdminPageEntries(TestGlobals.PROJECT, TestGlobals.COLL).getFirst();
-        row.setEntryCount(row.getEntryCount() + 1);
+        row.setDocumentCount(row.getDocumentCount() + 1);
 
         DeferredWrites.reconcileRowsOnNextUse(TestGlobals.PROJECT, TestGlobals.COLL);
         assertTrue(listener.pending(id), "a collection whose rows could not be reconciled waits for its next use");
@@ -123,7 +123,7 @@ public class DeferredWritesListenerTest {
         saveOne();
         final var id = TestGlobals.PROJECT + Globals.COLL_IDENTIFIER_SEPARATOR + TestGlobals.COLL;
         final var row = cache.getAdminPageEntries(TestGlobals.PROJECT, TestGlobals.COLL).getFirst();
-        row.setEntryCount(row.getEntryCount() + 1);
+        row.setDocumentCount(row.getDocumentCount() + 1);
         final var failing = Mockito.spy(fs);
         Mockito.doThrow(new IOException("No space left on device")).when(failing)
                 .readWholePkIndexFile(TestGlobals.PROJECT, TestGlobals.COLL);
@@ -189,6 +189,6 @@ public class DeferredWritesListenerTest {
 
     private int entryCount() {
         return cache.getAdminPageEntries(TestGlobals.PROJECT, TestGlobals.COLL).stream()
-                .mapToInt(AdminPageEntry::getEntryCount).sum();
+                .mapToInt(AdminPageEntry::getDocumentCount).sum();
     }
 }

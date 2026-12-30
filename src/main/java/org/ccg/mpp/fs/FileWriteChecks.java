@@ -76,7 +76,7 @@ final class FileWriteChecks {
     void withinLimits(long newSize, FileEntry replaced, int addedEntries) throws ProjectFileException {
         if (newSize > store.maxFileSize()) {
             throw new ProjectFileException(Reason.TOO_LARGE, "The file would hold " + newSize
-                    + " bytes, more than filesMaxFileSize (" + store.maxFileSize() + ")");
+                    + " bytes, more than filesMaxFileBytes (" + store.maxFileSize() + ")");
         }
         final var maxEntries = store.maxEntriesPerProject(projectName);
         if (addedEntries > 0 && manifest.entryCount() + (long) addedEntries > maxEntries) {

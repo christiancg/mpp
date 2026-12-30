@@ -33,7 +33,7 @@ public class ListenValidatorTest {
 
     @Test
     public void validate_listen_nullColl_returnsFail() {
-        final var req = new ListenRequest("db", null);
+        final var req = new ListenRequest("project", null);
         req.setPipeline(List.of());
 
         assertFalse(RequestValidator.validate(req).isValid());

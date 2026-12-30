@@ -90,7 +90,7 @@ public class DeleteValidationTest {
         final var result = RequestValidator
                 .validate(delete(null, new FieldOperator(FieldOperatorType.IN, "n", operands)));
 
-        assertEquals(ErrorCode.FILTER_OPERAND_LIMIT, result.getErrorCode());
+        assertEquals(ErrorCode.TOO_MANY_FILTER_OPERANDS, result.getErrorCode());
     }
 
     @Test
@@ -104,6 +104,6 @@ public class DeleteValidationTest {
         final var result = RequestValidator
                 .validate(delete(null, new ConjunctionOperator(ConjunctionOperatorType.OR, legs)));
 
-        assertEquals(ErrorCode.FILTER_OPERAND_LIMIT, result.getErrorCode());
+        assertEquals(ErrorCode.TOO_MANY_FILTER_OPERANDS, result.getErrorCode());
     }
 }

@@ -77,11 +77,11 @@ export function raiseAs<T extends MppError>(
     frame: JsonObject,
     ErrorType: new (message: string, options: MppErrorOptions) => T,
 ): T {
-    const code = textOf(frame.errorCode);
+    const rawCode = textOf(frame.errorCode);
     const status = statusOf(frame);
-    const message = textOf(frame.message) ?? errorCodeDetails(code)?.message ?? "request failed";
-    const text = code === undefined ? message : `${message} (${code})`;
-    return new ErrorType(text, { code, status, operation: textOf(frame.type) });
+    const message = textOf(frame.message) ?? errorCodeDetails(rawCode)?.message ?? "request failed";
+    const text = rawCode === undefined ? message : `${message} (${rawCode})`;
+    return new ErrorType(text, { rawCode, status, operation: textOf(frame.type) });
 }
 
 function isObject(node: Json | undefined): node is JsonObject {

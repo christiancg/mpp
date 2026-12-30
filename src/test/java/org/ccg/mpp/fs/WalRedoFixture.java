@@ -53,7 +53,7 @@ final class WalRedoFixture {
         }
         final var records = new TreeMap<String, String>();
         expected.forEach((id, value) -> records.put(id, StorageFixture.record(id, value)));
-        assertEquals(records, indexed, "the pk index points every id at its record");
+        assertEquals(records, indexed, "the primary-key index points every id at its record");
     }
 
     static Map<String, String> original() {

@@ -28,7 +28,7 @@ import org.ccg.mpp.ops.req.DeleteRequest;
 import org.ccg.mpp.ops.req.SaveProcedureRequest;
 import org.ccg.mpp.ops.req.agg.FieldOperatorType;
 import org.ccg.mpp.ops.req.agg.operators.FieldOperator;
-import org.ccg.mpp.ops.resp.DeleteManyResponse;
+import org.ccg.mpp.ops.resp.ConditionalDeleteResponse;
 import org.ccg.mpp.ops.resp.OperationResponse;
 import org.ccg.mpp.test.RequiresDirectorySync;
 import org.ccg.mpp.test.TestGlobals;
@@ -40,7 +40,7 @@ import org.junit.jupiter.api.Test;
 
 public class ConditionalDeleteTriggerTest {
     private static final String ACTOR = "alice";
-    private static final String RUNS_WAL = Globals.ADMIN_TRIGGER_RUNS_COLLECTION_NAME + Globals.WAL_EXTENSION;
+    private static final String RUNS_WAL = Globals.ADMIN_TRIGGER_RUNS_COLLECTION_NAME + Globals.WAL_FILE_EXTENSION;
     private static final long WAIT_MS = 10_000L;
     private final OperationProcessor processor = IocContainer.get(OperationProcessor.class);
     private final Cache cache = IocContainer.get(Cache.class);
@@ -112,7 +112,7 @@ public class ConditionalDeleteTriggerTest {
     public void test_a_deleted_trigger_fires_once_per_matched_document() throws Exception {
         installDeletedTrigger(TriggerDefinition.MODE_DOCUMENT);
 
-        assertEquals(3L, assertInstanceOf(DeleteManyResponse.class, deleteWhereNBelow(3)).getDeletedCount());
+        assertEquals(3L, assertInstanceOf(ConditionalDeleteResponse.class, deleteWhereNBelow(3)).getDeletedCount());
 
         final var events = awaitDispatches();
         assertEquals(3, events.size());
@@ -124,7 +124,7 @@ public class ConditionalDeleteTriggerTest {
     public void test_a_batch_trigger_fires_once_for_the_whole_conditional_delete() throws Exception {
         installDeletedTrigger(TriggerDefinition.MODE_BATCH);
 
-        assertEquals(4L, assertInstanceOf(DeleteManyResponse.class, deleteWhereNBelow(4)).getDeletedCount());
+        assertEquals(4L, assertInstanceOf(ConditionalDeleteResponse.class, deleteWhereNBelow(4)).getDeletedCount());
 
         final var events = awaitDispatches();
         assertEquals(1, events.size());
@@ -149,7 +149,7 @@ public class ConditionalDeleteTriggerTest {
     public void test_a_conditional_delete_matching_nothing_fires_nothing() throws Exception {
         installDeletedTrigger(TriggerDefinition.MODE_DOCUMENT);
 
-        assertEquals(0L, assertInstanceOf(DeleteManyResponse.class, deleteWhereNBelow(0)).getDeletedCount());
+        assertEquals(0L, assertInstanceOf(ConditionalDeleteResponse.class, deleteWhereNBelow(0)).getDeletedCount());
 
         assertEquals(List.of(), awaitDispatches());
         assertEquals(List.of(), TriggerRunLog.pending());

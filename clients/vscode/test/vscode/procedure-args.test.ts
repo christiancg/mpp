@@ -87,7 +87,7 @@ suite("args hints in a procedure follow what binds it", () => {
         await world.tearDown();
     });
 
-    test("an unbound procedure is offered every shape, and an entrypoint added later narrows it to HttpArgs", async () => {
+    test("an unbound procedure is offered every shape, and an entrypoint added later narrows it to EntrypointArgs", async () => {
         const uri = await open("free_args");
         await offeredOnce(
             uri,
@@ -105,7 +105,7 @@ suite("args hints in a procedure follow what binds it", () => {
             uri,
             HTTP_ONLY,
             [...TRIGGER_ONLY, ...MIDDLEWARE_ONLY],
-            "HttpArgs once an entrypoint binds it",
+            "EntrypointArgs once an entrypoint binds it",
         );
         await undefine("entrypoints/free_get.json");
         await offeredOnce(uri, [...HTTP_ONLY, ...TRIGGER_ONLY], [], "every shape again once the entrypoint is gone");

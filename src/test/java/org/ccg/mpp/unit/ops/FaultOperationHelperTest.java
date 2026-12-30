@@ -72,9 +72,9 @@ public class FaultOperationHelperTest {
 
     @Test
     public void test_arm_then_await_answers_ok_once_the_point_fired() {
-        final var armed = FaultOperationHelper.arm(arm("delete_tombstone_reserved", "halt", "db|coll"));
+        final var armed = FaultOperationHelper.arm(arm("delete_tombstone_reserved", "halt", "project|coll"));
         assertEquals(OperationStatus.OK, armed.getStatus());
-        injector.at(FaultPoint.DELETE_TOMBSTONE_RESERVED, "db|coll");
+        injector.at(FaultPoint.DELETE_TOMBSTONE_RESERVED, "project|coll");
         assertEquals(List.of(137), halts);
         assertEquals(OperationStatus.OK, FaultOperationHelper.await(await("DELETE_TOMBSTONE_RESERVED")).getStatus());
     }
@@ -91,7 +91,7 @@ public class FaultOperationHelperTest {
         FaultOperationHelper.arm(arm("WRITE_OWNERSHIP_RECHECKED", "HALT", null));
         assertEquals(OperationStatus.OK, FaultOperationHelper.release(release("PEER_REPLY")).getStatus());
         assertFalse(injector.dropsAt(FaultPoint.PEER_REPLY, "COMMIT_TX"));
-        injector.at(FaultPoint.WRITE_OWNERSHIP_RECHECKED, "db|coll");
+        injector.at(FaultPoint.WRITE_OWNERSHIP_RECHECKED, "project|coll");
         assertEquals(List.of(137), halts);
     }
 
@@ -101,7 +101,7 @@ public class FaultOperationHelperTest {
         FaultOperationHelper.arm(arm("WRITE_OWNERSHIP_RECHECKED", "HALT", null));
         assertEquals(OperationStatus.OK, FaultOperationHelper.release(release(null)).getStatus());
         assertFalse(injector.dropsAt(FaultPoint.PEER_REPLY, "COMMIT_TX"));
-        injector.at(FaultPoint.WRITE_OWNERSHIP_RECHECKED, "db|coll");
+        injector.at(FaultPoint.WRITE_OWNERSHIP_RECHECKED, "project|coll");
         assertTrue(halts.isEmpty());
     }
 }

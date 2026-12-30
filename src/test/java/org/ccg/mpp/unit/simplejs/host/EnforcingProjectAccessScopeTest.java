@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.UUID;
 import org.ccg.mpp.config.Globals;
 import org.ccg.mpp.conn.ClientTracker;
-import org.ccg.mpp.data.admin.AdminCollEntry;
+import org.ccg.mpp.data.admin.AdminCollectionEntry;
 import org.ccg.mpp.ejson.elements.JsonArray;
 import org.ccg.mpp.ejson.elements.JsonObject;
 import org.ccg.mpp.ejson.elements.JsonString;
@@ -44,8 +44,8 @@ public class EnforcingProjectAccessScopeTest {
         IocContainer.get(FileSystem.class).createCollectionFile(TestGlobals.PROJECT,
                 Globals.SCRIPT_RUNS_COLLECTION_NAME);
         AdminOperationHelper.createPageCollections(TestGlobals.PROJECT, Globals.SCRIPT_RUNS_COLLECTION_NAME);
-        AdminOperationHelper
-                .saveCollectionEntry(new AdminCollEntry(TestGlobals.PROJECT, Globals.SCRIPT_RUNS_COLLECTION_NAME));
+        AdminOperationHelper.saveCollectionEntry(
+                new AdminCollectionEntry(TestGlobals.PROJECT, Globals.SCRIPT_RUNS_COLLECTION_NAME));
     }
 
     @AfterAll

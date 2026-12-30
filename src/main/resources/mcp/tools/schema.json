@@ -3,7 +3,7 @@
   "tools": [
     {
       "name": "save_schema", "operation": "SAVE_SCHEMA", "title": "Save a collection schema",
-      "description": "Sets the JSON Schema (draft 2020-12) every write to the collection must satisfy. Needs admin or project ownership.",
+      "description": "Sets the JSON Schema (draft 2020-12) every write to the collection must satisfy. Needs READ_WRITE on the collection.",
       "reference": "mpp://protocol/save_schema",
       "annotations": {"readOnlyHint": false, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false},
       "inputSchema": {
@@ -17,7 +17,7 @@
     },
     {
       "name": "delete_schema", "operation": "DELETE_SCHEMA", "title": "Delete a collection schema",
-      "description": "Removes the collection's schema. Needs admin or project ownership.",
+      "description": "Removes the collection's schema. Needs READ_WRITE on the collection.",
       "reference": "mpp://protocol/delete_schema",
       "annotations": {"readOnlyHint": false, "destructiveHint": true, "idempotentHint": true, "openWorldHint": false},
       "inputSchema": {

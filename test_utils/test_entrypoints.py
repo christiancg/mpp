@@ -74,7 +74,7 @@ def write_config(work_dir: str, **overrides):
         "httpReadTimeoutMs": READ_TIMEOUT_MS, "scriptsEnabled": True, "scriptInstructionBudget": 2_000_000_000,
         "scriptTimeoutMs": 20000, "maxConcurrentScriptsPerUser": 1, "maxConcurrentScriptsPerProject": 0,
         "scriptRunHistoryEnabled": True, "scriptRunHistoryKinds": "CALL_PROCEDURE",
-        "liveMaxStreamsPerProject": 2, "liveHeartbeatMs": 3000,
+        "maxLiveStreamsPerProject": 2, "liveHeartbeatIntervalMs": 3000,
     }
     settings.update(overrides)
     bu.write_config(work_dir, PORT, **settings)
@@ -94,7 +94,7 @@ def test_get_with_path_params_query_and_headers(conn: Conn):
     reply = request("GET", f"{BASE}/echo/a%20b?tag=x&tag=y&flag", headers={"X-Request-Id": "r-9"})
     check("it answers 200", reply.status == 200, f"got {reply.status} {reply.body!r}")
     args = reply.json()
-    check("the entrypoint and method are named", args.get("entrypoint") == "echo" and args.get("method") == "GET",
+    check("the entrypoint and method are named", args.get("entrypointName") == "echo" and args.get("method") == "GET",
           f"got {args}")
     check("the path parameter is decoded", args.get("pathParams") == {"id": "a b"}, f"got {args}")
     check("the path is the part after the project", args.get("path") == "/echo/a%20b", f"got {args}")
@@ -220,8 +220,8 @@ def test_failed_runs_are_recorded_by_default(conn: Conn):
     check("an unsendable envelope is 500 with a runId", reply.status == 500 and "runId" in reply.json(),
           f"got {reply.status} {reply.body!r}")
     row = run_row(conn, reply.json().get("runId", ""))
-    check("an unsendable envelope is recorded as InvalidEnvelope",
-          row.get("outcome") == "ERROR" and row.get("errorName") == "InvalidEnvelope", f"got {row}")
+    check("an unsendable envelope is recorded as InvalidEnvelopeError",
+          row.get("outcome") == "ERROR" and row.get("errorName") == "InvalidEnvelopeError", f"got {row}")
     check("the successful run, written before both failures, left no row", entrypoint_rows(conn, "plainText") == [],
           f"got {entrypoint_rows(conn, 'plainText')}")
 
@@ -414,7 +414,7 @@ def test_auth_of_the_operations(admin: Conn):
 def check_reported_listener(conn: Conn, tls: bool):
     http = conn.send({"type": "SERVER_INFO"}).get("server", {}).get("http", {})
     check_field("http.port is the listener's port", http, "port", HTTP_PORT)
-    check_field(f"http.tls is {str(tls).lower()}", http, "tls", tls)
+    check_field(f"http.tlsEnabled is {str(tls).lower()}", http, "tlsEnabled", tls)
 
 
 def test_server_info_reports_the_listener():

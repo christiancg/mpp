@@ -13,15 +13,15 @@ class SaveResult:
 
 @dataclass(frozen=True, slots=True)
 class BulkSaveResult:
-    inserted: tuple[str, ...]
-    updated: tuple[str, ...]
+    inserted_ids: tuple[str, ...]
+    updated_ids: tuple[str, ...]
 
 
 @dataclass(frozen=True, slots=True)
 class ReindexResult:
     rebuilt_fields: tuple[str, ...]
-    primary_key_entries: float | None
-    unversioned_entries: float | None
+    primary_key_entry_count: float | None
+    unversioned_entry_count: float | None
 
 
 @dataclass(frozen=True, slots=True)

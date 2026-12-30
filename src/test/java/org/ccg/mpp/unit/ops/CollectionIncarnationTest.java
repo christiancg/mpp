@@ -75,7 +75,7 @@ public class CollectionIncarnationTest {
 
     @Test
     public void test_a_client_supplied_incarnation_is_ignored_and_one_is_minted() {
-        final var response = CollectionOperationHelper.processCreateCollectionOperation(forgedCreate(FORGED));
+        final var response = CollectionOperationHelper.processCreateCollection(forgedCreate(FORGED));
 
         assertEquals(OperationStatus.OK, response.getStatus());
         assertNotEquals(FORGED, incarnationOf(FORGED_TARGET));
@@ -84,7 +84,7 @@ public class CollectionIncarnationTest {
 
     @Test
     public void test_a_client_supplied_incarnation_does_not_advance_the_clock() {
-        CollectionOperationHelper.processCreateCollectionOperation(forgedCreate(FORGED));
+        CollectionOperationHelper.processCreateCollection(forgedCreate(FORGED));
 
         assertTrue(clock.current() < FORGED);
         assertTrue(clock.next() > 0);
@@ -92,10 +92,10 @@ public class CollectionIncarnationTest {
 
     @Test
     public void test_a_duplicate_client_create_keeps_the_existing_incarnation() {
-        CollectionOperationHelper.processCreateCollectionOperation(forgedCreate(0));
+        CollectionOperationHelper.processCreateCollection(forgedCreate(0));
         final var first = incarnationOf(FORGED_TARGET);
 
-        CollectionOperationHelper.processCreateCollectionOperation(forgedCreate(FORGED));
+        CollectionOperationHelper.processCreateCollection(forgedCreate(FORGED));
 
         assertEquals(first, incarnationOf(FORGED_TARGET));
     }

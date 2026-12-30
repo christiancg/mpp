@@ -47,7 +47,7 @@ public class DdlIT extends ServerIT {
         project.create();
         final var users = project.collection("users");
         users.create();
-        users.saveAll(List.of(Document.of("_id", "u1", "email", "a@x", "status", "on"),
+        users.bulkSave(List.of(Document.of("_id", "u1", "email", "a@x", "status", "on"),
                 Document.of("_id", "u2", "email", "b@x", "status", "off")));
         users.indexes().create("email", "status");
         users.indexes().create("email");
@@ -55,7 +55,7 @@ public class DdlIT extends ServerIT {
         assertEquals(List.of("email"), users.indexes().reindex("email").rebuiltFields());
         assertEquals(2, users.indexes().reindex().rebuiltFields().size());
         final var primary = users.indexes().reindexPrimaryKey();
-        assertEquals(OptionalLong.of(2), primary.primaryKeyEntries());
+        assertEquals(OptionalLong.of(2), primary.primaryKeyEntryCount());
         users.indexes().drop("status");
         users.indexes().drop("status");
         assertEquals(1, users.query().filter(field("status").eq("on")).count());
@@ -85,7 +85,7 @@ public class DdlIT extends ServerIT {
         project.create();
         final var posts = project.collection("posts");
         posts.create();
-        posts.saveAll(List.of(Document.of("_id", "p1", "title", "Red shoes for the Café"),
+        posts.bulkSave(List.of(Document.of("_id", "p1", "title", "Red shoes for the Café"),
                 Document.of("_id", "p2", "title", "Blue shoes"), Document.of("_id", "p3", "title", "Red hat")));
         posts.indexes().createText("title");
         posts.indexes().createText("title");

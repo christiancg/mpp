@@ -54,8 +54,8 @@ public class QueryAllocationBudgetTest {
     @BeforeAll
     static void loadFixture() throws Exception {
         TestUtils.standardInitialSetup();
-        shippedPageSize = configuration.getMaxPageSize();
-        TestUtils.setPrivateField(configuration, "maxPageSize", PAGE_SIZE);
+        shippedPageSize = configuration.getMaxPageBytes();
+        TestUtils.setPrivateField(configuration, "maxPageBytes", PAGE_SIZE);
         TestUtils.createTestProjectAndCollection();
         for (var start = 0; start < DOCS; start += BULK) {
             final var objects = new ArrayList<JsonObject>(BULK);
@@ -75,7 +75,7 @@ public class QueryAllocationBudgetTest {
 
     @AfterAll
     static void tearDown() throws Exception {
-        TestUtils.setPrivateField(configuration, "maxPageSize", shippedPageSize);
+        TestUtils.setPrivateField(configuration, "maxPageBytes", shippedPageSize);
         TestUtils.releaseAllLocks();
         TestUtils.standardTearDown();
     }

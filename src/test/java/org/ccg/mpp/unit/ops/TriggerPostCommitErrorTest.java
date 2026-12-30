@@ -56,7 +56,7 @@ public class TriggerPostCommitErrorTest {
         IocContainer.get(FileSystem.class).createCollectionFile(TestGlobals.PROJECT, AUDIT_COLL);
         AdminOperationHelper.createPageCollections(TestGlobals.PROJECT, AUDIT_COLL);
         AdminOperationHelper
-                .saveCollectionEntry(new org.ccg.mpp.data.admin.AdminCollEntry(TestGlobals.PROJECT, AUDIT_COLL));
+                .saveCollectionEntry(new org.ccg.mpp.data.admin.AdminCollectionEntry(TestGlobals.PROJECT, AUDIT_COLL));
         TriggerTestSupport.createDefiner(DEFINER);
     }
 
@@ -64,7 +64,7 @@ public class TriggerPostCommitErrorTest {
             ConfigKey.TRIGGER_RUN_LOG_ENABLED, ConfigKey.TRIGGER_MAX_ATTEMPTS, ConfigKey.TRIGGER_RETRY_BACKOFF_MS,
             ConfigKey.TRIGGER_RETRY_MAX_BACKOFF_MS, ConfigKey.TRIGGER_RUN_RETENTION_MS, ConfigKey.TRIGGER_TIMEOUT_MS,
             ConfigKey.SCRIPT_INSTRUCTION_BUDGET, ConfigKey.SCRIPT_MAX_SOURCE_BYTES, ConfigKey.SCRIPT_MAX_MEMORY_BYTES,
-            ConfigKey.PROCEDURE_CACHE_SIZE, ConfigKey.TRIGGER_MAX_DEPTH);
+            ConfigKey.PROCEDURE_CACHE_MAX_ENTRIES, ConfigKey.TRIGGER_MAX_DEPTH);
 
     @AfterAll
     static void tearDown() throws Exception {
@@ -89,7 +89,7 @@ public class TriggerPostCommitErrorTest {
         TestUtils.setPrivateField(configuration, "scriptInstructionBudget", 500_000L);
         TestUtils.setPrivateField(configuration, "scriptMaxSourceBytes", 262_144L);
         TestUtils.setPrivateField(configuration, "scriptMaxMemoryBytes", 67_108_864L);
-        TestUtils.setPrivateField(configuration, "procedureCacheSize", 128);
+        TestUtils.setPrivateField(configuration, "procedureCacheMaxEntries", 128);
         TestUtils.setPrivateField(configuration, "triggerMaxDepth", 3);
         requeued.clear();
         triggerExecutor.stop();
@@ -119,12 +119,12 @@ public class TriggerPostCommitErrorTest {
 
     private static void registerFencedCollectionWithoutItsFolder() throws Exception {
         AdminOperationHelper
-                .saveCollectionEntry(new org.ccg.mpp.data.admin.AdminCollEntry(TestGlobals.PROJECT, FENCED_COLL));
+                .saveCollectionEntry(new org.ccg.mpp.data.admin.AdminCollectionEntry(TestGlobals.PROJECT, FENCED_COLL));
     }
 
     private static void releaseTheFence() throws Exception {
-        for (final var txId : TxCommitLog.localCommitTxIds()) {
-            TxCommitLog.clearLocalCommit(txId);
+        for (final var transactionId : TxCommitLog.localCommitTransactionIds()) {
+            TxCommitLog.clearLocalCommit(transactionId);
         }
         TestUtils.releaseAllLocks();
         AdminOperationHelper.deleteCollectionEntry(TestGlobals.PROJECT, FENCED_COLL);
@@ -225,8 +225,8 @@ public class TriggerPostCommitErrorTest {
             assertTrue(requeued.isEmpty(),
                     "recovery finishes a half-applied commit, so re-running the body would apply it twice");
             final var record = runRecord(runId);
-            assertEquals(TriggerRunStatus.DEAD, record.getStatus());
-            assertTrue(record.getLastError().startsWith("CommitFenced"), record.getLastError());
+            assertEquals(TriggerRunStatus.DEAD_LETTERED, record.getStatus());
+            assertTrue(record.getLastError().startsWith("CommitFencedError"), record.getLastError());
         } finally {
             releaseTheFence();
         }

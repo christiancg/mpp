@@ -40,7 +40,7 @@ public final class ResponseDecoder {
         final var code = textOrNull(frame.get("errorCode"));
         final var status = statusOf(frame);
         final var message = Optional.ofNullable(textOrNull(frame.get("message")))
-                .orElseGet(() -> ErrorCode.fromCode(code).flatMap(ErrorCode::defaultMessage).orElse("request failed"));
+                .orElseGet(() -> ErrorCode.fromCode(code).flatMap(ErrorCode::message).orElse("request failed"));
         final var text = code == null ? message : message + " (" + code + ")";
         final var range = code == null || code.length() < 3 ? "" : code.substring(0, 3);
         if (code != null && UNKNOWN_OUTCOME.contains(code)) {

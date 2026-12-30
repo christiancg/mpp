@@ -51,10 +51,10 @@ public class ScheduleExecutorTest {
     @BeforeEach
     void reset() throws Exception {
         TestUtils.setPrivateField(configuration, "scriptTimeZone", "UTC");
-        TestUtils.setPrivateField(configuration, "scheduleQueueSize", 100);
+        TestUtils.setPrivateField(configuration, "scheduleQueueMaxRuns", 100);
         TestUtils.setPrivateField(configuration, "scheduleThreads", 2);
-        TestUtils.setPrivateField(configuration, "scheduleTickMs", 1000L);
-        TestUtils.setPrivateField(configuration, "scheduleRefreshMs", 60000L);
+        TestUtils.setPrivateField(configuration, "scheduleTickIntervalMs", 1000L);
+        TestUtils.setPrivateField(configuration, "scheduleRefreshIntervalMs", 60000L);
         TestUtils.setPrivateField(configuration, "clusterEnabled", false);
         for (final var name : fs.metadataFiles().listScheduleNames(TestGlobals.PROJECT)) {
             fs.metadataFiles().deleteSchedule(TestGlobals.PROJECT, name);
@@ -228,7 +228,7 @@ public class ScheduleExecutorTest {
 
     @Test
     public void test_drops_the_oldest_on_overflow() throws Exception {
-        TestUtils.setPrivateField(configuration, "scheduleQueueSize", 1);
+        TestUtils.setPrivateField(configuration, "scheduleQueueMaxRuns", 1);
         // A dispatcher without workers: nothing drains the queue, so the second submit really overflows it.
         executor = new ScheduleExecutor();
         TestUtils.setPrivateField(executor, "dispatcher", (Consumer<ScheduleRegistry.Entry>) _ -> {
@@ -274,8 +274,8 @@ public class ScheduleExecutorTest {
 
     @Test
     public void test_the_ticker_refreshes_the_registry_and_fires_what_is_due() throws Exception {
-        TestUtils.setPrivateField(configuration, "scheduleTickMs", 20L);
-        TestUtils.setPrivateField(configuration, "scheduleRefreshMs", 20L);
+        TestUtils.setPrivateField(configuration, "scheduleTickIntervalMs", 20L);
+        TestUtils.setPrivateField(configuration, "scheduleRefreshIntervalMs", 20L);
         register("s", true);
         final var latch = new CountDownLatch(1);
         executor = new ScheduleExecutor();

@@ -93,7 +93,7 @@ public class UserCacheEvictionTest {
         assertTrue(collectionMap.isEmpty());
     }
 
-    // Empty db name is invalid (< 3 chars per constraints); verify it still evicts only its own entries.
+    // Empty project name is invalid (< 3 chars per constraints); verify it still evicts only its own entries.
     @Test
     public void test_evict_project_empty_string() throws NoSuchFieldException, IllegalAccessException {
         UserCache cache = new UserCache();
@@ -306,7 +306,8 @@ public class UserCacheEvictionTest {
 
         cache.evictProject("testProject");
 
-        assertFalse(pkIndexMap.containsKey(collId), "a pk index with no cached documents must still be evicted");
+        assertFalse(pkIndexMap.containsKey(collId),
+                "a primary-key index with no cached documents must still be evicted");
     }
 
     @Test

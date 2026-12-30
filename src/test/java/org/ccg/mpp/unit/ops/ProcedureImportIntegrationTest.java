@@ -13,7 +13,7 @@ import org.ccg.mpp.cache.Cache;
 import org.ccg.mpp.config.Configuration;
 import org.ccg.mpp.data.DbEntry;
 import org.ccg.mpp.data.TriggerDefinition;
-import org.ccg.mpp.data.admin.AdminCollEntry;
+import org.ccg.mpp.data.admin.AdminCollectionEntry;
 import org.ccg.mpp.data.admin.AdminProjectEntry;
 import org.ccg.mpp.data.auth.PermissionLevel;
 import org.ccg.mpp.ejson.elements.JsonObject;
@@ -64,9 +64,9 @@ public class ProcedureImportIntegrationTest {
         final var fs = IocContainer.get(FileSystem.class);
         fs.createCollectionFile(TestGlobals.PROJECT, AUDIT_COLL);
         AdminOperationHelper.createPageCollections(TestGlobals.PROJECT, AUDIT_COLL);
-        AdminOperationHelper.saveCollectionEntry(new AdminCollEntry(TestGlobals.PROJECT, AUDIT_COLL));
+        AdminOperationHelper.saveCollectionEntry(new AdminCollectionEntry(TestGlobals.PROJECT, AUDIT_COLL));
         AdminOperationHelper.saveProjectEntry(new AdminProjectEntry(OTHER_PROJECT));
-        AdminOperationHelper.saveCollectionEntry(new AdminCollEntry(OTHER_PROJECT, TestGlobals.COLL));
+        AdminOperationHelper.saveCollectionEntry(new AdminCollectionEntry(OTHER_PROJECT, TestGlobals.COLL));
         fs.createProjectFolder(OTHER_PROJECT);
         fs.createCollectionFile(OTHER_PROJECT, TestGlobals.COLL);
         AdminOperationHelper.updateProjectOwners(TestGlobals.PROJECT, List.of(OWNER));
@@ -127,7 +127,7 @@ public class ProcedureImportIntegrationTest {
         TestUtils.setPrivateField(configuration, "scriptMaxSourceBytes", 262_144L);
         TestUtils.setPrivateField(configuration, "scriptMaxMemoryBytes", 67_108_864L);
         TestUtils.setPrivateField(configuration, "scriptMaxResultBytes", 16_777_216L);
-        TestUtils.setPrivateField(configuration, "procedureCacheSize", 128);
+        TestUtils.setPrivateField(configuration, "procedureCacheMaxEntries", 128);
         cache.removeTriggers(TestGlobals.PROJECT, TestGlobals.COLL);
         clearProcedures(TestGlobals.PROJECT);
         clearProcedures(OTHER_PROJECT);
@@ -390,7 +390,7 @@ public class ProcedureImportIntegrationTest {
     public void test_saving_a_procedure_with_an_unresolvable_import_is_refused() throws Exception {
         final var response = ProcedureOperationHelper.executeSave(new SaveProcedureRequest(TestGlobals.PROJECT,
                 "caller", "import { missing } from \"procedures/absent\"; export const x = missing;"), OWNER);
-        assertEquals(ErrorCode.PROCEDURE_IMPORT_NOT_FOUND.getCode(), response.getErrorCode(), response.getMessage());
+        assertEquals(ErrorCode.IMPORT_NOT_FOUND.getCode(), response.getErrorCode(), response.getMessage());
         assertTrue(response.getMessage().contains("procedures/absent"), response.getMessage());
         assertNull(cache.getProcedure(TestGlobals.PROJECT, "caller"), "nothing should have been stored");
     }
@@ -400,7 +400,7 @@ public class ProcedureImportIntegrationTest {
         saveDisabled();
         final var response = ProcedureOperationHelper.executeSave(new SaveProcedureRequest(TestGlobals.PROJECT,
                 "caller", "import { twice } from \"procedures/lib\"; export const x = twice;"), OWNER);
-        assertEquals(ErrorCode.PROCEDURE_IMPORT_NOT_FOUND.getCode(), response.getErrorCode(), response.getMessage());
+        assertEquals(ErrorCode.IMPORT_NOT_FOUND.getCode(), response.getErrorCode(), response.getMessage());
     }
 
     @Test

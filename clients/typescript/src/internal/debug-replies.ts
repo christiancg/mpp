@@ -1,11 +1,11 @@
 import type {
-    BreakpointsPlaced,
+    BreakpointsSet,
     DebugEvent,
-    DebugFrame,
+    StackFrame,
     DebugScope,
     DebugSource,
     DebugVariable,
-    EvaluateResult,
+    DebugEvaluation,
     PlacedBreakpoint,
     ScriptBreakpointsSet,
     StackTrace,
@@ -51,7 +51,7 @@ function placed(row: JsonObject): PlacedBreakpoint {
     };
 }
 
-export function breakpointsPlaced(reply: JsonObject): BreakpointsPlaced {
+export function breakpointsSet(reply: JsonObject): BreakpointsSet {
     return {
         procedureName: text(reply, "procedureName"),
         version: numberOf(reply.version) ?? -1,
@@ -69,7 +69,7 @@ export function scriptBreakpointsSet(reply: JsonObject): ScriptBreakpointsSet {
     };
 }
 
-function frame(row: JsonObject): DebugFrame {
+function frame(row: JsonObject): StackFrame {
     return {
         id: whole(row, "id"),
         name: text(row, "name"),
@@ -104,7 +104,7 @@ export function variables(reply: JsonObject): DebugVariable[] {
     }));
 }
 
-export function evaluated(reply: JsonObject): EvaluateResult {
+export function evaluated(reply: JsonObject): DebugEvaluation {
     return {
         value: text(reply, "value"),
         valueType: text(reply, "valueType"),

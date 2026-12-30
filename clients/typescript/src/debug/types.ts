@@ -32,7 +32,7 @@ export interface DebugOptions extends DebugSettings {
     onEnded?(reason: MppError | undefined): void | Promise<void>;
 }
 
-export interface DebugBreakpoint {
+export interface Breakpoint {
     readonly line: number;
     readonly condition?: string;
     readonly hitCondition?: string;
@@ -46,7 +46,7 @@ export interface PlacedBreakpoint {
     readonly message: string | undefined;
 }
 
-export interface BreakpointsPlaced {
+export interface BreakpointsSet {
     readonly procedureName: string;
     readonly version: number;
     readonly sourceHash: string | undefined;
@@ -60,7 +60,7 @@ export interface ScriptBreakpointsSet {
     readonly nodes: readonly string[];
 }
 
-export interface DebugFrame {
+export interface StackFrame {
     readonly id: number;
     readonly name: string;
     readonly module: string;
@@ -70,7 +70,7 @@ export interface DebugFrame {
 }
 
 export interface StackTrace {
-    readonly frames: readonly DebugFrame[];
+    readonly frames: readonly StackFrame[];
     readonly totalFrames: number;
 }
 
@@ -100,7 +100,7 @@ export interface VariablesOptions {
     readonly count?: number;
 }
 
-export interface EvaluateResult {
+export interface DebugEvaluation {
     readonly value: string;
     readonly valueType: string;
     readonly variablesReference: number;

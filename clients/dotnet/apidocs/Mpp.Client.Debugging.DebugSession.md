@@ -13,7 +13,7 @@ Changes which runs the session stops.
 ## ControlAsync(string, DebugAction, CancellationToken)
 Resumes, steps, pauses or releases a run.
 
-@param runId the run, from `DebugStopped.RunId`
+@param runId the run, from `DebugStoppedEvent.RunId`
 @param action what to do
 @param ct cancels the wait
 @returns a task that completes when the server accepted it
@@ -34,7 +34,7 @@ Detaches the session, ignoring a refusal or a lost connection.
 Evaluates an expression in a paused frame.
 
 @param runId the run
-@param frameId the frame, from `DebugStackFrame.Id`
+@param frameId the frame, from `StackFrame.Id`
 @param expression the JavaScript expression
 @param ct cancels the wait
 @returns the value
@@ -59,7 +59,7 @@ Pauses the next run of the project that reaches a statement, with reason `pause`
 Lists the scopes of a paused frame.
 
 @param runId the run
-@param frameId the frame, from `DebugStackFrame.Id`
+@param frameId the frame, from `StackFrame.Id`
 @param ct cancels the wait
 @returns the scopes, innermost first
 
@@ -96,11 +96,11 @@ Reads a paused run's stack.
 @param ct cancels the wait
 @returns the frames, innermost first
 
-## VariablesAsync(string, int, VariablesPage, CancellationToken)
+## VariablesAsync(string, int, VariablesOptions, CancellationToken)
 Lists the variables of a scope, or the children of a value.
 
 @param runId the run
 @param variablesReference a handle from `DebugScope`, `DebugVariable` or `DebugEvaluation`
-@param page which children to return, or null for all
+@param options which children to return, or null for all
 @param ct cancels the wait
 @returns the variables

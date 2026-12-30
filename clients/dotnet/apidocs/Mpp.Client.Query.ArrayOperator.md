@@ -24,7 +24,7 @@ The first operand raised to the second.
 ## Root
 The root of the first operand, of the degree given by the second.
 
-## Subs
+## Subtract
 The first operand minus the others.
 
 ## Sum

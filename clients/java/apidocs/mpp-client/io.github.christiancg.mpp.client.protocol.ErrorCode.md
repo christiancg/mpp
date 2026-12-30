@@ -69,7 +69,7 @@ unavailable) and the number is sequential.
 
 `400-17`: The project already has the maximum number of schedules.
 
-## PROCEDURE_IMPORT_NOT_FOUND
+## IMPORT_NOT_FOUND
 
 `400-18`: The source imports a procedure or shared module that does not exist.
 
@@ -105,7 +105,7 @@ unavailable) and the number is sequential.
 
 `400-26`: The transaction would exceed its size limit.
 
-## FILTER_OPERAND_LIMIT
+## TOO_MANY_FILTER_OPERANDS
 
 `400-27`: The filter has more operands than allowed.
 
@@ -153,7 +153,7 @@ unavailable) and the number is sequential.
 
 `400-38`: The user has the maximum number of listen registrations.
 
-## SCHEMA_TOO_MANY_PATTERNS
+## TOO_MANY_SCHEMA_PATTERNS
 
 `400-39`: The schema has more regular expressions than allowed.
 
@@ -245,7 +245,7 @@ unavailable) and the number is sequential.
 
 `400-61`: The REGEX pattern, its flags or the TEXT query is invalid.
 
-## REGEX_STEP_BUDGET
+## REGEX_STEP_BUDGET_EXCEEDED
 
 `400-62`: A REGEX filter ran out of steps or stack depth on one value.
 
@@ -451,7 +451,7 @@ unavailable) and the number is sequential.
 
 ## SNAPSHOT_ABORTED
 
-`409-17`: The snapshot was aborted and holds nothing any more; open a new one.
+`409-17`: The snapshot was aborted and holds nothing any more; start a new one.
 
 ## DOCUMENT_ALREADY_EXISTS
 
@@ -477,7 +477,7 @@ unavailable) and the number is sequential.
 
 `409-23`: The file was changed by someone else.
 
-## STATIC_MOUNT_PREFIX_TAKEN
+## STATIC_MOUNT_PREFIX_CONFLICT
 
 `409-24`: Another static mount of the project already serves this path prefix.
 
@@ -521,133 +521,133 @@ unavailable) and the number is sequential.
 
 `421-3`: This read joins collections the transaction wrote on different nodes.
 
-## AUTHENTICATION_ERROR
+## ERROR_AUTHENTICATING
 
-`500-1`: Error during authentication.
+`500-1`: Error authenticating.
 
 ## ERROR_CREATING_USER
 
-`500-2`: Error creating user.
+`500-2`: Error creating the user.
 
 ## ERROR_DELETING_USER
 
-`500-3`: Error deleting user.
+`500-3`: Error deleting the user.
 
 ## ERROR_SETTING_PASSWORD
 
-`500-4`: Error setting password.
+`500-4`: Error setting the password.
 
 ## ERROR_CHANGING_PERMISSIONS
 
-`500-5`: Error changing permissions.
+`500-5`: Error changing the permissions.
 
-## ERROR_BULK_SAVING
+## ERROR_SAVING_DOCUMENTS
 
-`500-6`: Error while saving documents.
+`500-6`: Error saving the documents.
 
-## ERROR_SAVING
+## ERROR_SAVING_DOCUMENT
 
-`500-7`: Error while saving document.
+`500-7`: Error saving the document.
 
-## ERROR_RETRIEVING
+## ERROR_FINDING_DOCUMENT
 
-`500-8`: Error while retrieving document.
+`500-8`: Error finding the document.
 
 ## ERROR_AGGREGATING
 
-`500-9`: Error while processing aggregation.
+`500-9`: Error processing the aggregation.
 
-## ERROR_DELETING
+## ERROR_DELETING_DOCUMENT
 
-`500-10`: Error while deleting document.
+`500-10`: Error deleting the document.
 
 ## ERROR_CREATING_PROJECT
 
-`500-11`: Error while creating project.
+`500-11`: Error creating the project.
 
-## ERROR_UPDATING_PROJECT_OWNERS
+## ERROR_SETTING_PROJECT_OWNERS
 
-`500-12`: Error updating project owners.
+`500-12`: Error setting the project owners.
 
 ## ERROR_DROPPING_PROJECT
 
-`500-13`: Error while dropping project.
+`500-13`: Error dropping the project.
 
 ## ERROR_LISTING_PROJECTS
 
-`500-14`: Error while listing projects.
+`500-14`: Error listing the projects.
 
 ## ERROR_CREATING_COLLECTION
 
-`500-15`: Error while creating collection.
+`500-15`: Error creating the collection.
 
 ## ERROR_DROPPING_COLLECTION
 
-`500-16`: Error while dropping collection.
+`500-16`: Error dropping the collection.
 
 ## ERROR_LISTING_COLLECTIONS
 
-`500-17`: Error while listing collections.
+`500-17`: Error listing the collections.
 
 ## ERROR_CREATING_INDEX
 
-`500-18`: Error while creating index.
+`500-18`: Error creating the index.
 
 ## ERROR_LISTING_USERS
 
-`500-19`: Error listing users.
+`500-19`: Error listing the users.
 
 ## ERROR_DROPPING_INDEX
 
-`500-20`: Error while dropping index.
+`500-20`: Error dropping the index.
 
 ## ERROR_REINDEXING
 
-`500-21`: Error while reindexing.
+`500-21`: Error reindexing the collection.
 
 ## ERROR_GATHERING_STATS
 
-`500-22`: Error while gathering project stats.
+`500-22`: Error gathering the project stats.
 
-## ERROR_LISTEN
+## ERROR_LISTENING
 
-`500-23`: Error while processing listen operation.
+`500-23`: Error processing the listen operation.
 
-## ERROR_TRANSACTION
+## ERROR_PROCESSING_TRANSACTION
 
-`500-24`: Error while processing transaction operation.
+`500-24`: Error processing the transaction operation.
 
 ## ERROR_SAVING_SCHEMA
 
-`500-25`: Error while saving collection schema.
+`500-25`: Error saving the schema.
 
 ## ERROR_DELETING_SCHEMA
 
-`500-26`: Error while deleting collection schema.
+`500-26`: Error deleting the schema.
 
 ## ERROR_SAVING_PROCEDURE
 
-`500-27`: Error while saving the procedure.
+`500-27`: Error saving the procedure.
 
 ## ERROR_DELETING_PROCEDURE
 
-`500-28`: Error while deleting the procedure.
+`500-28`: Error deleting the procedure.
 
 ## ERROR_SAVING_TRIGGER
 
-`500-29`: Error while saving the trigger.
+`500-29`: Error saving the trigger.
 
 ## ERROR_DELETING_TRIGGER
 
-`500-30`: Error while deleting the trigger.
+`500-30`: Error deleting the trigger.
 
 ## ERROR_SAVING_SCHEDULE
 
-`500-31`: Error while saving the schedule.
+`500-31`: Error saving the schedule.
 
 ## ERROR_DELETING_SCHEDULE
 
-`500-32`: Error while deleting the schedule.
+`500-32`: Error deleting the schedule.
 
 ## TRANSACTION_HALF_APPLIED
 
@@ -659,31 +659,31 @@ unavailable) and the number is sequential.
 
 ## ERROR_GATHERING_SERVER_INFO
 
-`500-35`: Error while gathering server info.
+`500-35`: Error gathering the server info.
 
 ## ERROR_STARTING_SNAPSHOT
 
-`500-36`: Error while opening the snapshot.
+`500-36`: Error starting the snapshot.
 
 ## ERROR_READING_SNAPSHOT
 
-`500-37`: Error while reading the snapshot.
+`500-37`: Error reading the snapshot.
 
 ## ERROR_SAVING_ENTRYPOINT
 
-`500-38`: Error while saving the entrypoint.
+`500-38`: Error saving the entrypoint.
 
 ## ERROR_DELETING_ENTRYPOINT
 
-`500-39`: Error while deleting the entrypoint.
+`500-39`: Error deleting the entrypoint.
 
 ## ERROR_SAVING_MIDDLEWARE
 
-`500-40`: Error while saving the middleware.
+`500-40`: Error saving the middleware.
 
 ## ERROR_DELETING_MIDDLEWARE
 
-`500-41`: Error while deleting the middleware.
+`500-41`: Error deleting the middleware.
 
 ## FILE_APPLY_PENDING
 
@@ -691,37 +691,37 @@ unavailable) and the number is sequential.
 
 ## ERROR_ACCESSING_FILES
 
-`500-43`: Error while accessing the project's files.
+`500-43`: Error accessing the project's files.
 
 ## ERROR_SAVING_STATIC_MOUNT
 
-`500-44`: Error while saving the static mount.
+`500-44`: Error saving the static mount.
 
 ## ERROR_DELETING_STATIC_MOUNT
 
-`500-45`: Error while deleting the static mount.
+`500-45`: Error deleting the static mount.
 
 ## ERROR_SAVING_SHARED_MODULE
 
-`500-46`: Error while saving the shared module.
+`500-46`: Error saving the shared module.
 
 ## ERROR_DELETING_SHARED_MODULE
 
-`500-47`: Error while deleting the shared module.
+`500-47`: Error deleting the shared module.
 
 ## ERROR_SAVING_RESOURCE
 
-`500-48`: Error while saving the resource.
+`500-48`: Error saving the resource.
 
 ## ERROR_DELETING_RESOURCE
 
-`500-49`: Error while deleting the resource.
+`500-49`: Error deleting the resource.
 
-## ERROR_UPDATING_PROJECT_QUOTAS
+## ERROR_SETTING_PROJECT_QUOTAS
 
-`500-50`: Error updating project quotas.
+`500-50`: Error setting the project quotas.
 
-## MAX_CONNECTIONS_REACHED
+## TOO_MANY_CONNECTIONS
 
 `503-1`: Max number of connections reached.
 
@@ -741,7 +741,7 @@ unavailable) and the number is sequential.
 
 `503-5`: Admin coordinator is synchronizing, retry shortly. Retryable.
 
-## SCRIPT_CONCURRENCY_LIMIT
+## TOO_MANY_RUNNING_SCRIPTS
 
 `503-6`: Too many scripts running, retry shortly.
 
@@ -801,11 +801,11 @@ unavailable) and the number is sequential.
 
 `503-21`: The server holds the maximum bytes of buffered transactions; the write was not buffered, retry shortly. Retryable.
 
-## SNAPSHOT_LIMIT_REACHED
+## TOO_MANY_SNAPSHOTS
 
 `503-22`: The server holds the maximum number of open snapshots; retry shortly. Retryable.
 
-## DEBUG_SESSION_LIMIT
+## TOO_MANY_DEBUG_SESSIONS
 
 `503-23`: The server holds the maximum number of debug sessions; retry shortly. Retryable.
 
@@ -813,7 +813,7 @@ unavailable) and the number is sequential.
 
 `503-24`: The node runs the maximum number of services; retry shortly.
 
-## PROJECT_SERVICES_AT_QUOTA
+## PROJECT_SERVICE_QUOTA_EXCEEDED
 
 `503-25`: The project runs the maximum number of services or service memory on this node; retry shortly. Not
 retried by the client: the run may have written.
@@ -830,7 +830,7 @@ retried by the client: the run may have written.
 
 @return `true` when resending the request is always safe
 
-## defaultMessage()
+## message()
 
 @return the server's default message
 

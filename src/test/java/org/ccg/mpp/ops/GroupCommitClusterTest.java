@@ -205,7 +205,7 @@ public class GroupCommitClusterTest {
         final var responses = fixture.runQueued(List.of(() -> fixture.delete("seed"), () -> fixture.delete("other")));
         recorder.failingFor(null);
 
-        final var deleting = ErrorCode.ERROR_DELETING.getCode();
+        final var deleting = ErrorCode.ERROR_DELETING_DOCUMENT.getCode();
         assertEquals(List.of(deleting, deleting), codes(responses));
         final var tombstones = fs.tombstones().read(TestGlobals.PROJECT, TestGlobals.COLL);
         assertFalse(tombstones.containsKey("seed"), String.valueOf(tombstones));
@@ -226,7 +226,7 @@ public class GroupCommitClusterTest {
         final var responses = fixture.runQueued(List.of(() -> fixture.delete("seed"), () -> fixture.delete("other")));
         recorder.failingFor(null);
 
-        final var deleting = ErrorCode.ERROR_DELETING.getCode();
+        final var deleting = ErrorCode.ERROR_DELETING_DOCUMENT.getCode();
         assertEquals(List.of(deleting, deleting), codes(responses));
         final var tombstones = fs.tombstones().read(TestGlobals.PROJECT, TestGlobals.COLL);
         assertFalse(tombstones.containsKey("seed"), String.valueOf(tombstones));
@@ -245,8 +245,8 @@ public class GroupCommitClusterTest {
         recorder.failingFor(null);
 
         assertEquals(
-                List.of(ErrorCode.WRITE_LOGGED_NOT_APPLIED.getCode(), ErrorCode.ERROR_SAVING.getCode(),
-                        ErrorCode.ERROR_SAVING.getCode()),
+                List.of(ErrorCode.WRITE_LOGGED_NOT_APPLIED.getCode(), ErrorCode.ERROR_SAVING_DOCUMENT.getCode(),
+                        ErrorCode.ERROR_SAVING_DOCUMENT.getCode()),
                 codes(responses),
                 "the delete's rewrite ended its group, so the delete is durable but its tombstone was never forced");
         assertNull(fixture.valueOf("seed"), "the durable delete stays applied");

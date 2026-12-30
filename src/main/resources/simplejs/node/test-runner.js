@@ -158,14 +158,14 @@ function createTestRunner({ natives, assert, inspect, args, MockTracker }) {
     function openEntry(node) {
         const line = natives.consoleLines();
         const entry = { name: node.name, path: node.path, status: "passed", line: node.line, durationMs: 0,
-            logs: [line, line] };
+            logRange: [line, line] };
         entries.push(entry);
         return entry;
     }
 
     function closeEntry(entry, started) {
         entry.durationMs = Math.max(0, Math.round((natives.now() - started) * 1000) / 1000);
-        entry.logs[1] = natives.consoleLines();
+        entry.logRange[1] = natives.consoleLines();
     }
 
     function reportWithoutRunning(node, status, reason, error) {

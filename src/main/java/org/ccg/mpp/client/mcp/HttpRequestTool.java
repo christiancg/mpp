@@ -66,7 +66,7 @@ final class HttpRequestTool {
         final var listener = http.asJsonObject();
         final var options = session.options();
         return new HttpExchange.Target(options.host(), listener.get("port").asJsonNumber().getValue().intValue(),
-                listener.get("tls").asJsonBoolean().getValue(), options.insecure());
+                listener.get("tlsEnabled").asJsonBoolean().getValue(), options.insecure());
     }
 
     static HttpExchange.Request requestOf(JsonObject arguments) {

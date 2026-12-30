@@ -22,11 +22,11 @@ public final class CommittedOpTriggers {
     }
 
     public static StagedTriggerRuns stage(List<AdminTransactionEntry> ops, String actingUser, int triggerDepth,
-            Transaction transaction, Map<String, ApplyOutcome> outcomes, String txId) {
+            Transaction transaction, Map<String, ApplyOutcome> outcomes, String transactionId) {
         final var saveWrites = new LinkedHashMap<TargetKey, LinkedHashMap<String, Boolean>>();
         final var deletes = new LinkedHashMap<TargetKey, List<DbEntry>>();
         for (final var op : ops) {
-            final var target = new TargetKey(op.getTargetProject(), op.getTargetColl());
+            final var target = new TargetKey(op.getTargetProject(), op.getTargetCollection());
             final var inserted = transaction.insertedIdsFor(op.getSeq());
             switch (op.getOpType()) {
                 case AdminTransactionEntry.OP_TYPE_SAVE, AdminTransactionEntry.OP_TYPE_BULK_SAVE -> {
@@ -49,8 +49,9 @@ public final class CommittedOpTriggers {
         var staged = StagedTriggerRuns.none();
         for (final var entry : deletes.entrySet()) {
             final var target = entry.getKey();
-            staged = StagedTriggerRuns.combine(staged, TriggerHelper.stageCommitted(target.projectName(),
-                    target.collName(), EventType.DELETED, entry.getValue(), actingUser, triggerDepth, txId, batch));
+            staged = StagedTriggerRuns.combine(staged,
+                    TriggerHelper.stageCommitted(target.projectName(), target.collName(), EventType.DELETED,
+                            entry.getValue(), actingUser, triggerDepth, transactionId, batch));
         }
         for (final var entry : saveWrites.entrySet()) {
             final var target = entry.getKey();
@@ -58,11 +59,11 @@ public final class CommittedOpTriggers {
             final var updatedIds = new ArrayList<String>();
             entry.getValue().forEach((id, wasInserted) -> (wasInserted ? createdIds : updatedIds).add(id));
             staged = StagedTriggerRuns.combine(staged, TriggerHelper.stageCommittedIds(target.projectName(),
-                    target.collName(), EventType.CREATED, createdIds, actingUser, triggerDepth, txId, batch));
+                    target.collName(), EventType.CREATED, createdIds, actingUser, triggerDepth, transactionId, batch));
             staged = StagedTriggerRuns.combine(staged, TriggerHelper.stageCommittedIds(target.projectName(),
-                    target.collName(), EventType.UPDATED, updatedIds, actingUser, triggerDepth, txId, batch));
+                    target.collName(), EventType.UPDATED, updatedIds, actingUser, triggerDepth, transactionId, batch));
         }
-        batch.flushStaging(TRANSACTION_SUBJECT + txId);
+        batch.flushStaging(TRANSACTION_SUBJECT + transactionId);
         return staged;
     }
 

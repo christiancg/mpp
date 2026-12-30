@@ -5,7 +5,7 @@ import static org.ccg.mpp.simplejs.host.ScriptErrorNames.CANCELLED;
 import static org.ccg.mpp.simplejs.host.ScriptErrorNames.EXHAUSTED_MEMORY_MESSAGE;
 import static org.ccg.mpp.simplejs.host.ScriptErrorNames.LIMIT;
 import static org.ccg.mpp.simplejs.host.ScriptErrorNames.MEMORY;
-import static org.ccg.mpp.simplejs.host.ScriptErrorNames.PENDING_RESULT;
+import static org.ccg.mpp.simplejs.host.ScriptErrorNames.RESULT_PENDING;
 import static org.ccg.mpp.simplejs.host.ScriptErrorNames.RESULT_TOO_LARGE;
 import static org.ccg.mpp.simplejs.host.ScriptErrorNames.TIMEOUT;
 
@@ -343,7 +343,7 @@ public final class SimpleJs {
             case UnsupportedNodeException error ->
                 new ScriptError("SyntaxError", "Unsupported syntax: " + error.getMessage());
             case ScriptPendingResultException error ->
-                new ScriptError(PENDING_RESULT, error.getMessage(), error.getCapturedStack());
+                new ScriptError(RESULT_PENDING, error.getMessage(), error.getCapturedStack());
             case SimpleJsRuntimeException error ->
                 new ScriptError(INTERNAL_ERROR, error.getMessage(), error.getCapturedStack());
             case OutOfMemoryError _, StackOverflowError _ -> new ScriptError(MEMORY, EXHAUSTED_MEMORY_MESSAGE);

@@ -1,6 +1,6 @@
 # AsyncTriggerRuns
 
-Trigger runs waiting to run, and the dead ones that exhausted their attempts.
+Trigger runs waiting to run, and the dead-lettered ones that exhausted their attempts.
 
 The sync class `TriggerRuns` has the same members; its methods block and return the value directly.
 

@@ -40,14 +40,14 @@ Deletes the module, whether or not it exists. Admin only.
 project
 @return the modules shared with a project the user can see
 
-## listFor(String)
+## list(String)
 
 @param project the project
 @return the modules shared with the project, without their source
 @throws io.github.christiancg.mpp.client.error.NotFoundException with `PROJECT_NOT_FOUND` when the project does not
 exist
 
-## listFor(String, boolean)
+## list(String, boolean)
 
 @param project the project
 @param includeSource whether to include each module's source, which needs script MANAGE on the project

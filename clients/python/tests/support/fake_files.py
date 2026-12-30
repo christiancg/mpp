@@ -12,14 +12,14 @@ Hook = Callable[[JsonObject], "JsonObject | None"]
 class FakeFiles:
     def __init__(self) -> None:
         self.files: dict[str, bytes] = {}
-        self.folders: set[str] = set()
+        self.directories: set[str] = set()
         self.versions: dict[str, int] = {}
         self.clock = 0
         self.hook: Hook = lambda request: None
 
-    def put(self, path: str, data: bytes) -> str:
+    def put(self, path: str, content: bytes) -> str:
         self.clock += 1
-        self.files[path] = data
+        self.files[path] = content
         self.versions[path] = self.clock
         return str(self.clock)
 
@@ -44,54 +44,54 @@ class FakeFiles:
         path = str(request["path"])
         segments = [segment for segment in path.split("/") if segment]
         missing = ["/" + "/".join(segments[:depth]) for depth in range(1, len(segments) + 1)]
-        created = [folder for folder in missing if folder not in self.folders]
-        self.folders.update(created)
+        created = [directory for directory in missing if directory not in self.directories]
+        self.directories.update(created)
         return ok(request, path=path, version=str(self.clock), createdCount=len(created))
 
     def _delete(self, request: JsonObject) -> JsonObject:
         path = str(request["path"])
-        if path not in self.folders:
+        if path not in self.directories:
             return ok(request, deletedCount=1 if self.files.pop(path, None) is not None else 0)
-        inside = [name for name in [*self.files, *self.folders] if name.startswith(path + "/")]
+        inside = [name for name in [*self.files, *self.directories] if name.startswith(path + "/")]
         if inside and request["recursive"] is not True:
             return error(request, "ERROR", "409-22")
         for name in inside:
             self.files.pop(name, None)
-            self.folders.discard(name)
-        self.folders.discard(path)
+            self.directories.discard(name)
+        self.directories.discard(path)
         return ok(request, deletedCount=len(inside) + 1)
 
     def _write(self, request: JsonObject) -> JsonObject:
         path = str(request["path"])
         content = str(request["content"])
-        data = content.encode("utf-8") if request["encoding"] == "utf8" else base64.b64decode(content)
+        stored = content.encode("utf-8") if request["encoding"] == "utf8" else base64.b64decode(content)
         if request["mode"] == "CREATE" and path in self.files:
             return error(request, "ERROR", "409-20")
         if request["mode"] == "APPEND":
-            data = self.files.get(path, b"") + data
-        version = self.put(path, data)
-        return ok(request, path=path, version=version, size=len(data))
+            stored = self.files.get(path, b"") + stored
+        version = self.put(path, stored)
+        return ok(request, path=path, version=version, size=len(stored))
 
     def _read(self, request: JsonObject) -> JsonObject:
         path = str(request["path"])
         if path not in self.files:
             return error(request, "NOT_FOUND", "404-14")
-        data = self.files[path]
+        stored = self.files[path]
         offset = int(str(request["offset"]))
         length = request.get("length")
-        end = len(data) if length is None else offset + int(str(length))
-        window = data[offset:end]
+        end = len(stored) if length is None else offset + int(str(length))
+        window = stored[offset:end]
         utf8 = request["encoding"] == "utf8"
         content = window.decode("utf-8") if utf8 else base64.b64encode(window).decode("ascii")
         return ok(
             request,
             path=path,
             version=str(self.versions[path]),
-            size=len(data),
+            size=len(stored),
             offset=offset,
             content=content,
             encoding=request["encoding"],
-            eof=end >= len(data),
+            eof=end >= len(stored),
         )
 
     def _move(self, request: JsonObject) -> JsonObject:
@@ -109,12 +109,12 @@ class FakeFiles:
         return request.get("recursive") is True or "/" not in name[len(prefix) :]
 
     def _entry(self, name: str) -> JsonObject:
-        if name in self.folders:
+        if name in self.directories:
             return {"path": name, "kind": "DIRECTORY", "size": 0, "version": "1", "updatedAt": 7}
         return {"path": name, "kind": "FILE", "size": len(self.files[name]), "version": "1", "updatedAt": 7}
 
     def _list(self, request: JsonObject) -> JsonObject:
-        names = sorted(name for name in [*self.files, *self.folders] if self._listed(request, name))
+        names = sorted(name for name in [*self.files, *self.directories] if self._listed(request, name))
         limit = int(str(request.get("limit") or 10000))
         page = names[:limit]
         entries = [self._entry(name) for name in page]

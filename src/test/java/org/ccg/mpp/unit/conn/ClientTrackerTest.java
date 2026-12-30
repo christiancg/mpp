@@ -246,35 +246,35 @@ public class ClientTrackerTest {
     public void test_transaction_write_holders_union_across_collections() {
         final var clientTracker = new ClientTracker();
         final var clientId = clientTracker.registerForwardedClient("u");
-        clientTracker.recordTransactionWrite(clientId, "db|a", "local");
-        clientTracker.recordTransactionWrite(clientId, "db|b", "10.0.0.2:9000");
-        clientTracker.recordTransactionWrite(clientId, "db|b", "10.0.0.3:9000");
+        clientTracker.recordTransactionWrite(clientId, "project|a", "local");
+        clientTracker.recordTransactionWrite(clientId, "project|b", "10.0.0.2:9000");
+        clientTracker.recordTransactionWrite(clientId, "project|b", "10.0.0.3:9000");
 
         assertEquals(Set.of("local", "10.0.0.2:9000", "10.0.0.3:9000"),
-                clientTracker.transactionWriteHolders(clientId, List.of("db|a", "db|b", "db|c")));
-        assertEquals(Set.of("local"), clientTracker.transactionWriteHolders(clientId, List.of("db|a")));
-        assertTrue(clientTracker.transactionWriteHolders(clientId, List.of("db|c")).isEmpty());
+                clientTracker.transactionWriteHolders(clientId, List.of("project|a", "project|b", "project|c")));
+        assertEquals(Set.of("local"), clientTracker.transactionWriteHolders(clientId, List.of("project|a")));
+        assertTrue(clientTracker.transactionWriteHolders(clientId, List.of("project|c")).isEmpty());
     }
 
     @Test
     public void test_clear_transaction_state_forgets_write_holders() {
         final var clientTracker = new ClientTracker();
         final var clientId = clientTracker.registerForwardedClient("u");
-        clientTracker.recordTransactionWrite(clientId, "db|a", "local");
+        clientTracker.recordTransactionWrite(clientId, "project|a", "local");
 
         clientTracker.clearTransactionState(clientId);
 
-        assertTrue(clientTracker.transactionWriteHolders(clientId, List.of("db|a")).isEmpty());
+        assertTrue(clientTracker.transactionWriteHolders(clientId, List.of("project|a")).isEmpty());
     }
 
     @Test
     public void test_unknown_client_has_no_write_holders() {
         final var clientTracker = new ClientTracker();
-        clientTracker.recordTransactionWrite(UUID.randomUUID(), "db|a", "local");
-        clientTracker.recordTransactionWrite(null, "db|a", "local");
+        clientTracker.recordTransactionWrite(UUID.randomUUID(), "project|a", "local");
+        clientTracker.recordTransactionWrite(null, "project|a", "local");
 
-        assertTrue(clientTracker.transactionWriteHolders(null, List.of("db|a")).isEmpty());
-        assertTrue(clientTracker.transactionWriteHolders(UUID.randomUUID(), List.of("db|a")).isEmpty());
+        assertTrue(clientTracker.transactionWriteHolders(null, List.of("project|a")).isEmpty());
+        assertTrue(clientTracker.transactionWriteHolders(UUID.randomUUID(), List.of("project|a")).isEmpty());
     }
 
     @Test

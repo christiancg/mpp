@@ -8,7 +8,7 @@ Its id.
 
 ## status
 
-`PENDING`, `DEAD` or `STAGED`.
+`PENDING`, `DEAD_LETTERED` or `STAGED`.
 
 ## project
 
@@ -18,7 +18,7 @@ Its project.
 
 Its collection.
 
-## trigger
+## triggerName
 
 The trigger.
 

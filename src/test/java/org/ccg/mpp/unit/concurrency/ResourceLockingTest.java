@@ -34,11 +34,11 @@ public class ResourceLockingTest {
     @Test
     public void test_write_lock_blocks_reader_until_released() throws Exception {
         final var rl = new ResourceLocking();
-        rl.lock("db", "coll");
+        rl.lock("project", "coll");
         final var acquired = new AtomicBoolean(false);
         final var reader = new Thread(() -> {
             try {
-                rl.lockRead("db", "coll");
+                rl.lockRead("project", "coll");
                 acquired.set(true);
             } catch (InterruptedException ignored) {
             }
@@ -46,7 +46,7 @@ public class ResourceLockingTest {
         reader.start();
         Thread.sleep(200);
         assertFalse(acquired.get(), "reader must block while a writer holds the collection");
-        rl.release("db", "coll");
+        rl.release("project", "coll");
         reader.join(2000);
         assertTrue(acquired.get(), "reader must proceed once the writer releases");
     }
@@ -54,20 +54,20 @@ public class ResourceLockingTest {
     @Test
     public void test_multiple_readers_proceed_concurrently() throws Exception {
         final var rl = new ResourceLocking();
-        rl.lockRead("db", "coll");
+        rl.lockRead("project", "coll");
         final var acquired = new AtomicBoolean(false);
         final var reader = new Thread(() -> {
             try {
-                rl.lockRead("db", "coll");
+                rl.lockRead("project", "coll");
                 acquired.set(true);
-                rl.releaseRead("db", "coll");
+                rl.releaseRead("project", "coll");
             } catch (InterruptedException ignored) {
             }
         });
         reader.start();
         reader.join(2000);
         assertTrue(acquired.get(), "a second reader must not be blocked by an existing reader");
-        rl.releaseRead("db", "coll");
+        rl.releaseRead("project", "coll");
     }
 
     @Test
@@ -77,66 +77,66 @@ public class ResourceLockingTest {
         final var release = new CountDownLatch(1);
         final var reader = new Thread(() -> {
             try {
-                rl.lockRead("db", "coll");
+                rl.lockRead("project", "coll");
                 holding.countDown();
                 release.await();
-                rl.releaseRead("db", "coll");
+                rl.releaseRead("project", "coll");
             } catch (InterruptedException ignored) {
             }
         });
         reader.start();
         holding.await();
-        assertFalse(rl.tryLockWrite("db", "coll"), "writer must not acquire while a reader holds the lock");
+        assertFalse(rl.tryLockWrite("project", "coll"), "writer must not acquire while a reader holds the lock");
         release.countDown();
         reader.join(2000);
-        assertTrue(rl.tryLockWrite("db", "coll"), "writer must acquire once readers are gone");
-        rl.releaseWrite("db", "coll");
+        assertTrue(rl.tryLockWrite("project", "coll"), "writer must acquire once readers are gone");
+        rl.releaseWrite("project", "coll");
     }
 
     @Test
     public void test_tryLockWrite_true_when_free() {
         final var rl = new ResourceLocking();
-        assertTrue(rl.tryLockWrite("db", "coll"));
-        rl.releaseWrite("db", "coll");
+        assertTrue(rl.tryLockWrite("project", "coll"));
+        rl.releaseWrite("project", "coll");
     }
 
     @Test
     public void test_release_unacquired_is_noop() {
         final var rl = new ResourceLocking();
-        assertDoesNotThrow(() -> rl.release("db", "coll"));
-        assertDoesNotThrow(() -> rl.releaseWrite("db", "coll"));
-        assertDoesNotThrow(() -> rl.releaseRead("db", "coll"));
-        assertDoesNotThrow(() -> rl.releaseIndex("db", "coll", "field"));
-        assertDoesNotThrow(() -> rl.releaseIndexRead("db", "coll", "field"));
+        assertDoesNotThrow(() -> rl.release("project", "coll"));
+        assertDoesNotThrow(() -> rl.releaseWrite("project", "coll"));
+        assertDoesNotThrow(() -> rl.releaseRead("project", "coll"));
+        assertDoesNotThrow(() -> rl.releaseIndex("project", "coll", "field"));
+        assertDoesNotThrow(() -> rl.releaseIndexRead("project", "coll", "field"));
     }
 
     @Test
     public void test_lock_creates_entry_and_marks_write_held() throws Exception {
         final var rl = new ResourceLocking();
-        rl.lock("db", "coll");
-        final var identifier = Cache.getCollectionIdentifier("db", "coll");
+        rl.lock("project", "coll");
+        final var identifier = Cache.getCollectionIdentifier("project", "coll");
         final var lock = locks(rl).get(identifier);
         assertNotNull(lock);
         assertTrue(lock.isWriteLockedByCurrentThread());
-        rl.release("db", "coll");
+        rl.release("project", "coll");
         assertFalse(lock.isWriteLockedByCurrentThread());
     }
 
     @Test
     public void test_index_write_and_read_locks() throws Exception {
         final var rl = new ResourceLocking();
-        rl.lockIndex("db", "coll", "field");
-        final var identifier = "db" + Globals.COLL_IDENTIFIER_SEPARATOR + "coll" + Globals.COLL_IDENTIFIER_SEPARATOR
-                + "field";
+        rl.lockIndex("project", "coll", "field");
+        final var identifier = "project" + Globals.COLL_IDENTIFIER_SEPARATOR + "coll"
+                + Globals.COLL_IDENTIFIER_SEPARATOR + "field";
         final var lock = locks(rl).get(identifier);
         assertNotNull(lock);
         assertTrue(lock.isWriteLockedByCurrentThread());
-        rl.releaseIndex("db", "coll", "field");
+        rl.releaseIndex("project", "coll", "field");
         assertFalse(lock.isWriteLockedByCurrentThread());
 
-        rl.lockIndexRead("db", "coll", "field");
+        rl.lockIndexRead("project", "coll", "field");
         assertEquals(1, lock.getReadHoldCount());
-        rl.releaseIndexRead("db", "coll", "field");
+        rl.releaseIndexRead("project", "coll", "field");
         assertEquals(0, lock.getReadHoldCount());
     }
 
@@ -165,23 +165,23 @@ public class ResourceLockingTest {
     @Test
     public void test_remove_lock() throws Exception {
         final var rl = new ResourceLocking();
-        rl.lock("db", "coll");
-        rl.release("db", "coll");
-        rl.removeLock("db", "coll");
-        final var identifier = Cache.getCollectionIdentifier("db", "coll");
+        rl.lock("project", "coll");
+        rl.release("project", "coll");
+        rl.removeLock("project", "coll");
+        final var identifier = Cache.getCollectionIdentifier("project", "coll");
         assertFalse(locks(rl).containsKey(identifier));
     }
 
     @Test
     public void test_remove_lock_while_held_does_not_strand_a_waiter() throws Exception {
         final var rl = new ResourceLocking();
-        rl.lock("db", "held");
+        rl.lock("project", "held");
         final var acquired = new CountDownLatch(1);
         final var waiter = new Thread(() -> {
             try {
-                rl.lock("db", "held");
+                rl.lock("project", "held");
                 acquired.countDown();
-                rl.release("db", "held");
+                rl.release("project", "held");
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
             }
@@ -189,8 +189,8 @@ public class ResourceLockingTest {
         waiter.start();
         Thread.sleep(200);
         assertEquals(1, acquired.getCount());
-        rl.removeLock("db", "held");
-        rl.release("db", "held");
+        rl.removeLock("project", "held");
+        rl.release("project", "held");
         assertTrue(acquired.await(5, TimeUnit.SECONDS), "the waiter must acquire once the holder releases");
         waiter.join(5000);
     }
@@ -198,59 +198,59 @@ public class ResourceLockingTest {
     @Test
     public void test_remove_lock_while_held_preserves_mutual_exclusion() throws Exception {
         final var rl = new ResourceLocking();
-        rl.lock("db", "excl");
-        rl.removeLock("db", "excl");
+        rl.lock("project", "excl");
+        rl.removeLock("project", "excl");
         final var stolen = new AtomicBoolean(true);
-        final var other = new Thread(() -> stolen.set(rl.tryLockWrite("db", "excl")));
+        final var other = new Thread(() -> stolen.set(rl.tryLockWrite("project", "excl")));
         other.start();
         other.join(5000);
         assertFalse(stolen.get(), "another thread must not acquire a collection lock that is still held");
-        rl.release("db", "excl");
+        rl.release("project", "excl");
     }
 
     @Test
     public void test_remove_lock_is_a_noop_while_a_waiter_is_queued() throws Exception {
         final var rl = new ResourceLocking();
-        rl.lock("db", "queued");
+        rl.lock("project", "queued");
         final var waiter = new Thread(() -> {
             try {
-                rl.lock("db", "queued");
-                rl.release("db", "queued");
+                rl.lock("project", "queued");
+                rl.release("project", "queued");
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
             }
         });
         waiter.start();
         Thread.sleep(200);
-        rl.removeLock("db", "queued");
-        assertTrue(locks(rl).containsKey(Cache.getCollectionIdentifier("db", "queued")));
-        rl.release("db", "queued");
+        rl.removeLock("project", "queued");
+        assertTrue(locks(rl).containsKey(Cache.getCollectionIdentifier("project", "queued")));
+        rl.release("project", "queued");
         waiter.join(5000);
     }
 
     @Test
     public void test_index_lock_eviction_uses_the_same_atomicity_as_collections() throws Exception {
         final var rl = new ResourceLocking();
-        rl.lockIndex("db", "idx", "held");
-        rl.lockIndex("db", "idx", "free");
-        rl.releaseIndex("db", "idx", "free");
+        rl.lockIndex("project", "idx", "held");
+        rl.lockIndex("project", "idx", "free");
+        rl.releaseIndex("project", "idx", "free");
 
-        rl.removeLock("db", "idx");
+        rl.removeLock("project", "idx");
 
-        final var heldKey = Cache.getCollectionIdentifier("db", "idx") + "|held";
-        final var freeKey = Cache.getCollectionIdentifier("db", "idx") + "|free";
+        final var heldKey = Cache.getCollectionIdentifier("project", "idx") + "|held";
+        final var freeKey = Cache.getCollectionIdentifier("project", "idx") + "|free";
         assertTrue(locks(rl).containsKey(heldKey), "an index lock that is still held must not be evicted");
         assertFalse(locks(rl).containsKey(freeKey));
-        rl.releaseIndex("db", "idx", "held");
+        rl.releaseIndex("project", "idx", "held");
     }
 
     @Test
     public void test_remove_lock_evicts_when_unheld_and_unqueued() throws Exception {
         final var rl = new ResourceLocking();
-        rl.lock("db", "free");
-        rl.release("db", "free");
-        rl.removeLock("db", "free");
-        assertFalse(locks(rl).containsKey(Cache.getCollectionIdentifier("db", "free")));
+        rl.lock("project", "free");
+        rl.release("project", "free");
+        rl.removeLock("project", "free");
+        assertFalse(locks(rl).containsKey(Cache.getCollectionIdentifier("project", "free")));
     }
 
     // An interrupted read-lock acquisition has to release the locks it already took: the caller only
@@ -258,8 +258,8 @@ public class ResourceLockingTest {
     @Test
     public void test_interrupted_read_lock_acquisition_releases_what_it_took() throws Exception {
         final var rl = new ResourceLocking();
-        final var first = Cache.getCollectionIdentifier("db", "aColl");
-        final var second = Cache.getCollectionIdentifier("db", "bColl");
+        final var first = Cache.getCollectionIdentifier("project", "aColl");
+        final var second = Cache.getCollectionIdentifier("project", "bColl");
         final var writerHolds = new CountDownLatch(1);
         final var writerMayRelease = new CountDownLatch(1);
         final var writer = new Thread(() -> {
@@ -371,8 +371,8 @@ public class ResourceLockingTest {
     @Test
     public void test_acquire_write_locks_not_held_skips_a_lock_this_thread_already_holds() throws Exception {
         final var rl = new ResourceLocking();
-        final var held = Cache.getCollectionIdentifier("db", "held");
-        final var free = Cache.getCollectionIdentifier("db", "free");
+        final var held = Cache.getCollectionIdentifier("project", "held");
+        final var free = Cache.getCollectionIdentifier("project", "free");
         rl.lockWrite(held);
 
         final var acquired = rl.acquireWriteLocksNotHeld(List.of(held, free), 1000);
@@ -385,7 +385,7 @@ public class ResourceLockingTest {
     @Test
     public void test_release_write_locks_held_by_current_thread_unwinds_every_reentrant_hold() throws Exception {
         final var rl = new ResourceLocking();
-        final var id = Cache.getCollectionIdentifier("db", "reentrant");
+        final var id = Cache.getCollectionIdentifier("project", "reentrant");
         rl.lockWrite(id);
         rl.lockWrite(id);
         rl.acquireWriteLocksNotHeld(List.of(id), 0L);
@@ -395,8 +395,8 @@ public class ResourceLockingTest {
         assertFalse(rl.isWriteLockedByCurrentThread(id));
         final var acquiredElsewhere = new AtomicBoolean(false);
         final var other = new Thread(() -> {
-            acquiredElsewhere.set(rl.tryLockWrite("db", "reentrant"));
-            rl.releaseWrite("db", "reentrant");
+            acquiredElsewhere.set(rl.tryLockWrite("project", "reentrant"));
+            rl.releaseWrite("project", "reentrant");
         });
         other.start();
         other.join(5000);
@@ -410,10 +410,10 @@ public class ResourceLockingTest {
         final var release = new CountDownLatch(1);
         final var writer = new Thread(() -> {
             try {
-                rl.lockIndex("db", "coll", "field");
+                rl.lockIndex("project", "coll", "field");
                 held.countDown();
                 release.await();
-                rl.releaseIndex("db", "coll", "field");
+                rl.releaseIndex("project", "coll", "field");
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
             }
@@ -421,23 +421,23 @@ public class ResourceLockingTest {
         writer.start();
         assertTrue(held.await(5, TimeUnit.SECONDS));
 
-        assertFalse(rl.tryLockIndexRead("db", "coll", "field"), "a reader must not wait behind an index writer");
+        assertFalse(rl.tryLockIndexRead("project", "coll", "field"), "a reader must not wait behind an index writer");
 
         release.countDown();
         writer.join(5_000);
-        assertTrue(rl.tryLockIndexRead("db", "coll", "field"), "the read lock is free once the writer is done");
-        rl.releaseIndexRead("db", "coll", "field");
+        assertTrue(rl.tryLockIndexRead("project", "coll", "field"), "the read lock is free once the writer is done");
+        rl.releaseIndexRead("project", "coll", "field");
     }
 
     @Test
     public void test_try_lock_index_read_is_reentrant_for_the_writer() throws Exception {
         final var rl = new ResourceLocking();
-        rl.lockIndex("db", "coll", "field");
+        rl.lockIndex("project", "coll", "field");
 
-        assertTrue(rl.tryLockIndexRead("db", "coll", "field"), "the index writer can still read its own index");
+        assertTrue(rl.tryLockIndexRead("project", "coll", "field"), "the index writer can still read its own index");
 
-        rl.releaseIndexRead("db", "coll", "field");
-        rl.releaseIndex("db", "coll", "field");
+        rl.releaseIndexRead("project", "coll", "field");
+        rl.releaseIndex("project", "coll", "field");
     }
 
     @Test

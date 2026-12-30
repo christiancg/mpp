@@ -27,7 +27,7 @@ import org.ccg.mpp.cluster.msg.ClusterMessageType;
 import org.ccg.mpp.config.Configuration;
 import org.ccg.mpp.config.Globals;
 import org.ccg.mpp.data.DbEntry;
-import org.ccg.mpp.data.admin.AdminCollEntry;
+import org.ccg.mpp.data.admin.AdminCollectionEntry;
 import org.ccg.mpp.data.admin.AdminProjectEntry;
 import org.ccg.mpp.data.admin.AdminUserEntry;
 import org.ccg.mpp.ejson.EJson;
@@ -81,7 +81,7 @@ public class AdminRecordReplicationIntegrationTest {
 
     private AdminRecord collection(String collName) {
         return new AdminRecord(AdminRecordKey.collection(TestGlobals.PROJECT, collName), clock.next(),
-                bodyOf(new AdminCollEntry(TestGlobals.PROJECT, collName)));
+                bodyOf(new AdminCollectionEntry(TestGlobals.PROJECT, collName)));
     }
 
     private AdminRecord bob() {
@@ -117,7 +117,7 @@ public class AdminRecordReplicationIntegrationTest {
     public void test_a_record_whose_parent_is_unknown_is_not_acknowledged() throws Exception {
         cluster.configureRemoteCoordinator();
         final var orphan = new AdminRecord(AdminRecordKey.collection("nodb", "coll"), clock.next(),
-                bodyOf(new AdminCollEntry("nodb", "coll")));
+                bodyOf(new AdminCollectionEntry("nodb", "coll")));
         final var ack = pool.request(cluster.serverAddress(), replicateAdmin(orphan), 3000);
         assertEquals(ClusterMessageType.ERROR, ack.getType());
         assertNull(cache.getAdminCollectionEntry("nodb", "coll"));

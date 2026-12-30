@@ -140,15 +140,15 @@ public class DeleteOperationHelperBulkTest {
         final var rows = cache.getPkIndexAndLoadIfNecessary(PROJECT, COLL);
         final var page = rows.getFirst().getPage();
         final var before = cache.getAdminPageEntry(PROJECT, COLL, page);
-        final var sizeBefore = before.getPageSize();
-        final var countBefore = before.getEntryCount();
+        final var sizeBefore = before.getSizeBytes();
+        final var countBefore = before.getDocumentCount();
         final var freed = rows.get(0).getLength() + rows.get(1).getLength();
 
         DeleteOperationHelper.executeBulkDelete(PROJECT, COLL, List.of("a", "b"), sink, true);
 
         final var after = cache.getAdminPageEntry(PROJECT, COLL, page);
-        assertEquals(sizeBefore - freed, after.getPageSize());
-        assertEquals(countBefore - 2, after.getEntryCount());
+        assertEquals(sizeBefore - freed, after.getSizeBytes());
+        assertEquals(countBefore - 2, after.getDocumentCount());
     }
 
     @Test
@@ -161,8 +161,8 @@ public class DeleteOperationHelperBulkTest {
         assertEquals(0L, fs.pageFileLength(PROJECT, COLL, page));
         final var row = cache.getAdminPageEntry(PROJECT, COLL, page);
         assertNotNull(row, "the page row is kept so first-fit reuses the page");
-        assertEquals(0L, row.getPageSize());
-        assertEquals(0, row.getEntryCount());
+        assertEquals(0L, row.getSizeBytes());
+        assertEquals(0, row.getDocumentCount());
         assertEquals(List.of(), residentIds());
     }
 

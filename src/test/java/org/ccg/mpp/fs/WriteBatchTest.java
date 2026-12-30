@@ -26,8 +26,8 @@ import org.junit.jupiter.api.io.TempDir;
 public class WriteBatchTest {
     private static final String PROJECT = "batchProject";
     private static final String COLL = "batchColl";
-    private static final String WAL = COLL + Globals.WAL_EXTENSION;
-    private static final long SHIPPED_MAX_PAGE_SIZE = 2_097_152L;
+    private static final String WAL = COLL + Globals.WAL_FILE_EXTENSION;
+    private static final long SHIPPED_MAX_PAGE_BYTES = 2_097_152L;
     private static final long SMALL_PAGE = 80L;
 
     @TempDir
@@ -43,7 +43,7 @@ public class WriteBatchTest {
 
     @AfterEach
     public void tearDown() throws Exception {
-        TestUtils.setPrivateField(Configuration.getInstance(), "maxPageSize", SHIPPED_MAX_PAGE_SIZE);
+        TestUtils.setPrivateField(Configuration.getInstance(), "maxPageBytes", SHIPPED_MAX_PAGE_BYTES);
     }
 
     private List<DbEntry> inserts(long page, String... ids) {
@@ -76,7 +76,7 @@ public class WriteBatchTest {
         }
         final var records = new TreeMap<String, String>();
         expected.forEach((id, value) -> records.put(id, StorageFixture.record(id, value)));
-        assertEquals(records, indexed, "the pk index points every id at its record");
+        assertEquals(records, indexed, "the primary-key index points every id at its record");
     }
 
     @Test
@@ -131,7 +131,7 @@ public class WriteBatchTest {
     @Test
     public void test_a_delete_on_a_vacuumed_insert_page_blanks_the_record_where_it_moved() throws Exception {
         rf.replacer.delete(rf.fx.indexed("a"));
-        TestUtils.setPrivateField(Configuration.getInstance(), "maxPageSize", SMALL_PAGE);
+        TestUtils.setPrivateField(Configuration.getInstance(), "maxPageBytes", SMALL_PAGE);
         final var staleC = rf.fx.indexed("c");
 
         writeBatch(inserts(0, "d"), List.of(staleC));

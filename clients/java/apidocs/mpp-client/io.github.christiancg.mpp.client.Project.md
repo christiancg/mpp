@@ -8,12 +8,12 @@ One project of the server. Obtained from `MppClient.project(name)`; nothing is s
 
 Creates the project.
 
-## create(Quotas)
+## create(ProjectQuotaChanges)
 
-Creates the project with quota overrides; the quotas it does not name keep the server's defaults. An empty `Quotas`
-creates it like `create()`. Only an admin may set a quota above the server default (`403-8`).
+Creates the project with quota overrides; the quotas it does not name keep the server's defaults. An empty
+`ProjectQuotaChanges` creates it like `create()`. Only an admin may set a quota above the server default (`403-8`).
 
-@param quotas the overrides, from `Quotas.create()`
+@param quotas the overrides, from `ProjectQuotaChanges.create()`
 
 ## drop()
 
@@ -47,8 +47,8 @@ also declares `_id`.
 
 ## stats()
 
-@return this project's part of `GET_PROJECT_STATS`: totals, per-collection memory and, for an admin, owner or script
-`MANAGE` holder, its open live streams (`liveStreams`)
+@return the stats of `GET_PROJECT_STATS`: memory, totals and one row per project under `projects`, with its collections
+and, for an admin, owner or script `MANAGE` holder, its open live streams (`liveStreams`)
 
 ## setOwners(List)
 
@@ -56,7 +56,7 @@ Replaces the project's owners. Admin only.
 
 @param owners existing usernames
 
-## setQuotas(Quotas)
+## setQuotas(ProjectQuotaChanges)
 
 Changes the project's quota overrides: a `set` replaces one, a `reset` returns it to the server default and every quota
 not named keeps its current value. An admin or a project owner; only an admin may raise one above the server default
@@ -107,7 +107,7 @@ Runs a SimpleJS program scoped to this project.
 
 @return the project's files: a tree of directories and files read and written over the wire
 
-## mounts()
+## staticMounts()
 
 @return the project's static mounts: directories of its files served as they are over the HTTP listener
 
@@ -115,21 +115,21 @@ Runs a SimpleJS program scoped to this project.
 
 @return the project's resources: configs, secrets and services its scripts reach through the `resources` module
 
-## debug(DebugListener)
+## debug(DebugHandler)
 
 Attaches a remote debugger that pauses every kind of run of the project's procedures. See `debug(DebugOptions,
-DebugListener)`.
+DebugHandler)`.
 
-@param listener receives the session's events
+@param handler receives the session's events
 @return the session, on its own connection
 
-## debug(DebugOptions, DebugListener)
+## debug(DebugOptions, DebugHandler)
 
 Attaches a remote debugger to the project's procedures on a dedicated connection. Runs as this client's user pause
 at the session's breakpoints; a project owner or admin pauses every user's runs.
 
 @param options the run kinds to pause and whether a thrown exception pauses
-@param listener receives the session's events
+@param handler receives the session's events
 @return the session, on its own connection
 
 ## listTriggers()

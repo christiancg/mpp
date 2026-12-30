@@ -76,17 +76,17 @@ public class ConfigurationValidatorTest {
 
     @Test
     public void test_invalid_sizes(@TempDir Path tempDir) {
-        assertHasError(tempDir, "maxPageSize", "nonsense", "maxPageSize");
-        assertHasError(tempDir, "maxDocumentSize", "0", "maxDocumentSize");
+        assertHasError(tempDir, "maxPageBytes", "nonsense", "maxPageBytes");
+        assertHasError(tempDir, "maxDocumentBytes", "0", "maxDocumentBytes");
     }
 
     @Test
     public void test_page_size_must_be_greater_than_entry_size(@TempDir Path tempDir) {
         final var config = baseValid(tempDir);
-        config.put("maxPageSize", "1Mb");
-        config.put("maxDocumentSize", "1Mb");
+        config.put("maxPageBytes", "1Mb");
+        config.put("maxDocumentBytes", "1Mb");
         final var errors = ConfigurationValidator.validate(config);
-        assertTrue(errors.stream().anyMatch(e -> e.contains("must be greater than maxDocumentSize")));
+        assertTrue(errors.stream().anyMatch(e -> e.contains("must be greater than maxDocumentBytes")));
     }
 
     @Test
@@ -118,7 +118,7 @@ public class ConfigurationValidatorTest {
         assumeTrue(OwnerOnlyFiles.supported());
         final var config = baseValid(tempDir);
         final var dataFolder = tempDir.resolve("fresh").resolve("data");
-        config.put("filePath", dataFolder.toString());
+        config.put("dataPath", dataFolder.toString());
         assertTrue(ConfigurationValidator.validate(config).isEmpty());
         assertEquals("rwx------", PosixFilePermissions.toString(Files.getPosixFilePermissions(dataFolder)));
         assertEquals("rwx------", PosixFilePermissions.toString(Files.getPosixFilePermissions(dataFolder.getParent())));
@@ -138,18 +138,18 @@ public class ConfigurationValidatorTest {
     @Test
     public void test_blank_path_fails(@TempDir Path tempDir) {
         final var config = baseValid(tempDir);
-        config.put("filePath", "  ");
+        config.put("dataPath", "  ");
         final var errors = ConfigurationValidator.validate(config);
-        assertTrue(errors.stream().anyMatch(e -> e.contains("filePath")));
+        assertTrue(errors.stream().anyMatch(e -> e.contains("dataPath")));
     }
 
     @Test
     public void test_path_pointing_inside_a_file_fails(@TempDir Path tempDir) throws IOException {
         final var regularFile = Files.createFile(tempDir.resolve("a-file"));
         final var config = baseValid(tempDir);
-        config.put("filePath", regularFile.resolve("sub_dir").toString());
+        config.put("dataPath", regularFile.resolve("sub_dir").toString());
         final var errors = ConfigurationValidator.validate(config);
-        assertTrue(errors.stream().anyMatch(e -> e.contains("filePath")));
+        assertTrue(errors.stream().anyMatch(e -> e.contains("dataPath")));
     }
 
     @Test
@@ -161,7 +161,7 @@ public class ConfigurationValidatorTest {
             assertTrue(readOnly.setWritable(false));
             if (!readOnly.canWrite()) {
                 final var config = baseValid(tempDir);
-                config.put("filePath", readOnly.toString());
+                config.put("dataPath", readOnly.toString());
                 final var errors = ConfigurationValidator.validate(config);
                 assertTrue(errors.stream().anyMatch(e -> e.contains("not writable")));
             }
@@ -433,23 +433,23 @@ public class ConfigurationValidatorTest {
     }
 
     @Test
-    public void test_max_request_size_must_not_be_below_max_document_size(@TempDir Path tempDir) {
+    public void test_max_request_bytes_must_not_be_below_max_document_bytes(@TempDir Path tempDir) {
         final var config = baseValid(tempDir);
-        config.put("maxDocumentSize", "1Mb");
-        config.put("maxRequestSize", "512Kb");
+        config.put("maxDocumentBytes", "1Mb");
+        config.put("maxRequestBytes", "512Kb");
         assertTrue(ConfigurationValidator.validate(config).stream()
-                .anyMatch(e -> e.contains("maxRequestSize") && e.contains("maxDocumentSize")));
-        config.put("maxRequestSize", "1Mb");
+                .anyMatch(e -> e.contains("maxRequestBytes") && e.contains("maxDocumentBytes")));
+        config.put("maxRequestBytes", "1Mb");
         assertTrue(ConfigurationValidator.validate(config).isEmpty());
     }
 
     @Test
-    public void test_max_request_size_above_the_ceiling_is_refused(@TempDir Path tempDir) {
-        assertHasError(tempDir, "maxRequestSize", "2Gb", "must not be greater than 1073741824");
-        assertHasError(tempDir, "maxRequestSize", String.valueOf(Integer.MAX_VALUE), "must not be greater than");
-        assertHasError(tempDir, "maxRequestSize", "0", "maxRequestSize");
+    public void test_max_request_bytes_above_the_ceiling_is_refused(@TempDir Path tempDir) {
+        assertHasError(tempDir, "maxRequestBytes", "2Gb", "must not be greater than 1073741824");
+        assertHasError(tempDir, "maxRequestBytes", String.valueOf(Integer.MAX_VALUE), "must not be greater than");
+        assertHasError(tempDir, "maxRequestBytes", "0", "maxRequestBytes");
         final var config = baseValid(tempDir);
-        config.put("maxRequestSize", "1Gb");
+        config.put("maxRequestBytes", "1Gb");
         assertTrue(ConfigurationValidator.validate(config).isEmpty());
     }
 

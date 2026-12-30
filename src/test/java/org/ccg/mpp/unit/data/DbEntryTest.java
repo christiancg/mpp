@@ -110,7 +110,7 @@ public class DbEntryTest {
         }
         data.add("rows", rows);
         data.addProperty("blob", "z".repeat(200_000));
-        final var entry = DbEntry.fromJsonObject("db", "coll", data);
+        final var entry = DbEntry.fromJsonObject("project", "coll", data);
         entry.set_id("large");
         return entry;
     }
@@ -142,7 +142,7 @@ public class DbEntryTest {
     public void aSmallDocumentStillEncodesExactly() {
         final var data = new JsonObject();
         data.addProperty("v", "é");
-        final var entry = DbEntry.fromJsonObject("db", "coll", data);
+        final var entry = DbEntry.fromJsonObject("project", "coll", data);
         entry.set_id("small");
 
         assertArrayEquals(("{\"v\":\"é\",\"_id\":\"small\"}" + Globals.NEWLINE).getBytes(StandardCharsets.UTF_8),

@@ -43,19 +43,19 @@ public class ForwardedTxSessionReuseTest extends ClusterConnectionHandlerTestBas
         clientTracker.removeTxSession(sessionId);
     }
 
-    private ClusterMessage forwarded(String txId, String body, String actingUser) {
-        final var message = envelope(ClusterMessageType.FORWARD_TX_REQUEST);
+    private ClusterMessage forwarded(String transactionId, String body, String actingUser) {
+        final var message = envelope(ClusterMessageType.FORWARD_TX);
         message.setActingUser(actingUser);
         message.setTxSessionId(sessionId);
-        message.setTxId(txId);
+        message.setTransactionId(transactionId);
         message.setForwardBody(body);
         return message;
     }
 
-    private ClusterMessage control(ClusterMessageType type, String txId) {
+    private ClusterMessage control(ClusterMessageType type, String transactionId) {
         final var message = envelope(type);
         message.setTxSessionId(sessionId);
-        message.setTxId(txId);
+        message.setTransactionId(transactionId);
         message.setTxParticipants(List.of(COORDINATOR));
         return message;
     }
@@ -69,18 +69,19 @@ public class ForwardedTxSessionReuseTest extends ClusterConnectionHandlerTestBas
         return "{\"type\":\"" + type + "\"}";
     }
 
-    private OperationResponse send(String txId, String body) throws Exception {
-        return send(txId, body, "admin");
+    private OperationResponse send(String transactionId, String body) throws Exception {
+        return send(transactionId, body, "admin");
     }
 
-    private OperationResponse send(String txId, String body, String actingUser) throws Exception {
-        final var reply = pool.request(cluster.serverAddress(), forwarded(txId, body, actingUser), ACK_TIMEOUT_MS);
-        assertEquals(ClusterMessageType.FORWARD_RESPONSE, reply.getType(), reply.getErrorMessage());
+    private OperationResponse send(String transactionId, String body, String actingUser) throws Exception {
+        final var reply = pool.request(cluster.serverAddress(), forwarded(transactionId, body, actingUser),
+                ACK_TIMEOUT_MS);
+        assertEquals(ClusterMessageType.FORWARD_ACK, reply.getType(), reply.getErrorMessage());
         return eJson.fromJson(reply.getForwardBody(), OperationResponse.class);
     }
 
-    private ClusterMessage sendControl(ClusterMessageType type, String txId) throws Exception {
-        return pool.request(cluster.serverAddress(), control(type, txId), ACK_TIMEOUT_MS);
+    private ClusterMessage sendControl(ClusterMessageType type, String transactionId) throws Exception {
+        return pool.request(cluster.serverAddress(), control(type, transactionId), ACK_TIMEOUT_MS);
     }
 
     private Transaction activeTransaction() {
@@ -255,7 +256,7 @@ public class ForwardedTxSessionReuseTest extends ClusterConnectionHandlerTestBas
     }
 
     @Test
-    public void test_a_forward_without_a_tx_id_is_not_treated_as_a_mismatch() throws Exception {
+    public void test_a_forward_without_a_transaction_id_is_not_treated_as_a_mismatch() throws Exception {
         send(tx1, save("first"));
         send(null, save("second"));
 

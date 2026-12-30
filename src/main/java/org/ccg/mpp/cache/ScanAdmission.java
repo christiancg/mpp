@@ -50,7 +50,7 @@ final class ScanAdmission implements Spliterator<DbEntry> {
     static long liveBytesOf(List<AdminPageEntry> pages) {
         var live = 0L;
         for (final var page : pages) {
-            live += Math.max(0L, page.getPageSize());
+            live += Math.max(0L, page.getSizeBytes());
         }
         return live;
     }
@@ -86,7 +86,7 @@ final class ScanAdmission implements Spliterator<DbEntry> {
         final Collection<DbEntry> page;
         try {
             final var pageEntry = pages.next();
-            readLiveBytes += Math.max(0L, pageEntry.getPageSize());
+            readLiveBytes += Math.max(0L, pageEntry.getSizeBytes());
             page = reader.read(pageEntry.getPage());
         } catch (IOException e) {
             abandon();

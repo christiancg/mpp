@@ -133,7 +133,7 @@ public class SaveConditionValidationTest {
         final var result = RequestValidator
                 .validate(save(null, patch("a", "b"), new FieldOperator(FieldOperatorType.IN, "n", operands)));
 
-        assertEquals(ErrorCode.FILTER_OPERAND_LIMIT, result.getErrorCode());
+        assertEquals(ErrorCode.TOO_MANY_FILTER_OPERANDS, result.getErrorCode());
     }
 
     @Test

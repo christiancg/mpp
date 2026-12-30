@@ -77,8 +77,8 @@ public class MapOperatorHelperScriptTest {
     }
 
     @Test
-    public void test_script_value_over_max_document_size_is_400_28() {
-        final var oversized = Configuration.getInstance().getMaxDocumentSize() + 1;
+    public void test_script_value_over_max_document_bytes_is_400_28() {
+        final var oversized = Configuration.getInstance().getMaxDocumentBytes() + 1;
         try (var context = PipelineContext.of(0L, Long.MAX_VALUE, null)) {
             final var operator = new AddFieldMapOperator("big", null,
                     new ScriptMidOperator("export default (doc) => 'x'.repeat(" + oversized + ");"));

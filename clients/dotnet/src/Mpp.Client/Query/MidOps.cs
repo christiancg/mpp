@@ -9,7 +9,7 @@ public static class MidOps
 
     public static MidOperation Sum(params object?[] operands) => Array(ArrayOperator.Sum, operands);
 
-    public static MidOperation Subs(params object?[] operands) => Array(ArrayOperator.Subs, operands);
+    public static MidOperation Subtract(params object?[] operands) => Array(ArrayOperator.Subtract, operands);
 
     public static MidOperation Max(params object?[] operands) => Array(ArrayOperator.Max, operands);
 

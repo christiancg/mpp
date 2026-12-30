@@ -11,12 +11,12 @@ public class AdminPageEntry extends DbEntry {
         return projectName + "_" + collName;
     }
 
-    private static final String PAGE_FIELD_NAME = "page";
-    private static final String ENTRY_COUNT_FIELD_NAME = "entryCount";
-    private static final String PAGE_SIZE_FIELD_NAME = "size";
+    private static final String PAGE_FIELD = "page";
+    private static final String DOCUMENT_COUNT_FIELD = "documentCount";
+    private static final String SIZE_BYTES_FIELD = "sizeBytes";
     private long page;
-    private int entryCount;
-    private long pageSize;
+    private int documentCount;
+    private long sizeBytes;
     private long storagePage;
 
     public AdminPageEntry(String projectName, String collectionName) {
@@ -37,9 +37,9 @@ public class AdminPageEntry extends DbEntry {
         result.setData(object);
         final var id = object.get(Globals.PK_FIELD).asJsonString().getValue();
         result.set_id(id);
-        result.page = object.get(PAGE_FIELD_NAME).asJsonNumber().getValue().longValue();
-        result.entryCount = object.get(ENTRY_COUNT_FIELD_NAME).asJsonNumber().getValue().intValue();
-        result.pageSize = object.get(PAGE_SIZE_FIELD_NAME).asJsonNumber().getValue().longValue();
+        result.page = object.get(PAGE_FIELD).asJsonNumber().getValue().longValue();
+        result.documentCount = object.get(DOCUMENT_COUNT_FIELD).asJsonNumber().getValue().intValue();
+        result.sizeBytes = object.get(SIZE_BYTES_FIELD).asJsonNumber().getValue().longValue();
         result.syncData();
         return result;
     }
@@ -54,14 +54,14 @@ public class AdminPageEntry extends DbEntry {
         syncData();
     }
 
-    public void setEntryCount(int entryCount) {
-        this.entryCount = entryCount;
-        syncField(ENTRY_COUNT_FIELD_NAME, entryCount);
+    public void setDocumentCount(int documentCount) {
+        this.documentCount = documentCount;
+        syncField(DOCUMENT_COUNT_FIELD, documentCount);
     }
 
-    public void setPageSize(long pageSize) {
-        this.pageSize = pageSize;
-        syncField(PAGE_SIZE_FIELD_NAME, pageSize);
+    public void setSizeBytes(long sizeBytes) {
+        this.sizeBytes = sizeBytes;
+        syncField(SIZE_BYTES_FIELD, sizeBytes);
     }
 
     private void syncField(String field, double value) {
@@ -78,9 +78,9 @@ public class AdminPageEntry extends DbEntry {
         if (data == null) {
             return;
         }
-        data.addProperty(PAGE_FIELD_NAME, page);
-        data.addProperty(ENTRY_COUNT_FIELD_NAME, entryCount);
-        data.addProperty(PAGE_SIZE_FIELD_NAME, pageSize);
+        data.addProperty(PAGE_FIELD, page);
+        data.addProperty(DOCUMENT_COUNT_FIELD, documentCount);
+        data.addProperty(SIZE_BYTES_FIELD, sizeBytes);
         setData(data);
     }
 
@@ -89,8 +89,8 @@ public class AdminPageEntry extends DbEntry {
         return page;
     }
 
-    public int getEntryCount() {
-        return entryCount;
+    public int getDocumentCount() {
+        return documentCount;
     }
 
     public long getStoragePage() {
@@ -101,8 +101,8 @@ public class AdminPageEntry extends DbEntry {
         this.storagePage = storagePage;
     }
 
-    public long getPageSize() {
-        return pageSize;
+    public long getSizeBytes() {
+        return sizeBytes;
     }
 
     @Override
@@ -113,17 +113,17 @@ public class AdminPageEntry extends DbEntry {
             return false;
         if (!super.equals(o))
             return false;
-        return page == that.page && entryCount == that.entryCount && pageSize == that.pageSize;
+        return page == that.page && documentCount == that.documentCount && sizeBytes == that.sizeBytes;
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(super.hashCode(), page, entryCount, pageSize);
+        return Objects.hash(super.hashCode(), page, documentCount, sizeBytes);
     }
 
     @Override
     public String toString() {
-        return "AdminPageEntry(super=" + super.toString() + ", page=" + page + ", entryCount=" + entryCount
-                + ", pageSize=" + pageSize + ")";
+        return "AdminPageEntry(super=" + super.toString() + ", page=" + page + ", documentCount=" + documentCount
+                + ", sizeBytes=" + sizeBytes + ")";
     }
 }

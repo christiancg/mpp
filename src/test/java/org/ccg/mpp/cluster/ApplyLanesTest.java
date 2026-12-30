@@ -22,7 +22,7 @@ public class ApplyLanesTest {
             final var lanes = new ApplyLanes(executor);
             for (var i = 0; i < TASKS; i++) {
                 final var index = i;
-                lanes.submit("db|a", () -> ran.add(index));
+                lanes.submit("project|a", () -> ran.add(index));
             }
         }
 
@@ -39,8 +39,8 @@ public class ApplyLanesTest {
         final var otherRan = new CountDownLatch(1);
         try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
             final var lanes = new ApplyLanes(executor);
-            lanes.submit("db|a", () -> await(release));
-            lanes.submit("db|b", otherRan::countDown);
+            lanes.submit("project|a", () -> await(release));
+            lanes.submit("project|b", otherRan::countDown);
 
             assertTrue(otherRan.await(5, TimeUnit.SECONDS), "a lane parked on one collection held up another");
             release.countDown();
@@ -52,8 +52,8 @@ public class ApplyLanesTest {
         try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
             final var lanes = new ApplyLanes(executor);
             final var done = new CountDownLatch(2);
-            lanes.submit("db|a", done::countDown);
-            lanes.submit("db|b", done::countDown);
+            lanes.submit("project|a", done::countDown);
+            lanes.submit("project|b", done::countDown);
             assertTrue(done.await(5, TimeUnit.SECONDS));
             final var deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
             while (lanes.activeLanes() > 0 && System.nanoTime() < deadline) {
@@ -70,14 +70,14 @@ public class ApplyLanesTest {
         final var ran = Collections.synchronizedList(new ArrayList<String>());
         try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
             final var lanes = new ApplyLanes(executor);
-            lanes.submit("db|a", () -> {
+            lanes.submit("project|a", () -> {
                 started.countDown();
                 await(release);
                 ran.add("first");
             });
             assertTrue(started.await(5, TimeUnit.SECONDS));
-            lanes.submit("db|a", () -> ran.add("second"));
-            lanes.submit("db|a", () -> ran.add("third"));
+            lanes.submit("project|a", () -> ran.add("second"));
+            lanes.submit("project|a", () -> ran.add("third"));
             assertEquals(1, lanes.activeLanes(), "the queued tasks join the running lane");
             assertFalse(ran.contains("second"));
             release.countDown();
@@ -91,10 +91,10 @@ public class ApplyLanesTest {
         final var after = new CountDownLatch(1);
         try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
             final var lanes = new ApplyLanes(executor);
-            lanes.submit("db|a", () -> {
+            lanes.submit("project|a", () -> {
                 throw new IllegalStateException("boom");
             });
-            lanes.submit("db|a", after::countDown);
+            lanes.submit("project|a", after::countDown);
 
             assertTrue(after.await(5, TimeUnit.SECONDS));
         }
@@ -105,12 +105,12 @@ public class ApplyLanesTest {
         final var after = new CountDownLatch(2);
         try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
             final var lanes = new ApplyLanes(executor);
-            lanes.submit("db|a", () -> {
+            lanes.submit("project|a", () -> {
                 throw new StackOverflowError("deep document");
             });
-            lanes.submit("db|a", after::countDown);
+            lanes.submit("project|a", after::countDown);
             assertTrue(waitForIdle(lanes), "the key stayed registered after its drain met an Error");
-            lanes.submit("db|a", after::countDown);
+            lanes.submit("project|a", after::countDown);
 
             assertTrue(after.await(5, TimeUnit.SECONDS), "a task queued behind an Error never ran");
         }

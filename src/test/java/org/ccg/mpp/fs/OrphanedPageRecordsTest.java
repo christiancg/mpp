@@ -324,7 +324,7 @@ public class OrphanedPageRecordsTest {
         assertTrue(adoptAll(0).isEmpty());
 
         assertEquals("garbage\nmore garbage\n", Files.readString(pkFile.toPath(), StandardCharsets.UTF_8),
-                "a PK index nothing could parse must never be extended as if it were empty");
+                "a primary-key index nothing could parse must never be extended as if it were empty");
     }
 
     @Test

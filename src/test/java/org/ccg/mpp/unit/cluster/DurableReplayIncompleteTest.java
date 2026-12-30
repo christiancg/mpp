@@ -67,8 +67,8 @@ public class DurableReplayIncompleteTest {
         TestUtils.standardTearDown();
     }
 
-    private static AdminTransactionEntry unappliableOp(String txId) {
-        return saveOp(txId, "client", ABSENT_COLL, "into-a-missing-collection");
+    private static AdminTransactionEntry unappliableOp(String transactionId) {
+        return saveOp(transactionId, "client", ABSENT_COLL, "into-a-missing-collection");
     }
 
     private static String seedUnappliablePreparedSlice() throws Exception {
@@ -110,14 +110,15 @@ public class DurableReplayIncompleteTest {
 
     @Test
     public void test_a_local_commit_whose_ops_never_apply_reports_an_incomplete_commit() throws Exception {
-        final var txId = UUID.randomUUID().toString();
-        final var unappliable = unappliableOp(txId);
+        final var transactionId = UUID.randomUUID().toString();
+        final var unappliable = unappliableOp(transactionId);
         AdminOperationHelper.saveTransactionOp(unappliable);
-        TxCommitLog.recordLocalCommit(txId, List.of(unappliable.get_id()), List.of(collectionId()));
+        TxCommitLog.recordLocalCommit(transactionId, List.of(unappliable.get_id()), List.of(collectionId()));
 
-        assertFalse(org.ccg.mpp.ops.tx.TransactionRecovery.finishLocalCommit(txId));
+        assertFalse(org.ccg.mpp.ops.tx.TransactionRecovery.finishLocalCommit(transactionId));
 
-        assertTrue(TxCommitLog.isLocallyCommitted(txId), "the local-commit marker is kept for the next attempt");
+        assertTrue(TxCommitLog.isLocallyCommitted(transactionId),
+                "the local-commit marker is kept for the next attempt");
     }
 
     @Test
@@ -205,19 +206,19 @@ public class DurableReplayIncompleteTest {
     @Test
     public void test_a_local_commit_the_startup_cleanup_left_unfinished_is_finished_by_a_recovery_round()
             throws Exception {
-        final var txId = UUID.randomUUID().toString();
-        final var unappliable = unappliableOp(txId);
+        final var transactionId = UUID.randomUUID().toString();
+        final var unappliable = unappliableOp(transactionId);
         AdminOperationHelper.saveTransactionOp(unappliable);
-        TxCommitLog.recordLocalCommit(txId, List.of(unappliable.get_id()), List.of(collectionId()));
+        TxCommitLog.recordLocalCommit(transactionId, List.of(unappliable.get_id()), List.of(collectionId()));
         final var cleanup = ServerMain.class.getDeclaredMethod("cleanupOrphanedTransactions");
         cleanup.setAccessible(true);
         cleanup.invoke(null);
-        assertTrue(TxCommitLog.isLocallyCommitted(txId), "the startup finish could not apply the slice");
+        assertTrue(TxCommitLog.isLocallyCommitted(transactionId), "the startup finish could not apply the slice");
 
         createAbsentCollection();
         recovery.recoverNow();
 
-        assertFalse(TxCommitLog.isLocallyCommitted(txId),
+        assertFalse(TxCommitLog.isLocallyCommitted(transactionId),
                 "a recovery round finishes the slice, so the startup finish must not have kept its locks on main");
         assertEquals(OperationStatus.OK, saveFromAnotherThread());
     }

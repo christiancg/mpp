@@ -27,7 +27,7 @@ export interface FileMoveOptions {
     readonly createParents?: boolean;
 }
 
-export interface UploadDirectoryOptions {
+export interface DirectoryUploadOptions {
     readonly deleteExtra?: boolean;
 }
 
@@ -51,7 +51,7 @@ export interface FileRange<C> {
     readonly eof: boolean;
 }
 
-export interface FileStat {
+export interface FileInfo {
     readonly path: string;
     readonly kind: FileKind;
     readonly size: number;
@@ -65,7 +65,7 @@ export interface FileMoved {
     readonly movedCount: number;
 }
 
-export interface DirectoryMade {
+export interface DirectoryCreated {
     readonly path: string;
     readonly version: string;
     readonly createdCount: number;

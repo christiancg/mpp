@@ -38,20 +38,20 @@ public class AdminPageSelectionTest {
         TestUtils.standardTearDown();
     }
 
-    private static long maxPageSize() {
-        return Configuration.getInstance().getMaxPageSize();
+    private static long maxPageBytes() {
+        return Configuration.getInstance().getMaxPageBytes();
     }
 
     private void page(long number, long size) {
         final var entry = new AdminPageEntry(TestGlobals.PROJECT, COLL, number);
-        entry.setPageSize(size);
-        entry.setEntryCount(1);
+        entry.setSizeBytes(size);
+        entry.setDocumentCount(1);
         cache.addAdminPageEntries(TestGlobals.PROJECT, COLL, entry);
     }
 
     @Test
     public void test_first_fit_picks_the_lowest_page_with_room() {
-        page(0, maxPageSize() - 10);
+        page(0, maxPageBytes() - 10);
         page(1, 0);
         page(2, 0);
 
@@ -61,7 +61,7 @@ public class AdminPageSelectionTest {
     @Test
     public void test_first_fit_ignores_page_insertion_order() {
         page(3, 0);
-        page(0, maxPageSize() - 10);
+        page(0, maxPageBytes() - 10);
         page(1, 0);
 
         assertEquals(1L, cache.selectPageForInsert(TestGlobals.PROJECT, COLL, 100),
@@ -70,8 +70,8 @@ public class AdminPageSelectionTest {
 
     @Test
     public void test_a_full_collection_allocates_the_next_page() {
-        page(0, maxPageSize());
-        page(1, maxPageSize());
+        page(0, maxPageBytes());
+        page(1, maxPageBytes());
 
         assertEquals(2L, cache.selectPageForInsert(TestGlobals.PROJECT, COLL, 100));
     }
@@ -83,7 +83,7 @@ public class AdminPageSelectionTest {
 
     @Test
     public void test_pending_bytes_keep_a_bulk_insert_packing_one_page() {
-        final var size = (int) (maxPageSize() / 4);
+        final var size = (int) (maxPageBytes() / 4);
         final var sizes = new int[]{size, size, size, size, size, size};
 
         assertArrayEquals(new long[]{0L, 0L, 0L, 0L, 1L, 1L},
@@ -93,8 +93,8 @@ public class AdminPageSelectionTest {
 
     @Test
     public void test_pending_bytes_are_added_to_a_committed_page() {
-        page(0, maxPageSize() / 2);
-        final var sizes = new int[]{(int) (maxPageSize() / 2), 100};
+        page(0, maxPageBytes() / 2);
+        final var sizes = new int[]{(int) (maxPageBytes() / 2), 100};
 
         assertArrayEquals(new long[]{0L, 1L}, cache.selectPagesForInsert(TestGlobals.PROJECT, COLL, sizes),
                 "a committed page already filled by pending bytes must be skipped");
@@ -102,7 +102,7 @@ public class AdminPageSelectionTest {
 
     @Test
     public void test_a_pending_only_page_beyond_the_committed_ones_is_considered() {
-        page(0, maxPageSize());
+        page(0, maxPageBytes());
 
         assertEquals(1L, cache.selectPageForInsert(TestGlobals.PROJECT, COLL, 100),
                 "without the overlay the next free page is 1");
@@ -153,7 +153,7 @@ public class AdminPageSelectionTest {
     private static java.io.File pageFile(long number) {
         final var folder = new java.io.File(
                 TestGlobals.PATH + java.io.File.separator + TestGlobals.PROJECT + java.io.File.separator + COLL);
-        return new java.io.File(folder, COLL + Globals.FILE_PAGE_SEPARATOR + number + Globals.DB_FILE_EXTENSION);
+        return new java.io.File(folder, COLL + Globals.FILE_PAGE_SEPARATOR + number + Globals.PAGE_FILE_EXTENSION);
     }
 
     private static void pageFileOfLength(long number, long length) throws IOException {
@@ -170,8 +170,8 @@ public class AdminPageSelectionTest {
 
     @Test
     public void test_a_page_whose_file_is_full_is_skipped_unless_a_vacuum_frees_a_quarter() throws IOException {
-        page(0, maxPageSize() * 3 / 4 + 1);
-        firstPageFileOfLength(maxPageSize());
+        page(0, maxPageBytes() * 3 / 4 + 1);
+        firstPageFileOfLength(maxPageBytes());
 
         assertEquals(1L, cache.selectPageForInsert(TestGlobals.PROJECT, COLL, 100),
                 "live room alone is not enough while the file is full and too little of it is dead");
@@ -180,8 +180,8 @@ public class AdminPageSelectionTest {
 
     @Test
     public void test_a_page_whose_file_is_full_of_dead_bytes_is_still_chosen() throws IOException {
-        page(0, maxPageSize() / 2);
-        firstPageFileOfLength(maxPageSize());
+        page(0, maxPageBytes() / 2);
+        firstPageFileOfLength(maxPageBytes());
 
         assertEquals(0L, cache.selectPageForInsert(TestGlobals.PROJECT, COLL, 100),
                 "the appender vacuums a page that is a quarter dead before appending to it");
@@ -214,8 +214,8 @@ public class AdminPageSelectionTest {
 
     @Test
     public void test_a_page_without_live_room_is_never_statted() throws NoSuchFieldException, IllegalAccessException {
-        page(0, maxPageSize());
-        page(1, maxPageSize() - 50);
+        page(0, maxPageBytes());
+        page(1, maxPageBytes() - 50);
         page(2, 0);
         final var counting = countingLengths();
         try {
@@ -233,8 +233,8 @@ public class AdminPageSelectionTest {
     public void test_a_relocation_over_many_pages_stats_nothing() throws Exception {
         final var pages = 48;
         for (var number = 0; number < pages; number++) {
-            page(number, maxPageSize() * 3 / 4 + 1);
-            pageFileOfLength(number, maxPageSize());
+            page(number, maxPageBytes() * 3 / 4 + 1);
+            pageFileOfLength(number, maxPageBytes());
         }
         assertEquals(pages, cache.selectPageForInsert(TestGlobals.PROJECT, COLL, 100), "every page file is full");
         final var counting = countingLengths();

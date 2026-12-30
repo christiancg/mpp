@@ -41,20 +41,20 @@ public final class Collection<T> {
         return ops.insert(Objects.requireNonNull(value, "value"));
     }
 
-    public BulkSaveResult saveAll(List<T> values) {
-        return ops.saveAll(values);
+    public BulkSaveResult bulkSave(List<T> values) {
+        return ops.bulkSave(values);
     }
 
-    public BulkSaveResult insertAll(List<T> values) {
-        return ops.insertAll(values);
+    public BulkSaveResult bulkInsert(List<T> values) {
+        return ops.bulkInsert(values);
     }
 
     public Optional<T> findById(String id) {
         return ops.findById(id, false);
     }
 
-    public Optional<T> findById(String id, ReadMode mode) {
-        return ops.findById(id, mode == ReadMode.DIRTY);
+    public Optional<T> findById(String id, boolean dirtyRead) {
+        return ops.findById(id, dirtyRead);
     }
 
     public void delete(String id) {
@@ -65,8 +65,8 @@ public final class Collection<T> {
         return ops.deleteWhere(condition);
     }
 
-    public long updateWhere(Filter condition, Object patch) {
-        return ops.updateWhere(condition, patch);
+    public long updateWhere(Filter condition, Object fields) {
+        return ops.updateWhere(condition, fields);
     }
 
     public long update(Filter condition, Update changes) {

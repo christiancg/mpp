@@ -3,7 +3,7 @@
 declare function mppAssert(value: unknown, message?: string | Error): asserts value;
 
 declare namespace mppAssert {
-    type Message = string | Error;
+    type Message = string | Error | ((actual: unknown, expected: unknown) => string);
     type Validation =
         | RegExp
         | (new (...args: any[]) => object)
@@ -118,11 +118,13 @@ declare namespace mppTest {
     interface SuiteContext {
         readonly name: string;
         readonly fullName: string;
+        readonly filePath: string;
         readonly signal: AbortSignal;
     }
     interface TestContext {
         readonly name: string;
         readonly fullName: string;
+        readonly filePath: string;
         readonly signal: AbortSignal;
         readonly mock: MockTracker;
         readonly assert: typeof mppAssert;
@@ -165,6 +167,7 @@ declare namespace mppTest {
     }
     interface PlainResponse {
         status?: number;
+        statusText?: string;
         headers?: Record<string, string>;
         body?: unknown;
     }
@@ -189,6 +192,18 @@ declare namespace mppTest {
             implementation?: AnyFunction,
             options?: MockMethodOptions,
         ): O[K] extends AnyFunction ? Mock<O[K]> : Mock<AnyFunction>;
+        getter<O extends object, K extends keyof O>(
+            object: O,
+            methodName: K,
+            implementation?: () => O[K],
+            options?: MockFunctionOptions,
+        ): Mock<() => O[K]>;
+        setter<O extends object, K extends keyof O>(
+            object: O,
+            methodName: K,
+            implementation?: (value: O[K]) => void,
+            options?: MockFunctionOptions,
+        ): Mock<(value: O[K]) => void>;
         reset(): void;
         restoreAll(): void;
         fetch(handler: FetchHandler): MockHandle;

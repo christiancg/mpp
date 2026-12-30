@@ -278,7 +278,7 @@ public class AllocationBudgetTest {
             final var request = new FindByIdRequest(TestGlobals.PROJECT, TestGlobals.COLL);
             request.set_id("d" + next[0]++ * 41 % DOCS);
             request.setDirtyRead(true);
-            assertInstanceOf(FindByIdResponse.class, ReadPathHelper.processFindByIdOperation(request, null));
+            assertInstanceOf(FindByIdResponse.class, ReadPathHelper.processFindById(request, null));
         });
         assertTrue(measured <= DIRTY_FIND_BY_ID_BUDGET,
                 report("a dirty FIND_BY_ID", measured, DIRTY_FIND_BY_ID_BUDGET));
@@ -441,9 +441,9 @@ public class AllocationBudgetTest {
             final var request = (AggregateRequest) RequestParser
                     .parseRequest(INDEXED_FILTER_LIMIT.formatted(TestGlobals.PROJECT, TestGlobals.COLL));
             IocContainer.get(PendingIndexWrites.class).clearCollection(TestGlobals.PROJECT, TestGlobals.COLL);
-            ReadPathHelper.processAggregateOperation(request, transaction);
+            ReadPathHelper.processAggregate(request, transaction);
             final var measured = cheapestOf(() -> assertEquals(OperationStatus.OK,
-                    ReadPathHelper.processAggregateOperation(request, transaction).getStatus()));
+                    ReadPathHelper.processAggregate(request, transaction).getStatus()));
             assertTrue(measured <= INDEXED_FILTER_LIMIT_IN_TRANSACTION_BUDGET,
                     report("an indexed FILTER + LIMIT 5 inside a transaction", measured,
                             INDEXED_FILTER_LIMIT_IN_TRANSACTION_BUDGET));

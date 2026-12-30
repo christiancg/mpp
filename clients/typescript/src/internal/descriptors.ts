@@ -1,7 +1,7 @@
 import type { ScriptRun, ServerInfo, TransactionInfo, TriggerRun, UserInfo } from "../admin/types.js";
 import type { Document } from "../document.js";
 import type { StaticMountInfo } from "../files/types.js";
-import type { EffectiveProjectQuotas, ProjectQuota } from "../quotas.js";
+import type { EffectiveProjectQuotas, QuotaLimit } from "../quotas.js";
 import type { ResourceInfo, ResourceInfoFields, ServiceInstanceInfo, ServiceOptions } from "../resources/types.js";
 import type { ScriptResult } from "../results.js";
 import type {
@@ -9,7 +9,7 @@ import type {
     EntrypointMethod,
     MiddlewareInfo,
     MiddlewareMatch,
-    MiddlewareRule,
+    MiddlewareCriteria,
     MiddlewareTarget,
     ProcedureInfo,
     ScheduleInfo,
@@ -57,7 +57,7 @@ function grants(row: Document, field: string): Document {
     return objectOf(row[field]) ?? {};
 }
 
-function middlewareRule(row: Document): MiddlewareRule {
+function middlewareCriteria(row: Document): MiddlewareCriteria {
     return {
         ...(Array.isArray(row.methods) ? { methods: list(row, "methods") as EntrypointMethod[] } : {}),
         ...(typeof row.pathPrefix === "string" ? { pathPrefix: row.pathPrefix } : {}),
@@ -66,9 +66,9 @@ function middlewareRule(row: Document): MiddlewareRule {
     };
 }
 
-function excludedRule(item: unknown): MiddlewareRule[] {
+function excludedCriteria(item: unknown): MiddlewareCriteria[] {
     const rule = objectOf(item);
-    return rule === undefined ? [] : [middlewareRule(rule)];
+    return rule === undefined ? [] : [middlewareCriteria(rule)];
 }
 
 function middlewareMatch(row: Document): MiddlewareMatch | undefined {
@@ -78,8 +78,8 @@ function middlewareMatch(row: Document): MiddlewareMatch | undefined {
     }
     const exclude = match.exclude;
     return {
-        ...middlewareRule(match),
-        ...(Array.isArray(exclude) ? { exclude: exclude.flatMap(excludedRule) } : {}),
+        ...middlewareCriteria(match),
+        ...(Array.isArray(exclude) ? { exclude: exclude.flatMap(excludedCriteria) } : {}),
     };
 }
 
@@ -301,7 +301,7 @@ export function triggerRun(row: Document): TriggerRun {
         status: text(row, "status"),
         project: optionalText(row, "project"),
         collection: optionalText(row, "collection"),
-        trigger: optionalText(row, "trigger"),
+        triggerName: optionalText(row, "triggerName"),
         procedureName: optionalText(row, "procedureName"),
         event: optionalText(row, "event"),
         attempts: whole(row, "attempts"),
@@ -314,7 +314,7 @@ export function server(row: Document): ServerInfo {
     return { state: optionalText(row, "state"), version: optionalText(row, "version"), raw: row };
 }
 
-function projectQuota(row: Document): ProjectQuota {
+function quotaLimit(row: Document): QuotaLimit {
     return {
         limit: whole(row, "limit"),
         unlimited: flag(row, "unlimited", false),
@@ -327,7 +327,7 @@ export function effectiveQuotas(reply: JsonObject): EffectiveProjectQuotas {
     return Object.fromEntries(
         Object.entries(quotas).flatMap(([name, value]) => {
             const row = objectOf(value);
-            return row === undefined ? [] : [[name, projectQuota(row)]];
+            return row === undefined ? [] : [[name, quotaLimit(row)]];
         }),
     );
 }

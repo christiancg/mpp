@@ -208,7 +208,7 @@ public class AggregationStepValidator {
             if (op.getType() == MapOperationType.ADD_FIELD) {
                 final var addOp = (AddFieldMapOperator) op;
                 if (addOp.getOperator() == null) {
-                    return ValidationResult.fail("MAP ADD_FIELD operator requires a mid-operator");
+                    return ValidationResult.fail("MAP ADD_FIELD requires an operator");
                 }
                 final var midResult = validateMidOperator(addOp.getOperator());
                 if (!midResult.isValid()) {
@@ -300,8 +300,8 @@ public class AggregationStepValidator {
     static ValidationResult operandLimitRefusal(int count, String what) {
         final var limit = configuration.intValue(ConfigKey.MAX_FILTER_OPERANDS);
         if (limit != 0 && count > limit) {
-            return ValidationResult.fail(ErrorCode.FILTER_OPERAND_LIMIT,
-                    ErrorCode.FILTER_OPERAND_LIMIT.getDefaultMessage() + ": " + what + " exceed " + limit);
+            return ValidationResult.fail(ErrorCode.TOO_MANY_FILTER_OPERANDS,
+                    ErrorCode.TOO_MANY_FILTER_OPERANDS.getDefaultMessage() + ": " + what + " exceed " + limit);
         }
         return ValidationResult.ok();
     }
@@ -460,7 +460,7 @@ public class AggregationStepValidator {
                 }
                 yield ValidationResult.ok();
             }
-            case SUBS, DIVIDE, POW, ROOT -> {
+            case SUBTRACT, DIVIDE, POW, ROOT -> {
                 final var op = (ArrayParamMidOperator) midOperator;
                 if (op.getOperands() == null || op.getOperands().asList().size() < 2) {
                     yield ValidationResult.fail(midOperator.getType() + " operator requires at least two operands");

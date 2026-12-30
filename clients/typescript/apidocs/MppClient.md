@@ -14,11 +14,6 @@ const orders = client.project("shop").collection("orders");
 
 The validated settings the client runs with, defaults filled in.
 
-## sharedModules
-
-The server's shared modules: SimpleJS modules an admin saves once and shares with some projects or with every one,
-which their scripts import as `shared/{name}`.
-
 ## connect
 
 Opens one connection, authenticates it and returns the client. Further connections open as requests need them.
@@ -46,7 +41,8 @@ Asks the server which build it runs and whether it is ready.
 
 ## projectStats
 
-@returns the server-wide statistics document
+@returns the statistics of every project the user can see, one row each under `projects`, and for an admin the node-wide
+sections
 
 ## changePassword
 
@@ -56,9 +52,14 @@ Changes the password of the user the client logged in as. Connections already op
 @param newPassword the new password
 @throws MppError when the client has no credentials
 
+## sharedModules
+
+@returns the server's shared modules: SimpleJS modules an admin saves once and shares with some projects or with every
+one, which their scripts import as `shared/{name}`
+
 ## admin
 
-@returns the administrative operations: users, distributed transactions, scripts and trigger runs
+@returns the administrative operations: users, distributed transactions, script runs and trigger runs
 
 ## beginTransaction
 

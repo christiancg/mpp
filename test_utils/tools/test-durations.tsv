@@ -404,7 +404,7 @@ org/ccg/mpp/unit/data/ProcedureDefinitionTest.java	0.001
 org/ccg/mpp/unit/data/ScheduleDefinitionTest.java	0.005
 org/ccg/mpp/unit/data/TriggerDefinitionTest.java	0.002
 org/ccg/mpp/unit/data/TriggerDefinitionTimingTest.java	0.002
-org/ccg/mpp/unit/data/admin/AdminCollEntryTest.java	0.001
+org/ccg/mpp/unit/data/admin/AdminCollectionEntryTest.java	0.001
 org/ccg/mpp/unit/data/admin/AdminProjectEntryOwnersTest.java	0.001
 org/ccg/mpp/unit/data/admin/AdminProjectEntryTest.java	0.001
 org/ccg/mpp/unit/data/admin/AdminPageEntryTest.java	0.001
@@ -508,7 +508,7 @@ org/ccg/mpp/unit/ejson/validate/SchemaUnbudgetedWorkTest.java	0.076
 org/ccg/mpp/unit/ejson/validate/SchemaValidationResultTest.java	0.004
 org/ccg/mpp/unit/ejson/validate/SchemaValidatorTest.java	0.020
 org/ccg/mpp/unit/ex/CollectionBusyExceptionTest.java	0.000
-org/ccg/mpp/unit/ex/DependencyInjectionFailedTest.java	0.001
+org/ccg/mpp/unit/ex/DependencyInjectionExceptionTest.java	0.001
 org/ccg/mpp/unit/ex/DirectoryNotFoundExceptionTest.java	0.001
 org/ccg/mpp/unit/ex/IndexLockBusyExceptionTest.java	0.002
 org/ccg/mpp/unit/ex/InvalidRequestExceptionTest.java	0.001
@@ -892,7 +892,7 @@ org/ccg/mpp/unit/ops/index/IndexSaltedKeyTest.java	0.544
 org/ccg/mpp/unit/ops/index/IndexValueCodecTest.java	0.001
 org/ccg/mpp/unit/ops/index/IndexWindowWalkTest.java	0.131
 org/ccg/mpp/unit/ops/index/IndexedValueSameScalarTest.java	0.001
-org/ccg/mpp/unit/ops/index/PrimaryKeyIndexResolverTest.java	0.430
+org/ccg/mpp/unit/ops/index/PkIndexResolverTest.java	0.430
 org/ccg/mpp/unit/ops/index/RefusedTypeWritePathTest.java	0.144
 org/ccg/mpp/unit/ops/index/ReindexPendingWritesTest.java	0.060
 org/ccg/mpp/unit/ops/index/UniqueIndexCreationTest.java	0.121
@@ -1038,7 +1038,6 @@ org/ccg/mpp/unit/simplejs/builtins/IteratorHelperBuiltinsTest.java	0.007
 org/ccg/mpp/unit/simplejs/builtins/JsonBuiltinsTest.java	0.020
 org/ccg/mpp/unit/simplejs/builtins/JsonStringifyTest.java	0.543
 org/ccg/mpp/unit/simplejs/builtins/LazyRealmTest.java	0.006
-org/ccg/mpp/unit/simplejs/builtins/LocaleResolverTest.java	1.449
 org/ccg/mpp/unit/simplejs/builtins/MapBuiltinsTest.java	0.039
 org/ccg/mpp/unit/simplejs/builtins/MapSetProgramTest.java	0.013
 org/ccg/mpp/unit/simplejs/builtins/MathBuiltinsTest.java	0.017

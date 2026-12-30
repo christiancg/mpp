@@ -1,3 +1,3 @@
 # TriggerRunStatus
 
-The status of a trigger run: `PENDING`, `DEAD` or `STAGED`.
+The status of a trigger run: `PENDING`, `DEAD_LETTERED` or `STAGED`.

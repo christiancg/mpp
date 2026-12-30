@@ -31,8 +31,8 @@ import org.ccg.mpp.ops.req.SaveProcedureRequest;
 import org.ccg.mpp.ops.req.SaveRequest;
 import org.ccg.mpp.ops.req.agg.FieldOperatorType;
 import org.ccg.mpp.ops.req.agg.operators.FieldOperator;
+import org.ccg.mpp.ops.resp.ConditionalSaveResponse;
 import org.ccg.mpp.ops.resp.OperationResponse;
-import org.ccg.mpp.ops.resp.SaveWhereResponse;
 import org.ccg.mpp.test.RequiresDirectorySync;
 import org.ccg.mpp.test.TestGlobals;
 import org.ccg.mpp.test.TestUtils;
@@ -43,7 +43,7 @@ import org.junit.jupiter.api.Test;
 
 public class ConditionalSaveTriggerTest {
     private static final String ACTOR = "alice";
-    private static final String RUNS_WAL = Globals.ADMIN_TRIGGER_RUNS_COLLECTION_NAME + Globals.WAL_EXTENSION;
+    private static final String RUNS_WAL = Globals.ADMIN_TRIGGER_RUNS_COLLECTION_NAME + Globals.WAL_FILE_EXTENSION;
     private static final long WAIT_MS = 10_000L;
     private static final long COLD_TRIGGER_TIMEOUT_MS = 30_000L;
     private final OperationProcessor processor = IocContainer.get(OperationProcessor.class);
@@ -122,7 +122,7 @@ public class ConditionalSaveTriggerTest {
     public void test_an_updated_trigger_fires_once_per_matched_document() throws Exception {
         installUpdatedTrigger(TriggerDefinition.MODE_DOCUMENT);
 
-        assertEquals(3L, assertInstanceOf(SaveWhereResponse.class, saveWhereNBelow(3)).getUpdatedCount());
+        assertEquals(3L, assertInstanceOf(ConditionalSaveResponse.class, saveWhereNBelow(3)).getUpdatedCount());
 
         final var events = awaitDispatches();
         assertEquals(3, events.size());
@@ -134,7 +134,7 @@ public class ConditionalSaveTriggerTest {
     public void test_a_batch_trigger_fires_once_for_the_whole_conditional_save() throws Exception {
         installUpdatedTrigger(TriggerDefinition.MODE_BATCH);
 
-        assertEquals(4L, assertInstanceOf(SaveWhereResponse.class, saveWhereNBelow(4)).getUpdatedCount());
+        assertEquals(4L, assertInstanceOf(ConditionalSaveResponse.class, saveWhereNBelow(4)).getUpdatedCount());
 
         final var events = awaitDispatches();
         assertEquals(1, events.size());
@@ -159,7 +159,7 @@ public class ConditionalSaveTriggerTest {
     public void test_a_conditional_save_matching_nothing_fires_nothing() throws Exception {
         installUpdatedTrigger(TriggerDefinition.MODE_DOCUMENT);
 
-        assertEquals(0L, assertInstanceOf(SaveWhereResponse.class, saveWhereNBelow(0)).getUpdatedCount());
+        assertEquals(0L, assertInstanceOf(ConditionalSaveResponse.class, saveWhereNBelow(0)).getUpdatedCount());
 
         assertEquals(List.of(), awaitDispatches());
         assertEquals(List.of(), TriggerRunLog.pending());
@@ -171,7 +171,7 @@ public class ConditionalSaveTriggerTest {
 
         final var response = processor.processMessage(request("'_id':'t2'," + increment("n", 40)));
 
-        assertEquals(1L, assertInstanceOf(SaveWhereResponse.class, response).getUpdatedCount());
+        assertEquals(1L, assertInstanceOf(ConditionalSaveResponse.class, response).getUpdatedCount());
         final var events = awaitDispatches();
         assertEquals(Set.of("t2"), idsOf(events));
         assertEquals(42, cache.getWholeCollection(TestGlobals.PROJECT, TestGlobals.COLL).get("t2").getData().get("n")

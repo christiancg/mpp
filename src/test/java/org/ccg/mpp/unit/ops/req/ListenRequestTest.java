@@ -22,7 +22,7 @@ public class ListenRequestTest {
 
     @Test
     public void pipeline_getterSetterRoundTrip() {
-        final var req = new ListenRequest("db", "coll");
+        final var req = new ListenRequest("project", "coll");
         final List<BaseAggregationStep> steps = List.of(new FilterAggregationStep(null));
 
         req.setPipeline(steps);
@@ -32,7 +32,7 @@ public class ListenRequestTest {
 
     @Test
     public void pipeline_defaultIsNull() {
-        final var req = new ListenRequest("db", "coll");
+        final var req = new ListenRequest("project", "coll");
 
         assertNull(req.getPipeline());
     }

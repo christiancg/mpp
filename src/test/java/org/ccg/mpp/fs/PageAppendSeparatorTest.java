@@ -43,7 +43,7 @@ public class PageAppendSeparatorTest {
 
     private static File pageFile() {
         return new File(TestGlobals.PATH + Globals.FILE_SEPARATOR + TestGlobals.PROJECT + Globals.FILE_SEPARATOR
-                + TestGlobals.COLL + Globals.FILE_SEPARATOR + TestGlobals.COLL + "-0" + Globals.DB_FILE_EXTENSION);
+                + TestGlobals.COLL + Globals.FILE_SEPARATOR + TestGlobals.COLL + "-0" + Globals.PAGE_FILE_EXTENSION);
     }
 
     private static void dropTrailingLineEnd() throws IOException {

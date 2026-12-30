@@ -14,7 +14,7 @@ import org.ccg.mpp.cache.AdminCache;
 import org.ccg.mpp.cache.Cache;
 import org.ccg.mpp.config.Globals;
 import org.ccg.mpp.data.PkIndexEntry;
-import org.ccg.mpp.data.admin.AdminCollEntry;
+import org.ccg.mpp.data.admin.AdminCollectionEntry;
 import org.ccg.mpp.data.admin.AdminProjectEntry;
 import org.ccg.mpp.ejson.elements.JsonArray;
 import org.ccg.mpp.ejson.elements.JsonNumber;
@@ -62,13 +62,13 @@ public class AdminCacheTest {
         arrColl.add("test_index");
         jsonColl.add("indexes", arrColl);
         jsonColl.add("entryCount", new JsonNumber(0));
-        final var adminCollEntry = AdminCollEntry.fromJsonObject(jsonColl);
-        cache.putAdminCollectionEntry(adminCollEntry, pkIndexEntry);
+        final var adminCollectionEntry = AdminCollectionEntry.fromJsonObject(jsonColl);
+        cache.putAdminCollectionEntry(adminCollectionEntry, pkIndexEntry);
 
         final var typeProjects = new ReflectionUtils.TypeToken<Map<String, AdminProjectEntry>>() {
         };
         final var projects = TestUtils.getPrivateField(cache, "projects", typeProjects);
-        final var typeColl = new ReflectionUtils.TypeToken<Map<String, AdminCollEntry>>() {
+        final var typeColl = new ReflectionUtils.TypeToken<Map<String, AdminCollectionEntry>>() {
         };
         final var collections = TestUtils.getPrivateField(cache, "collections", typeColl);
 
@@ -86,7 +86,7 @@ public class AdminCacheTest {
         final var typeProjects = new ReflectionUtils.TypeToken<Map<String, AdminProjectEntry>>() {
         };
         final var projects = TestUtils.getPrivateField(cache, "projects", typeProjects);
-        final var typeColl = new ReflectionUtils.TypeToken<Map<String, AdminCollEntry>>() {
+        final var typeColl = new ReflectionUtils.TypeToken<Map<String, AdminCollectionEntry>>() {
         };
         final var collections = TestUtils.getPrivateField(cache, "collections", typeColl);
         Assertions.assertTrue(projects.isEmpty());
@@ -94,7 +94,8 @@ public class AdminCacheTest {
     }
 
     @Test
-    public void test_retrieve_pk_index_entry_existing_dbname() throws NoSuchFieldException, IllegalAccessException {
+    public void test_retrieve_pk_index_entry_existing_project_name()
+            throws NoSuchFieldException, IllegalAccessException {
         AdminCache cache = new AdminCache();
         PkIndexEntry expectedEntry = new PkIndexEntry("testProject", "testCollection", "testValue", 1L, 100L, 0);
 
@@ -111,7 +112,7 @@ public class AdminCacheTest {
     }
 
     @Test
-    public void test_retrieve_pk_index_entry_empty_dbname() {
+    public void test_retrieve_pk_index_entry_empty_project_name() {
         AdminCache cache = new AdminCache();
 
         PkIndexEntry result = cache.getPkIndexAdminProjectEntry("");
@@ -169,7 +170,7 @@ public class AdminCacheTest {
 
         collectionsPkIndex.put("validCollId", expectedEntry);
 
-        PkIndexEntry result = cache.getPkIndexAdminCollEntry("validCollId");
+        PkIndexEntry result = cache.getPkIndexAdminCollectionEntry("validCollId");
 
         assertNotNull(result);
         assertEquals(expectedEntry, result);
@@ -179,7 +180,7 @@ public class AdminCacheTest {
     public void test_adds_pk_index_entry_to_map() throws NoSuchFieldException, IllegalAccessException {
         AdminCache cache = new AdminCache();
         PkIndexEntry entry = new PkIndexEntry("project1", "coll1", "value1", 1L, 100L, 0);
-        cache.putPkIndexAdminCollEntry(entry);
+        cache.putPkIndexAdminCollectionEntry(entry);
 
         final var typeCollPk = new ReflectionUtils.TypeToken<Map<String, PkIndexEntry>>() {
         };
@@ -189,20 +190,20 @@ public class AdminCacheTest {
     }
 
     @Test
-    public void test_retrieves_admin_coll_entry_when_exists_in_cache()
+    public void test_retrieves_admin_collection_entry_when_exists_in_cache()
             throws NoSuchFieldException, IllegalAccessException {
         AdminCache cache = new AdminCache();
         String projectName = "testProject";
         String collName = "testCollection";
-        AdminCollEntry expectedEntry = new AdminCollEntry(projectName, collName);
+        AdminCollectionEntry expectedEntry = new AdminCollectionEntry(projectName, collName);
 
-        final var typeColl = new ReflectionUtils.TypeToken<Map<String, AdminCollEntry>>() {
+        final var typeColl = new ReflectionUtils.TypeToken<Map<String, AdminCollectionEntry>>() {
         };
         final var collections = TestUtils.getPrivateField(cache, "collections", typeColl);
 
         collections.put(Cache.getCollectionIdentifier(projectName, collName), expectedEntry);
 
-        AdminCollEntry result = cache.getAdminCollectionEntry(projectName, collName);
+        AdminCollectionEntry result = cache.getAdminCollectionEntry(projectName, collName);
 
         assertNotNull(result);
         assertEquals(expectedEntry, result);
@@ -212,9 +213,9 @@ public class AdminCacheTest {
     public void test_handles_null_values_gracefully() {
         AdminCache cache = new AdminCache();
 
-        AdminCollEntry result1 = cache.getAdminCollectionEntry(null, "testCollection");
-        AdminCollEntry result2 = cache.getAdminCollectionEntry("testProject", null);
-        AdminCollEntry result3 = cache.getAdminCollectionEntry(null, null);
+        AdminCollectionEntry result1 = cache.getAdminCollectionEntry(null, "testCollection");
+        AdminCollectionEntry result2 = cache.getAdminCollectionEntry("testProject", null);
+        AdminCollectionEntry result3 = cache.getAdminCollectionEntry(null, null);
 
         assertNull(result1);
         assertNull(result2);
@@ -240,10 +241,10 @@ public class AdminCacheTest {
         AdminCache cache = new AdminCache();
         String projectName = "testProject";
         String collName = "testCollection";
-        AdminCollEntry entry = new AdminCollEntry(projectName, collName);
+        AdminCollectionEntry entry = new AdminCollectionEntry(projectName, collName);
         entry.setIndexes(Set.of("status", "score"));
 
-        final var typeColl = new ReflectionUtils.TypeToken<Map<String, AdminCollEntry>>() {
+        final var typeColl = new ReflectionUtils.TypeToken<Map<String, AdminCollectionEntry>>() {
         };
         TestUtils.getPrivateField(cache, "collections", typeColl)
                 .put(Cache.getCollectionIdentifier(projectName, collName), entry);
@@ -273,7 +274,7 @@ public class AdminCacheTest {
     }
 
     @Test
-    public void test_remove_entry_when_dbname_exists() throws NoSuchFieldException, IllegalAccessException {
+    public void test_remove_entry_when_project_name_exists() throws NoSuchFieldException, IllegalAccessException {
         AdminCache cache = new AdminCache();
         String projectName = "testProject";
         AdminProjectEntry adminProjectEntry = new AdminProjectEntry(projectName);
@@ -299,12 +300,12 @@ public class AdminCacheTest {
     public void test_successfully_adds_entries_to_collections_maps()
             throws NoSuchFieldException, IllegalAccessException {
         AdminCache cache = new AdminCache();
-        AdminCollEntry dbEntry = new AdminCollEntry("testProject", "testColl");
+        AdminCollectionEntry dbEntry = new AdminCollectionEntry("testProject", "testColl");
         PkIndexEntry indexEntry = new PkIndexEntry("testProject", "testColl", "testValue", 1L, 100L, 0);
 
         cache.putAdminCollectionEntry(dbEntry, indexEntry);
 
-        final var typeColl = new ReflectionUtils.TypeToken<Map<String, AdminCollEntry>>() {
+        final var typeColl = new ReflectionUtils.TypeToken<Map<String, AdminCollectionEntry>>() {
         };
         final var collections = TestUtils.getPrivateField(cache, "collections", typeColl);
         final var typeCollPk = new ReflectionUtils.TypeToken<Map<String, PkIndexEntry>>() {
@@ -319,20 +320,20 @@ public class AdminCacheTest {
     public void test_remove_existing_collection_identifier() throws NoSuchFieldException, IllegalAccessException {
         AdminCache cache = new AdminCache();
         String collIdentifier = "testCollection";
-        AdminCollEntry adminCollEntry = new AdminCollEntry(TestGlobals.PROJECT, collIdentifier);
+        AdminCollectionEntry adminCollectionEntry = new AdminCollectionEntry(TestGlobals.PROJECT, collIdentifier);
         PkIndexEntry pkIndexEntry = new PkIndexEntry(TestGlobals.PROJECT, collIdentifier, "testValue", 1L, 100L, 0);
 
-        final var typeColl = new ReflectionUtils.TypeToken<Map<String, AdminCollEntry>>() {
+        final var typeColl = new ReflectionUtils.TypeToken<Map<String, AdminCollectionEntry>>() {
         };
         final var collections = TestUtils.getPrivateField(cache, "collections", typeColl);
         final var typeCollPk = new ReflectionUtils.TypeToken<Map<String, PkIndexEntry>>() {
         };
         final var collectionsPkIndex = TestUtils.getPrivateField(cache, "collectionsPkIndex", typeCollPk);
 
-        collections.put(collIdentifier, adminCollEntry);
+        collections.put(collIdentifier, adminCollectionEntry);
         collectionsPkIndex.put(collIdentifier, pkIndexEntry);
 
-        cache.removeAdminCollEntry(collIdentifier);
+        cache.removeAdminCollectionEntry(collIdentifier);
 
         assertFalse(collections.containsKey(collIdentifier));
         assertFalse(collectionsPkIndex.containsKey(collIdentifier));
@@ -343,9 +344,9 @@ public class AdminCacheTest {
         AdminCache cache = new AdminCache();
         String collIdentifier = "nonExistentCollection";
 
-        cache.removeAdminCollEntry(collIdentifier);
+        cache.removeAdminCollectionEntry(collIdentifier);
 
-        final var typeColl = new ReflectionUtils.TypeToken<Map<String, AdminCollEntry>>() {
+        final var typeColl = new ReflectionUtils.TypeToken<Map<String, AdminCollectionEntry>>() {
         };
         final var collections = TestUtils.getPrivateField(cache, "collections", typeColl);
         final var typeCollPk = new ReflectionUtils.TypeToken<Map<String, PkIndexEntry>>() {
@@ -365,11 +366,11 @@ public class AdminCacheTest {
 
         Set<String> indexes = new HashSet<>(Arrays.asList("testField", "anotherField"));
 
-        final var type = new ReflectionUtils.TypeToken<Map<String, AdminCollEntry>>() {
+        final var type = new ReflectionUtils.TypeToken<Map<String, AdminCollectionEntry>>() {
         };
         final var collections = TestUtils.getPrivateField(cache, "collections", type);
 
-        var coll = new AdminCollEntry(projectName, collName, indexes);
+        var coll = new AdminCollectionEntry(projectName, collName, indexes);
 
         collections.put(Cache.getCollectionIdentifier(projectName, collName), coll);
 
@@ -381,17 +382,17 @@ public class AdminCacheTest {
     public void test_retrieve_indexes_for_valid_collection_identifier()
             throws NoSuchFieldException, IllegalAccessException {
         AdminCache cache = new AdminCache();
-        AdminCollEntry adminCollEntry = mock(AdminCollEntry.class);
+        AdminCollectionEntry adminCollectionEntry = mock(AdminCollectionEntry.class);
         Set<String> indexes = new HashSet<>();
         indexes.add("index1");
         indexes.add("index2");
-        when(adminCollEntry.getIndexes()).thenReturn(indexes);
+        when(adminCollectionEntry.getIndexes()).thenReturn(indexes);
 
-        final var type = new ReflectionUtils.TypeToken<Map<String, AdminCollEntry>>() {
+        final var type = new ReflectionUtils.TypeToken<Map<String, AdminCollectionEntry>>() {
         };
         final var collections = TestUtils.getPrivateField(cache, "collections", type);
 
-        collections.put("testProject|testColl", adminCollEntry);
+        collections.put("testProject|testColl", adminCollectionEntry);
         Set<String> expectedIndexes = new HashSet<>();
         expectedIndexes.add("index1");
         expectedIndexes.add("index2");
@@ -453,8 +454,8 @@ public class AdminCacheTest {
     @Test
     public void test_collection_usage_pk_index_round_trip() {
         AdminCache cache = new AdminCache();
-        final var pk = new PkIndexEntry(Globals.ADMIN_PROJECT_NAME, Globals.ADMIN_COLLECTION_USAGE_NAME, "usage-id", 0,
-                10, 0);
+        final var pk = new PkIndexEntry(Globals.ADMIN_PROJECT_NAME, Globals.ADMIN_COLLECTION_USAGE_COLLECTION_NAME,
+                "usage-id", 0, 10, 0);
         cache.putPkIndexCollectionUsage(pk);
         assertEquals(pk, cache.getPkIndexCollectionUsage("usage-id"));
         assertTrue(cache.getCollectionUsagePkIndexes().containsKey("usage-id"));

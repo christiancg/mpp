@@ -9,7 +9,7 @@ import org.ccg.mpp.cache.Cache;
 import org.ccg.mpp.config.Globals;
 import org.ccg.mpp.data.DbEntry;
 import org.ccg.mpp.data.PkIndexEntry;
-import org.ccg.mpp.data.admin.AdminCollEntry;
+import org.ccg.mpp.data.admin.AdminCollectionEntry;
 import org.ccg.mpp.data.admin.AdminProjectEntry;
 import org.ccg.mpp.data.admin.AdminUserEntry;
 import org.ccg.mpp.ejson.elements.JsonObject;
@@ -83,7 +83,8 @@ public final class AdminRecords {
                     .forEach(name -> keys.add(AdminRecordKey.entrypoint(projectName, name)));
             listed(projectName, Globals.MIDDLEWARES_FOLDER, () -> fs.metadataFiles().listMiddlewareNames(projectName))
                     .forEach(name -> keys.add(AdminRecordKey.middleware(projectName, name)));
-            listed(projectName, Globals.MOUNTS_FOLDER, () -> fs.metadataFiles().listMountNames(projectName))
+            listed(projectName, Globals.STATIC_MOUNTS_FOLDER,
+                    () -> fs.metadataFiles().listStaticMountNames(projectName))
                     .forEach(name -> keys.add(AdminRecordKey.mount(projectName, name)));
             listed(projectName, Globals.RESOURCES_FOLDER, () -> fs.metadataFiles().listResourceNames(projectName))
                     .forEach(name -> keys.add(AdminRecordKey.resource(projectName, name)));
@@ -170,8 +171,8 @@ public final class AdminRecords {
         final var body = entry.getData().deepCopy();
         body.addProperty(Globals.PK_FIELD, entry.get_id());
         return new AdminRecord(key,
-                AdminOperationHelper.versionOf(
-                        cache.getPkIndexAdminCollEntry(Cache.getCollectionIdentifier(key.projectName(), key.name()))),
+                AdminOperationHelper.versionOf(cache
+                        .getPkIndexAdminCollectionEntry(Cache.getCollectionIdentifier(key.projectName(), key.name()))),
                 body);
     }
 
@@ -222,7 +223,7 @@ public final class AdminRecords {
         final var body = record.body();
         switch (key.kind()) {
             case PROJECT -> AdminOperationHelper.saveProjectEntry(AdminProjectEntry.fromJsonObject(body));
-            case COLLECTION -> AdminOperationHelper.saveCollectionEntry(AdminCollEntry.fromJsonObject(body));
+            case COLLECTION -> AdminOperationHelper.saveCollectionEntry(AdminCollectionEntry.fromJsonObject(body));
             case USER -> AdminOperationHelper.saveUserEntry(AdminUserEntry.fromJsonObject(body));
             case SCHEMA ->
                 StoredDefinitions.writeSchema(key.projectName(), key.name(), AdminStamp.unwrappedSchema(body));
@@ -231,7 +232,7 @@ public final class AdminRecords {
             case SCHEDULE -> StoredDefinitions.writeSchedule(key.projectName(), key.name(), body);
             case ENTRYPOINT -> StoredDefinitions.writeEntrypoint(key.projectName(), key.name(), body);
             case MIDDLEWARE -> StoredDefinitions.writeMiddleware(key.projectName(), key.name(), body);
-            case STATIC_MOUNT -> StoredDefinitions.writeMount(key.projectName(), key.name(), body);
+            case STATIC_MOUNT -> StoredDefinitions.writeStaticMount(key.projectName(), key.name(), body);
             case SHARED_MODULE -> StoredDefinitions.writeSharedModule(key.name(), body);
             case RESOURCE -> StoredDefinitions.writeResource(key.projectName(), key.name(), body);
             default -> throw new IllegalStateException("No unversioned rewrite for " + key.id());

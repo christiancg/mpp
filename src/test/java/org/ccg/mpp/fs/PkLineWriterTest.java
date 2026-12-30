@@ -31,7 +31,8 @@ public class PkLineWriterTest {
         for (var i = 1 + random.nextInt(6); i > 0; i--) {
             id.append(PIECES[random.nextInt(PIECES.length)]);
         }
-        return new PkIndexEntry("db", "coll", id.toString(), position, number(random), number(random), number(random));
+        return new PkIndexEntry("project", "coll", id.toString(), position, number(random), number(random),
+                number(random));
     }
 
     @Test
@@ -77,7 +78,7 @@ public class PkLineWriterTest {
     public void writingAnAsciiRowAllocatesNothingPerRow() throws IOException {
         final List<PkIndexEntry> rows = new ArrayList<>();
         for (var i = 0; i < 50_000; i++) {
-            rows.add(new PkIndexEntry("db", "coll", "doc-" + i, i * 812L, 812L, i / 2500, 1_700_000_000_000L + i));
+            rows.add(new PkIndexEntry("project", "coll", "doc-" + i, i * 812L, 812L, i / 2500, 1_700_000_000_000L + i));
         }
         final var writer = new PkLineWriter(OutputStream.nullOutputStream());
         for (final var entry : rows) {

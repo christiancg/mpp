@@ -5,7 +5,7 @@ import { ClientGateway } from "../core/catalogue.js";
 import { encodeDocument } from "../core/codecs.js";
 import { ResourceFileKind } from "../core/codecs.js";
 import { resourceTemplates, type CreatableResourceKind } from "../core/creation.js";
-import { FILES_FOLDER, isName, ItemKind, itemOf, pathOf, type MirrorItem } from "../core/layout.js";
+import { FILES_FOLDER, isName, ItemKind, itemOf, kindLabel, pathOf, type MirrorItem } from "../core/layout.js";
 import { writeLocal } from "../core/local.js";
 import { contentVersion } from "../core/gateway.js";
 import { deletionsOf } from "../core/indexes.js";
@@ -25,7 +25,7 @@ const PULL_FIRST = "Pull Project into Directory...";
 const NO_MIRROR = "pull a project into a directory first (MPP: Pull Project into Directory...)";
 const RESOURCE_KINDS = [ResourceFileKind.CONFIG, ResourceFileKind.SERVICE, ResourceFileKind.SECRET];
 
-type NewKind = "procedure" | "entrypoint" | "middleware" | "mount" | "schedule" | "trigger";
+type NewKind = "procedure" | "entrypoint" | "middleware" | "staticMount" | "schedule" | "trigger";
 
 export interface CreationTarget {
     readonly connection: string;
@@ -217,7 +217,7 @@ export class MirrorCommands implements vscode.Disposable {
             return;
         }
         const name = await vscode.window.showInputBox({
-            prompt: `Name of the new ${kind}`,
+            prompt: `Name of the new ${kindLabel(kind)}`,
             validateInput: (value) => (isName(value) ? undefined : "letters, digits, _ and - only, at most 64"),
         });
         if (name === undefined) {
@@ -233,7 +233,9 @@ export class MirrorCommands implements vscode.Disposable {
         const item: MirrorItem = collection === undefined ? { kind, name } : { kind, name, collection };
         await this.#refuseExisting(mirror, item);
         const procedureName =
-            kind === ItemKind.PROCEDURE || kind === ItemKind.MOUNT ? name : await this.#procedureFor(mirror, name);
+            kind === ItemKind.PROCEDURE || kind === ItemKind.STATIC_MOUNT
+                ? name
+                : await this.#procedureFor(mirror, name);
         await this.#writeNew(mirror, [[item, templateFor(item, procedureName)]]);
     }
 

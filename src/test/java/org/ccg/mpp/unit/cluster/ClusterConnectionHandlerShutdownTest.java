@@ -29,7 +29,7 @@ public class ClusterConnectionHandlerShutdownTest extends ClusterConnectionHandl
     private ClusterMessage forwardedSave(String id) {
         final var raw = "{\"type\":\"SAVE\",\"project\":\"" + TestGlobals.PROJECT + "\",\"collection\":\""
                 + TestGlobals.COLL + "\",\"document\":{\"_id\":\"" + id + "\",\"v\":1}}";
-        final var message = envelope(ClusterMessageType.FORWARD_REQUEST);
+        final var message = envelope(ClusterMessageType.FORWARD);
         message.setForwardBody(raw);
         return message;
     }
@@ -45,9 +45,9 @@ public class ClusterConnectionHandlerShutdownTest extends ClusterConnectionHandl
     }
 
     private ClusterMessage forwardedTransactionRollback() {
-        final var message = envelope(ClusterMessageType.FORWARD_TX_REQUEST);
+        final var message = envelope(ClusterMessageType.FORWARD_TX);
         message.setTxSessionId(UUID.randomUUID().toString());
-        message.setTxId(UUID.randomUUID().toString());
+        message.setTransactionId(UUID.randomUUID().toString());
         message.setForwardBody("{\"type\":\"ROLLBACK_TRANSACTION\"}");
         return message;
     }
@@ -64,7 +64,7 @@ public class ClusterConnectionHandlerShutdownTest extends ClusterConnectionHandl
     public void test_writes_are_accepted_before_shutdown() throws Exception {
         final var response = send(forwardedSave("before"));
 
-        assertEquals(ClusterMessageType.FORWARD_RESPONSE, response.getType());
+        assertEquals(ClusterMessageType.FORWARD_ACK, response.getType());
         assertEquals(OperationStatus.OK, findById("before").getStatus());
     }
 
@@ -74,7 +74,7 @@ public class ClusterConnectionHandlerShutdownTest extends ClusterConnectionHandl
 
         final var response = send(forwardedSave("refused"));
 
-        assertEquals(ClusterMessageType.FORWARD_RESPONSE, response.getType(),
+        assertEquals(ClusterMessageType.FORWARD_ACK, response.getType(),
                 "the edge relays the body to its client, so the refusal must arrive in the forwarded shape");
         assertTrue(bodyOf(response).contains(SHUTTING_DOWN), bodyOf(response));
         assertNotEquals(OperationStatus.OK, findById("refused").getStatus(),
@@ -97,7 +97,7 @@ public class ClusterConnectionHandlerShutdownTest extends ClusterConnectionHandl
         cluster.server().refuseWrites();
         final var commit = envelope(ClusterMessageType.COMMIT_TX);
         commit.setTxSessionId(UUID.randomUUID().toString());
-        commit.setTxId(UUID.randomUUID().toString());
+        commit.setTransactionId(UUID.randomUUID().toString());
 
         final var response = send(commit);
 
@@ -112,7 +112,7 @@ public class ClusterConnectionHandlerShutdownTest extends ClusterConnectionHandl
 
         final var response = send(forwardedTransactionRollback());
 
-        final var refused = response.getType() == ClusterMessageType.FORWARD_RESPONSE
+        final var refused = response.getType() == ClusterMessageType.FORWARD_ACK
                 && bodyOf(response).contains(SHUTTING_DOWN);
         assertFalse(refused, "a rollback releases locks and writes nothing, so shutdown must let it through");
     }

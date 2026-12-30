@@ -225,9 +225,10 @@ public class MapOperatorHelperTest {
         operands.add(new JsonString("base"));
         operands.add(new JsonString("sub"));
         operands.add(new JsonNumber(10));
-        ArrayParamMidOperator subsOp = new ArrayParamMidOperator(MidOperationType.SUBS, operands);
-        JsonObject result = MapOperatorHelper.processOperator(new AddFieldMapOperator("subs", null, subsOp), input);
-        assertEquals(60.0, result.get("subs").asJsonNumber().getValue().doubleValue());
+        ArrayParamMidOperator subsOp = new ArrayParamMidOperator(MidOperationType.SUBTRACT, operands);
+        JsonObject result = MapOperatorHelper.processOperator(new AddFieldMapOperator("difference", null, subsOp),
+                input);
+        assertEquals(60.0, result.get("difference").asJsonNumber().getValue().doubleValue());
     }
 
     @Test

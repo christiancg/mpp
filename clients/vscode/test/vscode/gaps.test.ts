@@ -54,7 +54,7 @@ suite("Documents, indexes, files and server info from the tree", () => {
         await world.setUp();
         await world.client.project(BARE).create();
         await world.client.project(BARE).collection("orders").create();
-        await orders().saveAll([
+        await orders().bulkSave([
             { _id: "o1", status: "open", total: 5 },
             { _id: "o2", status: "shipped", total: 12 },
             { _id: "o3", status: "shipped", total: 7 },

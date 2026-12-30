@@ -165,11 +165,11 @@ public class DurableShadowTest {
 
     @Test
     public void theBaselineRecordsFilesPresentAtInstall() throws IOException {
-        final var folder = Files.createDirectories(data.resolve("mydb").resolve("coll"));
+        final var folder = Files.createDirectories(data.resolve("myProject").resolve("coll"));
         final var page = write(folder.resolve("coll-1.dat"), "present");
         install();
 
-        assertTrue(listing(data).containsKey("mydb"));
+        assertTrue(listing(data).containsKey("myProject"));
         assertTrue(listing(folder.getParent()).containsKey("coll"));
         assertEquals(listing(folder).get("coll-1.dat"), shadow.blobOf(page).getFileName().toString());
         assertEquals("present", blob(page));

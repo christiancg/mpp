@@ -71,5 +71,5 @@ class Triggers:
     def list(self) -> builtins.list[TriggerInfo]:
         return self._runtime.run(self._inner.list())
 
-    def test(self, name: str, event: TriggerEvent, sample: Mapping[str, object]) -> TriggerTestResult:
-        return self._runtime.run(self._inner.test(name, event, sample))
+    def test(self, name: str, event: TriggerEvent, document: Mapping[str, object]) -> TriggerTestResult:
+        return self._runtime.run(self._inner.test(name, event, document))

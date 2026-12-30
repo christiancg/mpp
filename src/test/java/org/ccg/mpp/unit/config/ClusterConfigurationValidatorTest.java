@@ -165,21 +165,21 @@ public class ClusterConfigurationValidatorTest {
     }
 
     @Test
-    public void clusterMaxFrameSizeBelowTwiceMaxRequestSizeIsRefused(@TempDir Path tempDir) {
+    public void clusterMaxFrameBytesBelowTwiceMaxRequestBytesIsRefused(@TempDir Path tempDir) {
         final var config = baseValid(tempDir);
-        config.put("maxRequestSize", "64Mb");
-        config.put("clusterMaxFrameSize", "127Mb");
+        config.put("maxRequestBytes", "64Mb");
+        config.put("clusterMaxFrameBytes", "127Mb");
         final var errors = ConfigurationValidator.validate(config);
         assertTrue(errors.stream().anyMatch(
-                e -> e.startsWith("clusterMaxFrameSize") && e.contains("must be at least twice maxRequestSize")),
+                e -> e.startsWith("clusterMaxFrameBytes") && e.contains("must be at least twice maxRequestBytes")),
                 errors.toString());
     }
 
     @Test
-    public void clusterMaxFrameSizeAtTwiceMaxRequestSizeIsAccepted(@TempDir Path tempDir) {
+    public void clusterMaxFrameBytesAtTwiceMaxRequestBytesIsAccepted(@TempDir Path tempDir) {
         final var config = baseValid(tempDir);
-        config.put("maxRequestSize", "64Mb");
-        config.put("clusterMaxFrameSize", "128Mb");
+        config.put("maxRequestBytes", "64Mb");
+        config.put("clusterMaxFrameBytes", "128Mb");
         assertTrue(ConfigurationValidator.validate(config).isEmpty());
     }
 
@@ -187,14 +187,14 @@ public class ClusterConfigurationValidatorTest {
     public void theNewClusterKeysAreRangeChecked(@TempDir Path tempDir) {
         assertError(tempDir, "clusterHandshakeTimeoutMs", "0", "clusterHandshakeTimeoutMs");
         assertError(tempDir, "clusterMaxClockSkewMs", "0", "clusterMaxClockSkewMs");
-        assertError(tempDir, "clusterMaxFrameSize", "0", "clusterMaxFrameSize");
+        assertError(tempDir, "clusterMaxFrameBytes", "0", "clusterMaxFrameBytes");
     }
 
     @Test
     public void defaultsPassTogether(@TempDir Path tempDir) {
         final var config = baseValid(tempDir);
-        config.remove("clusterMaxFrameSize");
-        config.remove("maxRequestSize");
+        config.remove("clusterMaxFrameBytes");
+        config.remove("maxRequestBytes");
         config.remove("clusterHandshakeTimeoutMs");
         config.remove("clusterMaxClockSkewMs");
         assertTrue(ConfigurationValidator.validate(config).isEmpty());

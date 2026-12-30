@@ -67,13 +67,13 @@ public class MppTemplate implements MppOperations {
     }
 
     @Override
-    public <T> List<T> saveAll(Iterable<T> entities) {
-        return writtenAll("saveAll", entities, EntityStore::saveAll);
+    public <T> List<T> bulkSave(Iterable<T> entities) {
+        return writtenAll("bulkSave", entities, EntityStore::bulkSave);
     }
 
     @Override
-    public <T> List<T> insertAll(Iterable<T> entities) {
-        return writtenAll("insertAll", entities, EntityStore::insertAll);
+    public <T> List<T> bulkInsert(Iterable<T> entities) {
+        return writtenAll("bulkInsert", entities, EntityStore::bulkInsert);
     }
 
     @SuppressWarnings("unchecked")
@@ -203,8 +203,8 @@ public class MppTemplate implements MppOperations {
     }
 
     @Override
-    public <T> long updateWhere(Class<T> type, @Nullable Filter filter, Object patch) {
-        return translate(() -> store(type).updateWhere(filter == null ? EVERY_DOCUMENT : filter, patch));
+    public <T> long updateWhere(Class<T> type, @Nullable Filter filter, Object fields) {
+        return translate(() -> store(type).updateWhere(filter == null ? EVERY_DOCUMENT : filter, fields));
     }
 
     @Override

@@ -10,7 +10,7 @@ import org.ccg.mpp.cluster.ownership.OwnershipManager;
 import org.ccg.mpp.config.Configuration;
 import org.ccg.mpp.config.Globals;
 import org.ccg.mpp.conn.ClientTracker;
-import org.ccg.mpp.data.admin.AdminCollEntry;
+import org.ccg.mpp.data.admin.AdminCollectionEntry;
 import org.ccg.mpp.ejson.EJson;
 import org.ccg.mpp.ejson.elements.JsonObject;
 import org.ccg.mpp.ejson.elements.JsonString;
@@ -54,7 +54,7 @@ abstract class RemoteOwnerTxTestBase {
         TestUtils.setPrivateField(config, "clusterEnabled", true);
         cluster.configureMembership(2, node("self", 19990), node("other", cluster.serverPort()));
         coll = collectionOwnedByOther();
-        AdminOperationHelper.saveCollectionEntry(new AdminCollEntry(TestGlobals.PROJECT, coll));
+        AdminOperationHelper.saveCollectionEntry(new AdminCollectionEntry(TestGlobals.PROJECT, coll));
         fs.createCollectionFile(TestGlobals.PROJECT, coll);
         clientId = clientTracker.addClient(TestUtils.clientSocket());
     }

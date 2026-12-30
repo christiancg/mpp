@@ -24,7 +24,7 @@ public class ReplicationPayloadTest {
 
     @Test
     public void test_upsert_payload_round_trips_on_a_cluster_message() {
-        final var payload = new ReplicationPayload("db", "coll", ReplicationOp.UPSERT, List.of(doc("a"), doc("b")),
+        final var payload = new ReplicationPayload("project", "coll", ReplicationOp.UPSERT, List.of(doc("a"), doc("b")),
                 null);
         final var message = new ClusterMessage(null, ClusterMessageType.REPLICATE, "s", null, null);
         message.setReplication(payload);
@@ -33,7 +33,7 @@ public class ReplicationPayloadTest {
         final var parsedPayload = parsed.getReplication();
 
         assertEquals(ClusterMessageType.REPLICATE, parsed.getType());
-        assertEquals("db", parsedPayload.getProjectName());
+        assertEquals("project", parsedPayload.getProjectName());
         assertEquals("coll", parsedPayload.getCollName());
         assertEquals(ReplicationOp.UPSERT, parsedPayload.getOp());
         assertEquals(2, parsedPayload.getDocuments().size());
@@ -43,7 +43,7 @@ public class ReplicationPayloadTest {
 
     @Test
     public void test_delete_payload_round_trips() {
-        final var payload = new ReplicationPayload("db", "coll", ReplicationOp.DELETE, null, List.of("x", "y"));
+        final var payload = new ReplicationPayload("project", "coll", ReplicationOp.DELETE, null, List.of("x", "y"));
         final var parsed = eJson.fromJson(eJson.toJson(payload), ReplicationPayload.class);
         assertEquals(ReplicationOp.DELETE, parsed.getOp());
         assertEquals(List.of("x", "y"), parsed.getIds());
@@ -68,7 +68,7 @@ public class ReplicationPayloadTest {
     @Test
     public void test_the_incarnation_round_trips_exactly_as_text() {
         final var incarnation = (1L << 57) + 3L;
-        final var payload = new ReplicationPayload("db", "coll", ReplicationOp.DELETE, null, List.of("x"));
+        final var payload = new ReplicationPayload("project", "coll", ReplicationOp.DELETE, null, List.of("x"));
         payload.setIncarnationValue(incarnation);
 
         final var parsed = eJson.fromJson(eJson.toJson(payload), ReplicationPayload.class);

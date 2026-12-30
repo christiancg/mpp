@@ -119,10 +119,10 @@ final class PageLengths {
 
     private static Address addressOf(File file) {
         final var path = file.getAbsolutePath();
-        if (!path.endsWith(Globals.DB_FILE_EXTENSION)) {
+        if (!path.endsWith(Globals.PAGE_FILE_EXTENSION)) {
             return null;
         }
-        final var end = path.length() - Globals.DB_FILE_EXTENSION.length();
+        final var end = path.length() - Globals.PAGE_FILE_EXTENSION.length();
         final var separator = path.lastIndexOf(Globals.FILE_PAGE_SEPARATOR, end - 1);
         if (separator < 0 || separator == end - 1 || path.indexOf(File.separatorChar, separator) >= 0) {
             return null;

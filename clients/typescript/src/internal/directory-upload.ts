@@ -1,18 +1,18 @@
 import { createReadStream, type Dirent } from "node:fs";
 import { readdir, stat } from "node:fs/promises";
 import { join } from "node:path";
-import { FileKind, type DirectoryUploadResult, type FileStat, type UploadDirectoryOptions } from "../files/types.js";
+import { FileKind, type DirectoryUploadResult, type FileInfo, type DirectoryUploadOptions } from "../files/types.js";
 import type { UploadSource } from "./chunked-upload.js";
 
 export interface DirectorySink {
     makeDirectory(path: string): Promise<unknown>;
     upload(path: string, source: UploadSource): Promise<unknown>;
-    list(path: string): AsyncIterable<FileStat>;
+    list(path: string): AsyncIterable<FileInfo>;
     delete(path: string, recursive: boolean): Promise<number>;
 }
 
 export interface LocalTree {
-    readonly folders: readonly string[];
+    readonly directories: readonly string[];
     readonly files: readonly string[];
 }
 
@@ -40,22 +40,22 @@ async function kindOf(absolute: string, entry: Dirent): Promise<LocalKind> {
 }
 
 export async function walk(local: string): Promise<LocalTree> {
-    const folders: string[] = [];
+    const directories: string[] = [];
     const files: string[] = [];
     const pending = [""];
-    for (let folder = pending.pop(); folder !== undefined; folder = pending.pop()) {
-        for (const entry of await readdir(join(local, folder), { withFileTypes: true })) {
-            const relative = folder === "" ? entry.name : `${folder}/${entry.name}`;
+    for (let directory = pending.pop(); directory !== undefined; directory = pending.pop()) {
+        for (const entry of await readdir(join(local, directory), { withFileTypes: true })) {
+            const relative = directory === "" ? entry.name : `${directory}/${entry.name}`;
             const kind = await kindOf(join(local, relative), entry);
             if (kind === "directory") {
-                folders.push(relative);
+                directories.push(relative);
                 pending.push(relative);
             } else if (kind === "file") {
                 files.push(relative);
             }
         }
     }
-    return { folders: folders.sort(byPath), files: files.sort(byPath) };
+    return { directories: directories.sort(byPath), files: files.sort(byPath) };
 }
 
 export function remoteRoot(remote: string): string {
@@ -82,9 +82,9 @@ function relativeTo(root: string, path: string): string | undefined {
     return path.startsWith(prefix) && path.length > prefix.length ? path.slice(prefix.length) : undefined;
 }
 
-function insideDeleted(relative: string, deletedFolders: ReadonlySet<string>): boolean {
+function insideDeleted(relative: string, deletedDirectories: ReadonlySet<string>): boolean {
     for (let slash = relative.indexOf("/"); slash !== -1; slash = relative.indexOf("/", slash + 1)) {
-        if (deletedFolders.has(relative.slice(0, slash))) {
+        if (deletedDirectories.has(relative.slice(0, slash))) {
             return true;
         }
     }
@@ -92,29 +92,29 @@ function insideDeleted(relative: string, deletedFolders: ReadonlySet<string>): b
 }
 
 async function deleteExtras(sink: DirectorySink, root: string, tree: LocalTree): Promise<number> {
-    const kept = new Set([...tree.folders, ...tree.files]);
-    const listed: FileStat[] = [];
+    const kept = new Set([...tree.directories, ...tree.files]);
+    const listed: FileInfo[] = [];
     for await (const entry of sink.list(root)) {
         listed.push(entry);
     }
     listed.sort((left, right) => byPath(left.path, right.path));
-    const deletedFolders = new Set<string>();
+    const deletedDirectories = new Set<string>();
     let deleted = 0;
     for (const entry of listed) {
         const relative = relativeTo(root, entry.path);
-        if (relative === undefined || kept.has(relative) || insideDeleted(relative, deletedFolders)) {
+        if (relative === undefined || kept.has(relative) || insideDeleted(relative, deletedDirectories)) {
             continue;
         }
-        const folder = entry.kind === FileKind.DIRECTORY;
-        deleted += await sink.delete(entry.path, folder);
-        if (folder) {
-            deletedFolders.add(relative);
+        const directory = entry.kind === FileKind.DIRECTORY;
+        deleted += await sink.delete(entry.path, directory);
+        if (directory) {
+            deletedDirectories.add(relative);
         }
     }
     return deleted;
 }
 
-async function requireFolder(local: string): Promise<void> {
+async function requireDirectory(local: string): Promise<void> {
     const found = await stat(local).catch(() => undefined);
     if (found?.isDirectory() !== true) {
         throw new TypeError(`not a directory: ${local}`);
@@ -125,14 +125,14 @@ export async function uploadDirectory(
     sink: DirectorySink,
     local: string,
     remote: string,
-    options: UploadDirectoryOptions,
+    options: DirectoryUploadOptions,
 ): Promise<DirectoryUploadResult> {
-    await requireFolder(local);
+    await requireDirectory(local);
     const tree = await walk(local);
     const root = remoteRoot(remote);
     await sink.makeDirectory(root);
-    for (const folder of tree.folders) {
-        await sink.makeDirectory(under(root, folder));
+    for (const directory of tree.directories) {
+        await sink.makeDirectory(under(root, directory));
     }
     for (const file of tree.files) {
         await sink.upload(under(root, file), createReadStream(join(local, file)));

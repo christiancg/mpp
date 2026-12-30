@@ -9,7 +9,7 @@ import type { Mirror, Mirrors } from "./mirrors.js";
 const RESOURCE_CHECKS_SELECTOR: vscode.DocumentSelector = [{ scheme: "file", pattern: "**/*.js" }];
 const CHECKED: ReadonlySet<ItemKind> = new Set([ItemKind.PROCEDURE, ItemKind.SERVICE_SOURCE]);
 const DEBOUNCE_MS = 500;
-const DIAGNOSTIC_SOURCE = "mpp";
+const DIAGNOSTIC_SOURCE = "MPP";
 
 type ServerResources = ReadonlyMap<string, KnownResource>;
 

@@ -246,8 +246,8 @@ public class MessageProcessorTimeoutTest {
     public void test_a_fenced_transaction_is_not_reaped_and_is_not_timed_again() throws Exception {
         openTransactionWithOneWrite("fenced");
         final var transaction = clientTracker.getActiveTransaction(connection.clientId());
-        final var txId = transaction.getTransactionId().toString();
-        TxCommitLog.recordLocalCommit(txId, transaction.getBufferedOpIds(), List.of(COLLECTION_ID));
+        final var transactionId = transaction.getTransactionId().toString();
+        TxCommitLog.recordLocalCommit(transactionId, transaction.getBufferedOpIds(), List.of(COLLECTION_ID));
         try {
             assertTrue(eventually(() -> connection.timeouts().getLast() == 0));
             Thread.sleep(SHORT_TIMEOUT_MS * 2);
@@ -257,7 +257,7 @@ public class MessageProcessorTimeoutTest {
             assertSame(transaction, clientTracker.getActiveTransaction(connection.clientId()));
             assertNull(clientTracker.consumeTransactionReaped(connection.clientId()));
         } finally {
-            TxCommitLog.clearLocalCommit(txId);
+            TxCommitLog.clearLocalCommit(transactionId);
         }
     }
 

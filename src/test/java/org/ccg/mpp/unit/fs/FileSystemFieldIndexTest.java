@@ -67,8 +67,8 @@ public class FileSystemFieldIndexTest extends FileSystemTestBase {
         assertTrue(result.getPosition() >= 0);
         assertTrue(result.getLength() > 0);
 
-        final var filePath = TestUtils.getDbPath(fs);
-        File collFile = new File(filePath + Globals.FILE_SEPARATOR + TestGlobals.PROJECT + Globals.FILE_SEPARATOR
+        final var dataPath = TestUtils.getDbPath(fs);
+        File collFile = new File(dataPath + Globals.FILE_SEPARATOR + TestGlobals.PROJECT + Globals.FILE_SEPARATOR
                 + TestGlobals.COLL + Globals.FILE_SEPARATOR + TestGlobals.COLL + Globals.FILE_PAGE_SEPARATOR + "0.dat");
         assertTrue(collFile.exists());
     }

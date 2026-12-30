@@ -35,7 +35,7 @@ function browse(overrides: Partial<BrowseForm> = {}, skip = 0, connection?: stri
 async function seed(): Promise<void> {
     const orders = world.client.project(world.project).collection("orders");
     await orders.deleteWhere(field("_id").ne(""));
-    await orders.saveAll([
+    await orders.bulkSave([
         { _id: "o1", status: "open", total: 5 },
         { _id: "o2", status: "shipped", total: 12 },
         { _id: "o3", status: "open", total: 30 },

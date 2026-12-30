@@ -127,7 +127,8 @@ public class UsageTracker {
             return;
         }
         try {
-            try (var pagesStream = fs.streamPages(Globals.ADMIN_PROJECT_NAME, Globals.ADMIN_COLLECTION_USAGE_NAME)) {
+            try (var pagesStream = fs.streamPages(Globals.ADMIN_PROJECT_NAME,
+                    Globals.ADMIN_COLLECTION_USAGE_COLLECTION_NAME)) {
                 pagesStream.forEach(map -> {
                     for (var e : map.values()) {
                         try {
@@ -136,7 +137,7 @@ public class UsageTracker {
                             final var usage = AdminCollectionUsageEntry.fromJsonObject(data);
                             final var counter = new UsageCounter(usage.getKind(), usage.getTargetProject(),
                                     usage.getCollName(), usage.getIndexKey(), usage.getAccessCount(),
-                                    usage.getLastAccessMillis());
+                                    usage.getLastAccessAt());
                             putCounter(counter);
                         } catch (Exception inner) {
                             logger.warning("Skipping malformed collection_usage entry '" + e.get_id() + "': "
@@ -158,7 +159,7 @@ public class UsageTracker {
 
     long lastAccessFor(CacheableResource r) {
         final var counter = counterFor(r);
-        return counter == null ? 0L : counter.getLastAccessMillis();
+        return counter == null ? 0L : counter.getLastAccessAt();
     }
 
     private UsageCounter counterFor(CacheableResource r) {

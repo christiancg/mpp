@@ -28,8 +28,8 @@ public final class PushDefinitions {
             DESCRIPTION, ENABLED, "live");
     private static final Set<String> MIDDLEWARE_FIELDS = Set.of(NAME, "phase", "order", "match", PROCEDURE_NAME,
             TIMEOUT, DESCRIPTION, ENABLED);
-    private static final Set<String> MOUNT_FIELDS = Set.of(NAME, "pathPrefix", "directory", "indexFile", "fallbackFile",
-            "cacheControl", "serveHidden", DESCRIPTION, ENABLED);
+    private static final Set<String> STATIC_MOUNT_FIELDS = Set.of(NAME, "pathPrefix", "directory", "indexFile",
+            "fallbackFile", "cacheControl", "serveHidden", DESCRIPTION, ENABLED);
     private static final Set<String> SCHEDULE_FIELDS = Set.of(NAME, PROCEDURE_NAME, "cron", "intervalMs", "args",
             TIMEOUT, DESCRIPTION, ENABLED);
     private static final Set<String> TRIGGER_FIELDS = Set.of(NAME, PROCEDURE_NAME, "events", "timing", "mode",
@@ -64,7 +64,7 @@ public final class PushDefinitions {
             case SCHEDULE -> definition("SAVE_SCHEDULE", project, item, text, SCHEDULE_FIELDS);
             case ENTRYPOINT -> definition("SAVE_ENTRYPOINT", project, item, text, ENTRYPOINT_FIELDS);
             case MIDDLEWARE -> definition("SAVE_MIDDLEWARE", project, item, text, MIDDLEWARE_FIELDS);
-            case MOUNT -> definition("SAVE_STATIC_MOUNT", project, item, text, MOUNT_FIELDS);
+            case STATIC_MOUNT -> definition("SAVE_STATIC_MOUNT", project, item, text, STATIC_MOUNT_FIELDS);
             case RESOURCE -> PushResources.definitionRequest(project, item, text);
             case SERVICE_SOURCE -> PushResources.sourceRequest(project, item, text);
             case DOCUMENT -> document(project, item, text);

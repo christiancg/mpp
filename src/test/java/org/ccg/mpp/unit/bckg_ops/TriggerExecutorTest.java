@@ -22,12 +22,12 @@ public class TriggerExecutorTest {
         if (executor != null) {
             executor.stop();
         }
-        TestUtils.setPrivateField(Configuration.getInstance(), "triggerQueueSize", 10_000);
+        TestUtils.setPrivateField(Configuration.getInstance(), "triggerQueueMaxRuns", 10_000);
         TestUtils.setPrivateField(Configuration.getInstance(), "triggerThreads", 2);
     }
 
     private static TriggerEvent event(String name) {
-        return new TriggerEvent(EventType.CREATED, "db", "coll", name, "p", false, List.of(), "alice", 0);
+        return new TriggerEvent(EventType.CREATED, "project", "coll", name, "p", false, List.of(), "alice", 0);
     }
 
     @Test
@@ -54,7 +54,7 @@ public class TriggerExecutorTest {
 
     @Test
     public void test_drops_oldest_when_queue_full() throws Exception {
-        TestUtils.setPrivateField(Configuration.getInstance(), "triggerQueueSize", 2);
+        TestUtils.setPrivateField(Configuration.getInstance(), "triggerQueueMaxRuns", 2);
         TestUtils.setPrivateField(Configuration.getInstance(), "triggerThreads", 1);
         executor = new TriggerExecutor();
         final var block = new CountDownLatch(1);
@@ -172,7 +172,8 @@ public class TriggerExecutorTest {
         });
         for (var i = 0; i < 50; i++) {
             executor.submitAfter(
-                    new TriggerEvent(EventType.CREATED, "db", "coll", "t", "p", false, List.of(), "alice", 0), 5_000L);
+                    new TriggerEvent(EventType.CREATED, "project", "coll", "t", "p", false, List.of(), "alice", 0),
+                    5_000L);
         }
         executor.stop();
 

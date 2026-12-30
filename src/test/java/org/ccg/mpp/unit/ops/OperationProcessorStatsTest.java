@@ -86,7 +86,7 @@ public class OperationProcessorStatsTest {
         final var admission = IocContainer.get(ScriptAdmission.class);
         assertEquals(admission.capacity(), scripts.get("capacity").asJsonNumber().getValue().longValue());
         assertEquals(admission.available(), scripts.get("available").asJsonNumber().getValue().longValue());
-        assertEquals(admission.getRejected(), scripts.get("rejected").asJsonNumber().getValue().longValue());
+        assertEquals(admission.getRefused(), scripts.get("refused").asJsonNumber().getValue().longValue());
         assertEquals(admission.getWaited(), scripts.get("waited").asJsonNumber().getValue().longValue());
         assertTrue(scripts.has("forwarded"));
         assertTrue(scripts.has("forwardFallbacks"));

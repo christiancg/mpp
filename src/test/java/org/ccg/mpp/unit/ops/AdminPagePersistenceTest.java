@@ -47,7 +47,7 @@ public class AdminPagePersistenceTest {
 
     private long persistedBytes() throws Exception {
         final var folder = pagesFolder();
-        final var files = folder.listFiles((_, name) -> name.endsWith(Globals.DB_FILE_EXTENSION));
+        final var files = folder.listFiles((_, name) -> name.endsWith(Globals.PAGE_FILE_EXTENSION));
         if (files == null) {
             return 0;
         }
@@ -132,20 +132,20 @@ public class AdminPagePersistenceTest {
         }
 
         for (final var pageEntry : cache.getAdminPageEntries(TestGlobals.PROJECT, TestGlobals.COLL)) {
-            assertTrue(pageEntry.getPageSize() >= 0,
-                    "page " + pageEntry.getPage() + " went negative: " + pageEntry.getPageSize());
+            assertTrue(pageEntry.getSizeBytes() >= 0,
+                    "page " + pageEntry.getPage() + " went negative: " + pageEntry.getSizeBytes());
         }
     }
 
     private long sizeOfPage(long page) {
         return cache.getAdminPageEntries(TestGlobals.PROJECT, TestGlobals.COLL).stream()
-                .filter(e -> e.getPage() == page).mapToLong(AdminPageEntry::getPageSize).findFirst().orElse(0L);
+                .filter(e -> e.getPage() == page).mapToLong(AdminPageEntry::getSizeBytes).findFirst().orElse(0L);
     }
 
     private File storagePageZero() {
         final var pagesCollName = String.format(Globals.ADMIN_PAGES_PER_COLLECTION_NAME, TestGlobals.PROJECT,
                 TestGlobals.COLL);
-        return new File(pagesFolder(), pagesCollName + Globals.FILE_PAGE_SEPARATOR + 0 + Globals.DB_FILE_EXTENSION);
+        return new File(pagesFolder(), pagesCollName + Globals.FILE_PAGE_SEPARATOR + 0 + Globals.PAGE_FILE_EXTENSION);
     }
 
     private void withAnUnwritableStoragePage(ThrowingBody body) throws Exception {
@@ -224,7 +224,7 @@ public class AdminPagePersistenceTest {
 
     private long countOfPage(long page) {
         return cache.getAdminPageEntries(TestGlobals.PROJECT, TestGlobals.COLL).stream()
-                .filter(e -> e.getPage() == page).mapToLong(AdminPageEntry::getEntryCount).findFirst().orElse(0L);
+                .filter(e -> e.getPage() == page).mapToLong(AdminPageEntry::getDocumentCount).findFirst().orElse(0L);
     }
 
     @Test

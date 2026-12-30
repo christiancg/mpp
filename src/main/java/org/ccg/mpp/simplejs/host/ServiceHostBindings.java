@@ -26,7 +26,7 @@ public record ServiceHostBindings(String projectName, EnforcingProjectAccess pro
     public static ServiceLimits limitsFromConfiguration() {
         return new ServiceLimits(configuration.longValue(ConfigKey.SERVICE_TURN_INSTRUCTION_BUDGET),
                 configuration.longValue(ConfigKey.SERVICE_TURN_TIMEOUT_MS),
-                configuration.sizeValue(ConfigKey.SERVICE_TURN_MEMORY_BYTES));
+                configuration.sizeValue(ConfigKey.SERVICE_TURN_MAX_MEMORY_BYTES));
     }
 
     @Override

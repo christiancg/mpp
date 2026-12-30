@@ -1,4 +1,4 @@
-One quota's effective limit, as `Project.setQuotas(Quotas)` and `Project.quotas()` read it.
+One quota's effective limit, as `Project.setQuotas(ProjectQuotaChanges)` and `Project.quotas()` read it.
 
 @param limit the limit in force, the override or else the server default
 @param unlimited whether the quota caps nothing, for a quota where 0 is unlimited

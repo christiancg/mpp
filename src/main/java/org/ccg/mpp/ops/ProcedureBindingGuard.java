@@ -91,8 +91,8 @@ public final class ProcedureBindingGuard {
         if (user != null && user.isAdmin()) {
             return true;
         }
-        final var dbEntry = cache.getAdminProjectEntry(projectName);
-        return dbEntry != null && dbEntry.isOwner(actingUser);
+        final var projectEntry = cache.getAdminProjectEntry(projectName);
+        return projectEntry != null && projectEntry.isOwner(actingUser);
     }
 
     private static Set<String> foreignBoundProcedures(String projectName, String actingUser) throws IOException {

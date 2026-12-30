@@ -79,8 +79,9 @@ public class FieldIndexEntryTest {
 
     @Test
     public void test_id_with_pipe_is_stored_and_parsed_correctly() {
-        FieldIndexEntry<String> original = new FieldIndexEntry<>("db", "coll", "someValue", Set.of("id|with|pipes"));
-        FieldIndexEntry<String> parsed = FieldIndexEntry.fromIndexFileEntry("db", "coll", original.toFileEntry(),
+        FieldIndexEntry<String> original = new FieldIndexEntry<>("project", "coll", "someValue",
+                Set.of("id|with|pipes"));
+        FieldIndexEntry<String> parsed = FieldIndexEntry.fromIndexFileEntry("project", "coll", original.toFileEntry(),
                 String.class);
         assertEquals("someValue", parsed.getValue());
         assertEquals(1, parsed.getIds().size());
@@ -89,9 +90,9 @@ public class FieldIndexEntryTest {
 
     @Test
     public void test_id_with_semicolon_is_stored_and_parsed_correctly() {
-        FieldIndexEntry<String> original = new FieldIndexEntry<>("db", "coll", "someValue",
+        FieldIndexEntry<String> original = new FieldIndexEntry<>("project", "coll", "someValue",
                 Set.of("id;with;semicolons"));
-        FieldIndexEntry<String> parsed = FieldIndexEntry.fromIndexFileEntry("db", "coll", original.toFileEntry(),
+        FieldIndexEntry<String> parsed = FieldIndexEntry.fromIndexFileEntry("project", "coll", original.toFileEntry(),
                 String.class);
         assertEquals("someValue", parsed.getValue());
         assertEquals(1, parsed.getIds().size());
@@ -101,8 +102,8 @@ public class FieldIndexEntryTest {
     @Test
     public void test_multiple_ids_with_special_chars_are_stored_and_parsed_correctly() {
         Set<String> ids = Set.of("id|pipe", "id;semi", "id|and;both");
-        FieldIndexEntry<String> original = new FieldIndexEntry<>("db", "coll", "someValue", ids);
-        FieldIndexEntry<String> parsed = FieldIndexEntry.fromIndexFileEntry("db", "coll", original.toFileEntry(),
+        FieldIndexEntry<String> original = new FieldIndexEntry<>("project", "coll", "someValue", ids);
+        FieldIndexEntry<String> parsed = FieldIndexEntry.fromIndexFileEntry("project", "coll", original.toFileEntry(),
                 String.class);
         assertEquals("someValue", parsed.getValue());
         assertEquals(ids, parsed.getIds());
@@ -110,8 +111,9 @@ public class FieldIndexEntryTest {
 
     @Test
     public void test_value_and_id_both_contain_pipe() {
-        FieldIndexEntry<String> original = new FieldIndexEntry<>("db", "coll", "val|ue", Set.of("id|one", "id|two"));
-        FieldIndexEntry<String> parsed = FieldIndexEntry.fromIndexFileEntry("db", "coll", original.toFileEntry(),
+        FieldIndexEntry<String> original = new FieldIndexEntry<>("project", "coll", "val|ue",
+                Set.of("id|one", "id|two"));
+        FieldIndexEntry<String> parsed = FieldIndexEntry.fromIndexFileEntry("project", "coll", original.toFileEntry(),
                 String.class);
         assertEquals("val|ue", parsed.getValue());
         assertEquals(Set.of("id|one", "id|two"), parsed.getIds());
@@ -119,8 +121,8 @@ public class FieldIndexEntryTest {
 
     @Test
     public void test_compare_double_values() {
-        FieldIndexEntry<Double> entry1 = new FieldIndexEntry<>("db", "collection", 5.5, Set.of("id1"));
-        FieldIndexEntry<Double> entry2 = new FieldIndexEntry<>("db", "collection", 7.5, Set.of("id2"));
+        FieldIndexEntry<Double> entry1 = new FieldIndexEntry<>("project", "collection", 5.5, Set.of("id1"));
+        FieldIndexEntry<Double> entry2 = new FieldIndexEntry<>("project", "collection", 7.5, Set.of("id2"));
         assertTrue(entry1.compareTo(entry2.getValue()) < 0);
         assertTrue(entry2.compareTo(entry1.getValue()) > 0);
         assertEquals(0, entry1.compareTo(entry1.getValue()));
@@ -128,14 +130,14 @@ public class FieldIndexEntryTest {
 
     @Test
     public void test_illegal_state_exception_for_non_json_custom() {
-        FieldIndexEntry<Object> entry = new FieldIndexEntry<>("db", "collection", new Object(), Set.of("id1"));
+        FieldIndexEntry<Object> entry = new FieldIndexEntry<>("project", "collection", new Object(), Set.of("id1"));
         assertThrows(IllegalStateException.class, () -> entry.compareTo(new Object()));
     }
 
     @Test
     public void test_getters_and_setters() {
-        final var fieldIndexEntry = new FieldIndexEntry<>("db", "collection", 5.5, Set.of("id1"));
-        assertEquals("db", fieldIndexEntry.getProjectName());
+        final var fieldIndexEntry = new FieldIndexEntry<>("project", "collection", 5.5, Set.of("id1"));
+        assertEquals("project", fieldIndexEntry.getProjectName());
         assertEquals("collection", fieldIndexEntry.getCollectionName());
         assertEquals(5.5, fieldIndexEntry.getValue());
         assertTrue(fieldIndexEntry.getIds().contains("id1"));
@@ -151,74 +153,74 @@ public class FieldIndexEntryTest {
 
     @Test
     public void test_compare_to_boolean_values() {
-        FieldIndexEntry<Boolean> entry = new FieldIndexEntry<>("db", "col", false, Set.of("id1"));
+        FieldIndexEntry<Boolean> entry = new FieldIndexEntry<>("project", "col", false, Set.of("id1"));
         assertTrue(entry.compareTo(true) < 0);
         assertEquals(0, entry.compareTo(false));
     }
 
     @Test
     public void test_compare_to_null_value_returns_zero() {
-        FieldIndexEntry<Object> entry = new FieldIndexEntry<>("db", "col", null, Set.of("id1"));
+        FieldIndexEntry<Object> entry = new FieldIndexEntry<>("project", "col", null, Set.of("id1"));
         assertEquals(0, entry.compareTo("anything"));
     }
 
     @Test
     public void test_equals_same_instance() {
-        FieldIndexEntry<String> entry = new FieldIndexEntry<>("db", "coll", "val", Set.of("id1"));
+        FieldIndexEntry<String> entry = new FieldIndexEntry<>("project", "coll", "val", Set.of("id1"));
         assertEquals(entry, entry);
     }
 
     @Test
     public void test_equals_symmetric() {
-        FieldIndexEntry<String> entry1 = new FieldIndexEntry<>("db", "coll", "val", Set.of("id1"));
-        FieldIndexEntry<String> entry2 = new FieldIndexEntry<>("db", "coll", "val", Set.of("id1"));
+        FieldIndexEntry<String> entry1 = new FieldIndexEntry<>("project", "coll", "val", Set.of("id1"));
+        FieldIndexEntry<String> entry2 = new FieldIndexEntry<>("project", "coll", "val", Set.of("id1"));
         assertEquals(entry1, entry2);
         assertEquals(entry2, entry1);
     }
 
     @Test
     public void test_equals_null_returns_false() {
-        FieldIndexEntry<String> entry = new FieldIndexEntry<>("db", "coll", "val", Set.of("id1"));
+        FieldIndexEntry<String> entry = new FieldIndexEntry<>("project", "coll", "val", Set.of("id1"));
         assertNotNull(entry);
     }
 
     @Test
     public void test_equals_different_class_returns_false() {
-        FieldIndexEntry<String> entry = new FieldIndexEntry<>("db", "coll", "val", Set.of("id1"));
+        FieldIndexEntry<String> entry = new FieldIndexEntry<>("project", "coll", "val", Set.of("id1"));
         assertDiffers(entry, "notAnEntry");
     }
 
     @Test
     public void test_equals_different_value_returns_false() {
-        FieldIndexEntry<String> entry1 = new FieldIndexEntry<>("db", "coll", "val1", Set.of("id1"));
-        FieldIndexEntry<String> entry2 = new FieldIndexEntry<>("db", "coll", "val2", Set.of("id1"));
+        FieldIndexEntry<String> entry1 = new FieldIndexEntry<>("project", "coll", "val1", Set.of("id1"));
+        FieldIndexEntry<String> entry2 = new FieldIndexEntry<>("project", "coll", "val2", Set.of("id1"));
         assertNotEquals(entry1, entry2);
     }
 
     @Test
     public void test_equals_different_ids_returns_false() {
-        FieldIndexEntry<String> entry1 = new FieldIndexEntry<>("db", "coll", "val", Set.of("id1"));
-        FieldIndexEntry<String> entry2 = new FieldIndexEntry<>("db", "coll", "val", Set.of("id2"));
+        FieldIndexEntry<String> entry1 = new FieldIndexEntry<>("project", "coll", "val", Set.of("id1"));
+        FieldIndexEntry<String> entry2 = new FieldIndexEntry<>("project", "coll", "val", Set.of("id2"));
         assertNotEquals(entry1, entry2);
     }
 
     @Test
     public void test_hashCode_same_values_equal() {
-        FieldIndexEntry<String> entry1 = new FieldIndexEntry<>("db", "coll", "val", Set.of("id1"));
-        FieldIndexEntry<String> entry2 = new FieldIndexEntry<>("db", "coll", "val", Set.of("id1"));
+        FieldIndexEntry<String> entry1 = new FieldIndexEntry<>("project", "coll", "val", Set.of("id1"));
+        FieldIndexEntry<String> entry2 = new FieldIndexEntry<>("project", "coll", "val", Set.of("id1"));
         assertEquals(entry1.hashCode(), entry2.hashCode());
     }
 
     @Test
     public void test_hashCode_different_value_differs() {
-        FieldIndexEntry<String> entry1 = new FieldIndexEntry<>("db", "coll", "val1", Set.of("id1"));
-        FieldIndexEntry<String> entry2 = new FieldIndexEntry<>("db", "coll", "val2", Set.of("id1"));
+        FieldIndexEntry<String> entry1 = new FieldIndexEntry<>("project", "coll", "val1", Set.of("id1"));
+        FieldIndexEntry<String> entry2 = new FieldIndexEntry<>("project", "coll", "val2", Set.of("id1"));
         assertNotEquals(entry1.hashCode(), entry2.hashCode());
     }
 
     @Test
     public void test_toString_not_null() {
-        FieldIndexEntry<String> entry = new FieldIndexEntry<>("db", "coll", "val", Set.of("id1"));
+        FieldIndexEntry<String> entry = new FieldIndexEntry<>("project", "coll", "val", Set.of("id1"));
         assertNotNull(entry.toString());
     }
 

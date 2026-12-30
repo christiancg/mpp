@@ -10,7 +10,7 @@ import org.ccg.mpp.cluster.ScriptPlacement;
 import org.ccg.mpp.cluster.ownership.OwnershipManager;
 import org.ccg.mpp.config.Configuration;
 import org.ccg.mpp.conn.ClientTracker;
-import org.ccg.mpp.data.admin.AdminCollEntry;
+import org.ccg.mpp.data.admin.AdminCollectionEntry;
 import org.ccg.mpp.ejson.elements.JsonObject;
 import org.ccg.mpp.ejson.elements.JsonString;
 import org.ccg.mpp.fs.FileSystem;
@@ -103,7 +103,7 @@ abstract class ScriptClusterTestBase {
     }
 
     void createCollection(String coll) throws Exception {
-        AdminOperationHelper.saveCollectionEntry(new AdminCollEntry(TestGlobals.PROJECT, coll));
+        AdminOperationHelper.saveCollectionEntry(new AdminCollectionEntry(TestGlobals.PROJECT, coll));
         fs.createCollectionFile(TestGlobals.PROJECT, coll);
     }
 

@@ -19,7 +19,7 @@ public final class AdminResidentRows {
         final Map<String, PkIndexEntry> rows = switch (collName) {
             case Globals.ADMIN_TRANSACTIONS_COLLECTION_NAME -> cache.getTransactionPkIndexes();
             case Globals.ADMIN_TRIGGER_RUNS_COLLECTION_NAME -> cache.getTriggerRunPkIndexes();
-            case Globals.ADMIN_COLLECTION_USAGE_NAME -> cache.getCollectionUsagePkIndexes();
+            case Globals.ADMIN_COLLECTION_USAGE_COLLECTION_NAME -> cache.getCollectionUsagePkIndexes();
             case null, default -> null;
         };
         return rows == null ? null : new CopiedOnFirstRead(rows);

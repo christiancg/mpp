@@ -5,7 +5,8 @@ from collections.abc import Mapping
 
 from mpp.internal.client_context import ClientContext
 from mpp.internal.descriptors import trigger
-from mpp.internal.response_decoder import boolean_of, document, documents, number_of, strings, text_of
+from mpp.internal.response_decoder import boolean_of, documents, number_of, strings, text_of
+from mpp.internal.response_decoder import document as document_at
 from mpp.scripting_types import TriggerDefinition, TriggerEvent, TriggerInfo, TriggerSaved, TriggerTestResult
 
 
@@ -32,14 +33,14 @@ class AsyncTriggers:
         )
         return [trigger(row) for row in documents(reply, "triggers")]
 
-    async def test(self, name: str, event: TriggerEvent, sample: Mapping[str, object]) -> TriggerTestResult:
+    async def test(self, name: str, event: TriggerEvent, document: Mapping[str, object]) -> TriggerTestResult:
         reply = await self._context.channel.send(
             "TEST_TRIGGER",
-            self._context.scripts.test_trigger(self._project, self._collection, name, event, sample),
+            self._context.scripts.test_trigger(self._project, self._collection, name, event, document),
         )
         return TriggerTestResult(
             text_of(reply.get("decision")) or "",
-            document(reply, "document"),
+            document_at(reply, "document"),
             strings(reply.get("logs")),
             boolean_of(reply.get("logsTruncated"), fallback=False),
             text_of(reply.get("reason")),

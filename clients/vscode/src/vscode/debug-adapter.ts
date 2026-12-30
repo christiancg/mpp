@@ -159,7 +159,7 @@ export class MppDebugging implements vscode.DebugAdapterDescriptorFactory, vscod
         const item = itemOf(relativePath);
         return {
             mirror: mirrorRef(mirror),
-            procedure: item?.kind === ItemKind.PROCEDURE ? item.name : undefined,
+            procedureName: item?.kind === ItemKind.PROCEDURE ? item.name : undefined,
             ...(isTestFile(relativePath) ? { testFile: relativePath } : {}),
         };
     }

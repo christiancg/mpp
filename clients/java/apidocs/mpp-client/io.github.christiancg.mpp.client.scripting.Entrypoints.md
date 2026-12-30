@@ -32,5 +32,5 @@ Closes every open live stream of the project's entrypoints, on every node. Needs
 
 Closes every open live stream of one entrypoint, on every node.
 
-@param name the live entrypoint
+@param entrypointName the live entrypoint
 @return how many streams were closed

@@ -54,26 +54,26 @@ public final class SliceStateMachine {
         return TABLE.get(state).get(message);
     }
 
-    public static State stateOf(String txId, Transaction live) throws Exception {
-        final var outcome = Tx2pcLog.readOutcome(txId);
+    public static State stateOf(String transactionId, Transaction live) throws Exception {
+        final var outcome = Tx2pcLog.readOutcome(transactionId);
         if (outcome != null) {
             return outcome.committed() ? State.COMMITTED : State.ABORTED;
         }
-        if (TxCommitLog.isLocallyCommitted(txId)) {
+        if (TxCommitLog.isLocallyCommitted(transactionId)) {
             return State.COMMITTING;
         }
-        if (Tx2pcLog.isPrepared(txId)) {
+        if (Tx2pcLog.isPrepared(transactionId)) {
             return State.PREPARED;
         }
-        return live != null && live.getTransactionId().toString().equals(txId) ? State.ACTIVE : State.NONE;
+        return live != null && live.getTransactionId().toString().equals(transactionId) ? State.ACTIVE : State.NONE;
     }
 
-    public static boolean isFenced(String txId) {
-        return TxCommitLog.isLocallyCommitted(txId) || Tx2pcLog.isPrepared(txId);
+    public static boolean isFenced(String transactionId) {
+        return TxCommitLog.isLocallyCommitted(transactionId) || Tx2pcLog.isPrepared(transactionId);
     }
 
-    public static OperationResponse recordedReply(String txId, OperationType type) throws Exception {
-        final var outcome = Tx2pcLog.readOutcome(txId);
+    public static OperationResponse recordedReply(String transactionId, OperationType type) throws Exception {
+        final var outcome = Tx2pcLog.readOutcome(transactionId);
         if (outcome == null) {
             return new OperationResponse(type, ErrorCode.TRANSACTION_SLICE_LOST);
         }

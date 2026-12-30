@@ -6,12 +6,12 @@ import pytest
 
 from mpp import (
     AsyncProject,
-    EffectiveQuota,
     ErrorCode,
     ForbiddenError,
     MppError,
     Project,
     ProjectQuota,
+    QuotaLimit,
     UnavailableError,
 )
 from mpp.error_codes import RETRYABLE_CODES
@@ -68,14 +68,14 @@ async def test_a_project_is_created_without_quotas_unless_some_are_given() -> No
     assert channel.last()["quotas"] == {"staticMounts": 0}
 
 
-async def test_set_quotas_returns_the_effective_quotas() -> None:
+async def test_set_quotas_returns_the_quota_limits() -> None:
     channel = _replying("ok.set_project_quotas")
     shop = AsyncProject(recording_context(channel), "shop")
-    effective = await shop.set_quotas({ProjectQuota.SERVICES: 8, ProjectQuota.DATA_BYTES: None})
+    limits = await shop.set_quotas({ProjectQuota.SERVICES: 8, ProjectQuota.DATA_BYTES: None})
     assert channel.last()["quotas"] == {"services": 8, "dataBytes": None}
-    assert effective == {
-        ProjectQuota.SERVICES: EffectiveQuota(limit=8, unlimited=False, overridden=True),
-        ProjectQuota.DATA_BYTES: EffectiveQuota(limit=0, unlimited=True, overridden=False),
+    assert limits == {
+        ProjectQuota.SERVICES: QuotaLimit(limit=8, unlimited=False, overridden=True),
+        ProjectQuota.DATA_BYTES: QuotaLimit(limit=0, unlimited=True, overridden=False),
     }
 
 
@@ -84,8 +84,8 @@ async def test_unknown_or_malformed_quotas_in_a_reply_are_left_out() -> None:
     channel.replies = lambda request: ok(
         request, quotas={"futureQuota": {"limit": 1}, "services": 3, "fileEntries": {"limit": 5}}
     )
-    effective = await AsyncProject(recording_context(channel), "shop").set_quotas({ProjectQuota.FILE_ENTRIES: 5})
-    assert effective == {ProjectQuota.FILE_ENTRIES: EffectiveQuota(limit=5, unlimited=False, overridden=False)}
+    limits = await AsyncProject(recording_context(channel), "shop").set_quotas({ProjectQuota.FILE_ENTRIES: 5})
+    assert limits == {ProjectQuota.FILE_ENTRIES: QuotaLimit(limit=5, unlimited=False, overridden=False)}
     channel.replies = ok
     assert await AsyncProject(recording_context(channel), "shop").set_quotas({ProjectQuota.FILE_ENTRIES: 5}) == {}
 
@@ -114,8 +114,8 @@ async def test_a_write_past_the_data_quota_raises_413_4() -> None:
 
 
 def test_services_at_quota_are_never_retried() -> None:
-    assert ErrorCode.PROJECT_SERVICES_AT_QUOTA not in RETRYABLE_CODES
-    assert not is_retryable("CALL_PROCEDURE", UnavailableError("full", code="503-25"))
+    assert ErrorCode.PROJECT_SERVICE_QUOTA_EXCEEDED not in RETRYABLE_CODES
+    assert not is_retryable("CALL_PROCEDURE", UnavailableError("full", raw_code="503-25"))
 
 
 def test_the_sync_project_creates_with_quotas_and_sets_them(runtime: SyncRuntime) -> None:
@@ -124,6 +124,6 @@ def test_the_sync_project_creates_with_quotas_and_sets_them(runtime: SyncRuntime
     shop.create({ProjectQuota.CONCURRENT_SCRIPTS: 2})
     assert channel.last() == {"type": "CREATE_PROJECT", "project": "shop", "quotas": {"concurrentScripts": 2}}
     channel.replies = lambda request: FRAMES["ok.set_project_quotas"]
-    effective = shop.set_quotas({ProjectQuota.SERVICES: 8})
-    assert effective[ProjectQuota.SERVICES].limit == 8
+    limits = shop.set_quotas({ProjectQuota.SERVICES: 8})
+    assert limits[ProjectQuota.SERVICES].limit == 8
     assert channel.last() == {"type": "SET_PROJECT_QUOTAS", "project": "shop", "quotas": {"services": 8}}

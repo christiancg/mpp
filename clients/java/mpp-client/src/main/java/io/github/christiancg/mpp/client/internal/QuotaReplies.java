@@ -1,7 +1,7 @@
 package io.github.christiancg.mpp.client.internal;
 
 import io.github.christiancg.mpp.client.Document;
-import io.github.christiancg.mpp.client.quotas.Quota;
+import io.github.christiancg.mpp.client.quotas.ProjectQuota;
 import io.github.christiancg.mpp.client.quotas.QuotaLimit;
 import java.util.Collections;
 import java.util.EnumMap;
@@ -14,11 +14,11 @@ public final class QuotaReplies {
     private QuotaReplies() {
     }
 
-    public static Map<Quota, QuotaLimit> of(ObjectNode frame) {
+    public static Map<ProjectQuota, QuotaLimit> of(ObjectNode frame) {
         return limits(ResponseDecoder.document(frame, QUOTAS).orElseGet(Document::empty));
     }
 
-    public static Map<Quota, QuotaLimit> ofProjectStats(ObjectNode frame, String project) {
+    public static Map<ProjectQuota, QuotaLimit> ofProjectStats(ObjectNode frame, String project) {
         for (final var entry : frame.path("stats").path("projects").values()) {
             if (entry.isObject() && project.equals(entry.path("name").asString(null))) {
                 return of((ObjectNode) entry);
@@ -27,9 +27,9 @@ public final class QuotaReplies {
         return Map.of();
     }
 
-    private static Map<Quota, QuotaLimit> limits(Document quotas) {
-        final var limits = new EnumMap<Quota, QuotaLimit>(Quota.class);
-        quotas.fieldNames().forEach(name -> Quota.fromWireName(name)
+    private static Map<ProjectQuota, QuotaLimit> limits(Document quotas) {
+        final var limits = new EnumMap<ProjectQuota, QuotaLimit>(ProjectQuota.class);
+        quotas.fieldNames().forEach(name -> ProjectQuota.fromWireName(name)
                 .ifPresent(quota -> quotas.getDocument(name).ifPresent(row -> limits.put(quota, limit(row)))));
         return Collections.unmodifiableMap(limits);
     }

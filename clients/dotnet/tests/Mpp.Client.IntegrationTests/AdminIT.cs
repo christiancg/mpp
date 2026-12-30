@@ -48,7 +48,7 @@ public sealed class AdminIT(DefaultServer fixture) : IClassFixture<DefaultServer
         var listed = await users.ListAsync(Field("_id").Eq("bob"));
         var bobInfo = Assert.Single(listed);
         Assert.Contains("admin_it", bobInfo.OwnedProjects);
-        Assert.Contains(await users.ListAsync(), user => user is { Username: "admin", IsAdmin: true });
+        Assert.Contains(await users.ListAsync(), user => user is { Username: "admin", Admin: true });
         await users.DeleteAsync("bob");
         Assert.Empty(await users.ListAsync(Field("_id").Eq("bob")));
     }
@@ -57,6 +57,6 @@ public sealed class AdminIT(DefaultServer fixture) : IClassFixture<DefaultServer
     public async Task DistributedTransactionsAndTriggerRunsAreListed()
     {
         Assert.Empty(await fixture.Client.Admin().Transactions().ListAsync());
-        Assert.DoesNotContain(await fixture.Client.Admin().TriggerRuns().ListAsync(TriggerRunStatus.Dead), run => run.Project == "admin_it");
+        Assert.DoesNotContain(await fixture.Client.Admin().TriggerRuns().ListAsync(TriggerRunStatus.DeadLettered), run => run.Project == "admin_it");
     }
 }

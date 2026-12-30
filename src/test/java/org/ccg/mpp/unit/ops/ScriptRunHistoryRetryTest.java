@@ -137,7 +137,7 @@ public class ScriptRunHistoryRetryTest {
 
     private static ClusterMessage reply(String body) {
         final var reply = new ClusterMessage();
-        reply.setType(ClusterMessageType.FORWARD_RESPONSE);
+        reply.setType(ClusterMessageType.FORWARD_ACK);
         reply.setForwardBody(body);
         return reply;
     }

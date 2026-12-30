@@ -38,8 +38,8 @@ import org.ccg.mpp.ops.req.BulkSaveRequest;
 import org.ccg.mpp.ops.req.SaveRequest;
 import org.ccg.mpp.ops.req.agg.FieldOperatorType;
 import org.ccg.mpp.ops.req.agg.operators.FieldOperator;
+import org.ccg.mpp.ops.resp.ConditionalSaveResponse;
 import org.ccg.mpp.ops.resp.OperationResponse;
-import org.ccg.mpp.ops.resp.SaveWhereResponse;
 import org.ccg.mpp.test.TestGlobals;
 import org.ccg.mpp.test.TestUtils;
 import org.junit.jupiter.api.AfterEach;
@@ -117,7 +117,7 @@ public class ConditionalSaveClusterTest {
     public void test_a_conditional_save_replicates_every_updated_id_in_one_upsert() {
         final var response = saveWhereNBelowThree();
 
-        assertEquals(3L, assertInstanceOf(SaveWhereResponse.class, response).getUpdatedCount());
+        assertEquals(3L, assertInstanceOf(ConditionalSaveResponse.class, response).getUpdatedCount());
         final var payload = ArgumentCaptor.forClass(ReplicationPayload.class);
         verify(replicator).broadcast(payload.capture());
         assertEquals(ReplicationOp.UPSERT, payload.getValue().getOp());
@@ -146,7 +146,7 @@ public class ConditionalSaveClusterTest {
         request.setDocument(patch);
 
         assertEquals(0L,
-                assertInstanceOf(SaveWhereResponse.class, processor.processMessage(request)).getUpdatedCount());
+                assertInstanceOf(ConditionalSaveResponse.class, processor.processMessage(request)).getUpdatedCount());
         verify(replicator, never()).broadcast(any());
         assertEquals(6, cache.getWholeCollection(TestGlobals.PROJECT, TestGlobals.COLL).size());
     }
@@ -155,7 +155,7 @@ public class ConditionalSaveClusterTest {
     public void test_a_replica_receives_the_finished_document_and_never_the_expression() {
         final var response = processor.processMessage(request("'_id':'u2'," + increment("n", 40)));
 
-        assertEquals(1L, assertInstanceOf(SaveWhereResponse.class, response).getUpdatedCount());
+        assertEquals(1L, assertInstanceOf(ConditionalSaveResponse.class, response).getUpdatedCount());
         final var payload = ArgumentCaptor.forClass(ReplicationPayload.class);
         verify(replicator).broadcast(payload.capture());
         assertEquals(List.of(document("{'_id':'u2','n':42}")), payload.getValue().getDocuments());

@@ -117,13 +117,13 @@ public class Tx2pcCoordinatorTest {
 
     private String breakLocalSlice(UUID clientId) throws Exception {
         final var transaction = clientTracker.getActiveTransaction(clientId);
-        final var txId = transaction.getTransactionId().toString();
-        final var corrupt = new org.ccg.mpp.data.admin.AdminTransactionEntry(txId, "client", 99,
+        final var transactionId = transaction.getTransactionId().toString();
+        final var corrupt = new org.ccg.mpp.data.admin.AdminTransactionEntry(transactionId, "client", 99,
                 org.ccg.mpp.data.admin.AdminTransactionEntry.OP_TYPE_SAVE, TestGlobals.PROJECT, TestGlobals.COLL,
                 new JsonObject());
         org.ccg.mpp.ops.AdminOperationHelper.saveTransactionOp(corrupt);
         transaction.getBufferedOpIds().add(corrupt.get_id());
-        return txId;
+        return transactionId;
     }
 
     @Test
@@ -142,11 +142,11 @@ public class Tx2pcCoordinatorTest {
     public void test_a_failed_local_commit_keeps_the_coordinator_marker() throws Exception {
         poolReplies(ClusterMessageType.PREPARE_TX_ACK);
         final var clientId = clientWithLocalAndRemoteSlice("tpc-localfail2");
-        final var txId = breakLocalSlice(clientId);
+        final var transactionId = breakLocalSlice(clientId);
 
         coordinator.commit(clientId);
 
-        assertTrue(org.ccg.mpp.ops.Tx2pcLog.isCommitted(txId),
+        assertTrue(org.ccg.mpp.ops.Tx2pcLog.isCommitted(transactionId),
                 "the commit decision must survive so recovery can re-drive the failed slice");
     }
 
@@ -159,7 +159,7 @@ public class Tx2pcCoordinatorTest {
     public void test_a_resent_commit_without_quorum_keeps_a_decided_slice() throws Exception {
         poolReplies(ClusterMessageType.PREPARE_TX_ACK);
         final var clientId = clientWithLocalAndRemoteSlice("tpc-resent-noquorum");
-        final var txId = breakLocalSlice(clientId);
+        final var transactionId = breakLocalSlice(clientId);
         assertEquals("409-10", coordinator.commit(clientId).getErrorCode());
         final var transaction = clientTracker.getActiveTransaction(clientId);
         final var opIds = List.copyOf(transaction.getBufferedOpIds());
@@ -168,9 +168,9 @@ public class Tx2pcCoordinatorTest {
 
         assertEquals("500-33", response.getErrorCode(),
                 "a decided slice is not refused for quorum: the decision is already binding");
-        assertTrue(Tx2pcLog.sliceOpIds(txId).containsAll(opIds),
+        assertTrue(Tx2pcLog.sliceOpIds(transactionId).containsAll(opIds),
                 "deleting the slice leaves recovery an empty replay it records as committed");
-        assertTrue(org.ccg.mpp.ops.TxCommitLog.isLocallyCommitted(txId),
+        assertTrue(org.ccg.mpp.ops.TxCommitLog.isLocallyCommitted(transactionId),
                 "the decided marker must survive the re-sent commit");
         assertFalse(transaction.getHeldLocks().isEmpty(), "the half-applied slice stays fenced");
         assertEquals(transaction, clientTracker.getActiveTransaction(clientId));
@@ -180,7 +180,7 @@ public class Tx2pcCoordinatorTest {
     public void test_a_resent_commit_finishes_a_decided_slice_without_quorum() throws Exception {
         poolReplies(ClusterMessageType.PREPARE_TX_ACK);
         final var clientId = clientWithLocalAndRemoteSlice("tpc-resent-finish");
-        final var txId = breakLocalSlice(clientId);
+        final var transactionId = breakLocalSlice(clientId);
         assertEquals("409-10", coordinator.commit(clientId).getErrorCode());
         final var opIds = clientTracker.getActiveTransaction(clientId).getBufferedOpIds();
         final var corruptOpId = opIds.getLast();
@@ -192,28 +192,28 @@ public class Tx2pcCoordinatorTest {
         assertEquals(ErrorCode.REPLICATION_TIMEOUT.getCode(), response.getErrorCode(),
                 "the re-sent commit finishes the decided slice; only its replication waits for the quorum");
         assertEquals(OperationStatus.OK, findStatus("tpc-resent-finish"));
-        assertFalse(Tx2pcLog.isPrepared(txId), "finishing the slice resolves its prepared marker");
+        assertFalse(Tx2pcLog.isPrepared(transactionId), "finishing the slice resolves its prepared marker");
         assertNull(clientTracker.getActiveTransaction(clientId));
     }
 
     @Test
     public void test_a_prepared_but_undecided_slice_keeps_the_quorum_refusal() throws Exception {
         final var clientId = clientWithLocalAndRemoteSlice("tpc-undecided");
-        final var txId = clientTracker.getActiveTransaction(clientId).getTransactionId().toString();
+        final var transactionId = clientTracker.getActiveTransaction(clientId).getTransactionId().toString();
         assertTrue(TwoPhaseParticipant.prepare(clientId, REMOTE, List.of(REMOTE)));
 
         final var response = resendCommitWithoutQuorum(clientId);
 
         assertEquals(ErrorCode.NO_QUORUM.getCode(), response.getErrorCode(),
                 "without a commit decision the single-node refusals still apply");
-        Tx2pcLog.deleteParticipantMarker(txId);
+        Tx2pcLog.deleteParticipantMarker(transactionId);
     }
 
     @Test
     public void test_rollback_after_an_indeterminate_commit_keeps_the_slice() throws Exception {
         poolReplies(ClusterMessageType.PREPARE_TX_ACK);
         final var clientId = clientWithLocalAndRemoteSlice("tpc-indeterminate");
-        final var txId = breakLocalSlice(clientId);
+        final var transactionId = breakLocalSlice(clientId);
         assertEquals("409-10", coordinator.commit(clientId).getErrorCode());
         final var opIds = List.copyOf(clientTracker.getActiveTransaction(clientId).getBufferedOpIds());
 
@@ -221,10 +221,11 @@ public class Tx2pcCoordinatorTest {
 
         assertEquals("500-33", response.getErrorCode(),
                 "a rollback after the commit decision must not report a clean rollback");
-        assertTrue(org.ccg.mpp.ops.TxCommitLog.isLocallyCommitted(txId),
+        assertTrue(org.ccg.mpp.ops.TxCommitLog.isLocallyCommitted(transactionId),
                 "the decided marker must survive the rollback");
-        assertTrue(org.ccg.mpp.ops.Tx2pcLog.isCommitted(txId), "the commit decision must survive the rollback");
-        assertTrue(org.ccg.mpp.ops.Tx2pcLog.sliceOpIds(txId).containsAll(opIds),
+        assertTrue(org.ccg.mpp.ops.Tx2pcLog.isCommitted(transactionId),
+                "the commit decision must survive the rollback");
+        assertTrue(org.ccg.mpp.ops.Tx2pcLog.sliceOpIds(transactionId).containsAll(opIds),
                 "the slice recovery re-drives must survive the rollback");
     }
 

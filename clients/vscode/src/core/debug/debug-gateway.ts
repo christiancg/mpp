@@ -1,7 +1,7 @@
 import type {
-    BreakpointsPlaced,
+    BreakpointsSet,
     DebugAction,
-    DebugBreakpoint,
+    Breakpoint,
     DebugEvent,
     DebugRunKind,
     DebugScope,
@@ -9,7 +9,7 @@ import type {
     DebugSource,
     DebugVariable,
     Document,
-    EvaluateResult,
+    DebugEvaluation,
     ScriptBreakpointsSet,
     ScriptResult,
     StackTrace,
@@ -24,7 +24,7 @@ export interface MppDebugConfiguration {
     readonly root?: string;
     readonly kinds?: readonly DebugRunKind[];
     readonly pauseOnThrow?: boolean;
-    readonly procedure?: string;
+    readonly procedureName?: string;
     readonly args?: Document;
     readonly testFile?: string;
     readonly testNamePatterns?: readonly string[];
@@ -39,16 +39,16 @@ export interface DebugListener {
 export interface DebugGateway {
     attach(configuration: MppDebugConfiguration, listener: DebugListener): Promise<void>;
     configure(settings: DebugSettings): Promise<void>;
-    setBreakpoints(procedure: string, breakpoints: readonly DebugBreakpoint[]): Promise<BreakpointsPlaced>;
-    setScriptBreakpoints(script: string, breakpoints: readonly DebugBreakpoint[]): Promise<ScriptBreakpointsSet>;
+    setBreakpoints(procedureName: string, breakpoints: readonly Breakpoint[]): Promise<BreakpointsSet>;
+    setScriptBreakpoints(script: string, breakpoints: readonly Breakpoint[]): Promise<ScriptBreakpointsSet>;
     control(runId: string, action: DebugAction): Promise<void>;
     pause(): Promise<void>;
     stackTrace(runId: string, options: StackTraceOptions): Promise<StackTrace>;
     scopes(runId: string, frameId: number): Promise<readonly DebugScope[]>;
     variables(runId: string, reference: number, options: VariablesOptions): Promise<readonly DebugVariable[]>;
-    evaluate(runId: string, frameId: number, expression: string): Promise<EvaluateResult>;
+    evaluate(runId: string, frameId: number, expression: string): Promise<DebugEvaluation>;
     source(runId: string, module: string): Promise<DebugSource>;
-    call(procedure: string, args: Document): Promise<ScriptResult>;
+    call(procedureName: string, args: Document): Promise<ScriptResult>;
     runScript(source: string, args: Document | undefined): Promise<ScriptResult>;
     detach(): Promise<void>;
 }

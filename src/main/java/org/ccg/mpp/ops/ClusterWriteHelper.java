@@ -13,7 +13,7 @@ import org.ccg.mpp.ioc.IocContainer;
 import org.ccg.mpp.listen.ListenManager;
 import org.ccg.mpp.ops.req.DeleteRequest;
 import org.ccg.mpp.ops.resp.BulkSaveResponse;
-import org.ccg.mpp.ops.resp.DeleteManyResponse;
+import org.ccg.mpp.ops.resp.ConditionalDeleteResponse;
 import org.ccg.mpp.ops.resp.DeleteResponse;
 import org.ccg.mpp.ops.resp.OperationResponse;
 import org.ccg.mpp.ops.resp.SaveResponse;
@@ -63,8 +63,8 @@ public final class ClusterWriteHelper {
 
     public static OperationResponse afterBulkSave(String projectName, String collName, OperationResponse response) {
         if (response instanceof BulkSaveResponse bulkSaveResponse) {
-            final var ids = new ArrayList<>(bulkSaveResponse.getInserted());
-            ids.addAll(bulkSaveResponse.getUpdated());
+            final var ids = new ArrayList<>(bulkSaveResponse.getInsertedIds());
+            ids.addAll(bulkSaveResponse.getUpdatedIds());
             return withReplication(response, OperationType.BULK_SAVE,
                     coordinator.replicateUpsert(projectName, collName, ids));
         }
@@ -167,7 +167,7 @@ public final class ClusterWriteHelper {
 
     public static OperationResponse afterDeleteMany(String projectName, String collName, ReservedDelete reserved,
             OperationResponse response) {
-        if (response instanceof DeleteManyResponse && reserved != null) {
+        if (response instanceof ConditionalDeleteResponse && reserved != null) {
             return withReplication(response, OperationType.DELETE,
                     replicateReserved(coordinator, projectName, collName, reserved));
         }

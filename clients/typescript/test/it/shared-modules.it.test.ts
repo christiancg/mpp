@@ -18,7 +18,7 @@ beforeAll(async () => {
         .admin()
         .users()
         .create("carol", CAROL_PASSWORD, { projects: { shared_shop: DataPermission.READ } });
-    modules = it.client.sharedModules;
+    modules = it.client.sharedModules();
 });
 
 describe("shared modules", () => {
@@ -65,18 +65,18 @@ describe("shared modules", () => {
     test("a reader lists the module without its source and cannot save one", async () => {
         const carol = await asCarol();
         try {
-            const [seen] = await carol.sharedModules.list();
+            const [seen] = await carol.sharedModules().list();
             expect(seen).toMatchObject({ name: "pricing", projects: ["shared_shop"], sourceHash: undefined });
-            expect((await carol.sharedModules.list({ project: "shared_shop" })).map((module) => module.name)).toEqual([
-                "pricing",
-            ]);
+            expect((await carol.sharedModules().list({ project: "shared_shop" })).map((module) => module.name)).toEqual(
+                ["pricing"],
+            );
             await expect(
-                carol.sharedModules.list({ project: "shared_shop", includeSource: true }),
+                carol.sharedModules().list({ project: "shared_shop", includeSource: true }),
             ).rejects.toMatchObject({ rawCode: "403-6" });
-            const refused = carol.sharedModules.save({ name: "mine", source: SOURCE, allProjects: true });
+            const refused = carol.sharedModules().save({ name: "mine", source: SOURCE, allProjects: true });
             await expect(refused).rejects.toBeInstanceOf(ForbiddenError);
             await expect(refused).rejects.toMatchObject({ rawCode: "403-1" });
-            await expect(carol.sharedModules.delete("pricing")).rejects.toBeInstanceOf(ForbiddenError);
+            await expect(carol.sharedModules().delete("pricing")).rejects.toBeInstanceOf(ForbiddenError);
         } finally {
             await carol.close();
         }

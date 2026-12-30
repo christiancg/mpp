@@ -32,7 +32,7 @@ import org.junit.jupiter.api.Test;
 
 public class CloseLiveStreamsTest {
     private static final ListenManager listenManager = IocContainer.get(ListenManager.class);
-    private static final String QUERY = "stream({collection: \"" + TestGlobals.COLL + "\", steps: []});";
+    private static final String QUERY = "stream({collection: \"" + TestGlobals.COLL + "\", pipeline: []});";
     private final OperationProcessor processor = IocContainer.get(OperationProcessor.class);
     private final LiveStreams liveStreams = IocContainer.get(LiveStreams.class);
     private final Cache cache = IocContainer.get(Cache.class);

@@ -16,13 +16,13 @@ Inserts the entity and never replaces one: an id that is already stored fails wi
 @param <T> the entity type
 @return the stored entity, with its id
 
-## saveAll(Iterable)
+## bulkSave(Iterable)
 
 @param entities entities of one class, saved in one request
 @param <T> the entity type
 @return the stored entities, with their ids
 
-## insertAll(Iterable)
+## bulkInsert(Iterable)
 
 Inserts the entities in one request and never replaces one: if any id is already stored, the whole batch fails with a
 `DuplicateKeyException` (`409-18`) and writes nothing.
@@ -153,14 +153,13 @@ always reads first.
 
 ## updateWhere(Class, Filter, Object)
 
-Updates every entity the filter matches with one conditional `SAVE`, all or nothing, merging the patch's top-level
-fields into each match and keeping the others. The patch's fields are stored names, not property names: translate a
-property with `wirePath`. Past the server's `updateMaxMatches` it fails with the translated `400-45` and updates
-nothing.
+Updates every entity the filter matches with one conditional `SAVE`, all or nothing, merging the top-level `fields` into
+each match and keeping the others. They are stored names, not property names: translate a property with `wirePath`. Past
+the server's `updateMaxMatches` it fails with the translated `400-45` and updates nothing.
 
 @param type the entity class
 @param filter the filter, or null for every entity
-@param patch the fields to set: a `Document`, a `Map` or an object the client maps like a saved document
+@param fields the fields to set: a `Document`, a `Map` or an object the client maps like a saved document
 @param <T> the entity type
 @return how many were updated
 

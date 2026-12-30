@@ -4,7 +4,7 @@ The reply to `DebugSession.SetScriptBreakpointsAsync`: the ad-hoc script's break
 @param Breakpoints the placements, in request order
 @param Nodes the cluster nodes the session reaches
 
-## ScriptBreakpointsSet(string, IReadOnlyList<BreakpointPlacement>, IReadOnlyList<string>)
+## ScriptBreakpointsSet(string, IReadOnlyList<PlacedBreakpoint>, IReadOnlyList<string>)
 Creates the reply.
 
 @param SourceHash the SHA-256 of the script

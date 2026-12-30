@@ -103,8 +103,8 @@ public class TlsClusterServerTest {
         final var pool = new PeerConnectionPool();
         try {
             final var response = pool.request(new NodeAddress("127.0.0.1", server.getPort()), new ClusterMessage(null,
-                    ClusterMessageType.JOIN_REQUEST, SECRET, ClusterTestHarness.node("client", 2), null), 5000);
-            assertEquals(ClusterMessageType.JOIN_RESPONSE, response.getType());
+                    ClusterMessageType.JOIN, SECRET, ClusterTestHarness.node("client", 2), null), 5000);
+            assertEquals(ClusterMessageType.JOIN_ACK, response.getType());
         } finally {
             pool.closeAll();
         }

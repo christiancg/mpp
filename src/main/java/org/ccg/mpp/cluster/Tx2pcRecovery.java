@@ -164,18 +164,19 @@ public class Tx2pcRecovery implements MembershipListener {
     }
 
     private void recoverCommitting() {
-        for (final var txId : TxCommitLog.localCommitTxIds()) {
+        for (final var transactionId : TxCommitLog.localCommitTransactionIds()) {
             try {
-                if (clientTracker.hasActiveTransaction(txId)) {
-                    TwoPhaseParticipant.redriveOnLiveSession(txId, clusterConfig.replicationAckTimeoutMs());
+                if (clientTracker.hasActiveTransaction(transactionId)) {
+                    TwoPhaseParticipant.redriveOnLiveSession(transactionId, clusterConfig.replicationAckTimeoutMs());
                     continue;
                 }
-                TwoPhaseParticipant.resolveFromDurable(txId, true, clusterConfig.replicationAckTimeoutMs());
+                TwoPhaseParticipant.resolveFromDurable(transactionId, true, clusterConfig.replicationAckTimeoutMs());
             } catch (CollectionBusyException | TimeoutException | DurableReplayIncompleteException busy) {
-                logger.warning("Skipped finishing decided transaction " + txId + " this round: " + busy.getMessage());
+                logger.warning(
+                        "Skipped finishing decided transaction " + transactionId + " this round: " + busy.getMessage());
             } catch (Throwable failure) {
                 restoreInterruptFrom(failure);
-                logger.warning("Failed to finish decided transaction " + txId + ": " + failure.getMessage());
+                logger.warning("Failed to finish decided transaction " + transactionId + ": " + failure.getMessage());
             }
         }
     }
@@ -283,7 +284,7 @@ public class Tx2pcRecovery implements MembershipListener {
             }
         }
         final var message = PeerRequest.message(ClusterMessageType.TX_STATUS);
-        message.setTxId(transactionId);
+        message.setTransactionId(transactionId);
         try {
             final var response = pool.request(NodeAddress.parse(address), message,
                     clusterConfig.replicationAckTimeoutMs());
@@ -299,7 +300,7 @@ public class Tx2pcRecovery implements MembershipListener {
     private boolean sendCommit(String address, String sessionId, String transactionId) {
         final var message = PeerRequest.message(ClusterMessageType.COMMIT_TX);
         message.setTxSessionId(sessionId != null ? sessionId : transactionId);
-        message.setTxId(transactionId);
+        message.setTransactionId(transactionId);
         try {
             return pool.request(NodeAddress.parse(address), message, clusterConfig.replicationAckTimeoutMs())
                     .getType() == ClusterMessageType.COMMIT_TX_ACK;

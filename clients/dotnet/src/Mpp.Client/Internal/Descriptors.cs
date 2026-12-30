@@ -35,7 +35,7 @@ internal static class Descriptors
         Text(row, "name"),
         Text(row, "procedureName"),
         row.GetString("cron"),
-        row.GetDouble("intervalMs") is { } interval ? TimeSpan.FromMilliseconds(interval) : null,
+        row.GetDouble("intervalMs") is { } interval ? (long)interval : null,
         row.GetBoolean("enabled") ?? true,
         Whole(row, "version"),
         row.GetString("definer"),
@@ -156,7 +156,7 @@ internal static class Descriptors
         Text(row, "status"),
         row.GetString("project"),
         row.GetString("collection"),
-        row.GetString("trigger"),
+        row.GetString("triggerName"),
         row.GetString("procedureName"),
         row.GetString("event"),
         Whole(row, "attempts"),
@@ -178,7 +178,7 @@ internal static class Descriptors
         MaxPendingCalls = options.GetDouble("maxPendingCalls") is { } pending ? (int)pending : null,
     };
 
-    private static ServiceInstance Instance(Document instance) => new(
+    private static ServiceInstanceInfo Instance(Document instance) => new(
         Text(instance, "state"),
         instance.GetDouble("startedAt") is { } started ? DateTimeOffset.FromUnixTimeMilliseconds((long)started) : null,
         (int)Whole(instance, "pendingCalls"),

@@ -79,7 +79,7 @@ public class GroupCommitExistenceTest {
         final var responses = fixture
                 .runQueued(List.of(() -> fixture.save("lost", "taken-back"), () -> insert("lost", "inserted")));
 
-        assertEquals(ErrorCode.ERROR_SAVING.getCode(), responses.get(0).getErrorCode());
+        assertEquals(ErrorCode.ERROR_SAVING_DOCUMENT.getCode(), responses.get(0).getErrorCode());
         assertEquals(OperationStatus.OK, responses.get(1).getStatus());
         assertEquals("inserted", fixture.valueOf("lost"));
     }

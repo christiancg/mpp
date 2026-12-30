@@ -181,7 +181,7 @@ public class TransactionLimitsTest {
         try (var authorization = Mockito.mockStatic(CommitAuthorization.class)) {
             authorization.when(() -> CommitAuthorization.allows(Mockito.any(), Mockito.any()))
                     .thenThrow(new StackOverflowError());
-            assertEquals(ErrorCode.ERROR_TRANSACTION.getCode(),
+            assertEquals(ErrorCode.ERROR_PROCESSING_TRANSACTION.getCode(),
                     TransactionOperationHelper.commit(clientId).getErrorCode());
         }
         assertTrue(collectionIsWritable());

@@ -2,10 +2,10 @@ from __future__ import annotations
 
 from mpp import (
     AsyncProject,
+    MiddlewareCriteria,
     MiddlewareDefinition,
     MiddlewareMatch,
     MiddlewarePhase,
-    MiddlewareRule,
     MiddlewareTarget,
     TriggerDefinition,
     TriggerEvent,
@@ -56,7 +56,7 @@ async def test_targets_are_sent_in_the_match_and_in_an_exclude_rule() -> None:
                 "corsPreflight",
                 match=MiddlewareMatch(
                     targets=(MiddlewareTarget.ENTRYPOINT, MiddlewareTarget.UNROUTED),
-                    exclude=(MiddlewareRule(targets=(MiddlewareTarget.FILE,)),),
+                    exclude=(MiddlewareCriteria(targets=(MiddlewareTarget.FILE,)),),
                 ),
             )
         )
@@ -74,7 +74,7 @@ async def test_unset_targets_are_left_out() -> None:
                 "auth",
                 MiddlewarePhase.INGRESS,
                 "checkToken",
-                match=MiddlewareMatch(path_prefix="/admin", exclude=(MiddlewareRule(entrypoints=("login",)),)),
+                match=MiddlewareMatch(path_prefix="/admin", exclude=(MiddlewareCriteria(entrypoints=("login",)),)),
             )
         )
     )
@@ -86,7 +86,7 @@ async def test_listed_middleware_decodes_its_targets() -> None:
     assert listed.match == MiddlewareMatch(
         path_prefix="/admin",
         exclude=(
-            MiddlewareRule(path_prefix="/admin/public", targets=(MiddlewareTarget.FILE, MiddlewareTarget.UNROUTED)),
+            MiddlewareCriteria(path_prefix="/admin/public", targets=(MiddlewareTarget.FILE, MiddlewareTarget.UNROUTED)),
         ),
         targets=(MiddlewareTarget.FILE,),
     )

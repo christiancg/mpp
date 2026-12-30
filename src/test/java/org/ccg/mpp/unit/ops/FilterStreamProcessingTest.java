@@ -11,7 +11,7 @@ import org.ccg.mpp.cache.Cache;
 import org.ccg.mpp.config.Globals;
 import org.ccg.mpp.data.DbEntry;
 import org.ccg.mpp.data.PkIndexEntry;
-import org.ccg.mpp.data.admin.AdminCollEntry;
+import org.ccg.mpp.data.admin.AdminCollectionEntry;
 import org.ccg.mpp.ejson.elements.JsonArray;
 import org.ccg.mpp.ejson.elements.JsonNull;
 import org.ccg.mpp.ejson.elements.JsonObject;
@@ -56,9 +56,9 @@ public class FilterStreamProcessingTest {
 
         final var cache = IocContainer.get(Cache.class);
         TestUtils.cacheEntry(cache, TestGlobals.PROJECT, TestGlobals.COLL, testEntry);
-        final var adminCollEntry = new AdminCollEntry(TestGlobals.PROJECT, TestGlobals.COLL);
+        final var adminCollectionEntry = new AdminCollectionEntry(TestGlobals.PROJECT, TestGlobals.COLL);
         final var adminCollPkIndexEntry = new PkIndexEntry(TestGlobals.PROJECT, TestGlobals.COLL, "1", 0, 100, 0);
-        cache.putAdminCollectionEntry(adminCollEntry, adminCollPkIndexEntry);
+        cache.putAdminCollectionEntry(adminCollectionEntry, adminCollPkIndexEntry);
 
         Stream<JsonObject> result = FilterOperatorHelper.processOperator(fieldOp, null, TestGlobals.PROJECT,
                 TestGlobals.COLL);
@@ -169,8 +169,8 @@ public class FilterStreamProcessingTest {
         entry.setCollectionName(TestGlobals.COLL);
         final var cache = IocContainer.get(Cache.class);
         TestUtils.cacheEntry(cache, TestGlobals.PROJECT, TestGlobals.COLL, entry);
-        final var adminCollEntry = new AdminCollEntry(TestGlobals.PROJECT, TestGlobals.COLL);
-        cache.putAdminCollectionEntry(adminCollEntry,
+        final var adminCollectionEntry = new AdminCollectionEntry(TestGlobals.PROJECT, TestGlobals.COLL);
+        cache.putAdminCollectionEntry(adminCollectionEntry,
                 new PkIndexEntry(TestGlobals.PROJECT, TestGlobals.COLL, "arr1", 0, 100, 0));
 
         JsonArray arr = new JsonArray();

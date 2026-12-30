@@ -96,21 +96,21 @@ public class AggregateLimitsTest {
 
     @Test
     public void test_the_concat_cap_counts_utf8_bytes_not_characters() throws Exception {
-        TestUtils.setPrivateField(configuration, "maxDocumentSize", "10");
+        TestUtils.setPrivateField(configuration, "maxDocumentBytes", "10");
         try {
-            assertFalse(DocumentSizeGuard.exceedsMaxDocumentSize("abcdefghij"));
-            assertTrue(DocumentSizeGuard.exceedsMaxDocumentSize("é".repeat(6)));
-            assertFalse(DocumentSizeGuard.exceedsMaxDocumentSize("é".repeat(5)));
-            assertTrue(DocumentSizeGuard.exceedsMaxDocumentSize("\uD83D\uDE00".repeat(3)));
-            assertFalse(DocumentSizeGuard.exceedsMaxDocumentSize("\uD83D\uDE00\uD83D\uDE00"));
+            assertFalse(DocumentSizeGuard.exceedsMaxDocumentBytes("abcdefghij"));
+            assertTrue(DocumentSizeGuard.exceedsMaxDocumentBytes("é".repeat(6)));
+            assertFalse(DocumentSizeGuard.exceedsMaxDocumentBytes("é".repeat(5)));
+            assertTrue(DocumentSizeGuard.exceedsMaxDocumentBytes("\uD83D\uDE00".repeat(3)));
+            assertFalse(DocumentSizeGuard.exceedsMaxDocumentBytes("\uD83D\uDE00\uD83D\uDE00"));
         } finally {
-            TestUtils.setPrivateField(configuration, "maxDocumentSize", ConfigKey.MAX_DOCUMENT_SIZE.defaultValue());
+            TestUtils.setPrivateField(configuration, "maxDocumentBytes", ConfigKey.MAX_DOCUMENT_BYTES.defaultValue());
         }
     }
 
     @Test
     public void test_every_handler_answers_aggregate_refusals_with_their_own_codes() {
-        final var limited = OperationResponse.respondOrError(OperationType.LISTEN, ErrorCode.ERROR_LISTEN, () -> {
+        final var limited = OperationResponse.respondOrError(OperationType.LISTEN, ErrorCode.ERROR_LISTENING, () -> {
             throw new AggregateLimitException(ErrorCode.MAP_RESULT_TOO_LARGE);
         });
         assertEquals(ErrorCode.MAP_RESULT_TOO_LARGE.getCode(), limited.getErrorCode());
@@ -135,7 +135,7 @@ public class AggregateLimitsTest {
     @Test
     public void test_membership_operands_past_the_limit_are_refused() throws Exception {
         TestUtils.setPrivateField(configuration, "maxFilterOperands", 3);
-        assertEquals(ErrorCode.FILTER_OPERAND_LIMIT.getCode(), validationCode(aggregate(
+        assertEquals(ErrorCode.TOO_MANY_FILTER_OPERANDS.getCode(), validationCode(aggregate(
                 "{\"type\":\"FILTER\",\"operator\":{\"fieldOperatorType\":\"IN\",\"field\":\"n\",\"value\":[1,2,3,4]}}")));
         assertNull(validationCode(aggregate(
                 "{\"type\":\"FILTER\",\"operator\":{\"fieldOperatorType\":\"NOT_IN\",\"field\":\"n\",\"value\":[1,2,3]}}")));
@@ -150,7 +150,7 @@ public class AggregateLimitsTest {
         final var polygon = "[\"#geo(0,0)\",\"#geo(0,1)\",\"#geo(1,1)\",\"#geo(1,0)\"]";
         final var within = aggregate("{\"type\":\"FILTER\",\"operator\":{\"field\":\"loc\","
                 + "\"customOperatorName\":\"within\",\"polygon\":" + polygon + "}}");
-        assertEquals(ErrorCode.FILTER_OPERAND_LIMIT.getCode(), validationCode(within));
+        assertEquals(ErrorCode.TOO_MANY_FILTER_OPERANDS.getCode(), validationCode(within));
         TestUtils.setPrivateField(configuration, "maxFilterOperands", 4);
         assertNull(validationCode(within));
     }

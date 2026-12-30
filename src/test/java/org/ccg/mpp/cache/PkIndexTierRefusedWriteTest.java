@@ -23,7 +23,7 @@ import org.ccg.mpp.config.Configuration;
 import org.ccg.mpp.config.Globals;
 import org.ccg.mpp.data.DbEntry;
 import org.ccg.mpp.data.PkIndexEntry;
-import org.ccg.mpp.data.admin.AdminCollEntry;
+import org.ccg.mpp.data.admin.AdminCollectionEntry;
 import org.ccg.mpp.ejson.EJson;
 import org.ccg.mpp.ejson.elements.JsonObject;
 import org.ccg.mpp.fs.FileSystem;
@@ -63,7 +63,7 @@ public class PkIndexTierRefusedWriteTest {
     public void setUp() throws Exception {
         TestUtils.standardInitialSetup();
         TestUtils.createTestProjectAndCollection();
-        AdminOperationHelper.saveCollectionEntry(new AdminCollEntry(PROJECT, REFUSED));
+        AdminOperationHelper.saveCollectionEntry(new AdminCollectionEntry(PROJECT, REFUSED));
         fs.createCollectionFile(PROJECT, REFUSED);
         savedMaxMemory = TestUtils.getPrivateField(configuration, "maxMemoryBytes", Long.class);
         realWholeLoads = userCache.wholeLoads();

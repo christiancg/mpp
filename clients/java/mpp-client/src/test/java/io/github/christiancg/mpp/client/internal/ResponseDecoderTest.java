@@ -36,7 +36,7 @@ public class ResponseDecoderTest {
     public void test_an_unknown_code_keeps_its_raw_code() {
         final var error = ResponseDecoder.raise(frame("ERROR", "599-1"));
         assertEquals("599-1", error.rawCode().orElseThrow());
-        assertTrue(error.errorCode().isEmpty());
+        assertTrue(error.code().isEmpty());
         assertEquals(Status.ERROR, error.status().orElseThrow());
     }
 
@@ -44,8 +44,7 @@ public class ResponseDecoderTest {
     public void test_a_known_code_without_message_uses_the_catalogue_message() {
         final var error = ResponseDecoder.raise(frame("ERROR", "409-3"));
         assertInstanceOf(ConflictException.class, error);
-        assertTrue(error.getMessage()
-                .startsWith(ErrorCode.fromCode("409-3").orElseThrow().defaultMessage().orElseThrow()));
+        assertTrue(error.getMessage().startsWith(ErrorCode.fromCode("409-3").orElseThrow().message().orElseThrow()));
         assertTrue(error.hasCode(ErrorCode.TRANSACTION_ALREADY_ACTIVE));
     }
 

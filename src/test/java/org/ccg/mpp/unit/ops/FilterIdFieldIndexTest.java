@@ -138,7 +138,7 @@ public class FilterIdFieldIndexTest extends FilterResolutionSupport {
                 matched(new FieldOperator(FieldOperatorType.EQUALS, Globals.PK_FIELD, new JsonString("a")),
                         PipelineContext.of(0L, Long.MAX_VALUE, analyze)));
         assertTrue(analyze.getIndexesUsed().contains(Globals.PK_FIELD),
-                "the pk index must be reported as used: " + analyze.getIndexesUsed());
+                "the primary-key index must be reported as used: " + analyze.getIndexesUsed());
         assertEquals(1, analyze.getDocumentsScanned(),
                 "an _id equality must read exactly one document, not the whole collection");
     }

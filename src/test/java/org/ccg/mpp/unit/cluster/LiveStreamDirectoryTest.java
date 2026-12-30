@@ -97,7 +97,7 @@ public class LiveStreamDirectoryTest {
     @Test
     public void test_counts_are_local_only_without_clustering() throws Exception {
         TestUtils.setPrivateField(config, "clusterEnabled", false);
-        final var pool = poolReturning(ack(ClusterMessageType.LIVE_STREAM_COUNTS_ACK, counts()));
+        final var pool = poolReturning(ack(ClusterMessageType.LIST_LIVE_STREAMS_ACK, counts()));
 
         assertEquals(Map.of("shop", Map.of("orders", 1)), directory.countsClusterWide());
         verify(pool, never()).request(any(), any(), anyLong());
@@ -105,7 +105,7 @@ public class LiveStreamDirectoryTest {
 
     @Test
     public void test_peer_counts_are_summed_and_invalid_rows_dropped() throws Exception {
-        poolReturning(ack(ClusterMessageType.LIVE_STREAM_COUNTS_ACK,
+        poolReturning(ack(ClusterMessageType.LIST_LIVE_STREAMS_ACK,
                 counts(new LiveStreamCount("shop", "orders", 2), new LiveStreamCount("shop", "items", 1),
                         new LiveStreamCount("blog", "feed", 4), new LiveStreamCount("a b", "orders", 1),
                         new LiveStreamCount("shop", "ab", 1), new LiveStreamCount("shop", null, 1),

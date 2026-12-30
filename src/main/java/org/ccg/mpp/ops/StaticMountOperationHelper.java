@@ -46,7 +46,7 @@ public final class StaticMountOperationHelper {
             case DeleteStaticMountRequest delete -> OperationResponse.respondOrError(OperationType.DELETE_STATIC_MOUNT,
                     ErrorCode.ERROR_DELETING_STATIC_MOUNT, () -> executeDelete(delete, actingUser));
             case ListStaticMountsRequest list -> OperationResponse.respondOrError(OperationType.LIST_STATIC_MOUNTS,
-                    ErrorCode.ERROR_RETRIEVING, () -> executeList(list));
+                    ErrorCode.ERROR_FINDING_DOCUMENT, () -> executeList(list));
             default -> throw new IllegalArgumentException("Not a static mount operation: " + request.getType());
         };
     }
@@ -85,7 +85,7 @@ public final class StaticMountOperationHelper {
         if (cache.getAdminProjectEntry(projectName) == null) {
             return projectNotFound(OperationType.SAVE_STATIC_MOUNT, projectName);
         }
-        locks.lock(projectName, Globals.MOUNTS_FOLDER);
+        locks.lock(projectName, Globals.STATIC_MOUNTS_FOLDER);
         try {
             final var existing = cache.getMount(projectName, request.getName());
             final var refusal = refusalUnderLock(request, serving, existing, actingUser);
@@ -93,12 +93,12 @@ public final class StaticMountOperationHelper {
                 return refusal;
             }
             final var definition = newDefinition(request, serving, existing, actingUser);
-            StoredDefinitions.writeMount(projectName, definition.getName(), definition.toJsonObject());
+            StoredDefinitions.writeStaticMount(projectName, definition.getName(), definition.toJsonObject());
             cache.putMount(projectName, definition);
             mountTable.reload(projectName);
             return new SaveStaticMountResponse("Static mount saved successfully", definition.getVersion());
         } finally {
-            locks.release(projectName, Globals.MOUNTS_FOLDER);
+            locks.release(projectName, Globals.STATIC_MOUNTS_FOLDER);
         }
     }
 
@@ -116,7 +116,7 @@ public final class StaticMountOperationHelper {
         if (foreign != null) {
             return foreign;
         }
-        final var names = fs.metadataFiles().listMountNames(projectName);
+        final var names = fs.metadataFiles().listStaticMountNames(projectName);
         final var max = existing == null
                 ? quotas.reached(projectName, ProjectQuota.STATIC_MOUNTS, names.size())
                 : OptionalLong.empty();
@@ -138,8 +138,8 @@ public final class StaticMountOperationHelper {
             final var other = name.equals(savedName) ? null : cache.getMount(projectName, name);
             if (other != null && pathPrefix.equals(other.getPathPrefix())) {
                 return new OperationResponse(OperationType.SAVE_STATIC_MOUNT,
-                        ErrorCode.STATIC_MOUNT_PREFIX_TAKEN.getDefaultMessage() + ": '" + other.getName() + "'",
-                        ErrorCode.STATIC_MOUNT_PREFIX_TAKEN);
+                        ErrorCode.STATIC_MOUNT_PREFIX_CONFLICT.getDefaultMessage() + ": '" + other.getName() + "'",
+                        ErrorCode.STATIC_MOUNT_PREFIX_CONFLICT);
             }
         }
         return null;
@@ -169,7 +169,7 @@ public final class StaticMountOperationHelper {
         if (cache.getAdminProjectEntry(projectName) == null) {
             return projectNotFound(OperationType.DELETE_STATIC_MOUNT, projectName);
         }
-        locks.lock(projectName, Globals.MOUNTS_FOLDER);
+        locks.lock(projectName, Globals.STATIC_MOUNTS_FOLDER);
         try {
             final var existing = cache.getMount(projectName, request.getName());
             final var foreign = existing == null
@@ -179,14 +179,14 @@ public final class StaticMountOperationHelper {
             if (foreign != null) {
                 return foreign;
             }
-            if (fs.metadataFiles().deleteMount(projectName, request.getName())) {
+            if (fs.metadataFiles().deleteStaticMount(projectName, request.getName())) {
                 AdminStamp.tombstone(AdminRecordKey.mount(projectName, request.getName()));
             }
             cache.removeMount(projectName, request.getName());
             mountTable.reload(projectName);
             return OperationResponse.ok(OperationType.DELETE_STATIC_MOUNT, "Static mount deleted successfully");
         } finally {
-            locks.release(projectName, Globals.MOUNTS_FOLDER);
+            locks.release(projectName, Globals.STATIC_MOUNTS_FOLDER);
         }
     }
 
@@ -206,7 +206,7 @@ public final class StaticMountOperationHelper {
 
     public static List<StaticMountDefinition> mountsIn(String projectName) throws IOException {
         final var result = new ArrayList<StaticMountDefinition>();
-        for (final var name : fs.metadataFiles().listMountNames(projectName)) {
+        for (final var name : fs.metadataFiles().listStaticMountNames(projectName)) {
             final var definition = cache.getMount(projectName, name);
             if (definition != null) {
                 result.add(definition);
@@ -222,7 +222,7 @@ public final class StaticMountOperationHelper {
             return false;
         }
         try {
-            if (!locks.tryLockWrite(projectName, Globals.MOUNTS_FOLDER, budget)) {
+            if (!locks.tryLockWrite(projectName, Globals.STATIC_MOUNTS_FOLDER, budget)) {
                 return false;
             }
             try {
@@ -231,12 +231,12 @@ public final class StaticMountOperationHelper {
                     return false;
                 }
                 final var disabled = existing.disabledCopy(reason, System.currentTimeMillis());
-                StoredDefinitions.writeMount(projectName, disabled.getName(), disabled.toJsonObject());
+                StoredDefinitions.writeStaticMount(projectName, disabled.getName(), disabled.toJsonObject());
                 cache.putMount(projectName, disabled);
                 mountTable.reload(projectName);
                 return true;
             } finally {
-                locks.release(projectName, Globals.MOUNTS_FOLDER);
+                locks.release(projectName, Globals.STATIC_MOUNTS_FOLDER);
             }
         } finally {
             locks.releaseProjectShared(projectName);

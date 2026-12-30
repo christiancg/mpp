@@ -30,10 +30,10 @@ import org.junit.jupiter.params.provider.ValueSource;
 public class BigIntLimitsTest {
     private static final Duration PROMPTLY = Duration.ofSeconds(10);
 
-    private static ScriptResult run(String source, long memoryBudget) {
+    private static ScriptResult run(String source, long memoryBudgetBytes) {
         return assertTimeoutPreemptively(PROMPTLY,
                 () -> new SimpleJs().run(source, new SimpleHostBindings(new JsonObject(), null, null,
-                        new ResourceLimits(-1, 30_000, -1, memoryBudget))));
+                        new ResourceLimits(-1, 30_000, -1, memoryBudgetBytes))));
     }
 
     private static void assertTooBig(String expression) {

@@ -36,14 +36,14 @@ Inserts one document and never replaces one: a document whose `_id` is already s
 @param value the document
 @return the `_id`; the reply is always an insert
 
-## saveAll(List)
+## bulkSave(List)
 
 Inserts or replaces many documents in one request.
 
 @param values the documents; two with the same `_id` are refused with `400-3`
 @return the inserted and updated ids
 
-## insertAll(List)
+## bulkInsert(List)
 
 Inserts many documents in one request and never replaces one: if the `_id` of any of them is already stored, the whole
 batch is refused with `409-18` (a `ConflictException` whose message names up to 10 of the ids) and nothing is written.
@@ -58,12 +58,12 @@ Reads one document by its exact, case-sensitive `_id`.
 @param id the `_id`
 @return the document, empty when there is none
 
-## findById(String, ReadMode)
+## findById(String, boolean)
 
 Reads one document, optionally without waiting for the collection's read lock.
 
 @param id the `_id`
-@param mode `DIRTY` skips the collection lock and may see a write that is still being applied
+@param dirtyRead `true` skips the collection's read lock and may see a write that is still being applied
 @return the document, empty when there is none
 
 ## delete(String)
@@ -82,12 +82,12 @@ Deletes every document that matches the filter, all or nothing. A filter matchin
 
 ## updateWhere(Filter, Object)
 
-Updates every document that matches the filter, all or nothing, by merging the patch's top-level fields into it:
+Updates every document that matches the filter, all or nothing, by merging the top-level `fields` into it:
 each one is added or replaced, every other field is kept. A filter matching more than the server's `updateMaxMatches`
-is refused with `400-45`, and a patch that is empty or names `_id` with `400-1`; either refusal updates nothing.
+is refused with `400-45`, and `fields` that are empty or name `_id` with `400-1`; either refusal updates nothing.
 
 @param condition the documents to update, built like a query filter
-@param patch the fields to set: a `Document`, a `Map` or an object mapped like a saved document
+@param fields the fields to set: a `Document`, a `Map` or an object mapped like a saved document
 @return how many documents were updated; `0` when none matched
 
 ## update(Filter, Update)

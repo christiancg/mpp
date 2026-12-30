@@ -17,8 +17,8 @@ public final class Admin {
         return new DistributedTransactions(context);
     }
 
-    public Scripts scripts() {
-        return new Scripts(context);
+    public ScriptRuns scriptRuns() {
+        return new ScriptRuns(context);
     }
 
     public TriggerRuns triggerRuns() {

@@ -57,8 +57,8 @@ class QueryBuilder(Generic[TargetT]):
     def is_dirty_read(self) -> bool:
         return self._dirty
 
-    def filter(self, condition: Filter) -> Self:
-        return self._then(FilterStep(require_filter(condition, "filter")))
+    def filter(self, filter_: Filter) -> Self:
+        return self._then(FilterStep(require_filter(filter_, "filter")))
 
     def map(self, *operations: MapOperation) -> Self:
         if not operations:

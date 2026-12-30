@@ -205,7 +205,7 @@ public class RestoreTest {
 
         assertEquals(ClientException.FAILED, restore(new ByteArrayInputStream(truncated)));
 
-        assertTrue(stderr().contains("cannot read the backup"), stderr());
+        assertTrue(stderr().contains("cannot read the dump"), stderr());
     }
 
     @Test

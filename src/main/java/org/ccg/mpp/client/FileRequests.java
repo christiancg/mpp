@@ -67,7 +67,7 @@ public final class FileRequests {
     public static JsonObject makeDirectory(String project, String path) {
         final var request = Requests.onProject("MAKE_DIRECTORY", project);
         request.add(PATH, new JsonString(path));
-        request.add(RECURSIVE, JsonBoolean.TRUE);
+        request.add("createParents", JsonBoolean.TRUE);
         return request;
     }
 

@@ -89,7 +89,7 @@ public class BulkSavePartialFailureTest {
 
     private static File pageFile(long page) {
         return new File(TestGlobals.PATH + File.separator + TestGlobals.PROJECT + File.separator + TestGlobals.COLL,
-                TestGlobals.COLL + Globals.FILE_PAGE_SEPARATOR + page + Globals.DB_FILE_EXTENSION);
+                TestGlobals.COLL + Globals.FILE_PAGE_SEPARATOR + page + Globals.PAGE_FILE_EXTENSION);
     }
 
     private static BulkSaveRequest bulk(JsonObject... objects) {
@@ -110,7 +110,7 @@ public class BulkSavePartialFailureTest {
     private void blockThePageTheInsertHalfWillTarget() {
         final var firstPage = cache.getAdminPageEntry(TestGlobals.PROJECT, TestGlobals.COLL, 0);
         assertNotNull(firstPage, "the first save must have recorded page metadata");
-        firstPage.setPageSize(Configuration.getInstance().getMaxPageSize());
+        firstPage.setSizeBytes(Configuration.getInstance().getMaxPageBytes());
         assertTrue(pageFile(1).mkdirs(), "the test needs the page the insert half selects to be unwritable");
     }
 
@@ -177,10 +177,10 @@ public class BulkSavePartialFailureTest {
                 () -> assertEquals(List.of(UPDATED_ID),
                         cache.getPkIndexAndLoadIfNecessary(TestGlobals.PROJECT, TestGlobals.COLL).stream()
                                 .map(PkIndexEntry::getValue).toList(),
-                        "the id the insert half could not write must not appear in the pk index"),
-                () -> assertEquals(List.of(UPDATED_ID), failure.committed().getUpdated(),
+                        "the id the insert half could not write must not appear in the primary-key index"),
+                () -> assertEquals(List.of(UPDATED_ID), failure.committed().getUpdatedIds(),
                         "the update half landed, so the caller must fire its triggers and replicate it"),
-                () -> assertEquals(List.of(), failure.committed().getInserted(),
+                () -> assertEquals(List.of(), failure.committed().getInsertedIds(),
                         "the insert half was truncated back, so nothing inserted may be reported as committed"));
     }
 
@@ -244,7 +244,7 @@ public class BulkSavePartialFailureTest {
                 bulk(document(KEPT_ID, "a value long enough to grow the page"), document(FAILING_ID, "new"))));
 
         final var inMemorySize = cache.getAdminPageEntries(TestGlobals.PROJECT, TestGlobals.COLL).stream()
-                .filter(p -> p.getPage() == 0).mapToLong(AdminPageEntry::getPageSize).sum();
+                .filter(p -> p.getPage() == 0).mapToLong(AdminPageEntry::getSizeBytes).sum();
         assertEquals(pageFile(0).length(), inMemorySize, "nothing committed, so no page size moved");
     }
 }

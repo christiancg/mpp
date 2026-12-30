@@ -124,7 +124,7 @@
       "annotations": {"readOnlyHint": true, "openWorldHint": false},
       "inputSchema": {
         "type": "object",
-        "properties": {"status": {"type": "string", "enum": ["PENDING", "DEAD"]}}
+        "properties": {"status": {"type": "string", "enum": ["PENDING", "DEAD_LETTERED"]}}
       }
     },
     {

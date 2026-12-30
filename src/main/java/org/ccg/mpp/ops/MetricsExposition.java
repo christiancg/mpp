@@ -146,27 +146,27 @@ public final class MetricsExposition {
                 .sample(background, backgroundTaskManager.gatedPending(), "queue", "index")
                 .sample(background, backgroundTaskManager.maintenancePending(), "queue", "maintenance")
                 .sample(background, backgroundTaskManager.queuedHistory(), "queue", "history");
-        final var triggers = name("triggers_total");
+        final var triggers = name("trigger_runs_total");
         text.family(triggers, PrometheusText.COUNTER, "Trigger runs, by outcome.")
                 .sample(triggers, triggerExecutor.getFired(), OUTCOME, "fired")
                 .sample(triggers, triggerExecutor.getFailed(), OUTCOME, "failed")
                 .sample(triggers, triggerExecutor.getDropped(), OUTCOME, "dropped")
                 .sample(triggers, triggerExecutor.getRetried(), OUTCOME, "retried")
                 .sample(triggers, triggerExecutor.getDeadLettered(), OUTCOME, "dead_lettered");
-        gauge(text, "trigger_queue", "Trigger runs waiting to be dispatched.", triggerExecutor.getQueued());
-        final var schedules = name("schedules_total");
+        gauge(text, "trigger_runs_queued", "Trigger runs waiting to be dispatched.", triggerExecutor.getQueued());
+        final var schedules = name("schedule_runs_total");
         text.family(schedules, PrometheusText.COUNTER, "Scheduled procedure runs, by outcome.")
                 .sample(schedules, scheduleExecutor.getFired(), OUTCOME, "fired")
                 .sample(schedules, scheduleExecutor.getFailed(), OUTCOME, "failed")
                 .sample(schedules, scheduleExecutor.getSkipped(), OUTCOME, "skipped")
                 .sample(schedules, scheduleExecutor.getDropped(), OUTCOME, "dropped");
-        gauge(text, "schedule_queue", "Scheduled runs waiting to be dispatched.", scheduleExecutor.getQueued());
+        gauge(text, "schedule_runs_queued", "Scheduled runs waiting to be dispatched.", scheduleExecutor.getQueued());
     }
 
     private static void renderScripting(PrometheusText text) {
         gauge(text, "scripts_running", "Scripts running on this node.", scriptLoad.current());
-        counter(text, "scripts_rejected_total", "Scripts refused because every script slot was taken.",
-                scriptAdmission.getRejected());
+        counter(text, "scripts_refused_total", "Scripts refused because every script slot was taken.",
+                scriptAdmission.getRefused());
         gauge(text, "in_doubt_transactions", "Distributed transactions prepared on this node and not yet resolved.",
                 Tx2pcLog.preparedTransactionIds().size());
         renderDebugging(text);
@@ -197,7 +197,7 @@ public final class MetricsExposition {
     }
 
     private static void renderQuotaRefusals(PrometheusText text) {
-        final var refusals = name("quota_refusals_total");
+        final var refusals = name("quota_refused_total");
         final var family = text.family(refusals, PrometheusText.COUNTER,
                 "Requests refused because a project reached one of its quotas, by quota.");
         for (final var quota : ProjectQuota.values()) {
@@ -228,7 +228,7 @@ public final class MetricsExposition {
         gauge(text, "projects", "User projects.", stored.projects());
         gauge(text, "collections", "Collections across every user project.", stored.collections());
         gauge(text, "documents", "Documents across every user project, from the page rows.", stored.entries());
-        gauge(text, "live_bytes", "Live document bytes across every user project, from the page rows.",
+        gauge(text, "document_bytes", "Live document bytes across every user project, from the page rows.",
                 stored.sizeBytes());
     }
 }

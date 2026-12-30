@@ -1,3 +1,3 @@
 # ScriptRun
 
-A running script as `Scripts.list` returns it.
+A running script as `ScriptRuns.list` returns it.

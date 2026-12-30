@@ -36,14 +36,14 @@ public class TransactionBeforeTriggerSizeTest {
 
     @AfterAll
     static void tearDown() throws Exception {
-        TestUtils.setPrivateField(configuration, "maxDocumentSize", DEFAULT_ENTRY_CAP);
+        TestUtils.setPrivateField(configuration, "maxDocumentBytes", DEFAULT_ENTRY_CAP);
         BeforeTriggerTestSupport.tearDownAll();
     }
 
     @BeforeEach
     void reset() throws Exception {
         BeforeTriggerTestSupport.reset();
-        TestUtils.setPrivateField(configuration, "maxDocumentSize", SMALL_ENTRY_CAP);
+        TestUtils.setPrivateField(configuration, "maxDocumentBytes", SMALL_ENTRY_CAP);
     }
 
     private static void installBlobStrippingTrigger() throws Exception {

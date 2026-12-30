@@ -22,7 +22,7 @@ public sealed class ProjectFiles
     private static readonly FileWriteOptions Defaults = new();
     private static readonly FileWriteOptions Appending = new() { Mode = FileWriteMode.Append };
     private static readonly UTF8Encoding StrictUtf8 = new(false, true);
-    private static readonly UploadDirectoryOptions UploadDefaults = new();
+    private static readonly DirectoryUploadOptions UploadDefaults = new();
 
     private readonly ClientContext _context;
     private readonly string _project;
@@ -39,20 +39,20 @@ public sealed class ProjectFiles
             FileRequestEncoder.Write(_project, path, Convert.ToBase64String(content.Span), FileRequestEncoder.Base64, options ?? Defaults),
             ct).ConfigureAwait(false));
 
-    public async Task<FileWritten> WriteTextAsync(string path, string text, FileWriteOptions? options = null, CancellationToken ct = default)
+    public async Task<FileWritten> WriteTextAsync(string path, string content, FileWriteOptions? options = null, CancellationToken ct = default)
     {
-        ArgumentNullException.ThrowIfNull(text);
+        ArgumentNullException.ThrowIfNull(content);
         return FileReplies.Written(await SendAsync(
             Operation.WriteFile,
-            FileRequestEncoder.Write(_project, path, text, FileRequestEncoder.Utf8, options ?? Defaults),
+            FileRequestEncoder.Write(_project, path, content, FileRequestEncoder.Utf8, options ?? Defaults),
             ct).ConfigureAwait(false));
     }
 
     public Task<FileWritten> AppendAsync(string path, ReadOnlyMemory<byte> content, CancellationToken ct = default) =>
         WriteAsync(path, content, Appending, ct);
 
-    public Task<FileWritten> AppendTextAsync(string path, string text, CancellationToken ct = default) =>
-        WriteTextAsync(path, text, Appending, ct);
+    public Task<FileWritten> AppendTextAsync(string path, string content, CancellationToken ct = default) =>
+        WriteTextAsync(path, content, Appending, ct);
 
     public async Task<FileWritten> UploadAsync(string path, Stream source, CancellationToken ct = default)
     {
@@ -74,15 +74,15 @@ public sealed class ProjectFiles
     public async Task<DirectoryUploadResult> UploadDirectoryAsync(
         string local,
         string remote,
-        UploadDirectoryOptions? options = null,
+        DirectoryUploadOptions? options = null,
         CancellationToken ct = default)
     {
         var tree = DirectoryUploads.Walk(local);
         var root = DirectoryUploads.Normalize(remote);
         await MakeDirectoryAsync(root, true, ct).ConfigureAwait(false);
-        foreach (var folder in tree.Folders)
+        foreach (var directory in tree.Directories)
         {
-            await MakeDirectoryAsync(DirectoryUploads.Child(root, folder), true, ct).ConfigureAwait(false);
+            await MakeDirectoryAsync(DirectoryUploads.Child(root, directory), true, ct).ConfigureAwait(false);
         }
         foreach (var file in tree.Files)
         {
@@ -106,14 +106,14 @@ public sealed class ProjectFiles
     public async Task<string> ReadTextAsync(string path, CancellationToken ct = default) =>
         StrictUtf8.GetString(await ReadAsync(path, ct).ConfigureAwait(false));
 
-    public async Task<FileChunk> ReadRangeAsync(string path, long offset, long? length = null, CancellationToken ct = default) =>
-        FileReplies.Chunk(await SendAsync(
+    public async Task<FileRange> ReadRangeAsync(string path, long offset, long? length = null, CancellationToken ct = default) =>
+        FileReplies.Range(await SendAsync(
             Operation.ReadFile,
             FileRequestEncoder.Read(_project, path, offset, length, FileRequestEncoder.Base64),
             ct).ConfigureAwait(false));
 
-    public async Task<FileTextChunk> ReadTextRangeAsync(string path, long offset, long? length = null, CancellationToken ct = default) =>
-        FileReplies.TextChunk(await SendAsync(
+    public async Task<FileTextRange> ReadTextRangeAsync(string path, long offset, long? length = null, CancellationToken ct = default) =>
+        FileReplies.TextRange(await SendAsync(
             Operation.ReadFile,
             FileRequestEncoder.Read(_project, path, offset, length, FileRequestEncoder.Utf8),
             ct).ConfigureAwait(false));
@@ -139,10 +139,10 @@ public sealed class ProjectFiles
         }
     }
 
-    public async Task<FileEntry> StatAsync(string path, CancellationToken ct = default) =>
-        FileReplies.Entry(await SendAsync(Operation.StatFile, FileRequestEncoder.Stat(_project, path), ct).ConfigureAwait(false));
+    public async Task<FileInfo> StatAsync(string path, CancellationToken ct = default) =>
+        FileReplies.Info(await SendAsync(Operation.StatFile, FileRequestEncoder.Stat(_project, path), ct).ConfigureAwait(false));
 
-    public async IAsyncEnumerable<FileEntry> ListAsync(
+    public async IAsyncEnumerable<FileInfo> ListAsync(
         string path = "/",
         FileListOptions? options = null,
         [EnumeratorCancellation] CancellationToken ct = default)
@@ -160,7 +160,7 @@ public sealed class ProjectFiles
             {
                 if (row is JsonObject entry)
                 {
-                    yield return FileReplies.Entry(entry);
+                    yield return FileReplies.Info(entry);
                 }
             }
             after = entries.Count == 0 ? null : ResponseDecoder.TextOf(reply["next"]);
@@ -177,8 +177,8 @@ public sealed class ProjectFiles
         FileReplies.Moved(await SendAsync(Operation.MoveFile, FileRequestEncoder.Move(_project, from, to, overwrite), ct)
             .ConfigureAwait(false));
 
-    public async Task<DirectoryCreated> MakeDirectoryAsync(string path, bool recursive = true, CancellationToken ct = default) =>
-        FileReplies.Created(await SendAsync(Operation.MakeDirectory, FileRequestEncoder.MakeDirectory(_project, path, recursive), ct)
+    public async Task<DirectoryCreated> MakeDirectoryAsync(string path, bool createParents = true, CancellationToken ct = default) =>
+        FileReplies.Created(await SendAsync(Operation.MakeDirectory, FileRequestEncoder.MakeDirectory(_project, path, createParents), ct)
             .ConfigureAwait(false));
 
     internal static string StagingPath(string path)
@@ -215,14 +215,14 @@ public sealed class ProjectFiles
 
     private async Task<long> DeleteExtrasAsync(string root, LocalTree tree, CancellationToken ct)
     {
-        var remote = new List<FileEntry>();
+        var remote = new List<FileInfo>();
         await foreach (var entry in ListAsync(root, new FileListOptions { Recursive = true }, ct).ConfigureAwait(false))
         {
             remote.Add(entry);
         }
         return await DirectoryUploads.TopMostExtras(root, remote, tree)
             .ToAsyncEnumerable()
-            .Select(async (extra, token) => await DeleteAsync(extra.Path, extra.Folder, token).ConfigureAwait(false))
+            .Select(async (extra, token) => await DeleteAsync(extra.Path, extra.Directory, token).ConfigureAwait(false))
             .SumAsync(ct)
             .ConfigureAwait(false);
     }
@@ -233,15 +233,15 @@ public sealed class ProjectFiles
         long offset = 0;
         while (true)
         {
-            var chunk = await ReadRangeAsync(path, offset, null, ct).ConfigureAwait(false);
-            if (version is not null && !string.Equals(version, chunk.Version, StringComparison.Ordinal))
+            var range = await ReadRangeAsync(path, offset, null, ct).ConfigureAwait(false);
+            if (version is not null && !string.Equals(version, range.Version, StringComparison.Ordinal))
             {
                 return null;
             }
-            version = chunk.Version;
-            await destination.WriteAsync(chunk.Content, ct).ConfigureAwait(false);
-            offset += chunk.Content.Length;
-            if (chunk.Eof || chunk.Content.IsEmpty)
+            version = range.Version;
+            await destination.WriteAsync(range.Content, ct).ConfigureAwait(false);
+            offset += range.Content.Length;
+            if (range.Eof || range.Content.IsEmpty)
             {
                 return offset;
             }

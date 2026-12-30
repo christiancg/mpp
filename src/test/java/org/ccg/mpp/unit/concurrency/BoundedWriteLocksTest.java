@@ -21,26 +21,26 @@ public class BoundedWriteLocksTest {
 
     @AfterEach
     void releaseEverything() {
-        for (final var name : List.of("db|one", "db|two", "db|three")) {
+        for (final var name : List.of("project|one", "project|two", "project|three")) {
             locks.releaseWrite(name);
         }
     }
 
     @Test
     public void test_bounded_write_locks_run_the_action_when_every_lock_is_free() throws Exception {
-        final var result = locks.withWriteLocks(List.of("db|one", "db|two"), SHORT_BUDGET_MS, () -> "ran");
+        final var result = locks.withWriteLocks(List.of("project|one", "project|two"), SHORT_BUDGET_MS, () -> "ran");
 
         assertEquals("ran", result, "with every lock free the action must run normally");
     }
 
     @Test
     public void test_bounded_write_locks_release_everything_they_took() throws Exception {
-        locks.withWriteLocks(List.of("db|one", "db|two"), SHORT_BUDGET_MS, () -> "ran");
+        locks.withWriteLocks(List.of("project|one", "project|two"), SHORT_BUDGET_MS, () -> "ran");
 
-        assertTrue(locks.tryLockWrite("db", "one"), "db|one must be free again after the action returns");
-        locks.releaseWrite("db|one");
-        assertTrue(locks.tryLockWrite("db", "two"), "db|two must be free again after the action returns");
-        locks.releaseWrite("db|two");
+        assertTrue(locks.tryLockWrite("project", "one"), "project|one must be free again after the action returns");
+        locks.releaseWrite("project|one");
+        assertTrue(locks.tryLockWrite("project", "two"), "project|two must be free again after the action returns");
+        locks.releaseWrite("project|two");
     }
 
     @Test
@@ -49,13 +49,13 @@ public class BoundedWriteLocksTest {
         final var release = new CountDownLatch(1);
         final var holder = new Thread(() -> {
             try {
-                locks.lockWrite("db|two");
+                locks.lockWrite("project|two");
                 held.countDown();
                 release.await();
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
             } finally {
-                locks.releaseWrite("db|two");
+                locks.releaseWrite("project|two");
             }
         });
         holder.start();
@@ -64,7 +64,7 @@ public class BoundedWriteLocksTest {
         try {
             final var startedAt = System.currentTimeMillis();
             assertThrows(CollectionBusyException.class,
-                    () -> locks.withWriteLocks(List.of("db|one", "db|two"), SHORT_BUDGET_MS, () -> "ran"),
+                    () -> locks.withWriteLocks(List.of("project|one", "project|two"), SHORT_BUDGET_MS, () -> "ran"),
                     "a lock held by another thread must be skipped, not waited on forever");
             assertTrue(System.currentTimeMillis() - startedAt < 5000, "it must give up on its own budget");
         } finally {
@@ -79,13 +79,13 @@ public class BoundedWriteLocksTest {
         final var release = new CountDownLatch(1);
         final var holder = new Thread(() -> {
             try {
-                locks.lockWrite("db|two");
+                locks.lockWrite("project|two");
                 held.countDown();
                 release.await();
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
             } finally {
-                locks.releaseWrite("db|two");
+                locks.releaseWrite("project|two");
             }
         });
         holder.start();
@@ -93,10 +93,10 @@ public class BoundedWriteLocksTest {
 
         try {
             assertThrows(CollectionBusyException.class,
-                    () -> locks.withWriteLocks(List.of("db|one", "db|two"), SHORT_BUDGET_MS, () -> "ran"));
-            assertTrue(locks.tryLockWrite("db", "one"),
-                    "db|one was acquired before the skip and must not be stranded by it");
-            locks.releaseWrite("db|one");
+                    () -> locks.withWriteLocks(List.of("project|one", "project|two"), SHORT_BUDGET_MS, () -> "ran"));
+            assertTrue(locks.tryLockWrite("project", "one"),
+                    "project|one was acquired before the skip and must not be stranded by it");
+            locks.releaseWrite("project|one");
         } finally {
             release.countDown();
             holder.join(5000);
@@ -110,13 +110,13 @@ public class BoundedWriteLocksTest {
         final var ran = new java.util.concurrent.atomic.AtomicBoolean(false);
         final var holder = new Thread(() -> {
             try {
-                locks.lockWrite("db|two");
+                locks.lockWrite("project|two");
                 held.countDown();
                 release.await();
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
             } finally {
-                locks.releaseWrite("db|two");
+                locks.releaseWrite("project|two");
             }
         });
         holder.start();
@@ -124,7 +124,7 @@ public class BoundedWriteLocksTest {
 
         try {
             assertThrows(CollectionBusyException.class,
-                    () -> locks.withWriteLocks(List.of("db|two"), SHORT_BUDGET_MS, () -> {
+                    () -> locks.withWriteLocks(List.of("project|two"), SHORT_BUDGET_MS, () -> {
                         ran.set(true);
                         return "ran";
                     }));

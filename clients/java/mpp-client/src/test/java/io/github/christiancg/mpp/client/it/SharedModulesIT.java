@@ -50,9 +50,9 @@ public class SharedModulesIT extends ServerIT {
         assertTrue(module.updatedAt().toEpochMilli() > 0);
         assertEquals(SOURCE, client.sharedModules().list(true).get(0).source().orElseThrow());
         assertEquals(List.of(MODULE),
-                client.sharedModules().listFor(PROJECT).stream().map(SharedModuleInfo::name).toList());
-        assertEquals(SOURCE, client.sharedModules().listFor(PROJECT, true).get(0).source().orElseThrow());
-        assertTrue(client.sharedModules().listFor(OTHER).isEmpty());
+                client.sharedModules().list(PROJECT).stream().map(SharedModuleInfo::name).toList());
+        assertEquals(SOURCE, client.sharedModules().list(PROJECT, true).get(0).source().orElseThrow());
+        assertTrue(client.sharedModules().list(OTHER).isEmpty());
 
         final var shop = client.project(PROJECT);
         shop.procedures().save(ProcedureDefinition
@@ -64,8 +64,7 @@ public class SharedModulesIT extends ServerIT {
             final var refused = assertThrows(ForbiddenException.class, () -> carol.sharedModules()
                     .save(SharedModuleDefinition.builder("mine", SOURCE).sharedWith(PROJECT).build()));
             assertTrue(refused.hasCode(ErrorCode.NO_PERMISSIONS));
-            final var source = assertThrows(ForbiddenException.class,
-                    () -> carol.sharedModules().listFor(PROJECT, true));
+            final var source = assertThrows(ForbiddenException.class, () -> carol.sharedModules().list(PROJECT, true));
             assertTrue(source.hasCode(ErrorCode.SOURCE_REQUIRES_MANAGE));
         }
 

@@ -60,7 +60,7 @@ class MppEngine(Engine):
         return self._send({"type": kind, "project": PROJECT, "collection": COLLECTION, **fields})
 
     def _aggregate(self, *steps: dict) -> list:
-        response = self._ok(self._request("AGGREGATE", pipeline=list(steps)), "NO_RESULTS")
+        response = self._ok(self._request("AGGREGATE", pipeline=list(steps)), "NOT_FOUND")
         return response.get("results") or []
 
     def _count(self, *steps: dict) -> int:
@@ -74,17 +74,17 @@ class MppEngine(Engine):
             self._ok(self._request("CREATE_INDEX", field=field))
 
     def bulk_insert(self, docs: list) -> None:
-        self._ok(self._request("BULK_SAVE", objects=docs))
+        self._ok(self._request("BULK_SAVE", documents=docs))
 
     def insert(self, doc: dict) -> None:
-        self._ok(self._request("SAVE", object=doc))
+        self._ok(self._request("SAVE", document=doc))
 
     def get(self, key: str) -> Optional[dict]:
         response = self._request("FIND_BY_ID", _id=key)
         return response.get("document") if response.get("status") == "OK" else None
 
     def update(self, doc: dict) -> bool:
-        self._ok(self._request("SAVE", object=doc))
+        self._ok(self._request("SAVE", document=doc))
         return True
 
     def delete(self, key: str) -> bool:

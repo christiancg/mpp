@@ -1,9 +1,9 @@
 import { readFile } from "node:fs/promises";
-import type { DebugAction, DebugBreakpoint, DebugEvent, DebugSettings, PlacedBreakpoint } from "mpp-client";
+import type { Breakpoint, DebugAction, DebugEvent, DebugSettings, PlacedBreakpoint } from "mpp-client";
 import { formatScriptResult } from "../results.js";
 import { argumentsFor, describeOutcome, failureOutcome, outcomeOf, type FileOutcome } from "../testing/runner.js";
 import type {
-    Breakpoint,
+    Breakpoint as DapBreakpoint,
     DapMessage,
     DapRequest,
     EvaluateArguments,
@@ -138,7 +138,7 @@ export class MppDebugAdapterCore {
         if (!requested.connection || !requested.project) {
             throw new Error("the debug configuration needs a connection and a project");
         }
-        if (requested.request === "launch" && !requested.procedure && !requested.testFile) {
+        if (requested.request === "launch" && !requested.procedureName && !requested.testFile) {
             throw new Error("a launch configuration needs the procedure to call or the testFile to run");
         }
         const configuration: MppDebugConfiguration =
@@ -156,14 +156,14 @@ export class MppDebugAdapterCore {
         });
     }
 
-    async #setBreakpoints(args: SetBreakpointsArguments): Promise<{ breakpoints: Breakpoint[] }> {
+    async #setBreakpoints(args: SetBreakpointsArguments): Promise<{ breakpoints: DapBreakpoint[] }> {
         const requested = args.breakpoints ?? [];
         const path = args.source.path;
         const procedure = path === undefined ? undefined : this.#sources.procedureOf(path);
-        const unplaced = (message: string): { breakpoints: Breakpoint[] } => ({
+        const unplaced = (message: string): { breakpoints: DapBreakpoint[] } => ({
             breakpoints: requested.map((breakpoint) => ({ verified: false, line: breakpoint.line, message })),
         });
-        const sent: DebugBreakpoint[] = requested.map((breakpoint) => ({
+        const sent: Breakpoint[] = requested.map((breakpoint) => ({
             line: breakpoint.line + this.#lineOffset,
             ...(breakpoint.condition === undefined ? {} : { condition: breakpoint.condition }),
             ...(breakpoint.hitCondition === undefined ? {} : { hitCondition: breakpoint.hitCondition }),
@@ -177,7 +177,7 @@ export class MppDebugAdapterCore {
             ) {
                 return unplaced(OTHER_SESSION_MESSAGE);
             }
-            const placed = await this.#gateway.setBreakpoints(remote.procedure, sent);
+            const placed = await this.#gateway.setBreakpoints(remote.procedureName, sent);
             return { breakpoints: placed.breakpoints.map((breakpoint) => this.#placed(args, breakpoint, false)) };
         }
         if (path !== undefined && procedure === undefined && this.#sources.isScriptPath(path)) {
@@ -197,7 +197,7 @@ export class MppDebugAdapterCore {
         return { breakpoints: placed.breakpoints.map((breakpoint) => this.#placed(args, breakpoint, stale)) };
     }
 
-    #placed(args: SetBreakpointsArguments, breakpoint: PlacedBreakpoint, stale: boolean): Breakpoint {
+    #placed(args: SetBreakpointsArguments, breakpoint: PlacedBreakpoint, stale: boolean): DapBreakpoint {
         const message = stale ? STALE_BREAKPOINT_MESSAGE : breakpoint.message;
         return {
             id: breakpoint.id,
@@ -331,7 +331,7 @@ export class MppDebugAdapterCore {
     }
 
     async #callProcedure(configuration: MppDebugConfiguration): Promise<OutputEventBody> {
-        const procedure = configuration.procedure ?? "";
+        const procedure = configuration.procedureName ?? "";
         const started = Date.now();
         try {
             const result = await this.#gateway.call(procedure, configuration.args ?? {});

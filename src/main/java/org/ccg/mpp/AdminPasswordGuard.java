@@ -49,7 +49,7 @@ public final class AdminPasswordGuard {
     }
 
     private static void refuse(String reason) {
-        logger.fatal("Insecure configuration, the application will not start: " + reason);
+        logger.fatal("Insecure configuration, the server will not start: " + reason);
         throw new InvalidConfigurationException(List.of(reason));
     }
 }

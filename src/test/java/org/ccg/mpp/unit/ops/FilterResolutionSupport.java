@@ -10,7 +10,7 @@ import org.ccg.mpp.cache.Cache;
 import org.ccg.mpp.config.Globals;
 import org.ccg.mpp.data.DbEntry;
 import org.ccg.mpp.data.PkIndexEntry;
-import org.ccg.mpp.data.admin.AdminCollEntry;
+import org.ccg.mpp.data.admin.AdminCollectionEntry;
 import org.ccg.mpp.ejson.EJson;
 import org.ccg.mpp.ejson.elements.JsonArray;
 import org.ccg.mpp.ejson.elements.JsonBaseElement;
@@ -75,7 +75,7 @@ public abstract class FilterResolutionSupport {
 
     protected Cache mixedTypeFixture() {
         final var fixture = IocContainer.get(Cache.class);
-        fixture.putAdminCollectionEntry(new AdminCollEntry(TestGlobals.PROJECT, TestGlobals.COLL),
+        fixture.putAdminCollectionEntry(new AdminCollectionEntry(TestGlobals.PROJECT, TestGlobals.COLL),
                 new PkIndexEntry(TestGlobals.PROJECT, TestGlobals.COLL, "seed", 0, 100, 0));
         return fixture;
     }

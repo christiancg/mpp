@@ -22,7 +22,7 @@ export const REMOTE_DOCUMENT_PREFIX = "mpp-remote:";
 export interface RemoteProcedure {
     readonly connection: string;
     readonly project: string;
-    readonly procedure: string;
+    readonly procedureName: string;
 }
 
 export function remoteProcedureOf(path: string): RemoteProcedure | undefined {
@@ -37,7 +37,7 @@ export function remoteProcedureOf(path: string): RemoteProcedure | undefined {
             : {
                   connection: decodeURIComponent(connection),
                   project: decodeURIComponent(project),
-                  procedure: item.name,
+                  procedureName: item.name,
               };
     } catch {
         return undefined;

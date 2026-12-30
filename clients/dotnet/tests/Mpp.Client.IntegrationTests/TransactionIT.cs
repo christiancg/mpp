@@ -20,7 +20,7 @@ public sealed class TransactionIT(TransactionIT.Server fixture) : IClassFixture<
         {
             var inside = transaction.Collection("tx_it", "accounts");
             await inside.SaveAsync(Document.Of("_id", "a1", "balance", 100), ct);
-            await inside.SaveAllAsync([Document.Of("_id", "a2", "balance", 50)], ct);
+            await inside.BulkSaveAsync([Document.Of("_id", "a2", "balance", 50)], ct);
             Assert.Null(await Accounts.FindByIdAsync("a1", dirtyRead: true, ct));
             Assert.Equal(1, await inside.Query().Filter(Field("_id").Eq("a2")).CountAsync(ct));
             var typed = transaction.Collection<Account>("tx_it", "accounts");

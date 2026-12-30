@@ -128,9 +128,9 @@ public class GroupCommitTest {
                 List.of(() -> save("lost-1", "v"), () -> save("seed", "changed"), () -> delete("seed")));
         recorder.failingFor(null);
 
-        assertEquals(ErrorCode.ERROR_SAVING.getCode(), responses.get(0).getErrorCode());
-        assertEquals(ErrorCode.ERROR_SAVING.getCode(), responses.get(1).getErrorCode());
-        assertEquals(ErrorCode.ERROR_DELETING.getCode(), responses.get(2).getErrorCode());
+        assertEquals(ErrorCode.ERROR_SAVING_DOCUMENT.getCode(), responses.get(0).getErrorCode());
+        assertEquals(ErrorCode.ERROR_SAVING_DOCUMENT.getCode(), responses.get(1).getErrorCode());
+        assertEquals(ErrorCode.ERROR_DELETING_DOCUMENT.getCode(), responses.get(2).getErrorCode());
         assertNull(valueOf("lost-1"));
         assertEquals("v0", valueOf("seed"));
         assertEquals(OperationStatus.OK, save("after", "v").getStatus(), "the collection keeps working");

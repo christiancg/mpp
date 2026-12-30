@@ -2,10 +2,10 @@
 
 What a bulk save did.
 
-## inserted
+## insertedIds
 
 The ids that were new.
 
-## updated
+## updatedIds
 
 The ids that replaced a document.

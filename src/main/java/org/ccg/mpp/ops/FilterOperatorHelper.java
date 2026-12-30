@@ -30,7 +30,7 @@ import org.ccg.mpp.ops.filter.FieldPredicateFactory;
 import org.ccg.mpp.ops.filter.StringMatcher;
 import org.ccg.mpp.ops.filter.TextQuery;
 import org.ccg.mpp.ops.index.PendingWriteReconciler;
-import org.ccg.mpp.ops.index.PrimaryKeyIndexResolver;
+import org.ccg.mpp.ops.index.PkIndexResolver;
 import org.ccg.mpp.ops.req.agg.BaseOperator;
 import org.ccg.mpp.ops.req.agg.ConjunctionOperatorType;
 import org.ccg.mpp.ops.req.agg.FieldOperatorType;
@@ -339,7 +339,7 @@ public class FilterOperatorHelper {
     static Set<String> indexMatchingIds(FieldOperator operator, String projectName, String collName,
             PipelineContext context) throws IOException {
         if (JsonUtils.isPrimaryKeyPath(operator.getField())) {
-            return PrimaryKeyIndexResolver.resolve(operator, projectName, collName, context);
+            return PkIndexResolver.resolve(operator, projectName, collName, context);
         }
         final var pendingBefore = PendingWriteReconciler.pendingIds(projectName, collName);
         final var textIndex = textIndexAnswering(operator, projectName, collName);

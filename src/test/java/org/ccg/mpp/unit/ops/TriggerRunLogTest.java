@@ -75,7 +75,7 @@ public class TriggerRunLogTest {
     private static String deadLetter(long firedAt, String error) {
         final var runId = TriggerRunLog.record(firedAt(firedAt, EventType.CREATED, List.of(entry("a", 1))));
         assertNotNull(runId);
-        TriggerRunLog.markAttempt(runId, TriggerRunStatus.DEAD, 1, error, 0L);
+        TriggerRunLog.markAttempt(runId, TriggerRunStatus.DEAD_LETTERED, 1, error, 0L);
         return runId;
     }
 
@@ -128,15 +128,15 @@ public class TriggerRunLogTest {
         var total = 0;
         for (final var record : TriggerRunLog.pending()) {
             total += record.getIds().size();
-            assertTrue(record.byteSize() <= configuration.getMaxDocumentSize(),
-                    "every chunk must fit within maxDocumentSize");
+            assertTrue(record.byteSize() <= configuration.getMaxDocumentBytes(),
+                    "every chunk must fit within maxDocumentBytes");
         }
         assertEquals(entries.size(), total, "chunking must not drop ids");
     }
 
     @Test
     public void test_oversized_deleted_document_falls_back_to_non_durable() {
-        final var huge = entry("huge", (int) configuration.getMaxDocumentSize());
+        final var huge = entry("huge", (int) configuration.getMaxDocumentBytes());
 
         final var runId = TriggerRunLog.record(descriptor(EventType.DELETED, List.of(huge)));
 
@@ -226,11 +226,11 @@ public class TriggerRunLogTest {
     @Test
     public void test_garbage_collect_still_drops_this_nodes_dead_letters_past_their_retention() throws Exception {
         final var runId = TriggerRunLog.record(descriptor(EventType.CREATED, List.of(entry("a", 1))));
-        TriggerRunLog.markAttempt(runId, TriggerRunStatus.DEAD, 1, "boom", System.currentTimeMillis());
+        TriggerRunLog.markAttempt(runId, TriggerRunStatus.DEAD_LETTERED, 1, "boom", System.currentTimeMillis());
 
         TriggerRunLog.garbageCollect(60_000L, -1L);
 
-        assertTrue(TriggerRunLog.pending().isEmpty(), "a dead letter keeps its own clock whichever node owns it");
+        assertTrue(TriggerRunLog.pending().isEmpty(), "a dead-lettered run keeps its own clock whichever node owns it");
     }
 
     @Test

@@ -55,10 +55,12 @@ describe("args of a procedure", { timeout: COMPILING_TIMEOUT_MS }, () => {
         );
     });
 
-    test("an entrypoint binds HttpArgs, so a trigger field is an error", async () => {
+    test("an entrypoint binds EntrypointArgs, so a trigger field is an error", async () => {
         bind("entrypoints/get.json", { name: "get", procedureName: "http" });
         await procedure("http", ["/** @type {string} */ const path = args.path;", "return args.event;"]);
-        expect(typeErrors(root)).toEqual(["/procedures/http.js: Property 'event' does not exist on type 'HttpArgs'."]);
+        expect(typeErrors(root)).toEqual([
+            "/procedures/http.js: Property 'event' does not exist on type 'EntrypointArgs'.",
+        ]);
         const offered = completionsAfter("http", "return args.");
         expect(offered).toEqual(expect.arrayContaining(["path", "query", "remoteAddress"]));
         expect(offered).not.toContain("event");

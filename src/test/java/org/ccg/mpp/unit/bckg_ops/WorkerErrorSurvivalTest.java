@@ -46,7 +46,7 @@ public class WorkerErrorSurvivalTest {
     }
 
     private static TriggerEvent event(String name) {
-        return new TriggerEvent(EventType.CREATED, "db", "coll", name, "p", false, List.of(), "alice", 0);
+        return new TriggerEvent(EventType.CREATED, "project", "coll", name, "p", false, List.of(), "alice", 0);
     }
 
     @Test
@@ -136,7 +136,7 @@ public class WorkerErrorSurvivalTest {
         };
         final var queue = new LinkedBlockingQueue<UUID>();
         for (final var collection : List.of("first_coll", "second_coll")) {
-            final var request = new AggregateRequest("db", collection);
+            final var request = new AggregateRequest("project", collection);
             request.setPipeline(List.of());
             final var registration = manager.getRegistration(manager.register(UUID.randomUUID(), request, "hash"));
             assertNotNull(registration);

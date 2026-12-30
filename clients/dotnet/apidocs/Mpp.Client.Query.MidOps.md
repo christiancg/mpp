@@ -97,7 +97,7 @@ The size of an array, object or string field.
 @param field the field name
 @returns the computation
 
-## Subs(object[])
+## Subtract(object[])
 The first operand minus the others.
 
 @param operands numbers or field names, at least one

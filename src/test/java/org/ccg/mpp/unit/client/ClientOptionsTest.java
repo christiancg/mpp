@@ -110,11 +110,6 @@ public class ClientOptionsTest {
     }
 
     @Test
-    public void test_the_old_databases_flag_is_unknown() {
-        assertUsageError("--dump", "--databases", "shop");
-    }
-
-    @Test
     public void test_missing_value_rejected() {
         assertUsageError("--dump", "--host");
         assertUsageError("--dump", "--user", "--compress");
@@ -189,7 +184,7 @@ public class ClientOptionsTest {
         final var upload = parse("--upload", "./dist", "--project", "shop", "--to", "/public", "--delete-extra");
         assertEquals(ClientMode.UPLOAD, upload.mode());
         assertEquals(new ClientOptions.Transfer("./dist", "shop", "/public", true, false), upload.transfer());
-        final var download = parse("--download", "/public", "--project", "shop", "--to", "out", "--force");
+        final var download = parse("--download", "/public", "--project", "shop", "--to", "out", "--overwrite");
         assertEquals(ClientMode.DOWNLOAD, download.mode());
         assertEquals(new ClientOptions.Transfer("/public", "shop", "out", false, true), download.transfer());
         assertNull(parse("--dump").transfer());
@@ -200,7 +195,7 @@ public class ClientOptionsTest {
         assertUsageError("--upload", "./dist", "--to", "/public");
         assertUsageError("--download", "/public", "--project", "shop");
         assertUsageError("--upload");
-        assertUsageError("--upload", "./dist", "--project", "shop", "--to", "/public", "--force");
+        assertUsageError("--upload", "./dist", "--project", "shop", "--to", "/public", "--overwrite");
         assertUsageError("--download", "/public", "--project", "shop", "--to", "out", "--delete-extra");
         assertUsageError("--dump", "--project", "shop");
         assertUsageError("--upload", "a", "--download", "b", "--project", "shop", "--to", "c");

@@ -1,10 +1,10 @@
 A pending or dead-lettered trigger run.
 
 @param RunId the id `TriggerRuns.ResolveAsync` takes
-@param Status `PENDING`, `DEAD` or `STAGED`
+@param Status `PENDING`, `DEAD_LETTERED` or `STAGED`
 @param Project the project
 @param Collection the collection
-@param Trigger the trigger's name
+@param TriggerName the trigger's name
 @param ProcedureName the procedure it runs
 @param Event the write event
 @param Attempts the attempts made so far
@@ -15,10 +15,10 @@ A pending or dead-lettered trigger run.
 Creates the description.
 
 @param RunId the run's id
-@param Status `PENDING`, `DEAD` or `STAGED`
+@param Status `PENDING`, `DEAD_LETTERED` or `STAGED`
 @param Project the project
 @param Collection the collection
-@param Trigger the trigger's name
+@param TriggerName the trigger's name
 @param ProcedureName the procedure it runs
 @param Event the write event
 @param Attempts the attempts made so far
@@ -50,7 +50,7 @@ The row as the server sent it.
 The id `TriggerRuns.ResolveAsync` takes.
 
 ## Status
-`PENDING`, `DEAD` or `STAGED`.
+`PENDING`, `DEAD_LETTERED` or `STAGED`.
 
-## Trigger
+## TriggerName
 The trigger's name, or null.

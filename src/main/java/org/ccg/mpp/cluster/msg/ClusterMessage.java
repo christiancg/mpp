@@ -19,19 +19,20 @@ public class ClusterMessage {
     private JsonObject sealedSecret;
     private AntiEntropyPayload antiEntropy;
     private String txSessionId;
-    private String txId;
+    private String transactionId;
     private boolean txContinuation;
     private List<String> txParticipants;
     private String txStatus;
     private TxReplicationPayload txReplication;
     private List<InDoubtTx> inDoubtTransactions;
     private List<RunningScript> runningScripts;
-    private String cancelRunId;
+    private String scriptRunId;
     private List<TriggerRunRow> triggerRuns;
     private String triggerRunId;
     private String triggerRunDecision;
+    private String triggerRunStatus;
     private boolean triggerRunResolved;
-    private boolean cancelledRun;
+    private boolean scriptRunCancelled;
     private LiveStreamsPayload liveStreams;
     private AdminSnapshotPayload adminSnapshot;
     private FilePayload files;
@@ -54,6 +55,14 @@ public class ClusterMessage {
 
     public void setTriggerRunId(String triggerRunId) {
         this.triggerRunId = triggerRunId;
+    }
+
+    public String getTriggerRunStatus() {
+        return triggerRunStatus;
+    }
+
+    public void setTriggerRunStatus(String triggerRunStatus) {
+        this.triggerRunStatus = triggerRunStatus;
     }
 
     public String getTriggerRunDecision() {
@@ -180,12 +189,12 @@ public class ClusterMessage {
         this.txSessionId = txSessionId;
     }
 
-    public String getTxId() {
-        return txId;
+    public String getTransactionId() {
+        return transactionId;
     }
 
-    public void setTxId(String txId) {
-        this.txId = txId;
+    public void setTransactionId(String transactionId) {
+        this.transactionId = transactionId;
     }
 
     public boolean isTxContinuation() {
@@ -236,12 +245,12 @@ public class ClusterMessage {
         this.runningScripts = runningScripts;
     }
 
-    public String getCancelRunId() {
-        return cancelRunId;
+    public String getScriptRunId() {
+        return scriptRunId;
     }
 
-    public void setCancelRunId(String cancelRunId) {
-        this.cancelRunId = cancelRunId;
+    public void setScriptRunId(String scriptRunId) {
+        this.scriptRunId = scriptRunId;
     }
 
     public LiveStreamsPayload getLiveStreams() {
@@ -252,12 +261,12 @@ public class ClusterMessage {
         this.liveStreams = liveStreams;
     }
 
-    public boolean isCancelledRun() {
-        return cancelledRun;
+    public boolean isScriptRunCancelled() {
+        return scriptRunCancelled;
     }
 
-    public void setCancelledRun(boolean cancelledRun) {
-        this.cancelledRun = cancelledRun;
+    public void setScriptRunCancelled(boolean scriptRunCancelled) {
+        this.scriptRunCancelled = scriptRunCancelled;
     }
 
     public AdminSnapshotPayload getAdminSnapshot() {

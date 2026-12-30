@@ -11,7 +11,7 @@ import org.ccg.mpp.bckg_ops.ScheduleRegistry;
 import org.ccg.mpp.cache.Cache;
 import org.ccg.mpp.config.Configuration;
 import org.ccg.mpp.data.ScheduleDefinition;
-import org.ccg.mpp.data.admin.AdminCollEntry;
+import org.ccg.mpp.data.admin.AdminCollectionEntry;
 import org.ccg.mpp.ejson.EJson;
 import org.ccg.mpp.ejson.elements.JsonObject;
 import org.ccg.mpp.ejson.elements.JsonString;
@@ -53,7 +53,7 @@ public class ScheduleDispatcherTest {
         TestUtils.createTestProjectAndCollection();
         IocContainer.get(FileSystem.class).createCollectionFile(TestGlobals.PROJECT, OUTPUT_COLL);
         AdminOperationHelper.createPageCollections(TestGlobals.PROJECT, OUTPUT_COLL);
-        AdminOperationHelper.saveCollectionEntry(new AdminCollEntry(TestGlobals.PROJECT, OUTPUT_COLL));
+        AdminOperationHelper.saveCollectionEntry(new AdminCollectionEntry(TestGlobals.PROJECT, OUTPUT_COLL));
         AdminOperationHelper.updateProjectOwners(TestGlobals.PROJECT, List.of(OWNER));
         createUser(OWNER);
         createUser(OUTSIDER);
@@ -91,7 +91,7 @@ public class ScheduleDispatcherTest {
         TestUtils.setPrivateField(configuration, "scriptMaxMemoryBytes", 67_108_864L);
         TestUtils.setPrivateField(configuration, "scriptMaxResultBytes", 16_777_216L);
         TestUtils.setPrivateField(configuration, "scriptTimeZone", "UTC");
-        TestUtils.setPrivateField(configuration, "procedureCacheSize", 128);
+        TestUtils.setPrivateField(configuration, "procedureCacheMaxEntries", 128);
         for (final var name : fs.metadataFiles().listScheduleNames(TestGlobals.PROJECT)) {
             fs.metadataFiles().deleteSchedule(TestGlobals.PROJECT, name);
         }

@@ -39,10 +39,10 @@ async def orders(client: AsyncMppClient) -> AsyncIterator[AsyncCollection[Any, A
     await shop.create()
     collection = shop.collection("orders")
     await collection.create()
-    await collection.save_all(ROWS)
+    await collection.bulk_save(ROWS)
     customers = shop.collection("customers")
     await customers.create()
-    await customers.save_all([{"_id": "c1", "name": "Uno"}, {"_id": "c2", "name": "Dos"}])
+    await customers.bulk_save([{"_id": "c1", "name": "Uno"}, {"_id": "c2", "name": "Dos"}])
     yield collection
     await shop.drop()
 

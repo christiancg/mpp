@@ -53,7 +53,7 @@ beforeAll(async () => {
         .triggers()
         .save({ name: "audit", procedureName: "getOrder", events: ["CREATED"] });
     await project.files().write("/public/index.html", "<h1>shop</h1>");
-    await project.mounts().save({ name: "site", pathPrefix: "/", directory: "/public", indexFile: "index.html" });
+    await project.staticMounts().save({ name: "site", pathPrefix: "/", directory: "/public", indexFile: "index.html" });
 });
 
 afterEach(() => {
@@ -262,7 +262,7 @@ describe("what the server tree creates", () => {
             { kind: ItemKind.PROCEDURE, name: "work" },
             { kind: ItemKind.ENTRYPOINT, name: "hello" },
             { kind: ItemKind.MIDDLEWARE, name: "audit" },
-            { kind: ItemKind.MOUNT, name: "site" },
+            { kind: ItemKind.STATIC_MOUNT, name: "site" },
             { kind: ItemKind.SCHEDULE, name: "nightly" },
             { kind: ItemKind.TRIGGER, name: "guard", collection: "orders" },
         ];
@@ -279,7 +279,7 @@ describe("what the server tree creates", () => {
         expect(result.outcomes.filter((outcome) => outcome.kind !== "pushed")).toEqual([]);
         expect((await project.entrypoints().list()).map((entrypoint) => entrypoint.name)).toEqual(["hello"]);
         expect((await project.middlewares().list()).map((middleware) => middleware.name)).toEqual(["audit"]);
-        expect((await project.mounts().list()).map((mount) => mount.name)).toEqual(["site"]);
+        expect((await project.staticMounts().list()).map((mount) => mount.name)).toEqual(["site"]);
         expect((await project.schedules().list()).map((schedule) => schedule.name)).toEqual(["nightly"]);
         expect((await project.collection("orders").triggers().list()).map((trigger) => trigger.name)).toEqual([
             "guard",

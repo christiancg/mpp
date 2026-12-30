@@ -29,16 +29,16 @@ public sealed class TransactionCollection<T>
 
     public Task<SaveResult> InsertAsync(T value, CancellationToken ct = default) => Ops.InsertAsync(value, ct);
 
-    public Task<BulkSaveResult> SaveAllAsync(IEnumerable<T> values, CancellationToken ct = default)
+    public Task<BulkSaveResult> BulkSaveAsync(IEnumerable<T> values, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(values);
-        return Ops.SaveAllAsync(values, ct);
+        return Ops.BulkSaveAsync(values, ct);
     }
 
-    public Task<BulkSaveResult> InsertAllAsync(IEnumerable<T> values, CancellationToken ct = default)
+    public Task<BulkSaveResult> BulkInsertAsync(IEnumerable<T> values, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(values);
-        return Ops.InsertAllAsync(values, ct);
+        return Ops.BulkInsertAsync(values, ct);
     }
 
     public Task<T?> FindByIdAsync(string id, CancellationToken ct = default) => Ops.FindByIdAsync(id, false, ct);
@@ -50,11 +50,11 @@ public sealed class TransactionCollection<T>
     public Task<long> DeleteWhereAsync(Expression<Func<T, bool>> predicate, CancellationToken ct = default) =>
         Ops.DeleteWhereAsync(predicate, ct);
 
-    public Task<long> UpdateWhereAsync(Filter condition, object patch, CancellationToken ct = default) =>
-        Ops.UpdateWhereAsync(condition, patch, ct);
+    public Task<long> UpdateWhereAsync(Filter condition, object fields, CancellationToken ct = default) =>
+        Ops.UpdateWhereAsync(condition, fields, ct);
 
-    public Task<long> UpdateWhereAsync(Expression<Func<T, bool>> predicate, object patch, CancellationToken ct = default) =>
-        Ops.UpdateWhereAsync(predicate, patch, ct);
+    public Task<long> UpdateWhereAsync(Expression<Func<T, bool>> predicate, object fields, CancellationToken ct = default) =>
+        Ops.UpdateWhereAsync(predicate, fields, ct);
 
     public Task<long> UpdateAsync(Filter condition, Update changes, CancellationToken ct = default) =>
         Ops.UpdateAsync(condition, changes, ct);

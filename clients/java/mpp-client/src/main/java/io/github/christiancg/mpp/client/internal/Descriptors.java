@@ -8,7 +8,7 @@ import io.github.christiancg.mpp.client.admin.TriggerRun;
 import io.github.christiancg.mpp.client.admin.UserInfo;
 import io.github.christiancg.mpp.client.files.StaticMountInfo;
 import io.github.christiancg.mpp.client.resources.ResourceInfo;
-import io.github.christiancg.mpp.client.resources.ServiceInstance;
+import io.github.christiancg.mpp.client.resources.ServiceInstanceInfo;
 import io.github.christiancg.mpp.client.resources.ServiceOptions;
 import io.github.christiancg.mpp.client.scripting.EntrypointInfo;
 import io.github.christiancg.mpp.client.scripting.EntrypointMethod;
@@ -109,7 +109,7 @@ public final class Descriptors {
 
     public static TriggerRun triggerRun(Document row) {
         return new TriggerRun(text(row, "runId"), text(row, "status"), row.getString("project"),
-                row.getString("collection"), row.getString("trigger"), row.getString("procedureName"),
+                row.getString("collection"), row.getString("triggerName"), row.getString("procedureName"),
                 row.getString("event"), whole(row, "attempts"), row.getString("lastError"), row);
     }
 
@@ -145,9 +145,9 @@ public final class Descriptors {
                 optionalWhole(options, "maxPendingCalls"));
     }
 
-    private static ServiceInstance serviceInstance(Document instance) {
+    private static ServiceInstanceInfo serviceInstance(Document instance) {
         final var startedAt = instance.getLong("startedAt");
-        return new ServiceInstance(text(instance, "state"),
+        return new ServiceInstanceInfo(text(instance, "state"),
                 startedAt.isPresent() ? Optional.of(Instant.ofEpochMilli(startedAt.getAsLong())) : Optional.empty(),
                 whole(instance, "pendingCalls"), instance.getString("lastError"));
     }

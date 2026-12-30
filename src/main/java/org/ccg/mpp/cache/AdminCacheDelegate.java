@@ -14,7 +14,7 @@ import org.ccg.mpp.data.ProcedureDefinition;
 import org.ccg.mpp.data.ScheduleDefinition;
 import org.ccg.mpp.data.StaticMountDefinition;
 import org.ccg.mpp.data.TriggerDefinition;
-import org.ccg.mpp.data.admin.AdminCollEntry;
+import org.ccg.mpp.data.admin.AdminCollectionEntry;
 import org.ccg.mpp.data.admin.AdminPageEntry;
 import org.ccg.mpp.data.admin.AdminProjectEntry;
 import org.ccg.mpp.data.admin.AdminUserEntry;
@@ -55,11 +55,11 @@ interface AdminCacheDelegate {
         return adminCache().getCollectionNamesForProject(projectName);
     }
 
-    default PkIndexEntry getPkIndexAdminCollEntry(String collIdentifier) {
-        return adminCache().getPkIndexAdminCollEntry(collIdentifier);
+    default PkIndexEntry getPkIndexAdminCollectionEntry(String collIdentifier) {
+        return adminCache().getPkIndexAdminCollectionEntry(collIdentifier);
     }
 
-    default AdminCollEntry getAdminCollectionEntry(String projectName, String collName) {
+    default AdminCollectionEntry getAdminCollectionEntry(String projectName, String collName) {
         return adminCache().getAdminCollectionEntry(projectName, collName);
     }
 
@@ -100,20 +100,20 @@ interface AdminCacheDelegate {
         adminCache().removeAdminPageEntries(projectName, collName);
     }
 
-    default void putAdminProjectEntry(AdminProjectEntry dbEntry, PkIndexEntry indexEntry) {
-        adminCache().putAdminProjectEntry(dbEntry, indexEntry);
+    default void putAdminProjectEntry(AdminProjectEntry projectEntry, PkIndexEntry indexEntry) {
+        adminCache().putAdminProjectEntry(projectEntry, indexEntry);
     }
 
     default void removeAdminProjectEntry(String projectName) {
         adminCache().removeAdminProjectEntry(projectName);
     }
 
-    default void putAdminCollectionEntry(AdminCollEntry dbEntry, PkIndexEntry indexEntry) {
-        adminCache().putAdminCollectionEntry(dbEntry, indexEntry);
+    default void putAdminCollectionEntry(AdminCollectionEntry collectionEntry, PkIndexEntry indexEntry) {
+        adminCache().putAdminCollectionEntry(collectionEntry, indexEntry);
     }
 
-    default void removeAdminCollEntry(String collIdentifier) {
-        adminCache().removeAdminCollEntry(collIdentifier);
+    default void removeAdminCollectionEntry(String collIdentifier) {
+        adminCache().removeAdminCollectionEntry(collIdentifier);
     }
 
     default Set<String> getIndexesForCollection(String projectName, String collName) {

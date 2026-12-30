@@ -69,8 +69,8 @@ final class StaticSiteFixture {
     }
 
     static void clearDefinitions() throws Exception {
-        for (final var name : fs.metadataFiles().listMountNames(PROJECT)) {
-            fs.metadataFiles().deleteMount(PROJECT, name);
+        for (final var name : fs.metadataFiles().listStaticMountNames(PROJECT)) {
+            fs.metadataFiles().deleteStaticMount(PROJECT, name);
             cache.removeMount(PROJECT, name);
         }
         for (final var name : fs.metadataFiles().listEntrypointNames(PROJECT)) {

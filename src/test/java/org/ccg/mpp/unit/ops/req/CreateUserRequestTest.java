@@ -64,7 +64,7 @@ public class CreateUserRequestTest {
     @Test
     public void test_collection_permissions_setter_getter() {
         final var req = new CreateUserRequest();
-        final var perms = Map.of("db|coll", PermissionLevel.READ_WRITE);
+        final var perms = Map.of("project|coll", PermissionLevel.READ_WRITE);
         req.setCollectionPermissions(perms);
         assertEquals(perms, req.getCollectionPermissions());
     }
@@ -91,10 +91,10 @@ public class CreateUserRequestTest {
     public void test_script_permissions_setter_and_getter() {
         final var request = new CreateUserRequest();
         request.setScriptPermissions(
-                Map.of("mydb", ScriptPermissionLevel.MANAGE, "otherdb", ScriptPermissionLevel.NONE));
-        assertEquals(Map.of("mydb", ScriptPermissionLevel.MANAGE, "otherdb", ScriptPermissionLevel.NONE),
+                Map.of("myProject", ScriptPermissionLevel.MANAGE, "otherdb", ScriptPermissionLevel.NONE));
+        assertEquals(Map.of("myProject", ScriptPermissionLevel.MANAGE, "otherdb", ScriptPermissionLevel.NONE),
                 request.getScriptPermissions());
-        assertEquals("MANAGE", request.getRawScriptPermissions().get("mydb").asJsonString().getValue());
+        assertEquals("MANAGE", request.getRawScriptPermissions().get("myProject").asJsonString().getValue());
     }
 
     @Test

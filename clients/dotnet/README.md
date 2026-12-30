@@ -64,7 +64,7 @@ public sealed class Purchase
 ```
 
 A collection has to exist before you write to it. Besides `SaveAsync` and `FindByIdAsync`, a collection has
-`InsertAsync`, `SaveAllAsync`, `InsertAllAsync`, `DeleteAsync`, `UpdateAsync`, `UpdateByIdAsync`, `UpdateWhereAsync` and
+`InsertAsync`, `BulkSaveAsync`, `BulkInsertAsync`, `DeleteAsync`, `UpdateAsync`, `UpdateByIdAsync`, `UpdateWhereAsync` and
 `DeleteWhereAsync`. The pool size is how many requests run at once, and every async method takes a `CancellationToken`.
 
 `UpdateAsync` and `UpdateByIdAsync` change single fields atomically, so concurrent increments all count:
@@ -73,7 +73,7 @@ A collection has to exist before you write to it. Besides `SaveAsync` and `FindB
 await pages.UpdateByIdAsync("home", Update.Empty.Increment("views", 1));
 var sold = await products.UpdateAsync(
     p => p.Id == "p-1" && p.Stock > 0,
-    Update.Empty.Set("stock", MidOps.Subs("stock", 1)).Copy("oldPrice", "price").Set("status", "sold").Unset("reservedBy"));
+    Update.Empty.Set("stock", MidOps.Subtract("stock", 1)).Copy("oldPrice", "price").Set("status", "sold").Unset("reservedBy"));
 ```
 
 An update that can't be applied, such as an increment of a text field, fails with `400-60` and changes nothing. Don't
@@ -239,11 +239,11 @@ queries use their own connections, not the pool.
 ## Debugging scripts
 
 ```csharp
-var stops = Channel.CreateUnbounded<DebugStopped>();
+var stops = Channel.CreateUnbounded<DebugStoppedEvent>();
 await using var session = await shop.DebugAsync(new DebugOptions
 {
     Kinds = [DebugRunKind.CallProcedure, DebugRunKind.Entrypoint],
-    OnEvent = e => e is DebugStopped stop ? stops.Writer.WriteAsync(stop) : ValueTask.CompletedTask,
+    OnEvent = e => e is DebugStoppedEvent stop ? stops.Writer.WriteAsync(stop) : ValueTask.CompletedTask,
     OnEnded = reason => LogAsync(reason),
 });
 await session.SetBreakpointsAsync("getOrder", [new Breakpoint(12) { Condition = "order.total > 100" }]);
@@ -257,11 +257,11 @@ await session.ControlAsync(stopped.RunId!, DebugAction.StepOver);
 ```
 
 `DebugAsync` attaches a remote debugger to the project's procedures, on its own connection. Runs that run as you (any
-run, for a project owner or an admin) pause at its breakpoints and arrive as `DebugStopped`; `StackTraceAsync`,
+run, for a project owner or an admin) pause at its breakpoints and arrive as `DebugStoppedEvent`; `StackTraceAsync`,
 `ScopesAsync`, `VariablesAsync`, `EvaluateAsync` and `SourceAsync` inspect a paused run, and `ControlAsync` continues,
 steps or releases it. `PauseAsync` pauses the next run, `ConfigureAsync` changes which kinds of run stop, and disposing
 the session detaches it and releases its paused runs. A breakpoint can carry a `Condition`, a `HitCondition` or a
-`LogMessage`, which logs a `DebugOutput` instead of stopping.
+`LogMessage`, which logs a `DebugOutputEvent` instead of stopping.
 `SetScriptBreakpointsAsync(script, breakpoints)` sets breakpoints in an ad-hoc script, named by its full source: a
 `RunScriptAsync` of exactly that text stops at them, and its frames report the module `main` with the returned
 `SourceHash`.
@@ -281,7 +281,7 @@ foreach (var module in await client.SharedModules().ListAsync("shop"))
 
 Saving and deleting are admin only; any user can list the modules shared with the projects they can see.
 
-## Project resources
+## Resources
 
 A project's scripts reach its resources with `import resources from "resources"`. A config holds a JSON value, a secret
 holds a value the server seals and never returns, and a service is a long-running module whose exported functions
@@ -334,7 +334,7 @@ await using (var video = File.OpenRead("intro.mp4"))
 {
     await files.UploadAsync("/media/intro.mp4", video);
 }
-var site = await files.UploadDirectoryAsync("./dist", "/public", new UploadDirectoryOptions { DeleteExtra = true });
+var site = await files.UploadDirectoryAsync("./dist", "/public", new DirectoryUploadOptions { DeleteExtra = true });
 Console.WriteLine($"{site.Uploaded} uploaded, {site.Deleted} deleted");
 var html = await files.ReadTextAsync("/public/index.html");
 await foreach (var entry in files.ListAsync("/media", new FileListOptions { Recursive = true }))
@@ -354,8 +354,8 @@ included) and skipping symbolic links to directories and anything that is neithe
 A static mount serves a directory over the server's HTTP port, at `/{project}{pathPrefix}`:
 
 ```csharp
-await shop.Mounts().SaveAsync(new StaticMountDefinition("site", "/", "/public") { FallbackFile = "index.html" });
-foreach (var mount in await shop.Mounts().ListAsync())
+await shop.StaticMounts().SaveAsync(new StaticMountDefinition("site", "/", "/public") { FallbackFile = "index.html" });
+foreach (var mount in await shop.StaticMounts().ListAsync())
 {
     Console.WriteLine($"{mount.Name} {mount.Url}");
 }

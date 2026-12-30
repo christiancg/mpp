@@ -43,7 +43,7 @@ than `AUTHENTICATE`.
 
 | Limit | Default | Past it |
 |---|---|---|
-| Line size once authenticated (`maxRequestSize`) | `64Mb` | `400-22`, then the connection is closed |
+| Line size once authenticated (`maxRequestBytes`) | `64Mb` | `400-22`, then the connection is closed |
 | Line size before authenticating | `64Kb` | `400-22`, then the connection is closed |
 | JSON tokens per line: one per 4 bytes of the line limit | | `400-43`, the connection stays open |
 | Time to authenticate (`authTimeoutMs`) | `10000` | `408-4`, then the connection is closed |
@@ -225,7 +225,7 @@ after the first release: a request or reply field, an operation, an error code. 
 
 ## Writing a client: checklist
 
-- One JSON object per line, UTF-8, `\n`-terminated, at most `maxRequestSize` bytes (64Kb before authenticating).
+- One JSON object per line, UTF-8, `\n`-terminated, at most `maxRequestBytes` bytes (64Kb before authenticating).
 - Authenticate first, within `authTimeoutMs`. Authentication belongs to the connection.
 - Match replies first-in, first-out, after taking out `LISTEN` pushes (`isUpdate: true` or `410-1`), debug events
   (`DEBUG_ATTACH` with `isEvent: true` or `410-2`) and unrequested `CLOSE_CONNECTION` frames.
@@ -272,7 +272,7 @@ follows the server default.
 {"type":"SET_PROJECT_QUOTAS","project":"my_project","quotas":{"services":8,"dataBytes":null}}
 ```
 ```json
-{"type":"SET_PROJECT_QUOTAS","status":"OK","message":"Project quotas updated successfully","errorCode":null,
+{"type":"SET_PROJECT_QUOTAS","status":"OK","message":"Project quotas set successfully","errorCode":null,
   "project":"my_project","quotas":{"collections":{"limit":1000,"unlimited":false,"overridden":false},
   "services":{"limit":8,"unlimited":false,"overridden":true},"dataBytes":{"limit":0,"unlimited":true,"overridden":false}}}
 ```
@@ -292,10 +292,10 @@ project already uses deletes nothing: only new creations, writes and starts are 
 | `staticMounts` | `maxStaticMountsPerProject` | static mounts | `400-54` |
 | `resources` | `maxResourcesPerProject` | resources | `400-59` |
 | `concurrentScripts` | `maxConcurrentScriptsPerProject` | scripts running at once on a node | `503-6` |
-| `liveStreams` | `liveMaxStreamsPerProject` | live streams open on a node | HTTP `503` with `Retry-After` |
+| `liveStreams` | `maxLiveStreamsPerProject` | live streams open on a node | HTTP `503` with `Retry-After` |
 | `dataBytes` | `dataMaxBytesPerProject` | bytes of stored documents | `413-4` |
 | `fileBytes` | `filesMaxBytesPerProject` | bytes of project files | `413-3` |
-| `fileEntries` | `filesMaxEntriesPerProject` | project files and directories | `413-3` |
+| `fileEntries` | `maxFileEntriesPerProject` | project files and directories | `413-3` |
 | `services` | `maxServicesPerProject` | service instances running on a node | `503-25` |
 | `serviceMemoryBytes` | `serviceMaxMemoryBytesPerProject` | memory reserved by running service instances on a node | `503-25` |
 | `serviceInstructionsPerSecond` | `serviceMaxInstructionsPerSecondPerProject` | service instructions per second, over 10 seconds | throttled, never refused |
@@ -354,7 +354,7 @@ and nothing is written.
 - The clients call it `insert`, and scripts `db.insert`. [`BULK_SAVE`](#bulk_save) takes it for a whole batch.
 
 With a `condition` instead of an `_id`, `SAVE` updates every matching document. The condition is a filter operator,
-the same one an `AGGREGATE` `FILTER` step takes. `document` is merged into each match: its top-level properties are added
+the same one an `AGGREGATE` `FILTER` step takes. `document` is merged into each match: its top-level fields are added
 or replaced and the rest of the document is kept. A nested object replaces the stored one whole, a `null` stores
 `null`, and nothing is removed.
 ```json
@@ -369,7 +369,7 @@ or replaced and the rest of the document is kept. A nested object replaces the s
 ```
 - It never inserts. A `condition` together with an `_id`, or with an empty `document`, is refused with `400-1`. Matching
   nothing is `OK` with `updatedCount` 0.
-- It's all or nothing. Every merged document is checked against the schema (`400-7`) and `maxDocumentSize` before
+- It's all or nothing. Every merged document is checked against the schema (`400-7`) and `maxDocumentBytes` before
   anything is written, and readers never see half of it. More than `updateMaxMatches` matches (default `100000`) is
   refused with `400-45`.
 - `UPDATED` before triggers run on every merged document first, and one rejection refuses the whole request
@@ -388,7 +388,7 @@ lose one. This takes one from stock if any is left:
    {"fieldOperatorType":"EQUALS","field":"_id","value":"p-1"},
    {"fieldOperatorType":"GREATER_THAN","field":"stock","value":0}]},
  "set":[
-   {"field":"stock","operator":{"type":"SUBS","operands":["stock",1]}},
+   {"field":"stock","operator":{"type":"SUBTRACT","operands":["stock",1]}},
    {"field":"previousStock","fromField":"stock"},
    {"field":"shipping.state","value":"reserved"}],
  "unset":["draft","shipping.hold"]}
@@ -410,7 +410,7 @@ Each `set` entry has a `field`, a path with dots, and exactly one of:
   `set` or in `unset`.
 - A `set` path creates the objects it is missing, also in place of a `null`. Under any other value, such as a number or
   an array, it is refused (`400-60`).
-- In `SUM`, `SUBS`, `MULTIPLY`, `DIVIDE`, `POW`, `ROOT` and `ABS` a missing field counts as 0, so the first increment
+- In `SUM`, `SUBTRACT`, `MULTIPLY`, `DIVIDE`, `POW`, `ROOT` and `ABS` a missing field counts as 0, so the first increment
   creates the field. `MIN`, `MAX` and `AVG` skip missing fields and are refused if none is left. A field with anything
   but a number, `null` included, is refused, and so is a result that isn't finite. `MAP` ignores those values instead.
 - `fromField` of a missing field is refused. A `SCRIPT` that returns `undefined` leaves its field as it was.
@@ -422,7 +422,7 @@ Each `set` entry has a `field`, a path with dots, and exactly one of:
 - `400-1` refuses both or neither of `_id` and `condition`, `document` or `failOnUpdate` beside them, nothing to change,
   any path that is or goes through the top-level `_id`, and two paths where one contains the other, such as `a` and
   `a.b`. Entries and their operands together count against `maxFilterOperands` (`400-27`).
-- The schema, `maxDocumentSize`, unique indexes, triggers and transactions see the finished document, exactly as with
+- The schema, `maxDocumentBytes`, unique indexes, triggers and transactions see the finished document, exactly as with
   a `document` and a `condition`.
 - Don't resend an increment whose outcome you don't know (`503-3`, `503-7`, `503-8` or a lost connection): it may
   count twice. If it has to be retried, save an operation id in the same document and put "not this id yet" in the
@@ -446,7 +446,7 @@ there are.
 ```
 - The other rules are those of a single `SAVE` with the flag: no trigger or `LISTEN` sees a refused batch, a
   schema violation is reported first, and inside a transaction its own view decides and the transaction stays usable.
-- The clients call it `insertAll`, and scripts `db.bulkInsert`.
+- The clients call it `bulkInsert`, and scripts `db.bulkInsert`.
 
 ### Saving only if it doesn't exist
 Every operation that saves something has a way to refuse instead of replacing:
@@ -537,8 +537,8 @@ Limits:
 | Run time (`aggregateTimeoutMs`, `0` for none) | `300000` | `408-6` |
 | Operands of one `IN`/`NOT_IN` list, `within` polygon or conjunction, operator nodes of one `FILTER`, operators and operands of one `MAP` (`maxFilterOperands`) | `10000` | `400-27` |
 | Bytes one pipeline builds or holds: `MAP` strings and script values, `JOIN` arrays, rows held by `GROUP_BY`, an unbounded `SORT`, `JOIN` and `DISTINCT`, and the result rows (`aggregateMaxResultBytes`) | `auto`, a quarter of the heap | `400-36` |
-| The same bytes across every running pipeline (`aggregateTotalHeldBytes`) | `auto`, a quarter of the heap | `503-20`, retryable |
-| One `JOIN` row's joined array (`maxDocumentSize`) | | `400-28` |
+| The same bytes across every running pipeline (`aggregateTotalMaxBytes`) | `auto`, a quarter of the heap | `503-20`, retryable |
+| One `JOIN` row's joined array (`maxDocumentBytes`) | | `400-28` |
 
 A `MAP` `field` may nest at most 128 levels. `LISTEN` re-runs and reads inside a transaction have the same limits.
 
@@ -647,7 +647,7 @@ operator). With an `operator` the step sets the field to its result, without one
 
 | `type` | Takes | Result |
 |---|---|---|
-| `SUM`, `SUBS`, `MULTIPLY`, `DIVIDE`, `POW`, `ROOT`, `AVG`, `MAX`, `MIN` | `operands` | Arithmetic over field paths and numbers |
+| `SUM`, `SUBTRACT`, `MULTIPLY`, `DIVIDE`, `POW`, `ROOT`, `AVG`, `MAX`, `MIN` | `operands` | Arithmetic over field paths and numbers |
 | `ABS`, `SIZE` | `operand` | Absolute value, or the size of an array |
 | `CONCAT` | `operands` | One string; see below |
 | `CAST` | `field`, `toType`, and `customTypeName` for `JSON_CUSTOM` | The field converted; see below |
@@ -655,8 +655,8 @@ operator). With an `operator` the step sets the field to its result, without one
 
 `CONCAT`: a top-level string operand is a field path unless it starts with `-`, which marks a literal. A string inside
 an array operand is always a literal. A `null`, or a field the document doesn't have, adds the text `null`. The result
-may be at most `maxDocumentSize` characters, and the strings and script values one `MAP` step adds to one document may
-total at most `maxDocumentSize` bytes. Past either the pipeline stops with `400-28`.
+may be at most `maxDocumentBytes` characters, and the strings and script values one `MAP` step adds to one document may
+total at most `maxDocumentBytes` bytes. Past either the pipeline stops with `400-28`.
 
 `CAST` sets the field to `null` whenever it can't produce a value of the target type:
 
@@ -676,7 +676,7 @@ A pipeline can run JavaScript in three places. All three need `scriptsEnabled` a
   ```json
   {"type":"FILTER","operator":{"script":"export default (doc) => doc.price * doc.qty > 100;"}}
   ```
-- A `MAP` mid-operator, `(doc) => value`. An `undefined` result leaves the field unset.
+- A `MAP` operator, `(doc) => value`. An `undefined` result leaves the field unset.
   ```json
   {"type":"MAP","operators":[
     {"field":"total","operator":{"type":"SCRIPT","script":"export default (doc) => doc.price * doc.qty;"}}]}
@@ -760,7 +760,7 @@ and only applies to `AGGREGATE`. In analyze mode an empty result is `OK` with th
 | `startedAt`, `endedAt`, `durationMs` | When the pipeline ran, in epoch milliseconds, after parsing and authorization |
 | `indexUsed`, `indexesUsed` | Whether an index was used, and on which fields |
 | `documentsScanned` | Documents read while running the pipeline |
-| `locksAcquired` | Collection locks (`db\|coll`) and field-index locks (`db\|coll\|field`); no collection lock for a dirty read |
+| `locksAcquired` | Collection locks (`project\|collection`) and field-index locks (`project\|collection\|field`); no collection lock for a dirty read |
 | `suggestions` | Advice: create an index when none was used and the field has none, or move a `FILTER` to the front |
 | `scriptInvocations`, `scriptMs` | Calls to script operators and the time they took, `0` for a pipeline without any |
 
@@ -828,10 +828,10 @@ for a primary-key index that can't be read (every request on the collection fail
 pages.
 ```json
 {"type":"REINDEX","project":"my_project","collection":"my_coll","primaryKey":true}
-{"type":"REINDEX","status":"OK","message":"Rebuilt the primary-key index (2 entries)","rebuiltFields":[],"primaryKeyEntries":2,"unversionedEntries":0}
+{"type":"REINDEX","status":"OK","message":"Rebuilt the primary-key index (2 entries)","rebuiltFields":[],"primaryKeyEntryCount":2,"unversionedEntryCount":0}
 ```
 - Each entry keeps the write version the old index had for it. An id the old index didn't know, or every id when it
-  couldn't be read, gets version `0` and is counted in `unversionedEntries`. In a cluster any other node's copy wins over
+  couldn't be read, gets version `0` and is counted in `unversionedEntryCount`. In a cluster any other node's copy wins over
   those.
 - Field indexes aren't rebuilt unless `fields` names them. The changed ids are fixed in the background and indexed
   reads stay correct meanwhile. When the old index couldn't be read, every field index is rebuilt and listed in
@@ -866,7 +866,7 @@ document must comply (see [Schema validation](#schema-validation)). Needs `READ_
 
 - `400-8`: not a valid 2020-12 schema, or uses a keyword that isn't supported.
 - `400-24`: more than 100,000 schema nodes once its `$ref`s are followed.
-- `400-39`: more than `schemaMaxPatterns` regular expressions (default `256`).
+- `400-39`: more than `maxPatternsPerSchema` regular expressions (default `256`).
 - `400-31`: a regular expression longer than `schemaMaxPatternLength` (default `4096`).
 
 ### `DELETE_SCHEMA`
@@ -1033,7 +1033,7 @@ on the project, and answers `403-2` when the server runs with `scriptsEnabled=fa
   "runId": "3f6c1e2a-8b47-4d90-9a11-5c2e7d0b4f83",
   "metrics": {
     "instructions": 4211, "instructionBudget": 10000000,
-    "peakMemoryBytes": 18240, "memoryBudget": 67108864,
+    "peakMemoryBytes": 18240, "memoryBudgetBytes": 67108864,
     "dbOperations": 3, "durationMs": 12
   }
 }
@@ -1118,7 +1118,7 @@ Saving an existing name replaces it and raises its `version`.
 
 Errors: `403-2` scripting disabled, `403-1` not allowed, `403-4` bound by another user's trigger, schedule,
 entrypoint, middleware or service, `404-4` unknown project, `400-1` an invalid name (same rules as a collection) or an empty
-script, `400-10` source too big, `400-13` doesn't parse (the message has the line and column), `400-18` an import that
+source, `400-10` source too big, `400-13` doesn't parse (the message has the line and column), `400-18` an import that
 doesn't resolve, `400-34` more than `maxProceduresPerProject`, `409-8` version conflict.
 
 ### `DELETE_PROCEDURE`
@@ -1392,7 +1392,7 @@ Ends the open streams of a project's [live entrypoints](#live-entrypoints), on e
   browser's `EventSource` reconnects after its `retry` delay, so to keep a client away, disable or delete the
   entrypoint first.
 - `closedCount` counts the streams that were told to end. An entrypoint with no open stream, or none by that name, answers
-  `closed: 0`. A node that doesn't answer is left out of the count, and logged.
+  `closedCount: 0`. A node that doesn't answer is left out of the count, and logged.
 - Needs admin, ownership or script `MANAGE` on the project.
 
 Errors: `403-1` not allowed (and for anyone but an admin without `project`), `404-4` unknown project, `400-1` an
@@ -1402,16 +1402,16 @@ invalid `project` or `entrypointName`.
 Lists the trigger runs still recorded across the cluster: pending ones, and dead-lettered ones that used up their
 attempts.
 ```json
-{"type":"LIST_TRIGGER_RUNS","status":"DEAD"}
+{"type":"LIST_TRIGGER_RUNS","status":"DEAD_LETTERED"}
 ```
 ```json
 {"type":"LIST_TRIGGER_RUNS","status":"OK","message":"Ok","runs":[
-  {"runId":"8f0e...","node":"10.0.0.4:8990","status":"DEAD","project":"shop","collection":"orders",
-   "trigger":"auditOrders","procedureName":"audit","event":"UPDATED","attempts":3,
+  {"runId":"8f0e...","node":"10.0.0.4:8990","status":"DEAD_LETTERED","project":"shop","collection":"orders",
+   "triggerName":"auditOrders","procedureName":"audit","event":"UPDATED","attempts":3,
    "lastError":"TypeError: Cannot read properties of null (reading 'total')","ageMs":91234,"nextAttemptAt":0}]}
 ```
-The request's `status` (optional) narrows it to `PENDING` or `DEAD`, and any other value is `400-1`. A `PENDING` run is
-normally gone quickly. A `DEAD` one is dead-lettered and waits for an operator.
+The request's `status` (optional) narrows it to `PENDING` or `DEAD_LETTERED`, and any other value is `400-1`. A `PENDING` run is
+normally gone quickly. A `DEAD_LETTERED` one waits for an operator.
 
 ### `RESOLVE_TRIGGER_RUN` (admin only)
 Replays or discards one recorded trigger run, wherever it lives.
@@ -1453,7 +1453,7 @@ Starts a session on a project.
   caught or not.
 - Runs of the project already in progress are attached too, so a run stuck in a loop can be paused.
 - Two sessions on one project share its runs in attach order: each run belongs to the first session that matches it.
-- `404-4` for an unknown project, `503-23` when the node holds `scriptDebugMaxSessions` sessions.
+- `404-4` for an unknown project, `503-23` when the node holds `maxDebugSessions` sessions.
 
 ### `DEBUG_CONFIGURE`
 Changes a session's `kinds` and `pauseOnThrow`; a missing field keeps its value.
@@ -1639,7 +1639,7 @@ own collection grant if it has one, otherwise the project grant), and the same g
 - There's no dry run for an after trigger. Keep the logic in a procedure and test it with
   [`CALL_PROCEDURE`](#call_procedure).
 
-Errors: `403-1` not allowed, `403-5` replacing another user's trigger, `404-4` unknown collection, `404-8` unknown or
+Errors: `403-1` not allowed, `403-5` replacing another user's trigger, `404-11` unknown collection, `404-8` unknown or
 disabled procedure, `400-14` no events, an unknown event or an unknown mode, a negative `timeoutMs`, one above
 `triggerMaxTimeoutMs`, or a `timeoutMs` on a before trigger, `400-32` more than
 `maxTriggersPerCollection` triggers, `409-8` version conflict.
@@ -1662,7 +1662,7 @@ export default function (document, context) {
 ```
 
 The procedure is called once per document with `(document, context)`, where `context` is
-`{event, project, collection, trigger, actingUser, firedAt, id}`. What it returns decides the write:
+`{event, project, collection, triggerName, actingUser, firedAt, id}`. What it returns decides the write:
 
 | Returned | Outcome |
 |---|---|
@@ -1709,7 +1709,7 @@ permission as `SAVE_TRIGGER`. It runs on the node you're connected to.
   rejection is still an `OK` reply. A trigger that couldn't run at all answers the error the write would have got.
 - `console` output comes back in `logs`.
 
-Errors: `403-2` scripting disabled, `403-1` not allowed, `404-4` unknown collection, `404-9` unknown trigger, `404-8`
+Errors: `403-2` scripting disabled, `403-1` not allowed, `404-11` unknown collection, `404-9` unknown trigger, `404-8`
 unknown or disabled procedure, `400-14` an unknown event, an event the trigger doesn't watch, or an after trigger.
 
 ### `DELETE_TRIGGER`
@@ -1793,12 +1793,12 @@ Answers `OK` whether or not the schedule existed. Only its definer, an owner or 
     {"name":"nightlyRollup","procedureName":"rollup","cron":"0 3 * * *","intervalMs":0,
      "timeoutMs":60000,"enabled":true,"definer":"ops","version":3,
      "createdAt":1756000000000,"updatedAt":1756600000000,"updatedBy":"ops",
-     "nextRunAt":1756699200000,"owner":"node-2"}
+     "nextRunAt":1756699200000,"nodeId":"node-2"}
   ]
 }
 ```
 Needs `READ` on the project. `args` is left out unless the request sets `"includeArgs": true`, which needs `MANAGE`,
-ownership or admin (`403-6` otherwise). `nextRunAt` and `owner` are the answering node's view, and `owner` is missing
+ownership or admin (`403-6` otherwise). `nextRunAt` and `nodeId` are the answering node's view, and `nodeId` is missing
 when clustering is off.
 
 ### `SAVE_ENTRYPOINT`
@@ -2017,8 +2017,8 @@ file changes of a project and copies them to the others (see [clustering.md](clu
 - `ifVersion` makes the write conditional: it applies only while the file is at that version, and `"0"` means "only
   if it doesn't exist". Otherwise the answer is `409-23`.
 - A directory at `path`, or a file where a parent directory should be, is `409-21`. A file larger than
-  `filesMaxFileSize` (64 MB by default) is `413-2`, and a project past `filesMaxBytesPerProject` or
-  `filesMaxEntriesPerProject` is `413-3`. A request is bounded by `maxRequestSize`, so send a large file in chunks: a
+  `filesMaxFileBytes` (64 MB by default) is `413-2`, and a project past `filesMaxBytesPerProject` or
+  `maxFileEntriesPerProject` is `413-3`. A request is bounded by `maxRequestBytes`, so send a large file in chunks: a
   first `CREATE` and then `APPEND`s, to a hidden name, then `MOVE_FILE` it onto the real one so readers never see half
   of it. The client libraries' `upload` does exactly that.
 
@@ -2083,13 +2083,13 @@ or a directory into itself is `400-51`. `createParents` works as in `WRITE_FILE`
 
 ### `MAKE_DIRECTORY`
 ```json
-{"type":"MAKE_DIRECTORY","project":"shop","path":"/assets/img","recursive":true}
+{"type":"MAKE_DIRECTORY","project":"shop","path":"/assets/img","createParents":true}
 ```
 ```json
 {"type":"MAKE_DIRECTORY","status":"OK","message":"Directory created","path":"/assets/img","version":"117673399276470272","createdCount":2}
 ```
-Creates the directory and, with `recursive` (the default), its missing parents; `createdCount` counts the directories made,
-and an existing directory answers `OK` with `createdCount` `0`. Without `recursive` an existing path is `409-20` and a
+Creates the directory and, with `createParents` (the default), its missing parents; `createdCount` counts the directories made,
+and an existing directory answers `OK` with `createdCount` `0`. Without `createParents` an existing path is `409-20` and a
 missing parent `404-14`.
 
 ### `SAVE_STATIC_MOUNT`
@@ -2181,7 +2181,7 @@ A collection can have one JSON Schema (draft 2020-12) that every write must sati
 - A `BULK_SAVE` is all or nothing: one bad document refuses the whole batch with `400-7`, and the message names its
   `_id`.
 - `_id` is never validated, so `"additionalProperties": false` doesn't need to list it.
-- Validation has a step budget per request, `schemaValidationBudget` (default 5,000,000), shared by every document of a
+- Validation has a step budget per request, `schemaValidationStepBudget` (default 5,000,000), shared by every document of a
   `BULK_SAVE`. A document that runs out is refused with `400-23`, which keeps a catastrophic pattern like `(x+x+)+y`
   from holding the collection forever. Keep it the same on every node of a cluster.
 
@@ -2274,7 +2274,7 @@ The procedure reads the request from the `args` module (`import args from "args"
 
 ```json
 {
-  "entrypoint": "getOrder",
+  "entrypointName": "getOrder",
   "method": "GET",
   "path": "/orders/o1",
   "pathParams": {"id": "o1"},
@@ -2324,7 +2324,7 @@ return {status: 201, headers: {location: `/shop/orders/${saved._id}`}, body: sav
   `{"error":"Internal Server Error","runId":"..."}`, and so does an envelope the server can't send. The error message
   never reaches the caller: it goes to the server log line and to the run history under that `runId`, since failed
   `ENTRYPOINT` runs are recorded by default (`scriptRunHistoryFailureKinds`); an unsendable envelope is recorded with
-  `errorName` `InvalidEnvelope`.
+  `errorName` `InvalidEnvelopeError`.
 
 ### Replies from the server
 
@@ -2473,7 +2473,7 @@ import args from "args";
 import { stream } from "live";
 stream({
   collection: "orders",
-  steps: [{type: "FILTER", operator: {fieldOperatorType: "EQUALS", field: "_id", value: args.pathParams.id}}]
+  pipeline: [{type: "FILTER", operator: {fieldOperatorType: "EQUALS", field: "_id", value: args.pathParams.id}}]
 });
 ```
 
@@ -2500,16 +2500,15 @@ data: [{"_id":"o-17","status":"shipped"}]
 
 - **Deciding.** Calling `stream()` is the decision: what the procedure returns afterwards is ignored. A procedure that
   never calls it answers like any entrypoint, so it can still `return {status: 401, body: ...}` to a caller it refuses.
-- **Queries.** One query `{collection, steps, project}` sends its results as unnamed events (`message` for
+- **Queries.** One query `{collection, pipeline, project}` sends its results as unnamed events (`message` for
   `EventSource`). An object of named queries, `{order: {...}, items: {...}}`, sends each one's results as events of
-  that name. `steps` are the `pipeline` of `LISTEN` and `project` defaults to the entrypoint's project. A
-  stream takes at most `liveMaxQueriesPerStream` queries (default `8`), and a name is 1-64 letters, digits, `_` or `-`
+  that name. `pipeline` is that of `LISTEN` and `project` defaults to the entrypoint's project. A stream takes at most `maxLiveQueriesPerStream` queries (default `8`), and a name is 1-64 letters, digits, `_` or `-`
   (`end` is reserved).
 - **Identity.** The queries run as the entrypoint's definer, who needs `READ` on every collection they read. A query the
   definer can't read, an invalid query, or first results over `liveMaxEventBytes` answer `500` and nothing streams.
 - **Events.** Each event carries `data:`, the JSON array of results, and `id:`, the query's name and the hash of those
   results. Only the latest results of a query are sent: changes made while the client is still reading an older event
-  collapse into one. A comment line (`: keep-alive`) is sent after `liveHeartbeatMs` without events (default 15 s).
+  collapse into one. A comment line (`: keep-alive`) is sent after `liveHeartbeatIntervalMs` without events (default 15 s).
 - **Reconnecting.** The stream opens with `retry:`, `liveRetryMs` plus a random share of it, so clients cut off together
   don't come back together. `EventSource` reconnects on its own and sends `Last-Event-ID`; when the results of that
   query are still the same, its first event isn't sent again.
@@ -2527,8 +2526,8 @@ data: [{"_id":"o-17","status":"shipped"}]
   without an event and the client reconnects. So does a stream whose entrypoint or procedure was saved again,
   disabled or deleted, or whose definer lost script `RUN`, found at the next heartbeat: the reconnect runs the new
   version or gets its `404`.
-- **Limits.** A server keeps at most `liveMaxStreams` streams open (default `10000`, `0` turns live entrypoints off) and
-  a project its `liveStreams` [quota](#set_project_quotas) (default `liveMaxStreamsPerProject`, `1000`). Past them the request answers `503` with `Retry-After`. The
+- **Limits.** A server keeps at most `maxLiveStreams` streams open (default `10000`, `0` turns live entrypoints off) and
+  a project its `liveStreams` [quota](#set_project_quotas) (default `maxLiveStreamsPerProject`, `1000`). Past them the request answers `503` with `Retry-After`. The
   procedure holds a script slot only while it runs. Each stream keeps its HTTP connection, which counts against
   `httpMaxConnections`, and its queries count against `listenMaxRetainedBytes` but not against the `LISTEN`
   registration limits.
@@ -2643,7 +2642,7 @@ Returns memory use, totals, and a breakdown per project and collection.
     "userCacheBytes":2097152,"residentTombstoneBytes":0,"maxMemoryBytes":536870912,
     "cachingDisabled":false,"cacheUnlimited":false},
   "triggers":{"enabled":true,"fired":128,"failed":0,"dropped":0,"queued":0},
-  "scripts":{"routingEnabled":true,"running":2,"capacity":16,"available":14,"rejected":0,"waited":7,
+  "scripts":{"routingEnabled":true,"running":2,"capacity":16,"available":14,"refused":0,"waited":7,
     "forwarded":118,"forwardFallbacks":3,"outcomeUnknown":0,"localityWeight":50,"localityPreferred":47,"cancelled":1},
   "liveStreams":{"open":40,"capacity":10000,"refused":0},
   "totals":{"userCount":3,"projectCount":1,"collectionCount":2,"indexCount":1,"pageCount":4,
@@ -2665,10 +2664,10 @@ both.
 Any authenticated user can send it, and the answer only covers what they can see. An admin gets everything. Anyone
 else gets the projects [`LIST_PROJECTS`](#list_projects) shows them, the collections in them they own or can read,
 and `totals` over that, without `userCount`. The node-wide sections (`memory`, `inDoubtTransactions`, `triggers`,
-`schedules`, `scripts`, `background`, `liveStreams`) are for admins only. A project's `files` (`{"entries","bytes"}`, its [project
+`schedules`, `scripts`, `background`, `liveStreams`) are for admins only. A project's `files` (`{"entryCount","sizeBytes"}`, its [project
 files](#project-files)) appears only for a caller who can read them: an admin, an owner, or `READ` on the project.
 
-The node-wide `liveStreams` counts this node's open [live streams](#live-entrypoints), `liveMaxStreams` as `capacity`,
+The node-wide `liveStreams` counts this node's open [live streams](#live-entrypoints), `maxLiveStreams` as `capacity`,
 and the streams refused since startup. A project's `liveStreams` counts its open streams on every node of the cluster,
 per entrypoint, and appears only for an admin, an owner, or script `MANAGE` on the project. A node that doesn't answer is
 left out of the count.
@@ -2697,7 +2696,7 @@ starts after `next`, so send it as `after`.
 - A snapshot belongs to the connection that opened it. Another connection's id answers `404-13`.
 - It's released by `RELEASE_SNAPSHOT`, by closing the connection, by not reading it for `snapshotIdleTimeoutMs`
   (default `300000`) and by a restart.
-- At most `snapshotMaxOpen` (default `4`) can be open on a node. One more answers `503-22`.
+- At most `maxSnapshots` (default `4`) can be open on a node. One more answers `503-22`.
 - It's aborted when the old versions it keeps pass `snapshotMaxBytes` (default `1Gb`), or when one of its collections is
   dropped or has its primary-key index rebuilt. Its reads then answer `409-17` until it's released. Writes are never
   affected.
@@ -2718,20 +2717,20 @@ How much comes back depends on who asks:
   ```
 - An authenticated user also gets `version` (`dev` when not run from a packaged jar), `protocolVersion`,
   `storageFormatVersion` (see [docs/compatibility.md](compatibility.md)), `startedAt` and `uptimeMs`, and `http`
-  while the [HTTP listener](#http-entrypoints) is on (`httpPort` isn't `0`): its `port` and whether it speaks `tls`,
+  while the [HTTP listener](#http-entrypoints) is on (`httpPort` isn't `0`): its `port` and whether it speaks TLS (`tlsEnabled`),
   which is where a project's entrypoints and static mounts answer, at `http(s)://<host>:<port>/<project>`. It is the
   port the server listens on, so a proxy or a container's port mapping in front of it can move it.
   ```json
   {"type":"SERVER_INFO","status":"OK","message":"Ok","server":{"state":"READY","version":"0.1.0",
     "protocolVersion":1,"storageFormatVersion":1,"startedAt":1762790400000,"uptimeMs":5231,
-    "http":{"port":8990,"tls":false}}}
+    "http":{"port":8990,"tlsEnabled":false}}}
   ```
 - An admin also gets `node`: `clusterEnabled`, `syncWrites` and `tlsEnabled`, plus `nodeId`, `aliveMembers` and
   `expectedSize` when clustering is on.
   ```json
   {"type":"SERVER_INFO","status":"OK","message":"Ok","server":{"state":"READY","version":"0.1.0",
     "protocolVersion":1,"storageFormatVersion":1,"startedAt":1762790400000,"uptimeMs":5231,
-    "http":{"port":8990,"tls":false},
+    "http":{"port":8990,"tlsEnabled":false},
     "node":{"clusterEnabled":true,"nodeId":"n1","aliveMembers":3,"expectedSize":3,"syncWrites":true,"tlsEnabled":false}}}
   ```
 
@@ -2801,7 +2800,7 @@ Admins and owners have `MANAGE` on the projects they reach. `true` is read as `R
 value is `400-1`.
 
 Installing code is its own level, separate from `READ_WRITE`, because triggers, schedules and entrypoints run with
-their installer's permissions (a static mount runs no code, but it publishes files to anyone who can reach `httpPort`), and a procedure runs with the permissions of whoever calls it, admins included. Starting
+their definer's permissions (a static mount runs no code, but it publishes files to anyone who can reach `httpPort`), and a procedure runs with the permissions of whoever calls it, admins included. Starting
 a script doesn't grant anything by itself either: every operation it sends is checked against the caller's data grants.
 Triggers, schedules and entrypoints are the exception, they run as their definer.
 
@@ -2876,7 +2875,7 @@ Retryable codes are the ones a client may resend on its own (see [Retrying](#ret
 | Code | `status` | Retryable | Meaning |
 |---|---|---|---|
 | `400-1` | `ERROR` |  | The request failed validation; the message says why |
-| `400-2` | `ERROR` |  | Document size exceeds `maxDocumentSize` |
+| `400-2` | `ERROR` |  | Document size exceeds `maxDocumentBytes` |
 | `400-3` | `ERROR` |  | Duplicate `_id` in a `BULK_SAVE` |
 | `400-4` | `ERROR` |  | Cannot delete the last admin user |
 | `400-5` | `ERROR` |  | Cannot demote the last admin user |
@@ -2892,7 +2891,7 @@ Retryable codes are the ones a client may resend on its own (see [Retrying](#ret
 | `400-15` | `ERROR` |  | Script result is too big |
 | `400-16` | `ERROR` |  | The schedule definition isn't valid, or a schedule still uses the procedure |
 | `400-17` | `ERROR` |  | The project has the maximum number of schedules |
-| `400-18` | `ERROR` |  | A procedure or service imports a `procedures/<name>` that doesn't exist or is disabled |
+| `400-18` | `ERROR` |  | A script source imports a `procedures/<name>` or `shared/<name>` that doesn't exist, is disabled or isn't shared with the project |
 | `400-19` | `ERROR` |  | Script operators aren't allowed in a `LISTEN` |
 | `400-20` | `ERROR` |  | The script's result promise never settled |
 | `400-21` | `ERROR` |  | A before trigger refused the write |
@@ -2902,7 +2901,7 @@ Retryable codes are the ones a client may resend on its own (see [Retrying](#ret
 | `400-25` | `ERROR` |  | Too many listens on the connection or the server |
 | `400-26` | `ERROR` |  | The transaction would pass `transactionMaxOps` or `transactionMaxBytes`; the transaction stays usable |
 | `400-27` | `ERROR` |  | The filter or `MAP` has more operands than `maxFilterOperands` |
-| `400-28` | `ERROR` |  | A `MAP` value or a `JOIN` array exceeds `maxDocumentSize` |
+| `400-28` | `ERROR` |  | A `MAP` value or a `JOIN` array exceeds `maxDocumentBytes` |
 | `400-29` | `ERROR` |  | The schedule timeout exceeds `scheduleMaxTimeoutMs` |
 | `400-30` | `ERROR` |  | A script array exceeds `scriptMaxArrayLength` |
 | `400-31` | `ERROR` |  | A schema regular expression exceeds `schemaMaxPatternLength` |
@@ -2913,7 +2912,7 @@ Retryable codes are the ones a client may resend on its own (see [Retrying](#ret
 | `400-36` | `ERROR` |  | The aggregation built more than `aggregateMaxResultBytes` |
 | `400-37` | `ERROR` |  | The `LISTEN` request exceeds `listenMaxRequestBytes` |
 | `400-38` | `ERROR` |  | The user already has `maxListensPerUser` listens |
-| `400-39` | `ERROR` |  | The schema has more than `schemaMaxPatterns` regular expressions |
+| `400-39` | `ERROR` |  | The schema has more than `maxPatternsPerSchema` regular expressions |
 | `400-40` | `ERROR` |  | The project has the maximum number of collections |
 | `400-41` | `ERROR` |  | The server has the maximum number of projects |
 | `400-42` | `ERROR` |  | The collection has the maximum number of indexes |
@@ -3000,35 +2999,35 @@ Retryable codes are the ones a client may resend on its own (see [Retrying](#ret
 | `410-1` | `NOT_FOUND` |  | The listen ended; pushed once on its connection |
 | `410-2` | `NOT_FOUND` |  | The debug session ended; pushed once on its connection |
 | `413-1` | `ERROR` |  | Too many unread responses; sent as a `CLOSE_CONNECTION` frame, then the connection is closed |
-| `413-2` | `ERROR` |  | The file would be larger than `filesMaxFileSize` |
-| `413-3` | `ERROR` |  | The project's files would pass `filesMaxBytesPerProject` or `filesMaxEntriesPerProject` |
+| `413-2` | `ERROR` |  | The file would be larger than `filesMaxFileBytes` |
+| `413-3` | `ERROR` |  | The project's files would pass `filesMaxBytesPerProject` or `maxFileEntriesPerProject` |
 | `413-4` | `ERROR` |  | The project's stored documents have reached its `dataBytes` quota |
 | `421-1` | `ERROR` |  | This node doesn't own the collection |
 | `421-3` | `ERROR` |  | This read joins collections the transaction wrote on different nodes |
-| `500-1` | `ERROR` |  | Error during authentication |
-| `500-2` | `ERROR` |  | Error creating user |
-| `500-3` | `ERROR` |  | Error deleting user |
-| `500-4` | `ERROR` |  | Error setting password |
-| `500-5` | `ERROR` |  | Error changing permissions |
-| `500-6` | `ERROR` |  | Error saving documents |
-| `500-7` | `ERROR` |  | Error saving document |
-| `500-8` | `ERROR` |  | Error retrieving document |
-| `500-9` | `ERROR` |  | Error processing aggregation |
-| `500-10` | `ERROR` |  | Error deleting document |
-| `500-11` | `ERROR` |  | Error creating project |
-| `500-12` | `ERROR` |  | Error updating project owners |
-| `500-13` | `ERROR` |  | Error dropping project |
-| `500-14` | `ERROR` |  | Error listing projects |
-| `500-15` | `ERROR` |  | Error creating collection |
-| `500-16` | `ERROR` |  | Error dropping collection |
-| `500-17` | `ERROR` |  | Error listing collections |
-| `500-18` | `ERROR` |  | Error creating index |
-| `500-19` | `ERROR` |  | Error listing users |
-| `500-20` | `ERROR` |  | Error dropping index |
-| `500-21` | `ERROR` |  | Error reindexing |
-| `500-22` | `ERROR` |  | Error gathering project stats |
-| `500-23` | `ERROR` |  | Error processing a listen |
-| `500-24` | `ERROR` |  | Error processing a transaction operation |
+| `500-1` | `ERROR` |  | Error authenticating |
+| `500-2` | `ERROR` |  | Error creating the user |
+| `500-3` | `ERROR` |  | Error deleting the user |
+| `500-4` | `ERROR` |  | Error setting the password |
+| `500-5` | `ERROR` |  | Error changing the permissions |
+| `500-6` | `ERROR` |  | Error saving the documents |
+| `500-7` | `ERROR` |  | Error saving the document |
+| `500-8` | `ERROR` |  | Error finding the document |
+| `500-9` | `ERROR` |  | Error processing the aggregation |
+| `500-10` | `ERROR` |  | Error deleting the document |
+| `500-11` | `ERROR` |  | Error creating the project |
+| `500-12` | `ERROR` |  | Error setting the project owners |
+| `500-13` | `ERROR` |  | Error dropping the project |
+| `500-14` | `ERROR` |  | Error listing the projects |
+| `500-15` | `ERROR` |  | Error creating the collection |
+| `500-16` | `ERROR` |  | Error dropping the collection |
+| `500-17` | `ERROR` |  | Error listing the collections |
+| `500-18` | `ERROR` |  | Error creating the index |
+| `500-19` | `ERROR` |  | Error listing the users |
+| `500-20` | `ERROR` |  | Error dropping the index |
+| `500-21` | `ERROR` |  | Error reindexing the collection |
+| `500-22` | `ERROR` |  | Error gathering the project stats |
+| `500-23` | `ERROR` |  | Error processing the listen operation |
+| `500-24` | `ERROR` |  | Error processing the transaction operation |
 | `500-25` | `ERROR` |  | Error saving the schema |
 | `500-26` | `ERROR` |  | Error deleting the schema |
 | `500-27` | `ERROR` |  | Error saving the procedure |
@@ -3039,22 +3038,22 @@ Retryable codes are the ones a client may resend on its own (see [Retrying](#ret
 | `500-32` | `ERROR` |  | Error deleting the schedule |
 | `500-33` | `ERROR` |  | A committed transaction couldn't be fully applied. It keeps its locks and the server keeps retrying it; other readers of its collections get `503-18` |
 | `500-34` | `ERROR` |  | The write was logged but couldn't be applied. It will be, so it may already count: don't resend it blindly |
-| `500-35` | `ERROR` |  | Error gathering server info |
-| `500-36` | `ERROR` |  | Error opening the snapshot |
+| `500-35` | `ERROR` |  | Error gathering the server info |
+| `500-36` | `ERROR` |  | Error starting the snapshot |
 | `500-37` | `ERROR` |  | Error reading the snapshot |
-| `500-38` | `ERROR` |  | Error saving the entrypoint. An inline procedure saved before the failure stays saved |
+| `500-38` | `ERROR` |  | Error saving the entrypoint |
 | `500-39` | `ERROR` |  | Error deleting the entrypoint |
-| `500-40` | `ERROR` |  | Error saving the middleware. An inline procedure saved before the failure stays saved |
+| `500-40` | `ERROR` |  | Error saving the middleware |
 | `500-41` | `ERROR` |  | Error deleting the middleware |
 | `500-42` | `ERROR` |  | A file change was committed but not applied yet; it is applied on the next access or at startup |
-| `500-43` | `ERROR` |  | Error while accessing the project's files |
+| `500-43` | `ERROR` |  | Error accessing the project's files |
 | `500-44` | `ERROR` |  | Error saving the static mount |
 | `500-45` | `ERROR` |  | Error deleting the static mount |
 | `500-46` | `ERROR` |  | Error saving the shared module |
 | `500-47` | `ERROR` |  | Error deleting the shared module |
-| `500-48` | `ERROR` |  | Error saving the resource, or no resource key is loaded to seal a secret |
+| `500-48` | `ERROR` |  | Error saving the resource |
 | `500-49` | `ERROR` |  | Error deleting the resource |
-| `500-50` | `ERROR` |  | Error updating project quotas |
+| `500-50` | `ERROR` |  | Error setting the project quotas |
 | `503-1` | `ERROR` |  | Too many connections; sent as a `CLOSE_CONNECTION` frame, then the connection is closed (with TLS, closed with no frame) |
 | `503-2` | `ERROR` | yes | The cluster has no write quorum |
 | `503-3` | `ERROR` |  | Timed out waiting for the replication quorum. The write did happen, so don't resend it blindly |
@@ -3073,9 +3072,9 @@ Retryable codes are the ones a client may resend on its own (see [Retrying](#ret
 | `503-17` | `ERROR` | yes | Too many bytes of unsent responses on the server; only reads get it |
 | `503-18` | `ERROR` | yes | The collection is held by a committed transaction that is still being applied |
 | `503-19` | `ERROR` | yes | The collection has logged writes that can't be applied yet (often a full disk) |
-| `503-20` | `ERROR` | yes | Running aggregations hold `aggregateTotalHeldBytes` |
+| `503-20` | `ERROR` | yes | Running aggregations hold `aggregateTotalMaxBytes` |
 | `503-21` | `ERROR` | yes | Open transactions hold `transactionTotalMaxBytes`; the write wasn't buffered |
-| `503-22` | `ERROR` | yes | The node has `snapshotMaxOpen` snapshots open |
-| `503-23` | `ERROR` | yes | The node holds `scriptDebugMaxSessions` debug sessions |
+| `503-22` | `ERROR` | yes | The node has `maxSnapshots` snapshots open |
+| `503-23` | `ERROR` | yes | The node holds `maxDebugSessions` debug sessions |
 | `503-24` | `ERROR` |  | The node runs `maxServicesPerNode` service instances, and a run let the `ServiceCapacityError` of a service call escape |
 | `503-25` | `ERROR` |  | The project runs its `services` instances or reserves its `serviceMemoryBytes` on this node, and a run let the `ProjectServiceCapacityError` of a service call escape |

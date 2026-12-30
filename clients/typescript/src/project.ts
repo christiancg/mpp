@@ -3,8 +3,8 @@ import type { DebugSession } from "./debug/debug-session.js";
 import type { DebugOptions } from "./debug/types.js";
 import type { Document, DocumentCodec, Stored } from "./document.js";
 import { MppError } from "./errors/errors.js";
-import { Files } from "./files/files.js";
-import { StaticMounts } from "./files/mounts.js";
+import { ProjectFiles } from "./files/project-files.js";
+import { StaticMounts } from "./files/static-mounts.js";
 import type { ClientContext } from "./internal/client-context.js";
 import { identityCodec, rowCodec } from "./internal/codecs.js";
 import { CollectionOps, type RowCodec } from "./internal/collection-ops.js";
@@ -53,10 +53,7 @@ export class Project {
     }
 
     async stats(): Promise<Document> {
-        const reply = await this.#context.channel.send(
-            "GET_PROJECT_STATS",
-            this.#context.encoder.projectStats(this.name),
-        );
+        const reply = await this.#context.channel.send("GET_PROJECT_STATS", this.#context.encoder.projectStats());
         return document(reply, "stats") ?? {};
     }
 
@@ -98,11 +95,11 @@ export class Project {
         return new Middlewares(this.#context, this.name);
     }
 
-    files(): Files {
-        return new Files(this.#context, this.name);
+    files(): ProjectFiles {
+        return new ProjectFiles(this.#context, this.name);
     }
 
-    mounts(): StaticMounts {
+    staticMounts(): StaticMounts {
         return new StaticMounts(this.#context, this.name);
     }
 

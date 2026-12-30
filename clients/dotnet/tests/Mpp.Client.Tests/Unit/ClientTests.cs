@@ -79,19 +79,19 @@ public sealed class ClientTests : IAsyncLifetime
         var request = new System.Security.Cryptography.X509Certificates.CertificateRequest(
             "CN=localhost", key, System.Security.Cryptography.HashAlgorithmName.SHA256, System.Security.Cryptography.RSASignaturePadding.Pkcs1);
         using var certificate = request.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(1));
-        var folder = System.IO.Directory.CreateTempSubdirectory();
+        var directory = System.IO.Directory.CreateTempSubdirectory();
         try
         {
-            var pem = System.IO.Path.Combine(folder.FullName, "server.pem");
+            var pem = System.IO.Path.Combine(directory.FullName, "server.pem");
             await System.IO.File.WriteAllTextAsync(pem, certificate.ExportCertificatePem());
             Assert.Single(TlsSettings.LoadPem(pem));
-            var pfx = System.IO.Path.Combine(folder.FullName, "server.p12");
+            var pfx = System.IO.Path.Combine(directory.FullName, "server.p12");
             await System.IO.File.WriteAllBytesAsync(pfx, certificate.Export(System.Security.Cryptography.X509Certificates.X509ContentType.Pkcs12, "pw"));
             Assert.Single(TlsSettings.LoadPkcs12(pfx, "pw"));
         }
         finally
         {
-            folder.Delete(recursive: true);
+            directory.Delete(recursive: true);
         }
     }
 

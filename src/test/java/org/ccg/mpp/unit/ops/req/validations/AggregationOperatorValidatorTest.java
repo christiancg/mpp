@@ -309,7 +309,7 @@ public class AggregationOperatorValidatorTest {
         operands.add(new JsonString("a"));
         operands.add(new JsonString("b"));
         assertTrue(AggregationStepValidator
-                .validateMidOperator(new ArrayParamMidOperator(MidOperationType.SUBS, operands)).isValid());
+                .validateMidOperator(new ArrayParamMidOperator(MidOperationType.SUBTRACT, operands)).isValid());
     }
 
     @Test

@@ -11,7 +11,7 @@ Four numbers describe a deployment:
 |---|---|---|
 | Release | The jar name, the Docker tag, `SERVER_INFO`'s `version` | The server as a whole (semver, `0.x` for now) |
 | `protocolVersion` | `SERVER_INFO`, for any authenticated user | The wire: request and response fields, operations, error codes |
-| `storageFormatVersion` | `SERVER_INFO`, for any authenticated user, and `{filePath}/format.json` | Every file the server writes under `filePath` |
+| `storageFormatVersion` | `SERVER_INFO`, for any authenticated user, and `{dataPath}/format.json` | Every file the server writes under `dataPath` |
 | Client library versions | Maven Central, npm, NuGet, PyPI | Each client's own API. A client speaks one `protocolVersion` |
 
 Both `protocolVersion` and `storageFormatVersion` are `1` today, and stay `1` until the first release. From then on they
@@ -22,14 +22,14 @@ move independently of the release, and most releases change neither.
 Anything may change in a 0.x release, the wire and the files included, but from the first release on never silently:
 
 - a change to the wire raises `protocolVersion`;
-- a change to what any file under `filePath` looks like raises `storageFormatVersion`.
+- a change to what any file under `dataPath` looks like raises `storageFormatVersion`.
 
 Every release's entry in [CHANGELOG.md](../CHANGELOG.md), which is also its GitHub release notes, names both numbers
 and says when either one moved.
 
 ## The format stamp
 
-The server records the storage format in `{filePath}/format.json`:
+The server records the storage format in `{dataPath}/format.json`:
 
 ```json
 {"formatVersion":1,"writtenBy":"0.1.0"}
@@ -55,7 +55,7 @@ reads only format 2. Run mpp 0.3.0 or newer on this directory.
 
 /data/db/format.json says this directory holds storage format 1 (written by mpp 0.1.0), but this release (0.2.0)
 reads only format 2. Dump it with mpp 0.1.0 (java -jar mpp.jar --dump ... > backup.jsonl), then start this
-release on an empty filePath and restore it (--restore < backup.jsonl).
+release on an empty dataPath and restore it (--restore < backup.jsonl).
 ```
 
 There is no in-place migration. A release reads exactly one storage format, and dump and restore move the data from
@@ -67,7 +67,7 @@ Compare the new release's `storageFormatVersion` in [CHANGELOG.md](../CHANGELOG.
 the running server.
 
 If the storage format is the same, stop the server (it shuts down cleanly on `SIGTERM` or `Ctrl+C`), replace the jar
-or the image, and start it on the same `filePath`.
+or the image, and start it on the same `dataPath`.
 
 If it is different:
 
@@ -76,7 +76,7 @@ If it is different:
    java -jar mpp.jar --dump --password ... > backup.jsonl
    ```
 2. Stop the old server and keep its directory until the new one is verified.
-3. Start the new release on an empty `filePath`, with a `defaultAdminPassword` for its first admin.
+3. Start the new release on an empty `dataPath`, with a `defaultAdminPassword` for its first admin.
 4. Recreate the other users, their grants and the project owners. A dump has none of them, since password hashes
    never leave the server ([operations.md](operations.md#what-a-dump-does-not-carry)).
 5. Restore into it:

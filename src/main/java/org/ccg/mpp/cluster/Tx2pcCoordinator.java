@@ -78,7 +78,7 @@ public class Tx2pcCoordinator {
             if (!Tx2pcLog.isCommitted(transactionId)) {
                 logger.error("Failed to record the 2PC commit decision for " + transactionId
                         + " with the coordinator's own" + " slice: " + localResult.getMessage());
-                return new OperationResponse(OperationType.COMMIT_TRANSACTION, ErrorCode.ERROR_TRANSACTION);
+                return new OperationResponse(OperationType.COMMIT_TRANSACTION, ErrorCode.ERROR_PROCESSING_TRANSACTION);
             }
             localApplied = localResult.getStatus() == OperationStatus.OK;
             if (!localApplied) {
@@ -118,7 +118,7 @@ public class Tx2pcCoordinator {
     private static ErrorCode unlessLogged(Exception failure) {
         return LoggedWriteNotAppliedException.isCauseOf(failure)
                 ? ErrorCode.TRANSACTION_INDETERMINATE
-                : ErrorCode.ERROR_TRANSACTION;
+                : ErrorCode.ERROR_PROCESSING_TRANSACTION;
     }
 
     public OperationResponse forceResolve(String transactionId, boolean commit) {
@@ -224,7 +224,7 @@ public class Tx2pcCoordinator {
             ClusterMessageType expectedAck, List<String> participants) {
         final var message = new ClusterMessage(null, type, clusterConfig.secret(), membershipService.getSelf(), null);
         message.setTxSessionId(sessionId);
-        message.setTxId(transactionId);
+        message.setTransactionId(transactionId);
         message.setTxParticipants(participants);
         try {
             final var response = pool.request(NodeAddress.parse(address), message,

@@ -75,7 +75,7 @@ public class EnforcingFileAccessTest {
 
     @AfterEach
     void stop() {
-        configuration.override(ConfigKey.MAX_REQUEST_SIZE, ConfigKey.MAX_REQUEST_SIZE.defaultValue());
+        configuration.override(ConfigKey.MAX_REQUEST_BYTES, ConfigKey.MAX_REQUEST_BYTES.defaultValue());
         FsTestSupport.stopFiles();
     }
 
@@ -135,10 +135,10 @@ public class EnforcingFileAccessTest {
 
     @Test
     public void test_a_chunk_leaves_room_for_the_base64_envelope() {
-        configuration.override(ConfigKey.MAX_REQUEST_SIZE, "8kb");
+        configuration.override(ConfigKey.MAX_REQUEST_BYTES, "8kb");
         final var chunk = scripted().chunkBytes();
         assertEquals((8192 - EnforcingFileAccess.ENVELOPE_BYTES) / 4 * 3, chunk);
-        configuration.override(ConfigKey.MAX_REQUEST_SIZE, "100");
+        configuration.override(ConfigKey.MAX_REQUEST_BYTES, "100");
         assertEquals(3, scripted().chunkBytes());
     }
 

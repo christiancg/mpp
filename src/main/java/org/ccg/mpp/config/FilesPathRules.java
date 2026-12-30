@@ -19,7 +19,7 @@ final class FilesPathRules {
             return;
         }
         final var files = normalized(withDefault.get(filesKey));
-        refuseOverlap(files, configs.get(ConfigKey.FILE_PATH.key()), ConfigKey.FILE_PATH, errors);
+        refuseOverlap(files, configs.get(ConfigKey.DATA_PATH.key()), ConfigKey.DATA_PATH, errors);
         refuseOverlap(files, configs.get(ConfigKey.LOG_PATH.key()), ConfigKey.LOG_PATH, errors);
     }
 

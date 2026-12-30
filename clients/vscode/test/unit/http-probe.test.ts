@@ -36,7 +36,7 @@ afterEach(async () => {
 
 describe("listener and paths", () => {
     test("the listener comes from SERVER_INFO's http field", () => {
-        expect(listenerOf({ http: { port: 8990, tls: true } })).toEqual({ port: 8990, tls: true });
+        expect(listenerOf({ http: { port: 8990, tlsEnabled: true } })).toEqual({ port: 8990, tls: true });
         expect(listenerOf({ http: { port: 8990 } })).toEqual({ port: 8990, tls: false });
         expect(() => listenerOf({})).toThrow(HttpListenerOffError);
         expect(() => listenerOf({ http: { port: 0 } })).toThrow(/HTTP listener is off/);

@@ -93,9 +93,9 @@ async def test_a_lost_connection_is_retried_only_for_reads(fake: FakeServer, poo
 def test_is_retryable_follows_the_rules() -> None:
     assert is_retryable("FIND_BY_ID", ConnectionLostError("lost"))
     assert not is_retryable("DELETE", ConnectionLostError("lost"))
-    assert is_retryable("SAVE", UnavailableError("busy", code="503-2"))
-    assert not is_retryable("SAVE", UnavailableError("committed", code="503-3"))
-    assert not is_retryable("SAVE", UnknownOutcomeError("unknown", code="500-34"))
+    assert is_retryable("SAVE", UnavailableError("busy", raw_code="503-2"))
+    assert not is_retryable("SAVE", UnavailableError("committed", raw_code="503-3"))
+    assert not is_retryable("SAVE", UnknownOutcomeError("unknown", raw_code="500-34"))
 
 
 async def test_jittered_backoff_sleeps_at_least_half_the_delay() -> None:

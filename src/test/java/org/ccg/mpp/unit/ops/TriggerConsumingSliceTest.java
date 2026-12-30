@@ -48,7 +48,7 @@ public class TriggerConsumingSliceTest {
     private final ClientTracker clientTracker = IocContainer.get(ClientTracker.class);
     private final TriggerExecutor triggerExecutor = IocContainer.get(TriggerExecutor.class);
     private final CopyOnWriteArrayList<TriggerEvent> captured = new CopyOnWriteArrayList<>();
-    private String txId;
+    private String transactionId;
 
     @BeforeAll
     static void setUp() throws Exception {
@@ -73,15 +73,15 @@ public class TriggerConsumingSliceTest {
         saveLiveDocument();
         TriggerTestSupport.consumeAllPendingRuns();
         captured.clear();
-        txId = null;
+        transactionId = null;
     }
 
     @AfterEach
     void clearMarkers() throws Exception {
-        if (txId != null) {
-            Tx2pcLog.deleteParticipantMarker(txId);
-            TxCommitLog.clearLocalCommit(txId);
-            AdminOperationHelper.deleteTransactionOps(Tx2pcLog.sliceOpIds(txId));
+        if (transactionId != null) {
+            Tx2pcLog.deleteParticipantMarker(transactionId);
+            TxCommitLog.clearLocalCommit(transactionId);
+            AdminOperationHelper.deleteTransactionOps(Tx2pcLog.sliceOpIds(transactionId));
         }
     }
 
@@ -111,7 +111,7 @@ public class TriggerConsumingSliceTest {
         final var transaction = clientTracker.getActiveTransaction(clientId);
         TransactionOperationHelper.bufferTriggerRunConsume(transaction, runId);
         TransactionRecordCalls.persistBufferedOps(transaction);
-        txId = transaction.getTransactionId().toString();
+        transactionId = transaction.getTransactionId().toString();
         final var opIds = List.copyOf(transaction.getBufferedOpIds());
         clientTracker.removeById(clientId);
         TestUtils.releaseAllLocks();
@@ -120,7 +120,7 @@ public class TriggerConsumingSliceTest {
 
     private void crashPrepared(String runId) throws Exception {
         crashWithASliceConsuming(runId);
-        Tx2pcLog.recordParticipantPrepared(txId, COORDINATOR, List.of(COORDINATOR), collections());
+        Tx2pcLog.recordParticipantPrepared(transactionId, COORDINATOR, List.of(COORDINATOR), collections());
     }
 
     private List<String> queuedRunIds() throws InterruptedException {
@@ -141,7 +141,7 @@ public class TriggerConsumingSliceTest {
     public void test_a_run_consumed_by_a_surviving_local_commit_is_left_to_that_slice() throws Exception {
         recordRun(TriggerRunLog.currentNodeId());
         final var opIds = crashWithASliceConsuming(RUN_ID);
-        TxCommitLog.recordLocalCommit(txId, opIds, collections());
+        TxCommitLog.recordLocalCommit(transactionId, opIds, collections());
 
         assertFalse(TriggerRunRecovery.startupRunIds().contains(RUN_ID));
     }
@@ -160,7 +160,7 @@ public class TriggerConsumingSliceTest {
         crashPrepared(RUN_ID);
         final var startupRuns = TriggerRunRecovery.startupRunIds();
 
-        TwoPhaseParticipant.resolveFromDurable(txId, true, 0L);
+        TwoPhaseParticipant.resolveFromDurable(transactionId, true, 0L);
         TriggerRunRecovery.recoverLocal(startupRuns);
 
         assertFalse(TriggerRunLog.pendingRunIds().contains(RUN_ID));
@@ -174,11 +174,11 @@ public class TriggerConsumingSliceTest {
         final var startupRuns = TriggerRunRecovery.startupRunIds();
 
         TriggerRunRecovery.recoverLocal(startupRuns);
-        TwoPhaseParticipant.resolveFromDurable(txId, false, 0L);
+        TwoPhaseParticipant.resolveFromDurable(transactionId, false, 0L);
 
         assertEquals(List.of(RUN_ID), queuedRunIds(),
                 "the aborted slice was the run's only submitter, so the abort must hand it back exactly once");
-        assertFalse(Tx2pcLog.isPrepared(txId));
+        assertFalse(Tx2pcLog.isPrepared(transactionId));
     }
 
     @Test
@@ -187,7 +187,7 @@ public class TriggerConsumingSliceTest {
         crashPrepared(RUN_ID);
         TriggerDispatcher.consumeQuietly(RUN_ID, "audit");
 
-        TwoPhaseParticipant.resolveFromDurable(txId, false, 0L);
+        TwoPhaseParticipant.resolveFromDurable(transactionId, false, 0L);
 
         assertTrue(queuedRunIds().isEmpty());
     }
@@ -197,7 +197,7 @@ public class TriggerConsumingSliceTest {
         recordRun("another-node");
         crashPrepared(RUN_ID);
 
-        TwoPhaseParticipant.resolveFromDurable(txId, false, 0L);
+        TwoPhaseParticipant.resolveFromDurable(transactionId, false, 0L);
 
         assertTrue(queuedRunIds().isEmpty());
         TriggerDispatcher.consumeQuietly(RUN_ID, "audit");
@@ -219,7 +219,7 @@ public class TriggerConsumingSliceTest {
     public void test_fenced_slices_name_only_the_runs_they_consume() throws Exception {
         crashPrepared(RUN_ID);
 
-        assertEquals(Set.of(RUN_ID), TriggerRunRecovery.consumedBySlice(txId));
+        assertEquals(Set.of(RUN_ID), TriggerRunRecovery.consumedBySlice(transactionId));
         assertFalse(TriggerRunRecovery.startupRunIds().contains(RUN_ID));
     }
 

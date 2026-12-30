@@ -47,7 +47,7 @@ public class AdminTransactionEntry extends DbEntry {
     private long seq;
     private String opType;
     private String targetProject;
-    private String targetColl;
+    private String targetCollection;
     private JsonObject payload;
     private List<String> insertedIds = List.of();
     private String actingUser = "";
@@ -61,7 +61,7 @@ public class AdminTransactionEntry extends DbEntry {
     }
 
     public AdminTransactionEntry(String transactionId, String clientId, long seq, String opType, String targetProject,
-            String targetColl, JsonObject payload) {
+            String targetCollection, JsonObject payload) {
         setProjectName(Globals.ADMIN_PROJECT_NAME);
         setCollectionName(Globals.ADMIN_TRANSACTIONS_COLLECTION_NAME);
         this.transactionId = transactionId;
@@ -69,7 +69,7 @@ public class AdminTransactionEntry extends DbEntry {
         this.seq = seq;
         this.opType = opType;
         this.targetProject = targetProject;
-        this.targetColl = targetColl;
+        this.targetCollection = targetCollection;
         this.payload = payload;
         set_id(buildId(transactionId, seq));
         setData(new JsonObject());
@@ -120,7 +120,7 @@ public class AdminTransactionEntry extends DbEntry {
         result.seq = 0;
         result.opType = opType;
         result.targetProject = "";
-        result.targetColl = "";
+        result.targetCollection = "";
         result.payload = payload;
         result.set_id(transactionId + Globals.COLL_IDENTIFIER_SEPARATOR + markerSuffix);
         result.syncData();
@@ -136,7 +136,7 @@ public class AdminTransactionEntry extends DbEntry {
         result.seq = Long.parseLong(object.get(SEQ_FIELD).asJsonString().getValue());
         result.opType = object.get(OP_TYPE_FIELD).asJsonString().getValue();
         result.targetProject = object.get(TARGET_PROJECT_FIELD).asJsonString().getValue();
-        result.targetColl = object.get(TARGET_COLLECTION_FIELD).asJsonString().getValue();
+        result.targetCollection = object.get(TARGET_COLLECTION_FIELD).asJsonString().getValue();
         result.payload = object.get(PAYLOAD_FIELD).asJsonObject();
         result.insertedIds = readStringArray(object, INSERTED_IDS_FIELD);
         result.versions = readStringArray(object, VERSIONS_FIELD).stream().map(Long::parseLong).toList();
@@ -159,7 +159,7 @@ public class AdminTransactionEntry extends DbEntry {
         data.addProperty(SEQ_FIELD, Long.toString(seq));
         data.addProperty(OP_TYPE_FIELD, opType);
         data.addProperty(TARGET_PROJECT_FIELD, targetProject);
-        data.addProperty(TARGET_COLLECTION_FIELD, targetColl);
+        data.addProperty(TARGET_COLLECTION_FIELD, targetCollection);
         data.add(PAYLOAD_FIELD, payload);
         final var ids = new JsonArray();
         for (final var id : insertedIds) {
@@ -203,8 +203,8 @@ public class AdminTransactionEntry extends DbEntry {
         return targetProject;
     }
 
-    public String getTargetColl() {
-        return targetColl;
+    public String getTargetCollection() {
+        return targetCollection;
     }
 
     public JsonObject getPayload() {
@@ -242,19 +242,20 @@ public class AdminTransactionEntry extends DbEntry {
             return false;
         return seq == that.seq && Objects.equals(transactionId, that.transactionId)
                 && Objects.equals(clientId, that.clientId) && Objects.equals(opType, that.opType)
-                && Objects.equals(targetProject, that.targetProject) && Objects.equals(targetColl, that.targetColl)
-                && Objects.equals(payload, that.payload);
+                && Objects.equals(targetProject, that.targetProject)
+                && Objects.equals(targetCollection, that.targetCollection) && Objects.equals(payload, that.payload);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(super.hashCode(), transactionId, clientId, seq, opType, targetProject, targetColl, payload);
+        return Objects.hash(super.hashCode(), transactionId, clientId, seq, opType, targetProject, targetCollection,
+                payload);
     }
 
     @Override
     public String toString() {
         return "AdminTransactionEntry(super=" + super.toString() + ", transactionId=" + transactionId + ", clientId="
                 + clientId + ", seq=" + seq + ", opType=" + opType + ", targetProject=" + targetProject
-                + ", targetColl=" + targetColl + ")";
+                + ", targetCollection=" + targetCollection + ")";
     }
 }

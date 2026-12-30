@@ -3,6 +3,7 @@ package org.ccg.mpp.unit.client;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.util.List;
+import org.ccg.mpp.client.FileRequests;
 import org.ccg.mpp.client.Requests;
 import org.ccg.mpp.ejson.EJson;
 import org.ccg.mpp.ejson.elements.JsonArray;
@@ -99,7 +100,7 @@ public class RequestsTest {
     }
 
     @Test
-    public void test_save_procedure_maps_source_to_script() {
+    public void test_save_procedure_keeps_the_source() {
         final var listed = parse("{\"name\":\"total\",\"source\":\"export default 1;\",\"sourceHash\":\"ab\","
                 + "\"description\":\"sums\",\"enabled\":false,\"version\":4,\"createdAt\":1,\"updatedAt\":2,"
                 + "\"updatedBy\":\"bob\"}");
@@ -134,7 +135,7 @@ public class RequestsTest {
     public void test_save_schedule_keeps_args_and_cron_or_interval() {
         final var cron = parse("{\"name\":\"nightly\",\"procedureName\":\"total\",\"cron\":\"0 3 * * *\","
                 + "\"intervalMs\":0,\"args\":{\"limit\":7},\"timeoutMs\":0,\"enabled\":true,\"definer\":\"bob\","
-                + "\"version\":2,\"nextRunAt\":5,\"owner\":\"n1\"}");
+                + "\"version\":2,\"nextRunAt\":5,\"nodeId\":\"n1\"}");
         assertEquals("{\"type\":\"SAVE_SCHEDULE\",\"project\":\"shop\",\"name\":\"nightly\","
                 + "\"procedureName\":\"total\",\"cron\":\"0 3 * * *\",\"args\":{\"limit\":7},\"timeoutMs\":0,"
                 + "\"enabled\":true}", json(Requests.saveScheduleFrom("shop", cron)));
@@ -145,5 +146,13 @@ public class RequestsTest {
                         + "\"procedureName\":\"total\",\"intervalMs\":60000,\"args\":{},\"timeoutMs\":500,"
                         + "\"description\":\"every minute\",\"enabled\":false}",
                 json(Requests.saveScheduleFrom("shop", interval)));
+    }
+
+    @Test
+    public void test_make_directory_creates_its_parents_and_delete_file_is_recursive() {
+        assertEquals("{\"type\":\"MAKE_DIRECTORY\",\"project\":\"shop\",\"path\":\"/a/b\",\"createParents\":true}",
+                json(FileRequests.makeDirectory("shop", "/a/b")));
+        assertEquals("{\"type\":\"DELETE_FILE\",\"project\":\"shop\",\"path\":\"/a/b\",\"recursive\":true}",
+                json(FileRequests.deleteFile("shop", "/a/b")));
     }
 }

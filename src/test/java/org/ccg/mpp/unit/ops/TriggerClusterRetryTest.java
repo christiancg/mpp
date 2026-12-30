@@ -92,7 +92,7 @@ public class TriggerClusterRetryTest {
         TestUtils.setPrivateField(configuration, "scriptInstructionBudget", 10_000_000L);
         TestUtils.setPrivateField(configuration, "scriptMaxSourceBytes", 262_144L);
         TestUtils.setPrivateField(configuration, "scriptMaxMemoryBytes", 67_108_864L);
-        TestUtils.setPrivateField(configuration, "procedureCacheSize", 128);
+        TestUtils.setPrivateField(configuration, "procedureCacheMaxEntries", 128);
         TestUtils.setPrivateField(configuration, "triggerMaxDepth", 3);
         TriggerTestSupport.clearTriggersAndProcedures();
         TriggerTestSupport.consumeAllPendingRuns();
@@ -191,7 +191,7 @@ public class TriggerClusterRetryTest {
 
         dispatchLastAttempt("stranded", runId);
 
-        assertEquals(TriggerRunStatus.DEAD, statusOf(runId),
+        assertEquals(TriggerRunStatus.DEAD_LETTERED, statusOf(runId),
                 "a node that permanently lost ownership must become actionable rather than retry forever");
     }
 
@@ -204,7 +204,7 @@ public class TriggerClusterRetryTest {
 
         dispatchLastAttemptFiredAt("expired", runId, System.currentTimeMillis() - 2_000L);
 
-        assertEquals(TriggerRunStatus.DEAD, statusOf(runId),
+        assertEquals(TriggerRunStatus.DEAD_LETTERED, statusOf(runId),
                 "a run older than the retention must stop waiting for the cluster even after earlier retries");
     }
 

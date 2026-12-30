@@ -25,7 +25,7 @@ public class SearchUtilsChunkedTest {
         final var entries = new ArrayList<FieldIndexEntry<Number>>(VALUES);
         for (var i = 0; i < VALUES; i++) {
             final var value = i == 0 ? -0.0 : (double) i;
-            entries.add(new FieldIndexEntry<>("db", "coll", value, idsOf(i, 1 + i % 3)));
+            entries.add(new FieldIndexEntry<>("project", "coll", value, idsOf(i, 1 + i % 3)));
         }
         return entries;
     }
@@ -40,11 +40,11 @@ public class SearchUtilsChunkedTest {
 
     private static List<FieldIndexEntry<String>> spellings() {
         final var entries = new ArrayList<FieldIndexEntry<String>>();
-        entries.add(new FieldIndexEntry<>("db", "coll", "A0000", Set.of("first")));
+        entries.add(new FieldIndexEntry<>("project", "coll", "A0000", Set.of("first")));
         for (var i = 0; i < 600; i++) {
             final var key = String.format("%05d", i);
-            entries.add(new FieldIndexEntry<>("db", "coll", "V" + key, Set.of("upper-" + i)));
-            entries.add(new FieldIndexEntry<>("db", "coll", "v" + key, Set.of("lower-" + i, "other-" + i)));
+            entries.add(new FieldIndexEntry<>("project", "coll", "V" + key, Set.of("upper-" + i)));
+            entries.add(new FieldIndexEntry<>("project", "coll", "v" + key, Set.of("lower-" + i, "other-" + i)));
         }
         return entries;
     }

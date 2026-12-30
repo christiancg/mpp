@@ -40,7 +40,8 @@ final class CommitWriteGroups {
         final var counts = new HashMap<String, Integer>();
         for (final var op : ops) {
             if (writesData(op)) {
-                counts.merge(Cache.getCollectionIdentifier(op.getTargetProject(), op.getTargetColl()), 1, Integer::sum);
+                counts.merge(Cache.getCollectionIdentifier(op.getTargetProject(), op.getTargetCollection()), 1,
+                        Integer::sum);
             }
         }
         final var eligible = new HashSet<String>();

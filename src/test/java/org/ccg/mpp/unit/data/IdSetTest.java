@@ -254,8 +254,8 @@ public class IdSetTest {
     @Test
     public void test_a_parsed_index_line_holds_an_id_set() {
         final var separator = Globals.ID_SEPARATOR;
-        final var one = FieldIndexEntry.fromIndexFileEntry("db", "coll", "5" + separator + "a", Double.class);
-        final var many = FieldIndexEntry.fromIndexFileEntry("db", "coll",
+        final var one = FieldIndexEntry.fromIndexFileEntry("project", "coll", "5" + separator + "a", Double.class);
+        final var many = FieldIndexEntry.fromIndexFileEntry("project", "coll",
                 "red" + separator + String.join(separator, List.of("a", "b", "c", "d", "e", "f", "g", "h", "i", "j")),
                 String.class);
 

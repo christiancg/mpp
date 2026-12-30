@@ -32,12 +32,12 @@ public final class SharedModules {
         return modules(SharedModuleRequestEncoder.list(includeSource));
     }
 
-    public List<SharedModuleInfo> listFor(String project) {
-        return modules(SharedModuleRequestEncoder.listFor(project));
+    public List<SharedModuleInfo> list(String project) {
+        return modules(SharedModuleRequestEncoder.list(project));
     }
 
-    public List<SharedModuleInfo> listFor(String project, boolean includeSource) {
-        return modules(SharedModuleRequestEncoder.listFor(project, includeSource));
+    public List<SharedModuleInfo> list(String project, boolean includeSource) {
+        return modules(SharedModuleRequestEncoder.list(project, includeSource));
     }
 
     private List<SharedModuleInfo> modules(ObjectNode request) {

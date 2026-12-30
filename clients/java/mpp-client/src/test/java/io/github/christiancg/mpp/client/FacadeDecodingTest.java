@@ -54,10 +54,10 @@ public class FacadeDecodingTest {
         final var saved = recorder.orders.save(Document.of("_id", "o-1"));
         assertEquals("o-1", saved.id());
         assertTrue(saved.inserted());
-        final var bulk = recorder.orders.saveAll(List.of(Document.of("_id", "o-1")));
-        assertEquals(List.of("o-2"), bulk.inserted());
-        assertEquals(List.of("o-1"), bulk.updated());
-        assertEquals(List.of("o-2"), recorder.orders.insertAll(List.of(Document.of("total", 1))).inserted());
+        final var bulk = recorder.orders.bulkSave(List.of(Document.of("_id", "o-1")));
+        assertEquals(List.of("o-2"), bulk.insertedIds());
+        assertEquals(List.of("o-1"), bulk.updatedIds());
+        assertEquals(List.of("o-2"), recorder.orders.bulkInsert(List.of(Document.of("total", 1))).insertedIds());
         assertEquals("o-1", recorder.orders.findById("o-1").orElseThrow().id().orElseThrow());
         assertEquals(2, recorder.orders.query().toList().size());
         assertEquals("o-1", recorder.orders.query().first().orElseThrow().id().orElseThrow());
@@ -163,7 +163,7 @@ public class FacadeDecodingTest {
         assertEquals(List.of("orders"), recorder.shop.listCollections());
         assertEquals("shop", recorder.shop.name());
         assertEquals(List.of("email"), recorder.orders.indexes().reindex("email").rebuiltFields());
-        assertTrue(recorder.orders.indexes().reindex().primaryKeyEntries().isEmpty());
+        assertTrue(recorder.orders.indexes().reindex().primaryKeyEntryCount().isEmpty());
         assertEquals(List.of("w"), recorder.orders.schema().save(Document.of("type", "object")));
         assertEquals("object", recorder.orders.schema().get().orElseThrow().getString("type").orElseThrow());
         assertEquals(1,
@@ -311,9 +311,10 @@ public class FacadeDecodingTest {
 
     @Test
     public void test_static_mount_replies_decode() {
-        final var saved = recorder.shop.mounts().save(StaticMountDefinition.builder("site", "/", "/public").build());
+        final var saved = recorder.shop.staticMounts()
+                .save(StaticMountDefinition.builder("site", "/", "/public").build());
         assertEquals(1, saved.version());
-        final var mount = recorder.shop.mounts().list().get(0);
+        final var mount = recorder.shop.staticMounts().list().get(0);
         assertEquals("site", mount.name());
         assertEquals("/", mount.pathPrefix());
         assertEquals("/public", mount.directory());
@@ -410,21 +411,21 @@ public class FacadeDecodingTest {
         recorder.sharedModules.list(true);
         assertTrue(recorder.channel.last().get("includeSource").asBoolean());
         assertFalse(recorder.channel.last().has("project"));
-        recorder.sharedModules.listFor("shop");
+        recorder.sharedModules.list("shop");
         assertEquals("shop", recorder.channel.last().get("project").asString());
         assertFalse(recorder.channel.last().has("includeSource"));
     }
 
     @Test
     public void test_admin_replies_decode() {
-        final var scripts = recorder.admin.scripts().list();
-        assertEquals("RUN_SCRIPT", scripts.get(0).kind());
-        assertTrue(recorder.admin.scripts().cancel("r"));
-        assertEquals(12, recorder.admin.scripts().closeLiveStreams());
+        final var scriptRuns = recorder.admin.scriptRuns().list();
+        assertEquals("RUN_SCRIPT", scriptRuns.get(0).kind());
+        assertTrue(recorder.admin.scriptRuns().cancel("r"));
+        assertEquals(12, recorder.admin.scriptRuns().closeLiveStreams());
         assertEquals("CLOSE_LIVE_STREAMS", recorder.channel.last().get("type").asString());
         assertFalse(recorder.channel.last().has("project"));
-        final var runs = recorder.admin.triggerRuns().list(TriggerRunStatus.DEAD);
-        assertEquals("DEAD", runs.get(0).status());
+        final var runs = recorder.admin.triggerRuns().list(TriggerRunStatus.DEAD_LETTERED);
+        assertEquals("DEAD_LETTERED", runs.get(0).status());
         assertTrue(recorder.admin.triggerRuns().resolve("r",
                 io.github.christiancg.mpp.client.admin.TriggerRunDecision.REPLAY));
         final var users = recorder.admin.users().list();
@@ -439,12 +440,12 @@ public class FacadeDecodingTest {
     public void test_a_trigger_run_row_decodes_its_trigger_and_procedure() {
         recorder.channel.replyWith(request -> {
             final var reply = request.objectNode().put("status", "OK");
-            reply.putArray("runs").addObject().put("runId", "8f0e").put("trigger", "auditOrders").put("procedureName",
-                    "audit");
+            reply.putArray("runs").addObject().put("runId", "8f0e").put("triggerName", "auditOrders")
+                    .put("procedureName", "audit");
             return reply;
         });
         final var run = recorder.admin.triggerRuns().list().get(0);
-        assertEquals("auditOrders", run.trigger().orElseThrow());
+        assertEquals("auditOrders", run.triggerName().orElseThrow());
         assertEquals("audit", run.procedureName().orElseThrow());
     }
 

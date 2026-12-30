@@ -24,7 +24,7 @@ import org.ccg.mpp.ops.index.IndexOperationHelper;
 import org.ccg.mpp.ops.req.CreateIndexRequest;
 import org.ccg.mpp.ops.req.ReindexRequest;
 import org.ccg.mpp.ops.req.SaveRequest;
-import org.ccg.mpp.ops.resp.PrimaryKeyReindexResponse;
+import org.ccg.mpp.ops.resp.PkReindexResponse;
 import org.ccg.mpp.test.TestGlobals;
 import org.ccg.mpp.test.TestUtils;
 import org.junit.jupiter.api.AfterEach;
@@ -100,7 +100,7 @@ public class ReindexPrimaryKeyEvictionTest {
         final var response = processor
                 .processMessage(new ReindexRequest(TestGlobals.PROJECT, TestGlobals.COLL, List.of(), true));
 
-        assertInstanceOf(PrimaryKeyReindexResponse.class, response);
+        assertInstanceOf(PkReindexResponse.class, response);
         assertEquals(List.of(new AtPlan(false, false)), seen,
                 "the plan holds its own copy of every row, so the resident ones must not stay alive beside it");
     }

@@ -396,7 +396,7 @@ public class UserCacheIndexTest {
         arr.add(nested);
         var operator = new FieldOperator(FieldOperatorType.IN, "field", arr);
 
-        var result = cache.getIdsFromIndex("db", "coll", "field", operator, arr);
+        var result = cache.getIdsFromIndex("project", "coll", "field", operator, arr);
 
         assertNull(result);
     }

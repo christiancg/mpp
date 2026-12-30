@@ -4,8 +4,8 @@ final class ChainRunHistory {
     private ChainRunHistory() {
     }
 
-    static final String INVALID_ENVELOPE = "InvalidEnvelope";
-    static final String LIVE_STREAM_REFUSED = "LiveStreamRefused";
+    static final String INVALID_ENVELOPE = "InvalidEnvelopeError";
+    static final String LIVE_STREAM_REFUSED = "LiveStreamRefusedError";
 
     static void record(ScriptRunKind kind, String projectName, String name, String procedureName, String definer,
             long startedAt, ScriptOperationHelper.RunOutcome outcome) {

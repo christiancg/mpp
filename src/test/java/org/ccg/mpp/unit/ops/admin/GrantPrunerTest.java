@@ -82,8 +82,8 @@ public class GrantPrunerTest {
     public void test_dropping_a_project_removes_every_grant_naming_it() {
         assertTrue(allowedToFind(bob()));
 
-        final var response = ProjectOperationHelper
-                .processDropProjectOperation(new DropProjectRequest(TestGlobals.PROJECT), new RestampedRecords());
+        final var response = ProjectOperationHelper.processDropProject(new DropProjectRequest(TestGlobals.PROJECT),
+                new RestampedRecords());
 
         assertEquals(OperationStatus.OK, response.getStatus());
         assertEquals(Map.of(OTHER_PROJECT, PermissionLevel.READ), bob().getProjectPermissions());
@@ -93,12 +93,11 @@ public class GrantPrunerTest {
 
     @Test
     public void test_a_recreated_project_does_not_revive_the_old_grants() throws Exception {
-        ProjectOperationHelper.processDropProjectOperation(new DropProjectRequest(TestGlobals.PROJECT),
-                new RestampedRecords());
+        ProjectOperationHelper.processDropProject(new DropProjectRequest(TestGlobals.PROJECT), new RestampedRecords());
         AdminOperationHelper.saveProjectEntry(new AdminProjectEntry(TestGlobals.PROJECT, new java.util.ArrayList<>(),
                 new java.util.ArrayList<>(List.of("someoneelse"))));
-        AdminOperationHelper
-                .saveCollectionEntry(new org.ccg.mpp.data.admin.AdminCollEntry(TestGlobals.PROJECT, TestGlobals.COLL));
+        AdminOperationHelper.saveCollectionEntry(
+                new org.ccg.mpp.data.admin.AdminCollectionEntry(TestGlobals.PROJECT, TestGlobals.COLL));
 
         assertFalse(allowedToFind(bob()));
         assertFalse(bob().canRunScripts(TestGlobals.PROJECT));
@@ -107,7 +106,7 @@ public class GrantPrunerTest {
 
     @Test
     public void test_dropping_a_collection_removes_only_its_collection_grant() {
-        final var response = CollectionOperationHelper.processDropCollectionOperation(
+        final var response = CollectionOperationHelper.processDropCollection(
                 new DropCollectionRequest(TestGlobals.PROJECT, TestGlobals.COLL), new RestampedRecords());
 
         assertEquals(OperationStatus.OK, response.getStatus());
@@ -122,11 +121,11 @@ public class GrantPrunerTest {
         TestUtils.createTestJoinCollection();
         final var before = bob();
 
-        CollectionOperationHelper.processDropCollectionOperation(
+        CollectionOperationHelper.processDropCollection(
                 new DropCollectionRequest(TestGlobals.PROJECT, TestGlobals.JOIN_COLL), new RestampedRecords());
-        CollectionOperationHelper.processCreateCollectionOperation(
-                new CreateCollectionRequest(TestGlobals.PROJECT, "unrelatedcollection"));
-        CollectionOperationHelper.processDropCollectionOperation(
+        CollectionOperationHelper
+                .processCreateCollection(new CreateCollectionRequest(TestGlobals.PROJECT, "unrelatedcollection"));
+        CollectionOperationHelper.processDropCollection(
                 new DropCollectionRequest(TestGlobals.PROJECT, "unrelatedcollection"), new RestampedRecords());
 
         assertEquals(before.getProjectPermissions(), bob().getProjectPermissions());
@@ -140,7 +139,7 @@ public class GrantPrunerTest {
     public void test_a_coordinator_drop_writes_the_pruned_grant_at_a_new_version() {
         final var before = bobVersion();
 
-        CollectionOperationHelper.processDropCollectionOperation(
+        CollectionOperationHelper.processDropCollection(
                 new DropCollectionRequest(TestGlobals.PROJECT, TestGlobals.COLL), new RestampedRecords());
 
         assertFalse(bob().getCollectionPermissions().containsKey(TestGlobals.PROJECT + "|" + TestGlobals.COLL));

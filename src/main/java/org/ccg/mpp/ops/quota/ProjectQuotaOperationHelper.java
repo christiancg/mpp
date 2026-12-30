@@ -11,7 +11,7 @@ import org.ccg.mpp.ops.OperationType;
 import org.ccg.mpp.ops.req.OperationRequest;
 import org.ccg.mpp.ops.req.SetProjectQuotasRequest;
 import org.ccg.mpp.ops.resp.OperationResponse;
-import org.ccg.mpp.ops.resp.ProjectQuotasResponse;
+import org.ccg.mpp.ops.resp.SetProjectQuotasResponse;
 
 public final class ProjectQuotaOperationHelper {
     private static final Cache cache = IocContainer.get(Cache.class);
@@ -24,7 +24,7 @@ public final class ProjectQuotaOperationHelper {
         final var setRequest = (SetProjectQuotasRequest) request;
         final var projectName = setRequest.getProjectName();
         return OperationResponse.respondOrError(OperationType.SET_PROJECT_QUOTAS,
-                ErrorCode.ERROR_UPDATING_PROJECT_QUOTAS, () -> {
+                ErrorCode.ERROR_SETTING_PROJECT_QUOTAS, () -> {
                     if (cache.getAdminProjectEntry(projectName) == null) {
                         return new OperationResponse(OperationType.SET_PROJECT_QUOTAS,
                                 "Project '" + projectName + "' not found", ErrorCode.PROJECT_NOT_FOUND);
@@ -35,7 +35,7 @@ public final class ProjectQuotaOperationHelper {
                         return refusal;
                     }
                     return OperationLocks.withProjectShared(projectName, OperationType.SET_PROJECT_QUOTAS,
-                            ErrorCode.ERROR_UPDATING_PROJECT_QUOTAS, () -> update(projectName, changes));
+                            ErrorCode.ERROR_SETTING_PROJECT_QUOTAS, () -> update(projectName, changes));
                 });
     }
 
@@ -66,7 +66,7 @@ public final class ProjectQuotaOperationHelper {
             return new OperationResponse(OperationType.SET_PROJECT_QUOTAS, "Project '" + projectName + "' not found",
                     ErrorCode.PROJECT_NOT_FOUND);
         }
-        return new ProjectQuotasResponse("Project quotas updated successfully", projectName,
+        return new SetProjectQuotasResponse("Project quotas set successfully", projectName,
                 ProjectQuotaStats.limitsOf(projectName));
     }
 }

@@ -25,18 +25,18 @@ describe("debug configurations", () => {
         expect(launchConfiguration(SHOP, "quote", { n: 1 })).toMatchObject({
             request: "launch",
             name: "Debug quote",
-            procedure: "quote",
+            procedureName: "quote",
             args: { n: 1 },
         });
     });
 
     test("an empty configuration launches the open procedure, or attaches to the open or first mirror", () => {
-        expect(completeConfiguration({}, [SHOP], { mirror: SHOP, procedure: "quote" })).toMatchObject({
+        expect(completeConfiguration({}, [SHOP], { mirror: SHOP, procedureName: "quote" })).toMatchObject({
             request: "launch",
-            procedure: "quote",
+            procedureName: "quote",
             args: {},
         });
-        expect(completeConfiguration({}, [SHOP, BLOG], { mirror: BLOG, procedure: undefined })).toMatchObject({
+        expect(completeConfiguration({}, [SHOP, BLOG], { mirror: BLOG, procedureName: undefined })).toMatchObject({
             request: "attach",
             project: "blog",
         });
@@ -47,7 +47,7 @@ describe("debug configurations", () => {
     test("missing fields are taken from the matching mirror", () => {
         const byProject = completeConfiguration({ type: "mpp", request: "attach", project: "blog" }, [SHOP, BLOG], {
             mirror: SHOP,
-            procedure: undefined,
+            procedureName: undefined,
         });
         expect(byProject).toMatchObject({ connection: "prod", root: "/work/blog" });
         const byRoot = completeConfiguration(
@@ -58,7 +58,7 @@ describe("debug configurations", () => {
         expect(byRoot).toMatchObject({ connection: "local", project: "shop" });
         const byActive = completeConfiguration({ type: "mpp", request: "attach" }, [SHOP, BLOG], {
             mirror: BLOG,
-            procedure: undefined,
+            procedureName: undefined,
         });
         expect(byActive).toMatchObject({ project: "blog" });
         const single = completeConfiguration({ type: "mpp", request: "attach", connection: "" }, [SHOP], undefined);
@@ -79,8 +79,8 @@ describe("debug configurations", () => {
             /needs the procedure/,
         );
         expect(
-            completeConfiguration({ type: "mpp", request: "launch" }, [SHOP], { mirror: SHOP, procedure: "quote" }),
-        ).toMatchObject({ procedure: "quote" });
+            completeConfiguration({ type: "mpp", request: "launch" }, [SHOP], { mirror: SHOP, procedureName: "quote" }),
+        ).toMatchObject({ procedureName: "quote" });
     });
 
     test("a test file launches by its path in the mirror, from the configuration or the open file", () => {
@@ -96,7 +96,7 @@ describe("debug configurations", () => {
             launchId: "l-1",
         });
         expect(testLaunchConfiguration(SHOP, "tests/a.test.js")).not.toHaveProperty("launchId");
-        const active = { mirror: SHOP, procedure: undefined, testFile: "tests/pricing.test.js" };
+        const active = { mirror: SHOP, procedureName: undefined, testFile: "tests/pricing.test.js" };
         expect(completeConfiguration({}, [SHOP], active)).toMatchObject({ testFile: "tests/pricing.test.js" });
         expect(completeConfiguration({ type: "mpp", request: "launch" }, [SHOP], active)).toMatchObject({
             testFile: "tests/pricing.test.js",

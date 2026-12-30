@@ -15,7 +15,7 @@ Called once when the session ends without `DetachAsync`: with a `DebugSessionEnd
 Called when `OnEvent` or `OnEnded` throws. Optional.
 
 ## OnEvent
-Called with each event: `DebugStopped`, `DebugContinued`, `DebugOutput`, `DebugRunEnded` or `DebugRunReleased`. Optional.
+Called with each event: `DebugStoppedEvent`, `DebugContinuedEvent`, `DebugOutputEvent`, `DebugEndedEvent` or `DebugReleasedEvent`. Optional.
 
 ## PauseOnThrow
 True stops a run where it throws, with reason `exception`; null leaves it to the server's default, which does not.

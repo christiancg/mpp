@@ -1,10 +1,4 @@
-import type {
-    DebugAction,
-    DebugBreakpoint,
-    DebugSettings,
-    StackTraceOptions,
-    VariablesOptions,
-} from "../debug/types.js";
+import type { DebugAction, Breakpoint, DebugSettings, StackTraceOptions, VariablesOptions } from "../debug/types.js";
 import { request } from "./request-encoder.js";
 import type { Json, JsonObject } from "./values-codec.js";
 
@@ -19,7 +13,7 @@ function settings(chosen: DebugSettings): JsonObject {
     };
 }
 
-function breakpoint(placed: DebugBreakpoint): JsonObject {
+function breakpoint(placed: Breakpoint): JsonObject {
     return {
         line: placed.line,
         ...optional("condition", placed.condition),
@@ -45,7 +39,7 @@ export class DebugRequestEncoder {
         return { ...session("DEBUG_CONFIGURE", sessionId), ...settings(chosen) };
     }
 
-    setBreakpoints(sessionId: string, procedureName: string, breakpoints: readonly DebugBreakpoint[]): JsonObject {
+    setBreakpoints(sessionId: string, procedureName: string, breakpoints: readonly Breakpoint[]): JsonObject {
         return {
             ...session("DEBUG_SET_BREAKPOINTS", sessionId),
             procedureName,
@@ -53,7 +47,7 @@ export class DebugRequestEncoder {
         };
     }
 
-    setScriptBreakpoints(sessionId: string, script: string, breakpoints: readonly DebugBreakpoint[]): JsonObject {
+    setScriptBreakpoints(sessionId: string, script: string, breakpoints: readonly Breakpoint[]): JsonObject {
         return {
             ...session("DEBUG_SET_BREAKPOINTS", sessionId),
             script,

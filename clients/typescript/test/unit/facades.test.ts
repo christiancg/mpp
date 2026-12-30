@@ -22,21 +22,24 @@ function setup(reply: (request: JsonObject) => JsonObject) {
 }
 
 describe("collection replies", () => {
-    test("save and saveAll report what the server did", async () => {
+    test("save and bulkSave report what the server did", async () => {
         const { orders } = setup((request) =>
-            request.type === "SAVE" ? { _id: "o-9", inserted: true } : { inserted: ["a"], updated: ["b"] },
+            request.type === "SAVE" ? { _id: "o-9", inserted: true } : { insertedIds: ["a"], updatedIds: ["b"] },
         );
         expect(await orders.save({ total: 1 })).toEqual({ id: "o-9", inserted: true });
-        expect(await orders.saveAll([{ _id: "a" }, { _id: "b" }])).toEqual({ inserted: ["a"], updated: ["b"] });
+        expect(await orders.bulkSave([{ _id: "a" }, { _id: "b" }])).toEqual({ insertedIds: ["a"], updatedIds: ["b"] });
         expect([orders.projectName, orders.name]).toEqual(["shop", "orders"]);
     });
 
-    test("insertAll sends the bulk frame with failOnUpdate and saveAll does not", async () => {
-        const { orders, channel } = setup(() => ({ inserted: ["a", "b"], updated: [] }));
-        expect(await orders.insertAll([{ _id: "a" }, { _id: "b" }])).toEqual({ inserted: ["a", "b"], updated: [] });
-        await orders.saveAll([{ _id: "a" }]);
+    test("bulkInsert sends the bulk frame with failOnUpdate and bulkSave does not", async () => {
+        const { orders, channel } = setup(() => ({ insertedIds: ["a", "b"], updatedIds: [] }));
+        expect(await orders.bulkInsert([{ _id: "a" }, { _id: "b" }])).toEqual({
+            insertedIds: ["a", "b"],
+            updatedIds: [],
+        });
+        await orders.bulkSave([{ _id: "a" }]);
         expect(channel.requests.map((request) => request.failOnUpdate)).toEqual([true, undefined]);
-        await expect(orders.insertAll([{ _id: "" }])).rejects.toThrow(/invalid _id/);
+        await expect(orders.bulkInsert([{ _id: "" }])).rejects.toThrow(/invalid _id/);
     });
 
     test("insert sends the save frame with failOnUpdate and decodes the reply like save", async () => {
@@ -64,7 +67,7 @@ describe("collection replies", () => {
         expect(await silent.deleteWhere(field("status").eq("archived"))).toBe(0);
     });
 
-    test("updateWhere sends the filter as the condition and the patch as the document", async () => {
+    test("updateWhere sends the filter as the condition and the fields as the document", async () => {
         const { orders, channel } = setup(() => ({ updatedCount: 2 }));
         expect(await orders.updateWhere(field("status").eq("pending"), { status: "expired" })).toBe(2);
         expect(channel.requests[0]).toEqual({
@@ -127,7 +130,7 @@ describe("collection replies", () => {
     test("an invalid _id is refused before it is sent", async () => {
         const { orders, channel } = setup(() => ({}));
         await expect(orders.save({ _id: "a b" })).rejects.toThrow(/invalid _id/);
-        await expect(orders.saveAll([{ _id: "" }])).rejects.toThrow(/invalid _id/);
+        await expect(orders.bulkSave([{ _id: "" }])).rejects.toThrow(/invalid _id/);
         await expect(orders.findById("no spaces")).rejects.toThrow(/invalid _id/);
         await expect(orders.delete("")).rejects.toThrow(/invalid _id/);
         await expect(orders.updateById("a b", Update.unset("note"))).rejects.toThrow(/invalid _id/);
@@ -167,13 +170,13 @@ describe("collection replies", () => {
     });
 
     test("indexes report what they rebuilt", async () => {
-        const { orders } = setup(() => ({ rebuiltFields: ["email"], primaryKeyEntries: 10 }));
+        const { orders } = setup(() => ({ rebuiltFields: ["email"], primaryKeyEntryCount: 10 }));
         expect(await orders.indexes().reindex()).toEqual({
             rebuiltFields: ["email"],
-            primaryKeyEntries: 10,
-            unversionedEntries: undefined,
+            primaryKeyEntryCount: 10,
+            unversionedEntryCount: undefined,
         });
-        expect((await orders.indexes().reindexPrimaryKey()).primaryKeyEntries).toBe(10);
+        expect((await orders.indexes().reindexPrimaryKey()).primaryKeyEntryCount).toBe(10);
     });
 
     test("text indexes are named by their field and rebuilt with it", async () => {
@@ -395,7 +398,16 @@ describe("admin replies", () => {
                     return { closedCount: 12 };
                 case "LIST_TRIGGER_RUNS":
                     return {
-                        runs: [{ runId: "t", status: "DEAD", procedureName: "p", attempts: 3, lastError: "boom" }],
+                        runs: [
+                            {
+                                runId: "t",
+                                status: "DEAD_LETTERED",
+                                triggerName: "audit",
+                                procedureName: "p",
+                                attempts: 3,
+                                lastError: "boom",
+                            },
+                        ],
                     };
                 default:
                     return { resolved: true };
@@ -408,11 +420,12 @@ describe("admin replies", () => {
             participants: ["n1"],
             ageMs: 4,
         });
-        expect((await admin.scripts().list())[0]).toMatchObject({ runId: "r", node: "n1", project: undefined });
-        expect(await admin.scripts().cancel("r")).toBe(true);
-        expect(await admin.scripts().closeLiveStreams()).toBe(12);
+        expect((await admin.scriptRuns().list())[0]).toMatchObject({ runId: "r", node: "n1", project: undefined });
+        expect(await admin.scriptRuns().cancel("r")).toBe(true);
+        expect(await admin.scriptRuns().closeLiveStreams()).toBe(12);
         expect((await admin.triggerRuns().list())[0]).toMatchObject({
-            status: "DEAD",
+            status: "DEAD_LETTERED",
+            triggerName: "audit",
             procedureName: "p",
             attempts: 3,
             lastError: "boom",
@@ -422,7 +435,7 @@ describe("admin replies", () => {
 
     test("missing flags read as false", async () => {
         const { admin } = setup(() => ({}));
-        expect(await admin.scripts().cancel("r")).toBe(false);
+        expect(await admin.scriptRuns().cancel("r")).toBe(false);
         expect(await admin.triggerRuns().resolve("t", TriggerRunDecision.DISCARD)).toBe(false);
         expect(await admin.transactions().list()).toEqual([]);
     });

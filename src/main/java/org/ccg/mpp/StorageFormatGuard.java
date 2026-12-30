@@ -86,7 +86,7 @@ public final class StorageFormatGuard {
 
     private static String olderFormat(FormatStampFile file, FormatStamp stamp, int expected) {
         return holds(file, stamp, expected) + "Dump it with " + writerOf(stamp)
-                + " (java -jar mpp.jar --dump ... > backup.jsonl), then start this release on an empty filePath"
+                + " (java -jar mpp.jar --dump ... > backup.jsonl), then start this release on an empty dataPath"
                 + " and restore it (--restore < backup.jsonl).";
     }
 }

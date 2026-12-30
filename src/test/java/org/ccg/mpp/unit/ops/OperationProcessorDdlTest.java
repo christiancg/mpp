@@ -99,7 +99,8 @@ public class OperationProcessorDdlTest {
         final var db = "dropLockProject";
         final var coll = "lockColl";
         org.ccg.mpp.ops.AdminOperationHelper.saveProjectEntry(new org.ccg.mpp.data.admin.AdminProjectEntry(db));
-        org.ccg.mpp.ops.AdminOperationHelper.saveCollectionEntry(new org.ccg.mpp.data.admin.AdminCollEntry(db, coll));
+        org.ccg.mpp.ops.AdminOperationHelper
+                .saveCollectionEntry(new org.ccg.mpp.data.admin.AdminCollectionEntry(db, coll));
         final var fs = IocContainer.get(org.ccg.mpp.fs.FileSystem.class);
         fs.createProjectFolder(db);
         fs.createCollectionFile(db, coll);

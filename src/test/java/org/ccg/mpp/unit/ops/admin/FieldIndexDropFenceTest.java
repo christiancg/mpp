@@ -187,7 +187,7 @@ public class FieldIndexDropFenceTest {
             holder.get(5, TimeUnit.SECONDS);
         }
 
-        assertTrue(new File(collectionFolder(), TestGlobals.COLL + "-0" + Globals.DB_FILE_EXTENSION).exists(),
+        assertTrue(new File(collectionFolder(), TestGlobals.COLL + "-0" + Globals.PAGE_FILE_EXTENSION).exists(),
                 "nothing was deleted");
         assertNotNull(cache.getAdminCollectionEntry(TestGlobals.PROJECT, TestGlobals.COLL));
         assertFalse(locks.holdsIndexLock(TestGlobals.PROJECT, TestGlobals.COLL, FIELD));

@@ -147,7 +147,7 @@ public class TriggerDispatcherRetryReadTest {
 
         final var run = pendingRun(runId);
         assertNotNull(run);
-        assertEquals(TriggerRunStatus.DEAD, run.getStatus());
+        assertEquals(TriggerRunStatus.DEAD_LETTERED, run.getStatus());
     }
 
     @Test

@@ -99,7 +99,7 @@ public class ScriptRunDirectoryTest {
     private static ClusterMessage cancelAck(boolean cancelled) {
         final var reply = new ClusterMessage();
         reply.setType(ClusterMessageType.CANCEL_SCRIPT_RUN_ACK);
-        reply.setCancelledRun(cancelled);
+        reply.setScriptRunCancelled(cancelled);
         return reply;
     }
 

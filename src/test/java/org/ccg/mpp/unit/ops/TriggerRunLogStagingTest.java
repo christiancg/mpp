@@ -33,7 +33,7 @@ import org.junit.jupiter.api.Test;
 
 public class TriggerRunLogStagingTest {
     private static final Configuration configuration = Configuration.getInstance();
-    private static final String TX_ID = "4f9d7a0e-3c1b-4e7a-9a55-0d2f6b1c8e11";
+    private static final String TRANSACTION_ID = "4f9d7a0e-3c1b-4e7a-9a55-0d2f6b1c8e11";
 
     @BeforeAll
     static void setUp() throws Exception {
@@ -91,7 +91,7 @@ public class TriggerRunLogStagingTest {
     }
 
     @Test
-    public void test_a_staged_chunked_run_keeps_every_chunk_within_max_document_size() throws Exception {
+    public void test_a_staged_chunked_run_keeps_every_chunk_within_max_document_bytes() throws Exception {
         final var entries = entriesSpanningSeveralChunks();
 
         final var runId = TriggerRunLog.recordStaged(descriptor(EventType.CREATED, entries),
@@ -100,7 +100,8 @@ public class TriggerRunLogStagingTest {
         assertNotNull(runId);
         var versioned = 0;
         for (final var chunk : TriggerRunLog.pending()) {
-            assertTrue(chunk.byteSize() <= configuration.getMaxDocumentSize(), "every chunk must fit maxDocumentSize");
+            assertTrue(chunk.byteSize() <= configuration.getMaxDocumentBytes(),
+                    "every chunk must fit maxDocumentBytes");
             assertEquals(chunk.getIds().size(), chunk.getPriorVersions().size(), "a chunk versions its own ids");
             versioned += chunk.getPriorVersions().size();
         }
@@ -142,13 +143,14 @@ public class TriggerRunLogStagingTest {
 
     @Test
     public void test_record_deterministic_replaces_existing_chunks_of_that_run() throws Exception {
-        final var runId = TriggerRunLog.deterministicRunId(TX_ID, TestGlobals.PROJECT, TestGlobals.COLL, "audit",
-                EventType.CREATED, null);
-        TriggerRunLog.recordDeterministic(descriptor(EventType.CREATED, entriesSpanningSeveralChunks()), TX_ID, runId);
+        final var runId = TriggerRunLog.deterministicRunId(TRANSACTION_ID, TestGlobals.PROJECT, TestGlobals.COLL,
+                "audit", EventType.CREATED, null);
+        TriggerRunLog.recordDeterministic(descriptor(EventType.CREATED, entriesSpanningSeveralChunks()), TRANSACTION_ID,
+                runId);
         assertTrue(TriggerRunLog.recordIdsFor(runId).size() > 1);
 
-        assertEquals(runId,
-                TriggerRunLog.recordDeterministic(descriptor(EventType.CREATED, List.of(idEntry("a"))), TX_ID, runId));
+        assertEquals(runId, TriggerRunLog.recordDeterministic(descriptor(EventType.CREATED, List.of(idEntry("a"))),
+                TRANSACTION_ID, runId));
 
         assertEquals(1, TriggerRunLog.recordIdsFor(runId).size(), "a second stage must replace, not duplicate");
         assertEquals(List.of("a"), TriggerRunLog.pending().getFirst().getIds());
@@ -157,31 +159,34 @@ public class TriggerRunLogStagingTest {
 
     @Test
     public void test_deterministic_run_id_is_stable_and_distinct_per_trigger_type_and_id() {
-        final var runId = TriggerRunLog.deterministicRunId(TX_ID, TestGlobals.PROJECT, TestGlobals.COLL, "audit",
-                EventType.CREATED, "a");
+        final var runId = TriggerRunLog.deterministicRunId(TRANSACTION_ID, TestGlobals.PROJECT, TestGlobals.COLL,
+                "audit", EventType.CREATED, "a");
 
-        assertEquals(runId, TriggerRunLog.deterministicRunId(TX_ID, TestGlobals.PROJECT, TestGlobals.COLL, "audit",
-                EventType.CREATED, "a"));
-        assertNotEquals(runId, TriggerRunLog.deterministicRunId(TX_ID, TestGlobals.PROJECT, TestGlobals.COLL, "audit",
-                EventType.CREATED, "b"));
-        assertNotEquals(runId, TriggerRunLog.deterministicRunId(TX_ID, TestGlobals.PROJECT, TestGlobals.COLL, "audit",
-                EventType.UPDATED, "a"));
-        assertNotEquals(runId, TriggerRunLog.deterministicRunId(TX_ID, TestGlobals.PROJECT, TestGlobals.COLL, "other",
-                EventType.CREATED, "a"));
-        assertNotEquals(runId, TriggerRunLog.deterministicRunId(TX_ID, TestGlobals.PROJECT, TestGlobals.COLL, "audit",
-                EventType.CREATED, null));
+        assertEquals(runId, TriggerRunLog.deterministicRunId(TRANSACTION_ID, TestGlobals.PROJECT, TestGlobals.COLL,
+                "audit", EventType.CREATED, "a"));
+        assertNotEquals(runId, TriggerRunLog.deterministicRunId(TRANSACTION_ID, TestGlobals.PROJECT, TestGlobals.COLL,
+                "audit", EventType.CREATED, "b"));
+        assertNotEquals(runId, TriggerRunLog.deterministicRunId(TRANSACTION_ID, TestGlobals.PROJECT, TestGlobals.COLL,
+                "audit", EventType.UPDATED, "a"));
+        assertNotEquals(runId, TriggerRunLog.deterministicRunId(TRANSACTION_ID, TestGlobals.PROJECT, TestGlobals.COLL,
+                "other", EventType.CREATED, "a"));
+        assertNotEquals(runId, TriggerRunLog.deterministicRunId(TRANSACTION_ID, TestGlobals.PROJECT, TestGlobals.COLL,
+                "audit", EventType.CREATED, null));
     }
 
     @Test
     public void test_deterministic_run_id_is_distinct_per_project_and_collection() {
-        final var runId = TriggerRunLog.deterministicRunId(TX_ID, "project1", "coll1", "audit", EventType.CREATED, "a");
+        final var runId = TriggerRunLog.deterministicRunId(TRANSACTION_ID, "project1", "coll1", "audit",
+                EventType.CREATED, "a");
 
         assertNotEquals(runId,
-                TriggerRunLog.deterministicRunId(TX_ID, "project1", "coll2", "audit", EventType.CREATED, "a"));
+                TriggerRunLog.deterministicRunId(TRANSACTION_ID, "project1", "coll2", "audit", EventType.CREATED, "a"));
         assertNotEquals(runId,
-                TriggerRunLog.deterministicRunId(TX_ID, "project2", "coll1", "audit", EventType.CREATED, "a"));
-        assertNotEquals(TriggerRunLog.deterministicRunId(TX_ID, "project1", "coll1", "audit", EventType.DELETED, null),
-                TriggerRunLog.deterministicRunId(TX_ID, "project1", "coll2", "audit", EventType.DELETED, null));
+                TriggerRunLog.deterministicRunId(TRANSACTION_ID, "project2", "coll1", "audit", EventType.CREATED, "a"));
+        assertNotEquals(
+                TriggerRunLog.deterministicRunId(TRANSACTION_ID, "project1", "coll1", "audit", EventType.DELETED, null),
+                TriggerRunLog.deterministicRunId(TRANSACTION_ID, "project1", "coll2", "audit", EventType.DELETED,
+                        null));
     }
 
     @Test
@@ -235,7 +240,7 @@ public class TriggerRunLogStagingTest {
     public void test_a_dead_letter_whose_error_looks_like_a_custom_type_stays_readable() throws Exception {
         final var runId = TriggerRunLog.record(descriptor(EventType.CREATED, List.of(idEntry("a"))));
 
-        TriggerRunLog.markAttempt(runId, TriggerRunStatus.DEAD, 1, "#abc(: x)", 0L);
+        TriggerRunLog.markAttempt(runId, TriggerRunStatus.DEAD_LETTERED, 1, "#abc(: x)", 0L);
 
         final var pending = assertDoesNotThrow(TriggerRunLog::pending,
                 "one unreadable record used to fail every trigger-run read");
@@ -246,14 +251,15 @@ public class TriggerRunLogStagingTest {
     }
 
     @Test
-    public void test_record_deterministic_stamps_tx_id_on_every_chunk() throws Exception {
-        final var runId = TriggerRunLog.deterministicRunId(TX_ID, TestGlobals.PROJECT, TestGlobals.COLL, "stamped",
-                EventType.CREATED, null);
-        TriggerRunLog.recordDeterministic(descriptor(EventType.CREATED, entriesSpanningSeveralChunks()), TX_ID, runId);
+    public void test_record_deterministic_stamps_transaction_id_on_every_chunk() throws Exception {
+        final var runId = TriggerRunLog.deterministicRunId(TRANSACTION_ID, TestGlobals.PROJECT, TestGlobals.COLL,
+                "stamped", EventType.CREATED, null);
+        TriggerRunLog.recordDeterministic(descriptor(EventType.CREATED, entriesSpanningSeveralChunks()), TRANSACTION_ID,
+                runId);
 
         final var chunks = TriggerRunLog.pending().stream().filter(entry -> runId.equals(entry.getRunId())).toList();
         assertTrue(chunks.size() > 1);
-        assertTrue(chunks.stream().allMatch(entry -> TX_ID.equals(entry.getTxId())),
+        assertTrue(chunks.stream().allMatch(entry -> TRANSACTION_ID.equals(entry.getTransactionId())),
                 "every chunk of a deterministic run must name the transaction that staged it");
     }
 }

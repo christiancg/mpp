@@ -95,18 +95,18 @@ public class PageRowWriteBackTest {
         try (var rows = fs.streamEntries(Globals.ADMIN_PAGES_PROJECT_NAME, pagesCollection)) {
             return rows.filter(row -> row.get_id().startsWith(prefix))
                     .map(row -> AdminPageEntry.fromJsonObject(TestGlobals.PROJECT, collName, row.getData()))
-                    .collect(Collectors.toMap(AdminPageEntry::getPage, AdminPageEntry::getEntryCount,
+                    .collect(Collectors.toMap(AdminPageEntry::getPage, AdminPageEntry::getDocumentCount,
                             (_, latest) -> latest, TreeMap::new));
         }
     }
 
     private Map<Long, Integer> rowsInMemory() {
         return cache.getAdminPageEntries(TestGlobals.PROJECT, TestGlobals.COLL).stream().collect(Collectors
-                .toMap(AdminPageEntry::getPage, AdminPageEntry::getEntryCount, (_, latest) -> latest, TreeMap::new));
+                .toMap(AdminPageEntry::getPage, AdminPageEntry::getDocumentCount, (_, latest) -> latest, TreeMap::new));
     }
 
     private boolean pageRowsForced(String projectName, String collName) {
-        final var log = AdminPageEntry.pagesCollectionName(projectName, collName) + Globals.WAL_EXTENSION;
+        final var log = AdminPageEntry.pagesCollectionName(projectName, collName) + Globals.WAL_FILE_EXTENSION;
         return recorder.forcedNames().contains(log);
     }
 
@@ -165,7 +165,8 @@ public class PageRowWriteBackTest {
         var total = 0L;
         var live = 0L;
         try (var files = Files.list(folder)) {
-            for (final var file : files.filter(path -> path.toString().endsWith(Globals.DB_FILE_EXTENSION)).toList()) {
+            for (final var file : files.filter(path -> path.toString().endsWith(Globals.PAGE_FILE_EXTENSION))
+                    .toList()) {
                 final var text = Files.readString(file);
                 total += Files.size(file);
                 for (final var line : text.split("\n")) {
@@ -187,7 +188,7 @@ public class PageRowWriteBackTest {
             refs.add(EntityRef.of(entryOnPage(TestGlobals.COLL, "seed" + page, page)));
         }
         PageRowWriteBack.flushAll();
-        final var floor = Math.min(Configuration.getInstance().getMaxPageSize() / 4, Globals.COMPACT_STAY_DEAD_FLOOR);
+        final var floor = Math.min(Configuration.getInstance().getMaxPageBytes() / 4, Globals.COMPACT_STAY_DEAD_FLOOR);
         var worst = 0L;
         var live = 0L;
         for (var round = 0; round < 200; round++) {
@@ -283,7 +284,7 @@ public class PageRowWriteBackTest {
     public void test_a_failed_write_back_is_retried_by_the_next_flush() throws Exception {
         created(TestGlobals.COLL, "a", 0);
         recorder.failingFor(
-                AdminPageEntry.pagesCollectionName(TestGlobals.PROJECT, TestGlobals.COLL) + Globals.WAL_EXTENSION);
+                AdminPageEntry.pagesCollectionName(TestGlobals.PROJECT, TestGlobals.COLL) + Globals.WAL_FILE_EXTENSION);
 
         PageRowWriteBack.flushAll();
         assertEquals(Map.of(), rowsOnDisk(TestGlobals.COLL), "the forced write failed and was taken back");
@@ -352,7 +353,7 @@ public class PageRowWriteBackTest {
     public void test_a_retry_keeps_pages_touched_while_the_write_back_was_failing() throws Exception {
         created(TestGlobals.COLL, "a", 0);
         recorder.failingFor(
-                AdminPageEntry.pagesCollectionName(TestGlobals.PROJECT, TestGlobals.COLL) + Globals.WAL_EXTENSION);
+                AdminPageEntry.pagesCollectionName(TestGlobals.PROJECT, TestGlobals.COLL) + Globals.WAL_FILE_EXTENSION);
         PageRowWriteBack.flushAll();
         created(TestGlobals.COLL, "b", 1);
 

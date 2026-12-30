@@ -38,7 +38,7 @@ nothing is written; without an `_id`, the server generates it.
 Returns:
     the `_id` and whether it was an insert
 
-## save_all
+## bulk_save
 
 Inserts or replaces many documents in one request.
 
@@ -48,7 +48,7 @@ Args:
 Returns:
     the inserted and the updated ids
 
-## insert_all
+## bulk_insert
 
 Inserts many documents in one request and never replaces one. If the `_id` of any of them is already stored, the whole
 batch is refused with `409-18`, whose message names up to 10 of the ids, and nothing is written.
@@ -72,10 +72,10 @@ Returns:
 
 ## update_where
 
-Merges `patch` into every document that matches the filter, all or nothing, and returns how many it updated (`0` when
-none matched). Each top-level key of `patch` is added or replaced and every other field is kept. A `patch` that is empty
-or names `_id` is refused with `400-1`, and a filter matching more than the server's `updateMaxMatches` is refused with
-`400-45`; neither updates anything.
+Merges `fields` into every document that matches the filter, all or nothing, and returns how many it updated (`0` when
+none matched). Each top-level key of `fields` is added or replaced and every other field is kept. A `fields` that is
+empty or names `_id` is refused with `400-1`, and a filter matching more than the server's `updateMaxMatches` is
+refused with `400-45`; neither updates anything.
 
 ## update
 

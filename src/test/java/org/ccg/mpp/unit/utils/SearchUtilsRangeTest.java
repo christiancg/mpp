@@ -119,24 +119,24 @@ public class SearchUtilsRangeTest {
 
     @Test
     public void test_greater_than_no_match_returns_empty() {
-        List<FieldIndexEntry<Number>> entries = List.of(new FieldIndexEntry<>("db", "col", 5.0, Set.of("id1")),
-                new FieldIndexEntry<>("db", "col", 10.0, Set.of("id2")));
+        List<FieldIndexEntry<Number>> entries = List.of(new FieldIndexEntry<>("project", "col", 5.0, Set.of("id1")),
+                new FieldIndexEntry<>("project", "col", 10.0, Set.of("id2")));
         Set<String> result = SearchUtils.findingByOperator(entries, FieldOperatorType.GREATER_THAN, 10);
         assertTrue(result.isEmpty());
     }
 
     @Test
     public void test_smaller_than_no_match_returns_empty_number() {
-        List<FieldIndexEntry<Number>> entries = List.of(new FieldIndexEntry<>("db", "col", 5.0, Set.of("id1")),
-                new FieldIndexEntry<>("db", "col", 10.0, Set.of("id2")));
+        List<FieldIndexEntry<Number>> entries = List.of(new FieldIndexEntry<>("project", "col", 5.0, Set.of("id1")),
+                new FieldIndexEntry<>("project", "col", 10.0, Set.of("id2")));
         Set<String> result = SearchUtils.findingByOperator(entries, FieldOperatorType.SMALLER_THAN, 5);
         assertTrue(result.isEmpty());
     }
 
     @Test
     public void test_smaller_than_equals_no_match_returns_empty_number() {
-        List<FieldIndexEntry<Number>> entries = List.of(new FieldIndexEntry<>("db", "col", 10.0, Set.of("id1")),
-                new FieldIndexEntry<>("db", "col", 20.0, Set.of("id2")));
+        List<FieldIndexEntry<Number>> entries = List.of(new FieldIndexEntry<>("project", "col", 10.0, Set.of("id1")),
+                new FieldIndexEntry<>("project", "col", 20.0, Set.of("id2")));
         Set<String> result = SearchUtils.findingByOperator(entries, FieldOperatorType.SMALLER_THAN_EQUALS, 5);
         assertTrue(result.isEmpty());
     }
@@ -147,9 +147,9 @@ public class SearchUtilsRangeTest {
         JsonTime t2 = new JsonTime("#time(10:00:00)");
         JsonTime t3 = new JsonTime("#time(12:00:00)");
         List<FieldIndexEntry<JsonCustom<?>>> entries = Arrays.asList(
-                new FieldIndexEntry<>("db", "col", t1, Set.of("id1")),
-                new FieldIndexEntry<>("db", "col", t2, Set.of("id2")),
-                new FieldIndexEntry<>("db", "col", t3, Set.of("id3")));
+                new FieldIndexEntry<>("project", "col", t1, Set.of("id1")),
+                new FieldIndexEntry<>("project", "col", t2, Set.of("id2")),
+                new FieldIndexEntry<>("project", "col", t3, Set.of("id3")));
         JsonTime searchTime = new JsonTime("#time(11:00:00)");
         Set<String> result = SearchUtils.findingByOperator(entries, FieldOperatorType.SMALLER_THAN, searchTime);
         assertTrue(result.contains("id1"));
@@ -163,9 +163,9 @@ public class SearchUtilsRangeTest {
         JsonTime t2 = new JsonTime("#time(10:00:00)");
         JsonTime t3 = new JsonTime("#time(12:00:00)");
         List<FieldIndexEntry<JsonCustom<?>>> entries = Arrays.asList(
-                new FieldIndexEntry<>("db", "col", t1, Set.of("id1")),
-                new FieldIndexEntry<>("db", "col", t2, Set.of("id2")),
-                new FieldIndexEntry<>("db", "col", t3, Set.of("id3")));
+                new FieldIndexEntry<>("project", "col", t1, Set.of("id1")),
+                new FieldIndexEntry<>("project", "col", t2, Set.of("id2")),
+                new FieldIndexEntry<>("project", "col", t3, Set.of("id3")));
         Set<String> result = SearchUtils.findingByOperator(entries, FieldOperatorType.SMALLER_THAN_EQUALS, t2);
         assertTrue(result.contains("id1"));
         assertTrue(result.contains("id2"));
@@ -175,7 +175,8 @@ public class SearchUtilsRangeTest {
     @Test
     public void test_single_element_custom_type_smaller_than_returns_empty() {
         JsonTime t1 = new JsonTime("#time(10:00:00)");
-        List<FieldIndexEntry<JsonCustom<?>>> entries = List.of(new FieldIndexEntry<>("db", "col", t1, Set.of("id1")));
+        List<FieldIndexEntry<JsonCustom<?>>> entries = List
+                .of(new FieldIndexEntry<>("project", "col", t1, Set.of("id1")));
         Set<String> result = SearchUtils.findingByOperator(entries, FieldOperatorType.SMALLER_THAN, t1);
         assertTrue(result.isEmpty());
     }
@@ -186,8 +187,8 @@ public class SearchUtilsRangeTest {
         JsonTime t2 = new JsonTime("#time(10:00:00)");
         JsonTime tBig = new JsonTime("#time(23:00:00)");
         List<FieldIndexEntry<JsonCustom<?>>> entries = Arrays.asList(
-                new FieldIndexEntry<>("db", "col", t1, Set.of("id1")),
-                new FieldIndexEntry<>("db", "col", t2, Set.of("id2")));
+                new FieldIndexEntry<>("project", "col", t1, Set.of("id1")),
+                new FieldIndexEntry<>("project", "col", t2, Set.of("id2")));
         Set<String> result = SearchUtils.findingByOperator(entries, FieldOperatorType.SMALLER_THAN, tBig);
         assertEquals(Set.of("id1", "id2"), result);
     }
@@ -197,8 +198,8 @@ public class SearchUtilsRangeTest {
         JsonTime t1 = new JsonTime("#time(08:00:00)");
         JsonTime t2 = new JsonTime("#time(10:00:00)");
         List<FieldIndexEntry<JsonCustom<?>>> entries = Arrays.asList(
-                new FieldIndexEntry<>("db", "col", t1, Set.of("id1")),
-                new FieldIndexEntry<>("db", "col", t2, Set.of("id2")));
+                new FieldIndexEntry<>("project", "col", t1, Set.of("id1")),
+                new FieldIndexEntry<>("project", "col", t2, Set.of("id2")));
         Set<String> result = SearchUtils.findingByOperator(entries, FieldOperatorType.SMALLER_THAN_EQUALS, t2);
         assertEquals(Set.of("id1", "id2"), result);
     }
@@ -209,8 +210,8 @@ public class SearchUtilsRangeTest {
         JsonTime t2 = new JsonTime("#time(10:00:00)");
         JsonTime tBig = new JsonTime("#time(23:00:00)");
         List<FieldIndexEntry<JsonCustom<?>>> entries = Arrays.asList(
-                new FieldIndexEntry<>("db", "col", t1, Set.of("id1")),
-                new FieldIndexEntry<>("db", "col", t2, Set.of("id2")));
+                new FieldIndexEntry<>("project", "col", t1, Set.of("id1")),
+                new FieldIndexEntry<>("project", "col", t2, Set.of("id2")));
         Set<String> result = SearchUtils.findingByOperator(entries, FieldOperatorType.GREATER_THAN_EQUALS, tBig);
         assertTrue(result.isEmpty());
     }
@@ -221,23 +222,23 @@ public class SearchUtilsRangeTest {
         JsonTime t2 = new JsonTime("#time(12:00:00)");
         JsonTime tSmall = new JsonTime("#time(05:00:00)");
         List<FieldIndexEntry<JsonCustom<?>>> entries = Arrays.asList(
-                new FieldIndexEntry<>("db", "col", t1, Set.of("id1")),
-                new FieldIndexEntry<>("db", "col", t2, Set.of("id2")));
+                new FieldIndexEntry<>("project", "col", t1, Set.of("id1")),
+                new FieldIndexEntry<>("project", "col", t2, Set.of("id2")));
         Set<String> result = SearchUtils.findingByOperator(entries, FieldOperatorType.SMALLER_THAN, tSmall);
         assertTrue(result.isEmpty());
     }
     @Test
     public void test_custom_and_double_ranges_agree() {
         final List<FieldIndexEntry<JsonCustom<?>>> customEntries = List.of(
-                new FieldIndexEntry<>("db", "col", new JsonTime("#time(10:00:00)"), Set.of("a")),
-                new FieldIndexEntry<>("db", "col", new JsonTime("#time(11:00:00)"), Set.of("b")),
-                new FieldIndexEntry<>("db", "col", new JsonTime("#time(12:00:00)"), Set.of("c")),
-                new FieldIndexEntry<>("db", "col", new JsonTime("#time(13:00:00)"), Set.of("d")));
+                new FieldIndexEntry<>("project", "col", new JsonTime("#time(10:00:00)"), Set.of("a")),
+                new FieldIndexEntry<>("project", "col", new JsonTime("#time(11:00:00)"), Set.of("b")),
+                new FieldIndexEntry<>("project", "col", new JsonTime("#time(12:00:00)"), Set.of("c")),
+                new FieldIndexEntry<>("project", "col", new JsonTime("#time(13:00:00)"), Set.of("d")));
         final List<FieldIndexEntry<Double>> doubleEntries = List.of(
-                new FieldIndexEntry<>("db", "col", 10d, Set.of("a")),
-                new FieldIndexEntry<>("db", "col", 11d, Set.of("b")),
-                new FieldIndexEntry<>("db", "col", 12d, Set.of("c")),
-                new FieldIndexEntry<>("db", "col", 13d, Set.of("d")));
+                new FieldIndexEntry<>("project", "col", 10d, Set.of("a")),
+                new FieldIndexEntry<>("project", "col", 11d, Set.of("b")),
+                new FieldIndexEntry<>("project", "col", 12d, Set.of("c")),
+                new FieldIndexEntry<>("project", "col", 13d, Set.of("d")));
         final JsonCustom<?> customOperand = new JsonTime("#time(12:00:00)");
 
         for (final var operator : List.of(FieldOperatorType.GREATER_THAN, FieldOperatorType.GREATER_THAN_EQUALS,

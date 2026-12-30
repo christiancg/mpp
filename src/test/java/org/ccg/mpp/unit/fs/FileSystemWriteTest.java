@@ -39,7 +39,7 @@ public class FileSystemWriteTest extends FileSystemTestBase {
         final var notAFolder = Files.createFile(tmp.resolve("not-a-directory"));
         FileSystem fs = new FileSystem();
         Configuration config = Configuration.getInstance();
-        TestUtils.setPrivateField(config, "filePath", notAFolder.resolve("cannot").resolve("be-created").toString());
+        TestUtils.setPrivateField(config, "dataPath", notAFolder.resolve("cannot").resolve("be-created").toString());
 
         assertThrows(DirectoryNotFoundException.class, fs::createBaseDbPath);
     }
@@ -197,7 +197,7 @@ public class FileSystemWriteTest extends FileSystemTestBase {
 
         assertEquals(22L, result.getFirst().getIndex().getVersion());
         assertEquals(22L, result.getFirst().toDbEntry().getVersion(),
-                "the published document must not differ from the pk index that describes it");
+                "the published document must not differ from the primary-key index that describes it");
         assertEquals(22L,
                 fileSystem.readWholePkIndexFile(TestGlobals.PROJECT, TestGlobals.COLL).getFirst().getVersion());
     }
@@ -302,7 +302,7 @@ public class FileSystemWriteTest extends FileSystemTestBase {
 
         final var pageBFile = new File(TestGlobals.PATH + Globals.FILE_SEPARATOR + TestGlobals.PROJECT
                 + Globals.FILE_SEPARATOR + TestGlobals.COLL + Globals.FILE_SEPARATOR + TestGlobals.COLL
-                + Globals.FILE_PAGE_SEPARATOR + "1" + Globals.DB_FILE_EXTENSION);
+                + Globals.FILE_PAGE_SEPARATOR + "1" + Globals.PAGE_FILE_EXTENSION);
         assertTrue(pageBFile.delete());
         assertTrue(pageBFile.mkdir(), "page b's path must be unwritable for this test to inject a failure");
 

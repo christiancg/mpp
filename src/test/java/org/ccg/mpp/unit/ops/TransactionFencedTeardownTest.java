@@ -83,7 +83,7 @@ public class TransactionFencedTeardownTest {
         return clientId;
     }
 
-    private String txIdOf(UUID clientId) {
+    private String transactionIdOf(UUID clientId) {
         return clientTracker.getActiveTransaction(clientId).getTransactionId().toString();
     }
 
@@ -112,7 +112,7 @@ public class TransactionFencedTeardownTest {
     }
 
     private void discardFence(UUID clientId) throws Exception {
-        TxCommitLog.clearLocalCommit(txIdOf(clientId));
+        TxCommitLog.clearLocalCommit(transactionIdOf(clientId));
         TransactionOperationHelper.abortInPlace(clientId);
         clientTracker.removeById(clientId);
     }
@@ -120,13 +120,14 @@ public class TransactionFencedTeardownTest {
     @Test
     public void test_rollback_refuses_to_discard_a_fenced_slice() throws Exception {
         final var clientId = fencedTransaction("rolled");
-        final var txId = txIdOf(clientId);
+        final var transactionId = transactionIdOf(clientId);
 
         final var response = TransactionOperationHelper.rollback(clientId);
 
         assertEquals("500-33", response.getErrorCode(),
                 "rolling back a fenced commit must report it as half applied, not as a clean rollback");
-        assertTrue(TxCommitLog.isLocallyCommitted(txId), "the commit marker must survive the rollback attempt");
+        assertTrue(TxCommitLog.isLocallyCommitted(transactionId),
+                "the commit marker must survive the rollback attempt");
         assertTrue(sliceSurvives(clientId), "the slice the marker points at must survive the rollback attempt");
         assertNotNull(clientTracker.getActiveTransaction(clientId),
                 "the transaction stays registered so recovery can still name its locks");
@@ -136,17 +137,17 @@ public class TransactionFencedTeardownTest {
     @Test
     public void test_rollback_refuses_to_discard_a_2pc_prepared_slice() throws Exception {
         final var clientId = preparedTransaction("prepared");
-        final var txId = txIdOf(clientId);
+        final var transactionId = transactionIdOf(clientId);
 
         final var response = TransactionOperationHelper.rollback(clientId);
 
         assertEquals("500-33", response.getErrorCode(),
                 "a client rollback after an indeterminate 2PC commit must report the slice as half applied");
-        assertTrue(Tx2pcLog.isPrepared(txId), "the prepared marker must survive the rollback attempt");
+        assertTrue(Tx2pcLog.isPrepared(transactionId), "the prepared marker must survive the rollback attempt");
         assertTrue(sliceSurvives(clientId), "the slice recovery will re-drive must survive the rollback attempt");
         assertNotNull(clientTracker.getActiveTransaction(clientId),
                 "the transaction stays registered so its write locks still have an owner");
-        Tx2pcLog.deleteParticipantMarker(txId);
+        Tx2pcLog.deleteParticipantMarker(transactionId);
         TransactionOperationHelper.abortInPlace(clientId);
         clientTracker.removeById(clientId);
     }
@@ -154,14 +155,14 @@ public class TransactionFencedTeardownTest {
     @Test
     public void test_abort_still_discards_a_prepared_but_undecided_slice() throws Exception {
         final var clientId = preparedTransaction("undecided");
-        final var txId = txIdOf(clientId);
+        final var transactionId = transactionIdOf(clientId);
         final var opIds = List.copyOf(clientTracker.getActiveTransaction(clientId).getBufferedOpIds());
 
         final var response = TransactionOperationHelper.abort(clientId);
 
         assertEquals(OperationStatus.OK, response.getStatus(),
                 "the coordinator's abort of a prepared slice it has not decided must still succeed");
-        assertFalse(Tx2pcLog.isPrepared(txId), "the abort must resolve the prepared marker");
+        assertFalse(Tx2pcLog.isPrepared(transactionId), "the abort must resolve the prepared marker");
         assertFalse(opIds.stream().anyMatch(id -> cache.getPkIndexTransaction(id) != null),
                 "the abort must discard the prepared slice's ops");
         clientTracker.removeById(clientId);
@@ -170,11 +171,11 @@ public class TransactionFencedTeardownTest {
     @Test
     public void test_abort_in_place_refuses_to_discard_a_fenced_slice() throws Exception {
         final var clientId = fencedTransaction("aborted");
-        final var txId = txIdOf(clientId);
+        final var transactionId = transactionIdOf(clientId);
 
         TransactionOperationHelper.abortInPlace(clientId);
 
-        assertTrue(TxCommitLog.isLocallyCommitted(txId), "the commit marker must survive an in-place abort");
+        assertTrue(TxCommitLog.isLocallyCommitted(transactionId), "the commit marker must survive an in-place abort");
         assertTrue(sliceSurvives(clientId), "the slice the marker points at must survive an in-place abort");
         discardFence(clientId);
     }
@@ -182,12 +183,12 @@ public class TransactionFencedTeardownTest {
     @Test
     public void test_abort_refuses_to_discard_a_fenced_slice() throws Exception {
         final var clientId = fencedTransaction("discarded");
-        final var txId = txIdOf(clientId);
+        final var transactionId = transactionIdOf(clientId);
 
         final var response = TransactionOperationHelper.abort(clientId);
 
         assertEquals("500-33", response.getErrorCode(), "aborting a fenced commit must report it as half applied");
-        assertTrue(TxCommitLog.isLocallyCommitted(txId), "the commit marker must survive the abort attempt");
+        assertTrue(TxCommitLog.isLocallyCommitted(transactionId), "the commit marker must survive the abort attempt");
         assertTrue(sliceSurvives(clientId), "the slice the marker points at must survive the abort attempt");
         discardFence(clientId);
     }
@@ -195,11 +196,11 @@ public class TransactionFencedTeardownTest {
     @Test
     public void test_disconnect_cleanup_refuses_to_discard_a_fenced_slice() throws Exception {
         final var clientId = fencedTransaction("dropped");
-        final var txId = txIdOf(clientId);
+        final var transactionId = transactionIdOf(clientId);
 
         TransactionOperationHelper.cleanupOnDisconnect(clientId);
 
-        assertTrue(TxCommitLog.isLocallyCommitted(txId),
+        assertTrue(TxCommitLog.isLocallyCommitted(transactionId),
                 "a client vanishing must not destroy the slice recovery will finish");
         assertTrue(sliceSurvives(clientId), "the slice must outlive the connection that created it");
         discardFence(clientId);
@@ -208,11 +209,12 @@ public class TransactionFencedTeardownTest {
     @Test
     public void test_shutdown_leaves_a_fenced_transaction_for_recovery() throws Exception {
         final var clientId = fencedTransaction("shutdown");
-        final var txId = txIdOf(clientId);
+        final var transactionId = transactionIdOf(clientId);
 
         TransactionOperationHelper.rollbackOpenTransactionsAtShutdown();
 
-        assertTrue(TxCommitLog.isLocallyCommitted(txId), "shutdown must leave a fenced commit for restart recovery");
+        assertTrue(TxCommitLog.isLocallyCommitted(transactionId),
+                "shutdown must leave a fenced commit for restart recovery");
         assertTrue(sliceSurvives(clientId), "shutdown must not discard the ops the marker points at");
         discardFence(clientId);
     }
@@ -253,7 +255,7 @@ public class TransactionFencedTeardownTest {
 
         assertEveryWriteIsRefusedAsHalfApplied(clientId);
 
-        Tx2pcLog.deleteParticipantMarker(txIdOf(clientId));
+        Tx2pcLog.deleteParticipantMarker(transactionIdOf(clientId));
         TransactionOperationHelper.abortInPlace(clientId);
         clientTracker.removeById(clientId);
     }
@@ -261,14 +263,14 @@ public class TransactionFencedTeardownTest {
     @Test
     public void test_abort_in_place_keeps_a_prepared_slice() throws Exception {
         final var clientId = preparedTransaction("prepared_kept");
-        final var txId = txIdOf(clientId);
+        final var transactionId = transactionIdOf(clientId);
 
         TransactionOperationHelper.abortInPlace(clientId);
 
-        assertTrue(Tx2pcLog.isPrepared(txId), "the prepared marker must survive an in-place abort");
+        assertTrue(Tx2pcLog.isPrepared(transactionId), "the prepared marker must survive an in-place abort");
         assertTrue(sliceSurvives(clientId), "a decided 2PC slice must not be discarded by a lock timeout");
         assertFalse(clientTracker.getActiveTransaction(clientId).isAborted());
-        Tx2pcLog.deleteParticipantMarker(txId);
+        Tx2pcLog.deleteParticipantMarker(transactionId);
         TransactionOperationHelper.abortInPlace(clientId);
         clientTracker.removeById(clientId);
     }

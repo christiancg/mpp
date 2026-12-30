@@ -41,7 +41,7 @@ public class ProjectOperationHelperListTest {
     }
 
     private static List<String> listedFor(String username) {
-        final var response = ProjectOperationHelper.processListProjectsOperation(username);
+        final var response = ProjectOperationHelper.processListProjects(username);
         return assertInstanceOf(ListProjectsResponse.class, response).getProjects();
     }
 

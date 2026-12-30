@@ -4,9 +4,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import io.github.christiancg.mpp.client.debug.Breakpoint;
 import io.github.christiancg.mpp.client.debug.DebugAction;
-import io.github.christiancg.mpp.client.debug.DebugKind;
-import io.github.christiancg.mpp.client.debug.DebugListener;
+import io.github.christiancg.mpp.client.debug.DebugHandler;
 import io.github.christiancg.mpp.client.debug.DebugOptions;
+import io.github.christiancg.mpp.client.debug.DebugRunKind;
 import io.github.christiancg.mpp.client.debug.DebugSession;
 import io.github.christiancg.mpp.client.debug.VariablesFilter;
 import io.github.christiancg.mpp.testsupport.FakeServer;
@@ -17,7 +17,7 @@ import java.util.function.Consumer;
 final class WireFixtureDebugCases {
     static final String SESSION_ID = "9b2f6c1e-7d3a-4c55-8e21-0f4b8a6d2c11";
     private static final String RUN_ID = "3c9e2a41-58b7-4f0d-9a62-1e7d4b8c0f35";
-    private static final DebugListener IGNORED = event -> {
+    private static final DebugHandler IGNORED = event -> {
     };
 
     private WireFixtureDebugCases() {
@@ -25,10 +25,10 @@ final class WireFixtureDebugCases {
 
     static void add(Map<String, Consumer<Recorder>> cases) {
         cases.put("debugging.attach", r -> attach(r, DebugOptions.builder()
-                .kinds(DebugKind.CALL_PROCEDURE, DebugKind.ENTRYPOINT).pauseOnThrow(false).build()));
+                .kinds(DebugRunKind.CALL_PROCEDURE, DebugRunKind.ENTRYPOINT).pauseOnThrow(false).build()));
         cases.put("debugging.attach_all", onSession(session -> assertEquals(SESSION_ID, session.id())));
         cases.put("debugging.configure", onSession(session -> session
-                .configure(DebugOptions.builder().kinds(DebugKind.TRIGGER).pauseOnThrow(true).build())));
+                .configure(DebugOptions.builder().kinds(DebugRunKind.TRIGGER).pauseOnThrow(true).build())));
         cases.put("debugging.set_breakpoints",
                 onSession(session -> session.setBreakpoints("getOrder",
                         List.of(Breakpoint.at(12),

@@ -133,7 +133,7 @@ public class TriggerRunRecoveryTest {
         captured.clear();
         writeRecord("run-replay", TriggerRunLog.currentNodeId(), EventType.UPDATED, List.of("live"), List.of(),
                 System.currentTimeMillis());
-        TriggerRunLog.markAttempt("run-replay", org.ccg.mpp.data.admin.TriggerRunStatus.DEAD, 3, "boom", 0L);
+        TriggerRunLog.markAttempt("run-replay", org.ccg.mpp.data.admin.TriggerRunStatus.DEAD_LETTERED, 3, "boom", 0L);
 
         assertTrue(org.ccg.mpp.ops.TriggerRunResolution.resolveLocal("run-replay",
                 org.ccg.mpp.ops.req.ResolveTriggerRunRequest.DECISION_REPLAY));

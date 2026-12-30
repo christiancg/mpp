@@ -92,8 +92,8 @@ def write_everything(c: Conn, rng: random.Random) -> dict:
     objects += [document(97 * 2, 46, "s2")]
     bulk = send(c, {"type": "BULK_SAVE", "documents": objects})
     check_status("BULK_SAVE mixing updates, inserts and a re-created document", bulk, "OK")
-    check("BULK_SAVE reports 201 inserts", len(bulk.get("inserted") or []) == 201, detail=str(bulk)[:300])
-    check("BULK_SAVE reports 500 updates", len(bulk.get("updated") or []) == 500, detail=str(bulk)[:300])
+    check("BULK_SAVE reports 201 inserts", len(bulk.get("insertedIds") or []) == 201, detail=str(bulk)[:300])
+    check("BULK_SAVE reports 500 updates", len(bulk.get("updatedIds") or []) == 500, detail=str(bulk)[:300])
     for o in objects:
         expected[o["_id"]] = o["n"]
     return expected

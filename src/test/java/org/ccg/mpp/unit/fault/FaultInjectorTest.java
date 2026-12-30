@@ -22,7 +22,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 public class FaultInjectorTest {
-    private static final String SUBJECT = "db|coll";
+    private static final String SUBJECT = "project|coll";
     private static final long WAIT_MS = 5000;
 
     private final FaultInjector injector = IocContainer.get(FaultInjector.class);
@@ -70,10 +70,10 @@ public class FaultInjectorTest {
         injector.at(FaultPoint.WAL_APPENDED, "db", "other");
         assertTrue(halts.isEmpty());
         TestUtils.setPrivateField(injector, "enabled", false);
-        injector.at(FaultPoint.WAL_APPENDED, "db", "coll");
+        injector.at(FaultPoint.WAL_APPENDED, "project", "coll");
         assertTrue(halts.isEmpty(), "a disabled injector builds no subject and fires nothing");
         TestUtils.setPrivateField(injector, "enabled", true);
-        injector.at(FaultPoint.WAL_APPENDED, "db", "coll");
+        injector.at(FaultPoint.WAL_APPENDED, "project", "coll");
         assertEquals(List.of(137), halts);
     }
 
@@ -87,7 +87,7 @@ public class FaultInjectorTest {
     @Test
     public void test_a_match_fires_only_for_its_subject() {
         injector.arm(FaultPoint.DELETE_TOMBSTONE_RESERVED, FaultAction.HALT, SUBJECT);
-        injector.at(FaultPoint.DELETE_TOMBSTONE_RESERVED, "db|other");
+        injector.at(FaultPoint.DELETE_TOMBSTONE_RESERVED, "project|other");
         assertTrue(halts.isEmpty());
         injector.at(FaultPoint.DELETE_TOMBSTONE_RESERVED, SUBJECT);
         assertEquals(List.of(137), halts);

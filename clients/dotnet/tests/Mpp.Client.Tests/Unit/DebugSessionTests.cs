@@ -196,14 +196,14 @@ public sealed class DebugSessionTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task AVariablesPageSendsOnlyWhatItSets()
+    public async Task AVariablesOptionsSendsOnlyWhatItSets()
     {
         var recorder = new Recorder();
-        await WireFixtureDebugCases.Session(recorder).VariablesAsync("r-1", 7, new VariablesPage { Count = 5 });
+        await WireFixtureDebugCases.Session(recorder).VariablesAsync("r-1", 7, new VariablesOptions { Count = 5 });
         Assert.Equal(5, recorder.Channel.Last["count"]!.GetValue<int>());
         Assert.Null(recorder.Channel.Last["filter"]);
         Assert.Null(recorder.Channel.Last["start"]);
-        await WireFixtureDebugCases.Session(recorder).VariablesAsync("r-1", 7, new VariablesPage { Filter = VariableFilter.Named });
+        await WireFixtureDebugCases.Session(recorder).VariablesAsync("r-1", 7, new VariablesOptions { Filter = VariablesFilter.Named });
         Assert.Equal("named", recorder.Channel.Last["filter"]!.GetValue<string>());
     }
 
@@ -306,8 +306,10 @@ public sealed class DebugSessionTests : IAsyncLifetime
     public async Task DisposingIgnoresARefusedDetachButStillCloses()
     {
         var closed = 0;
-        var recorder = new Recorder();
-        recorder.Channel.Replies = request => RecordingChannel.Error(request, "NOT_FOUND", "404-15");
+        var recorder = new Recorder
+        {
+            Channel = { Replies = request => RecordingChannel.Error(request, "NOT_FOUND", "404-15") },
+        };
         var session = new DebugSession(recorder.Channel, SessionId, [], new DebugOptions(), () =>
         {
             Interlocked.Increment(ref closed);

@@ -127,7 +127,7 @@ public final class RegexStringMatcher implements StringMatcher {
         try {
             return RegexMatcher.matches(program, value, new StepCountdown(stepBudget));
         } catch (StackOverflowError tooDeep) {
-            throw new AggregateLimitException(ErrorCode.REGEX_STEP_BUDGET);
+            throw new AggregateLimitException(ErrorCode.REGEX_STEP_BUDGET_EXCEEDED);
         }
     }
 
@@ -147,7 +147,7 @@ public final class RegexStringMatcher implements StringMatcher {
         public void step() {
             remaining--;
             if (remaining < 0) {
-                throw new AggregateLimitException(ErrorCode.REGEX_STEP_BUDGET);
+                throw new AggregateLimitException(ErrorCode.REGEX_STEP_BUDGET_EXCEEDED);
             }
         }
     }

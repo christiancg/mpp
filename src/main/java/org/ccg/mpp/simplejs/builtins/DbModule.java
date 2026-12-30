@@ -34,7 +34,7 @@ import org.ccg.mpp.simplejs.values.JsValue;
 
 public final class DbModule {
     private static final int PAYLOAD_INDEX = 2;
-    private static final int PATCH_INDEX = 3;
+    private static final int CHANGES_INDEX = 3;
     private static final String PK_FIELD = "_id";
     private static final String PROJECT_NAME = "project name";
     private static final String COLLECTION_NAME = "collection name";
@@ -46,12 +46,12 @@ public final class DbModule {
 
     @FunctionalInterface
     private interface DocumentWrite {
-        JsonObject apply(String db, String coll, JsonObject document);
+        JsonObject apply(String projectName, String collName, JsonObject document);
     }
 
     @FunctionalInterface
     private interface DocumentsWrite {
-        BulkSaveOutcome apply(String db, String coll, List<JsonObject> documents);
+        BulkSaveOutcome apply(String projectName, String collName, List<JsonObject> documents);
     }
 
     public static JsObject create(ProjectAccess project, InterpreterOps ops, Intrinsics intrinsics,
@@ -99,7 +99,7 @@ public final class DbModule {
     private static JsValue aggregate(ProjectAccess project, InterpreterOps ops, List<JsValue> args) {
         final var projectName = requireString(args, 0, "aggregate", PROJECT_NAME);
         final var collName = requireString(args, 1, "aggregate", COLLECTION_NAME);
-        final var pipeline = requireArray(payloadArg(args, ops), "db.aggregate expects an array of aggregation steps");
+        final var pipeline = requireArray(payloadArg(args, ops), "db.aggregate expects a pipeline, an array of steps");
         final var results = project.aggregate(projectName, collName, pipeline);
         final var array = new JsArray();
         for (final var result : results) {
@@ -131,7 +131,7 @@ public final class DbModule {
             documents.add(document);
         }
         final var result = access.apply(projectName, collName, documents);
-        InterpreterOps.chargeElements(ops, (long) result.inserted().size() + result.updated().size());
+        InterpreterOps.chargeElements(ops, (long) result.insertedIds().size() + result.updatedIds().size());
         return outcome(result);
     }
 
@@ -146,10 +146,10 @@ public final class DbModule {
         final var projectName = requireString(args, 0, "updateWhere", PROJECT_NAME);
         final var collName = requireString(args, 1, "updateWhere", COLLECTION_NAME);
         final var condition = requireObject(payloadArg(args, ops), "db.updateWhere expects a condition object");
-        final var patch = requireObject(
-                args.size() > PATCH_INDEX ? EJsonInterop.toHostPayload(args.get(PATCH_INDEX), ops) : null,
+        final var fields = requireObject(
+                args.size() > CHANGES_INDEX ? EJsonInterop.toHostPayload(args.get(CHANGES_INDEX), ops) : null,
                 "db.updateWhere expects an object of fields to set");
-        return new JsNumber(project.updateWhere(projectName, collName, condition, patch));
+        return new JsNumber(project.updateWhere(projectName, collName, condition, fields));
     }
 
     private static JsValue update(ProjectAccess project, InterpreterOps ops, List<JsValue> args) {
@@ -169,7 +169,7 @@ public final class DbModule {
     private static JsonObject changesArg(String operation, List<JsValue> args, InterpreterOps ops) {
         final var message = "db." + operation + " expects changes of the form {set, unset}";
         final var changes = requireObject(
-                args.size() > PATCH_INDEX ? EJsonInterop.toHostPayload(args.get(PATCH_INDEX), ops) : null, message);
+                args.size() > CHANGES_INDEX ? EJsonInterop.toHostPayload(args.get(CHANGES_INDEX), ops) : null, message);
         if (changes.isEmpty()
                 || changes.entrySet().stream().anyMatch(change -> !CHANGE_LISTS.contains(change.getKey()))) {
             throw new TypeErrorException(message);
@@ -183,7 +183,7 @@ public final class DbModule {
         final var collName = requireString(args, 1, "cursor", COLLECTION_NAME);
         final var converted = args.size() > 2 ? EJsonInterop.toHostEjson(args.get(2), ops) : null;
         if (!(converted instanceof JsonArray steps)) {
-            throw new TypeErrorException("db.cursor expects an array of aggregation steps");
+            throw new TypeErrorException("db.cursor expects a pipeline, an array of steps");
         }
         final var iterator = JsIterators
                 .of(new BatchIterator(project, ops, projectName, collName, steps, batchSize(args, limits)));
@@ -301,8 +301,8 @@ public final class DbModule {
 
     private static JsValue outcome(BulkSaveOutcome result) {
         final var object = new JsObject();
-        object.set("inserted", toStringArray(result.inserted()));
-        object.set("updated", toStringArray(result.updated()));
+        object.set("insertedIds", toStringArray(result.insertedIds()));
+        object.set("updatedIds", toStringArray(result.updatedIds()));
         return object;
     }
 

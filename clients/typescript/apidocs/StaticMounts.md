@@ -3,7 +3,7 @@
 The static mounts of one project: each serves a directory of the project's files over HTTP, on the server's `httpPort`
 at `/{project}{pathPrefix}`.
 
-Obtained from `Project.mounts()`. Saving and deleting need script `MANAGE`; listing needs `READ`.
+Obtained from `Project.staticMounts()`. Saving and deleting need script `MANAGE`; listing needs `READ`.
 
 ## save
 

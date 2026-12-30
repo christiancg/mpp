@@ -221,7 +221,7 @@ public class TriggerHelperStagingTest {
     @Test
     public void test_an_error_response_discards_the_staged_run() throws Exception {
         install(Set.of(EventType.CREATED), TriggerDefinition.MODE_DOCUMENT);
-        final var refused = new OperationResponse(OperationType.SAVE, ErrorCode.ERROR_SAVING);
+        final var refused = new OperationResponse(OperationType.SAVE, ErrorCode.ERROR_SAVING_DOCUMENT);
 
         final var events = dispatched(
                 () -> runStaged(TriggerHelper.stageSave(saveRequest("refused"), USER), () -> refused));

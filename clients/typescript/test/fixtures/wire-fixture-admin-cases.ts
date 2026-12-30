@@ -46,7 +46,6 @@ function ddl(cases: Map<string, FixtureCall>): void {
     cases.set("schema.delete", (r) => r.orders.schema().delete());
     cases.set("info.server_info", (r) => r.raw(r.encoder.serverInfo()));
     cases.set("info.project_stats_all", (r) => r.raw(r.encoder.projectStats()));
-    cases.set("info.project_stats_one", (r) => r.shop.stats());
     cases.set("info.close_connection", (r) => r.raw(r.encoder.closeConnection()));
 }
 
@@ -295,10 +294,14 @@ function middlewares(cases: Map<string, FixtureCall>): void {
 }
 
 function adminScripts(cases: Map<string, FixtureCall>): void {
-    cases.set("scripting.list_script_runs", (r) => r.admin.scripts().list());
-    cases.set("scripting.cancel_script_run", (r) => r.admin.scripts().cancel("3f6c1e2a-8b47-4d90-9a11-5c2e7d0b4f83"));
+    cases.set("scripting.list_script_runs", (r) => r.admin.scriptRuns().list());
+    cases.set("scripting.cancel_script_run", (r) =>
+        r.admin.scriptRuns().cancel("3f6c1e2a-8b47-4d90-9a11-5c2e7d0b4f83"),
+    );
     cases.set("scripting.list_trigger_runs", (r) => r.admin.triggerRuns().list());
-    cases.set("scripting.list_trigger_runs_dead", (r) => r.admin.triggerRuns().list(TriggerRunStatus.DEAD));
+    cases.set("scripting.list_trigger_runs_dead_lettered", (r) =>
+        r.admin.triggerRuns().list(TriggerRunStatus.DEAD_LETTERED),
+    );
     cases.set("scripting.resolve_trigger_run_replay", (r) =>
         r.admin.triggerRuns().resolve(RUN_ID, TriggerRunDecision.REPLAY),
     );

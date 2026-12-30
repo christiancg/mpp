@@ -33,12 +33,12 @@ public final class TransactionRecordCalls {
         return isWrite(invocation) && deletesOf(invocation).contains(recordId);
     }
 
-    public static boolean clearsLocalCommit(InvocationOnMock invocation, String txId) {
-        return deletes(invocation, TxCommitLog.markerId(txId));
+    public static boolean clearsLocalCommit(InvocationOnMock invocation, String transactionId) {
+        return deletes(invocation, TxCommitLog.markerId(transactionId));
     }
 
-    public static boolean writesLocalCommit(InvocationOnMock invocation, String txId) {
-        return inserts(invocation, TxCommitLog.markerId(txId));
+    public static boolean writesLocalCommit(InvocationOnMock invocation, String transactionId) {
+        return inserts(invocation, TxCommitLog.markerId(transactionId));
     }
 
     public static void persistBufferedOps(Transaction transaction) throws Exception {

@@ -120,7 +120,7 @@ public class IndexConsistencyPipelineTest {
         assertEquals(2L, countWith(filter));
     }
 
-    // Whole-collection COUNT comes from the synchronously-maintained PK index, so it is exact even
+    // Whole-collection COUNT comes from the synchronously-maintained primary-key index, so it is exact even
     // before the background has processed the saves.
     @Test
     public void test_whole_collection_count_uses_pk_index() throws IOException {

@@ -111,7 +111,7 @@ public class ServerMainStartupOrderTest {
         assertTrue(positionOf(body, "fs.createAdminProject();") < recovery,
                 "recovery walks the directories the admin project creates");
         assertTrue(recovery < positionOf(body, "cache.loadAdminData();"),
-                "admin collections are journaled too, and loading them first would cache their stale pk index");
+                "admin collections are journaled too, and loading them first would cache their stale primary-key index");
         assertTrue(recovery < positionOf(body, "seedHybridClock();"),
                 "the clock must be seeded from the versions recovery leaves in pk.idx");
     }

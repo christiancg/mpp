@@ -97,7 +97,7 @@ public class WalPreallocationTest {
         final var walForces = new AtomicInteger();
         try (var recorder = RecordingForcer.install(true)) {
             recorder.refusingWhen(
-                    (_, name) -> name.endsWith(Globals.WAL_EXTENSION) && walForces.getAndIncrement() == 1);
+                    (_, name) -> name.endsWith(Globals.WAL_FILE_EXTENSION) && walForces.getAndIncrement() == 1);
             final var wal = new WriteAheadLog(rf.fx.paths);
             wal.openGroup(PROJECT, COLL);
             rf.replace("b", "new-b", 0, PagePlacement.APPEND);
@@ -145,7 +145,7 @@ public class WalPreallocationTest {
     @Test
     public void test_a_failed_erase_is_reported() throws Exception {
         try (var recorder = RecordingForcer.install(true)) {
-            recorder.failingFor(Globals.WAL_EXTENSION);
+            recorder.failingFor(Globals.WAL_FILE_EXTENSION);
 
             assertFalse(WalWriteGroup.erase(log(), 0L, 1L, "expected in this test"));
         }

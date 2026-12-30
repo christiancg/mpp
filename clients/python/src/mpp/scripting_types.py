@@ -94,7 +94,7 @@ class EntrypointDefinition:
 
 
 @dataclass(frozen=True, slots=True)
-class MiddlewareRule:
+class MiddlewareCriteria:
     methods: Sequence[EntrypointMethod] | None = None
     path_prefix: str | None = None
     entrypoints: Sequence[str] | None = None
@@ -106,7 +106,7 @@ class MiddlewareMatch:
     methods: Sequence[EntrypointMethod] | None = None
     path_prefix: str | None = None
     entrypoints: Sequence[str] | None = None
-    exclude: Sequence[MiddlewareRule] | None = None
+    exclude: Sequence[MiddlewareCriteria] | None = None
     targets: Sequence[MiddlewareTarget] | None = None
 
 

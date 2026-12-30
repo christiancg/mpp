@@ -37,7 +37,7 @@ public class StartupWarningsCacheFitTest {
         savedMetadataCacheMaxBytes = TestUtils.getPrivateField(config, "metadataCacheMaxBytes", Long.class);
         savedScriptsEnabled = TestUtils.getPrivateField(config, "scriptsEnabled", Boolean.class);
         final var page = new AdminPageEntry(TestGlobals.PROJECT, TestGlobals.COLL, 0L);
-        page.setEntryCount(DOCUMENTS);
+        page.setDocumentCount(DOCUMENTS);
         IocContainer.get(Cache.class).addAdminPageEntries(TestGlobals.PROJECT, TestGlobals.COLL, page);
     }
 

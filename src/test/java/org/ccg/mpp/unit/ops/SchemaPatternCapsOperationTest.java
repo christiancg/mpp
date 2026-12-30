@@ -33,7 +33,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 public class SchemaPatternCapsOperationTest {
-    private static final String MAX_PATTERNS = "schemaMaxPatterns";
+    private static final String MAX_PATTERNS = "maxPatternsPerSchema";
     private static final String INVALID_REGEX = "(unclosed";
     private final OperationProcessor processor = IocContainer.get(OperationProcessor.class);
     private final Cache cache = IocContainer.get(Cache.class);
@@ -59,7 +59,7 @@ public class SchemaPatternCapsOperationTest {
 
     @AfterEach
     void restoreDefaults() throws Exception {
-        TestUtils.setPrivateField(configuration, MAX_PATTERNS, ConfigKey.SCHEMA_MAX_PATTERNS.defaultValue());
+        TestUtils.setPrivateField(configuration, MAX_PATTERNS, ConfigKey.MAX_PATTERNS_PER_SCHEMA.defaultValue());
     }
 
     private static Map<?, ?> compiledPatterns() throws Exception {
@@ -96,8 +96,8 @@ public class SchemaPatternCapsOperationTest {
         final var response = processor
                 .processMessage(saveSchema(schemaWithPatterns("^caps-a$", "^caps-b$", "^caps-c$", INVALID_REGEX)));
 
-        assertEquals(ErrorCode.SCHEMA_TOO_MANY_PATTERNS.getCode(), response.getErrorCode());
-        assertTrue(response.getMessage().startsWith(ErrorCode.SCHEMA_TOO_MANY_PATTERNS.getDefaultMessage()));
+        assertEquals(ErrorCode.TOO_MANY_SCHEMA_PATTERNS.getCode(), response.getErrorCode());
+        assertTrue(response.getMessage().startsWith(ErrorCode.TOO_MANY_SCHEMA_PATTERNS.getDefaultMessage()));
         assertFalse(compiledPatterns().containsKey("^caps-a$"));
         assertNull(cache.getCollectionSchema(TestGlobals.PROJECT, TestGlobals.COLL));
         assertNull(fs.metadataFiles().readCollectionSchema(TestGlobals.PROJECT, TestGlobals.COLL));

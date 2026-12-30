@@ -116,8 +116,8 @@ public class SearchUtilsTest {
         Set<String> ids1 = new HashSet<>(Arrays.asList("1", "2"));
         Set<String> ids2 = new HashSet<>(Arrays.asList("3", "4"));
 
-        List<FieldIndexEntry<String>> entries = Arrays.asList(new FieldIndexEntry<>("db", "col", "value1", ids1),
-                new FieldIndexEntry<>("db", "col", "value2", ids2));
+        List<FieldIndexEntry<String>> entries = Arrays.asList(new FieldIndexEntry<>("project", "col", "value1", ids1),
+                new FieldIndexEntry<>("project", "col", "value2", ids2));
 
         List<String> searchValues = Arrays.asList("value1", "value2");
 
@@ -175,8 +175,8 @@ public class SearchUtilsTest {
         JsonTime jsonTime2 = new JsonTime("#time(11:00:00)");
 
         List<FieldIndexEntry<JsonCustom<?>>> entries = Arrays.asList(
-                new FieldIndexEntry<>("db", "col", jsonTime1, ids1),
-                new FieldIndexEntry<>("db", "col", jsonTime2, ids2));
+                new FieldIndexEntry<>("project", "col", jsonTime1, ids1),
+                new FieldIndexEntry<>("project", "col", jsonTime2, ids2));
 
         List<JsonCustom<?>> searchValues = List.of(jsonTime1);
 
@@ -193,7 +193,7 @@ public class SearchUtilsTest {
         JsonDateTime operand = new JsonDateTime("#datetime(2024-01-01T10:00:00)");
 
         List<FieldIndexEntry<JsonCustom<?>>> entries = List
-                .of(new FieldIndexEntry<>("db", "col", stored, Set.of("id1")));
+                .of(new FieldIndexEntry<>("project", "col", stored, Set.of("id1")));
 
         assertEquals(Set.of("id1"), SearchUtils.findingInNotIn(entries, FieldOperatorType.IN, List.of(operand)),
                 "IN must use the same equality as EQUALS, which compares custom values semantically");
@@ -303,8 +303,8 @@ public class SearchUtilsTest {
 
     @Test
     public void test_not_equals_value_not_in_entries_returns_all() {
-        List<FieldIndexEntry<String>> entries = List.of(new FieldIndexEntry<>("db", "col", "a", Set.of("id1")),
-                new FieldIndexEntry<>("db", "col", "b", Set.of("id2")));
+        List<FieldIndexEntry<String>> entries = List.of(new FieldIndexEntry<>("project", "col", "a", Set.of("id1")),
+                new FieldIndexEntry<>("project", "col", "b", Set.of("id2")));
         Set<String> result = SearchUtils.findingByOperator(entries, FieldOperatorType.NOT_EQUALS, "z");
         assertEquals(Set.of("id1", "id2"), result);
     }
@@ -312,8 +312,8 @@ public class SearchUtilsTest {
     @Test
     public void test_in_with_duplicate_operands_matches_once() {
         List<FieldIndexEntry<String>> entries = List.of(
-                new FieldIndexEntry<>("db", "col", "active", Set.of("id1", "id2")),
-                new FieldIndexEntry<>("db", "col", "idle", Set.of("id3")));
+                new FieldIndexEntry<>("project", "col", "active", Set.of("id1", "id2")),
+                new FieldIndexEntry<>("project", "col", "idle", Set.of("id3")));
         final var operands = new ArrayList<String>();
         for (var i = 0; i < 5000; i++) {
             operands.add("active");
@@ -325,7 +325,7 @@ public class SearchUtilsTest {
     @Test
     public void test_in_collapses_case_variant_operands() {
         List<FieldIndexEntry<String>> entries = List
-                .of(new FieldIndexEntry<>("db", "col", "active", Set.of("id1", "id2")));
+                .of(new FieldIndexEntry<>("project", "col", "active", Set.of("id1", "id2")));
         Set<String> result = SearchUtils.findingInNotIn(entries, FieldOperatorType.IN,
                 List.of("active", "ACTIVE", "Active"));
         assertEquals(Set.of("id1", "id2"), result);
@@ -333,8 +333,9 @@ public class SearchUtilsTest {
 
     @Test
     public void test_not_in_with_duplicate_operands_excludes_once() {
-        List<FieldIndexEntry<String>> entries = List.of(new FieldIndexEntry<>("db", "col", "active", Set.of("id1")),
-                new FieldIndexEntry<>("db", "col", "idle", Set.of("id2")));
+        List<FieldIndexEntry<String>> entries = List.of(
+                new FieldIndexEntry<>("project", "col", "active", Set.of("id1")),
+                new FieldIndexEntry<>("project", "col", "idle", Set.of("id2")));
         Set<String> result = SearchUtils.findingInNotIn(entries, FieldOperatorType.NOT_IN,
                 List.of("active", "active", "active"));
         assertEquals(Set.of("id2"), result);
@@ -343,7 +344,7 @@ public class SearchUtilsTest {
     @Test
     public void test_equals_result_is_detached_from_the_index_entries() {
         final var live = new HashSet<>(Set.of("id1", "id2"));
-        List<FieldIndexEntry<String>> entries = List.of(new FieldIndexEntry<>("db", "col", "v", live));
+        List<FieldIndexEntry<String>> entries = List.of(new FieldIndexEntry<>("project", "col", "v", live));
 
         final var result = SearchUtils.findingByOperator(entries, FieldOperatorType.EQUALS, "v");
         live.add("late");
@@ -359,8 +360,8 @@ public class SearchUtilsTest {
         for (var i = 0; i < 100; i++) {
             big.add("big" + i);
         }
-        List<FieldIndexEntry<Integer>> entries = List.of(new FieldIndexEntry<>("db", "col", 1, Set.of("a")),
-                new FieldIndexEntry<>("db", "col", 2, Set.of()), new FieldIndexEntry<>("db", "col", 3, big));
+        List<FieldIndexEntry<Integer>> entries = List.of(new FieldIndexEntry<>("project", "col", 1, Set.of("a")),
+                new FieldIndexEntry<>("project", "col", 2, Set.of()), new FieldIndexEntry<>("project", "col", 3, big));
 
         final var result = SearchUtils.findingByOperator(entries, FieldOperatorType.GREATER_THAN, 1);
 

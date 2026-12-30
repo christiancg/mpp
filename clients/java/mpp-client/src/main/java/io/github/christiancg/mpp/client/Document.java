@@ -132,7 +132,7 @@ public final class Document {
         return getDateTime(path).map(dateTime -> dateTime.atZone(zone).toInstant());
     }
 
-    public Optional<GeoPoint> getGeo(String path) {
+    public Optional<GeoPoint> getGeoPoint(String path) {
         return custom(path, CustomValues::parseGeo);
     }
 

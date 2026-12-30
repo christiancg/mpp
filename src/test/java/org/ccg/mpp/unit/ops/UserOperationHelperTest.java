@@ -165,12 +165,12 @@ public class UserOperationHelperTest {
         request.setProjectPermissions(new HashMap<>());
         request.setCollectionPermissions(new HashMap<>());
         final var scriptPerms = new HashMap<String, ScriptPermissionLevel>();
-        scriptPerms.put("mydb", ScriptPermissionLevel.RUN);
+        scriptPerms.put("myProject", ScriptPermissionLevel.RUN);
         request.setScriptPermissions(scriptPerms);
         assertEquals(OperationStatus.OK, UserOperationHelper.processCreateUser(request).getStatus());
 
         final var stored = cache.getAdminUserEntry("scriptgrantee");
-        assertTrue(stored.canRunScripts("mydb"));
+        assertTrue(stored.canRunScripts("myProject"));
         assertFalse(stored.canRunScripts("otherdb"));
     }
 
@@ -184,7 +184,7 @@ public class UserOperationHelperTest {
         create.setProjectPermissions(new HashMap<>());
         create.setCollectionPermissions(new HashMap<>());
         UserOperationHelper.processCreateUser(create);
-        assertFalse(cache.getAdminUserEntry("scriptchanged").canRunScripts("mydb"));
+        assertFalse(cache.getAdminUserEntry("scriptchanged").canRunScripts("myProject"));
 
         final var change = new ChangePermissionsRequest();
         change.setUsername("scriptchanged");
@@ -193,11 +193,11 @@ public class UserOperationHelperTest {
         change.setProjectPermissions(new HashMap<>());
         change.setCollectionPermissions(new HashMap<>());
         final var scriptPerms = new HashMap<String, ScriptPermissionLevel>();
-        scriptPerms.put("mydb", ScriptPermissionLevel.RUN);
+        scriptPerms.put("myProject", ScriptPermissionLevel.RUN);
         change.setScriptPermissions(scriptPerms);
         assertEquals(OperationStatus.OK,
                 UserOperationHelper.processChangePermissions(change, new RestampedRecords()).getStatus());
-        assertTrue(cache.getAdminUserEntry("scriptchanged").canRunScripts("mydb"));
+        assertTrue(cache.getAdminUserEntry("scriptchanged").canRunScripts("myProject"));
     }
 
     @Test
@@ -210,7 +210,7 @@ public class UserOperationHelperTest {
         create.setProjectPermissions(new HashMap<>());
         create.setCollectionPermissions(new HashMap<>());
         final var scriptPerms = new HashMap<String, ScriptPermissionLevel>();
-        scriptPerms.put("mydb", ScriptPermissionLevel.RUN);
+        scriptPerms.put("myProject", ScriptPermissionLevel.RUN);
         create.setScriptPermissions(scriptPerms);
         UserOperationHelper.processCreateUser(create);
 
@@ -221,7 +221,7 @@ public class UserOperationHelperTest {
         final var callerId = IocContainer.get(org.ccg.mpp.conn.ClientTracker.class)
                 .registerForwardedClient("scriptpwd");
         UserOperationHelper.processSetPassword(setPassword, callerId);
-        assertTrue(cache.getAdminUserEntry("scriptpwd").canRunScripts("mydb"));
+        assertTrue(cache.getAdminUserEntry("scriptpwd").canRunScripts("myProject"));
     }
 
     private static UUID connectSocketClient() throws Exception {

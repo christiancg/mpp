@@ -32,7 +32,7 @@ public class ScriptingRequestValidatorTest {
     @Test
     public void validate_listTriggerRuns_withKnownStatus_returnsOk() {
         final var request = new org.ccg.mpp.ops.req.ListTriggerRunsRequest();
-        request.setStatus("dead");
+        request.setStatus("dead_lettered");
         assertTrue(RequestValidator.validate(request).isValid());
     }
 

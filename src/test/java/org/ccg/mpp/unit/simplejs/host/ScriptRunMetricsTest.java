@@ -12,7 +12,7 @@ public class ScriptRunMetricsTest {
         assertEquals(0L, metrics.instructions());
         assertEquals(-1L, metrics.instructionBudget());
         assertEquals(0L, metrics.peakMemoryBytes());
-        assertEquals(-1L, metrics.memoryBudget());
+        assertEquals(-1L, metrics.memoryBudgetBytes());
         assertEquals(0L, metrics.dbOperations());
         assertEquals(0L, metrics.durationMs());
     }
@@ -23,7 +23,7 @@ public class ScriptRunMetricsTest {
         assertEquals(11L, json.get("instructions").asJsonNumber().getValue().longValue());
         assertEquals(100L, json.get("instructionBudget").asJsonNumber().getValue().longValue());
         assertEquals(22L, json.get("peakMemoryBytes").asJsonNumber().getValue().longValue());
-        assertEquals(200L, json.get("memoryBudget").asJsonNumber().getValue().longValue());
+        assertEquals(200L, json.get("memoryBudgetBytes").asJsonNumber().getValue().longValue());
         assertEquals(3L, json.get("dbOperations").asJsonNumber().getValue().longValue());
         assertEquals(44L, json.get("durationMs").asJsonNumber().getValue().longValue());
     }
@@ -34,7 +34,7 @@ public class ScriptRunMetricsTest {
         assertEquals(11L, metrics.instructions());
         assertEquals(100L, metrics.instructionBudget());
         assertEquals(22L, metrics.peakMemoryBytes());
-        assertEquals(200L, metrics.memoryBudget());
+        assertEquals(200L, metrics.memoryBudgetBytes());
         assertEquals(7L, metrics.dbOperations());
         assertEquals(500L, metrics.durationMs());
     }

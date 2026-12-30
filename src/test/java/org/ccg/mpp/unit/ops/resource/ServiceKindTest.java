@@ -77,7 +77,7 @@ public class ServiceKindTest {
     public void test_an_import_that_does_not_resolve_is_refused() {
         final var refused = save(service("pgPool", "import lib from \"procedures/missing\";\n" + SOURCE), DEFINER);
 
-        assertRefused(ErrorCode.PROCEDURE_IMPORT_NOT_FOUND, refused);
+        assertRefused(ErrorCode.IMPORT_NOT_FOUND, refused);
         assertTrue(refused.getMessage().contains("procedures/missing"), refused.getMessage());
     }
 

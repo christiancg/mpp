@@ -29,7 +29,7 @@ public final class ServerProcess implements AutoCloseable {
         this.port = freePort();
         final var config = new LinkedHashMap<String, String>();
         config.put("port", String.valueOf(port));
-        config.put("filePath", "db");
+        config.put("dataPath", "db");
         config.put("logPath", "logs");
         config.put("defaultAdminPassword", PASSWORD);
         config.put("maxMemory", "128Mb");

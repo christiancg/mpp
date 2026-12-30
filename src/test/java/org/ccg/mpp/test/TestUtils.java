@@ -43,7 +43,7 @@ import org.ccg.mpp.conn.ClientTracker;
 import org.ccg.mpp.conn.OutboundQueue;
 import org.ccg.mpp.data.DbEntry;
 import org.ccg.mpp.data.PkIndexEntry;
-import org.ccg.mpp.data.admin.AdminCollEntry;
+import org.ccg.mpp.data.admin.AdminCollectionEntry;
 import org.ccg.mpp.data.admin.AdminProjectEntry;
 import org.ccg.mpp.data.admin.AdminUserEntry;
 import org.ccg.mpp.fs.FileSystem;
@@ -65,7 +65,7 @@ public class TestUtils {
 
     public static void standardInitialSetup() throws NoSuchFieldException, IllegalAccessException, IOException {
         final var config = Configuration.getInstance();
-        setPrivateField(config, "filePath", TestGlobals.PATH);
+        setPrivateField(config, "dataPath", TestGlobals.PATH);
         final var fs = IocContainer.get(FileSystem.class);
         fs.createBaseDbPath();
         fs.createAdminProject();
@@ -101,9 +101,9 @@ public class TestUtils {
                 new ConcurrentHashMap<>());
         TestUtils.setPrivateField(pageCacheOf(adminCache), "pages", new ConcurrentHashMap<>());
         TestUtils.setPrivateField(pageCacheOf(adminCache), "pagesPkIndexes", new ConcurrentHashMap<>());
-        TestUtils.setPrivateField(adminCache, "collectionUsagePkIndex", new ConcurrentHashMap<>());
-        TestUtils.setPrivateField(adminCache, "transactionsPkIndex", new ConcurrentHashMap<>());
-        TestUtils.setPrivateField(adminCache, "triggerRunsPkIndex", new ConcurrentSkipListMap<>());
+        TestUtils.setPrivateField(adminCache, "collectionUsagePkIndexes", new ConcurrentHashMap<>());
+        TestUtils.setPrivateField(adminCache, "transactionPkIndexes", new ConcurrentHashMap<>());
+        TestUtils.setPrivateField(adminCache, "triggerRunPkIndexes", new ConcurrentSkipListMap<>());
         clearBoundedCache(adminCache, "collectionSchemas");
         clearBoundedCache(adminCache, "procedures");
         clearBoundedCache(adminCache, "triggers");
@@ -122,7 +122,7 @@ public class TestUtils {
         TestUtils.setPrivateField(pendingIndexWrites, "pins", new ConcurrentHashMap<>());
         TestUtils.setPrivateField(pendingIndexWrites, "epoch", new AtomicLong());
         // Drop any tracked clients so leaked test connections can't fill the connection limit and make
-        // later socket-based tests receive MAX_CONNECTIONS_REACHED instead of processing their request.
+        // later socket-based tests receive TOO_MANY_CONNECTIONS instead of processing their request.
         ClientTracker clientTracker = IocContainer.get(ClientTracker.class);
         TestUtils.setPrivateField(clientTracker, "clients", new ConcurrentHashMap<>());
         resetSocketClients(clientTracker);
@@ -162,14 +162,14 @@ public class TestUtils {
 
     public static void createTestProjectAndCollection() throws IOException, InterruptedException {
         AdminOperationHelper.saveProjectEntry(new AdminProjectEntry(TestGlobals.PROJECT));
-        AdminOperationHelper.saveCollectionEntry(new AdminCollEntry(TestGlobals.PROJECT, TestGlobals.COLL));
+        AdminOperationHelper.saveCollectionEntry(new AdminCollectionEntry(TestGlobals.PROJECT, TestGlobals.COLL));
         FileSystem fs = IocContainer.get(FileSystem.class);
         fs.createProjectFolder(TestGlobals.PROJECT);
         fs.createCollectionFile(TestGlobals.PROJECT, TestGlobals.COLL);
     }
 
     public static void createTestJoinCollection() throws IOException, InterruptedException {
-        AdminOperationHelper.saveCollectionEntry(new AdminCollEntry(TestGlobals.PROJECT, TestGlobals.JOIN_COLL));
+        AdminOperationHelper.saveCollectionEntry(new AdminCollectionEntry(TestGlobals.PROJECT, TestGlobals.JOIN_COLL));
         FileSystem fs = IocContainer.get(FileSystem.class);
         fs.createCollectionFile(TestGlobals.PROJECT, TestGlobals.JOIN_COLL);
     }

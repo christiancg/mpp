@@ -16,4 +16,4 @@ The run.
 
 ## reason
 
-`pauseLimit`, `detached` or `sessionEnded`.
+`pauseLimit` or `detached`.

@@ -26,7 +26,7 @@ import org.junit.jupiter.api.Test;
 
 public class SchemaBudgetTest {
     private static final Duration GENEROUS = Duration.ofSeconds(20);
-    private static final long DEFAULT_BUDGET = Long.parseLong(ConfigKey.SCHEMA_VALIDATION_BUDGET.defaultValue());
+    private static final long DEFAULT_BUDGET = Long.parseLong(ConfigKey.SCHEMA_VALIDATION_STEP_BUDGET.defaultValue());
 
     private final EJson ejson = new EJson();
 

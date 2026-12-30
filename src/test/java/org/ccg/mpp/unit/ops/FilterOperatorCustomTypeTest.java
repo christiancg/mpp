@@ -9,7 +9,7 @@ import org.ccg.mpp.cache.Cache;
 import org.ccg.mpp.config.Globals;
 import org.ccg.mpp.data.DbEntry;
 import org.ccg.mpp.data.PkIndexEntry;
-import org.ccg.mpp.data.admin.AdminCollEntry;
+import org.ccg.mpp.data.admin.AdminCollectionEntry;
 import org.ccg.mpp.ejson.custom_types.JsonDateTime;
 import org.ccg.mpp.ejson.custom_types.JsonTime;
 import org.ccg.mpp.ejson.elements.JsonArray;
@@ -60,8 +60,8 @@ public class FilterOperatorCustomTypeTest {
         entry.setCollectionName(TestGlobals.COLL);
         final var cache = IocContainer.get(Cache.class);
         TestUtils.cacheEntry(cache, TestGlobals.PROJECT, TestGlobals.COLL, entry);
-        final var adminCollEntry = new AdminCollEntry(TestGlobals.PROJECT, TestGlobals.COLL);
-        cache.putAdminCollectionEntry(adminCollEntry,
+        final var adminCollectionEntry = new AdminCollectionEntry(TestGlobals.PROJECT, TestGlobals.COLL);
+        cache.putAdminCollectionEntry(adminCollectionEntry,
                 new PkIndexEntry(TestGlobals.PROJECT, TestGlobals.COLL, "ct1", 0, 100, 0));
 
         FieldOperator op = new FieldOperator(FieldOperatorType.EQUALS, "t", new JsonTime("#time(10:00:00)"));

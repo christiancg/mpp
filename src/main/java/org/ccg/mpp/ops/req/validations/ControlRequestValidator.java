@@ -20,7 +20,7 @@ import org.ccg.mpp.ops.req.ResolveTriggerRunRequest;
 import org.ccg.mpp.ops.req.StopListenRequest;
 
 public final class ControlRequestValidator {
-    private static final String TRIGGER_RUN_STATUS_RULE = "status must be 'PENDING' or 'DEAD'";
+    private static final String TRIGGER_RUN_STATUS_RULE = "status must be 'PENDING' or 'DEAD_LETTERED'";
     private static final String FAULT_POINT_RULE = "point must name a fault point";
 
     private ControlRequestValidator() {
@@ -97,7 +97,7 @@ public final class ControlRequestValidator {
             return base;
         }
         if (request.getPipeline() == null) {
-            return ValidationResult.fail("LISTEN request requires an pipeline array");
+            return ValidationResult.fail("LISTEN request requires a pipeline array");
         }
         // A LISTEN pipeline re-runs on every matching change, so a script in it would run per write.
         if (AggregationStepValidator.containsScript(request.getPipeline())) {

@@ -111,7 +111,7 @@ public class MessageProcessor implements Runnable {
                 serveConnection(out);
             } else {
                 requestMetrics.refused(RequestMetrics.RefusalReason.MAX_CONNECTIONS);
-                OutboundQueue.sendDirectly(out, ErrorCode.MAX_CONNECTIONS_REACHED);
+                OutboundQueue.sendDirectly(out, ErrorCode.TOO_MANY_CONNECTIONS);
             }
         } catch (SSLException e) {
             ConnectionLog.warn(logger, "Rejected connection: TLS handshake failed (non-TLS or incompatible client)");
@@ -281,7 +281,7 @@ public class MessageProcessor implements Runnable {
 
     private int nextLineLimitBytes() {
         final long ceiling = everAuthenticated() ? Integer.MAX_VALUE : Globals.MAX_UNAUTHENTICATED_REQUEST_BYTES;
-        return (int) Math.min(configuration.getMaxRequestSize(), ceiling);
+        return (int) Math.min(configuration.getMaxRequestBytes(), ceiling);
     }
 
     private String remoteAddress() {
@@ -324,15 +324,15 @@ public class MessageProcessor implements Runnable {
             } catch (RuntimeException exception) {
                 logger.error("Request handling failed unexpectedly", exception);
                 response = ResponseFrames.encode(requestType,
-                        new OperationResponse(requestType, ErrorCode.ERROR_RETRIEVING));
+                        new OperationResponse(requestType, ErrorCode.ERROR_FINDING_DOCUMENT));
             } catch (StackOverflowError error) {
                 logger.error("Request handling overflowed the stack", error);
                 response = ResponseFrames.encode(requestType,
-                        new OperationResponse(requestType, ErrorCode.ERROR_RETRIEVING));
+                        new OperationResponse(requestType, ErrorCode.ERROR_FINDING_DOCUMENT));
             } catch (OutOfMemoryError error) {
                 logger.error("Request handling ran out of memory, closing the connection", error);
                 response = ResponseFrames.encode(requestType,
-                        new OperationResponse(requestType, ErrorCode.ERROR_RETRIEVING));
+                        new OperationResponse(requestType, ErrorCode.ERROR_FINDING_DOCUMENT));
                 close = true;
             }
             clientTracker.updateLastCommandTime(clientId);

@@ -91,7 +91,7 @@ public class AggregationCountStepTest {
         cache.updatePageSizeInMemory(TestGlobals.PROJECT, TestGlobals.COLL, 0, 100);
     }
 
-    // The whole-collection COUNT is derived from the (synchronously-maintained) PK index size, so
+    // The whole-collection COUNT is derived from the (synchronously-maintained) primary-key index size, so
     // register the ids there. Populated directly to be independent of cache admission decisions.
     private void registerPkIndex(String... ids) throws NoSuchFieldException, IllegalAccessException {
         final var userCache = IocContainer.get(UserCache.class);

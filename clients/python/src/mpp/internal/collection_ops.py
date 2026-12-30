@@ -86,17 +86,17 @@ class CollectionOps(Generic[T, R]):
         )
         return _saved(reply)
 
-    async def save_all(self, values: Sequence[T]) -> BulkSaveResult:
+    async def bulk_save(self, values: Sequence[T]) -> BulkSaveResult:
         encoded = [self._encode(value) for value in values]
         return await self._send_bulk(self.context.encoder.bulk_save(self.project, self.collection, encoded))
 
-    async def insert_all(self, values: Sequence[T]) -> BulkSaveResult:
+    async def bulk_insert(self, values: Sequence[T]) -> BulkSaveResult:
         encoded = [self._encode(value) for value in values]
         return await self._send_bulk(self.context.encoder.bulk_insert(self.project, self.collection, encoded))
 
     async def _send_bulk(self, frame: JsonObject) -> BulkSaveResult:
         reply = await self.context.channel.send("BULK_SAVE", frame)
-        return BulkSaveResult(strings(reply.get("inserted")), strings(reply.get("updated")))
+        return BulkSaveResult(strings(reply.get("insertedIds")), strings(reply.get("updatedIds")))
 
     async def find_by_id(self, value: str, dirty_read: bool) -> R | None:
         request = self.context.encoder.find_by_id(self.project, self.collection, document_id(value), dirty_read)
@@ -107,18 +107,18 @@ class CollectionOps(Generic[T, R]):
 
         return await empty_on(ErrorCode.DOCUMENT_NOT_FOUND, None, read)
 
-    async def update_where(self, condition: Filter, patch: Document) -> int:
+    async def update_where(self, filter_: Filter, fields: Document) -> int:
         reply = await self.context.channel.send(
             "SAVE",
             self.context.encoder.update_where(
-                self.project, self.collection, condition, self.context.encoder.document(patch)
+                self.project, self.collection, filter_, self.context.encoder.document(fields)
             ),
         )
         return _updated_count(reply)
 
-    async def update(self, condition: Filter, changes: Update) -> int:
+    async def update(self, filter_: Filter, changes: Update) -> int:
         reply = await self.context.channel.send(
-            "SAVE", self.context.encoder.update(self.project, self.collection, condition, changes)
+            "SAVE", self.context.encoder.update(self.project, self.collection, filter_, changes)
         )
         return _updated_count(reply)
 
@@ -132,9 +132,9 @@ class CollectionOps(Generic[T, R]):
             "DELETE", self.context.encoder.delete(self.project, self.collection, document_id(value))
         )
 
-    async def delete_where(self, condition: Filter) -> int:
+    async def delete_where(self, filter_: Filter) -> int:
         reply = await self.context.channel.send(
-            "DELETE", self.context.encoder.delete_where(self.project, self.collection, condition)
+            "DELETE", self.context.encoder.delete_where(self.project, self.collection, filter_)
         )
         deleted = number_of(reply.get("deletedCount"))
         return 0 if deleted is None else int(deleted)

@@ -76,19 +76,19 @@ try (MppClient client = MppClient.connect(settings)) {
 }
 ```
 
-A collection has to exist before you write to it. Besides `save` and `findById`, a collection has `insert`, `saveAll`,
-`insertAll`, `delete`, `updateWhere`, `update`, `updateById` and `deleteWhere`. `MppClient` is thread-safe, and the pool size is how
-many requests run at once.
+A collection has to exist before you write to it. Besides `save` and `findById`, a collection has `insert`, `bulkSave`,
+`bulkInsert`, `delete`, `updateWhere`, `update`, `updateById` and `deleteWhere`. `MppClient` is thread-safe, and the
+pool size is how many requests run at once.
 
-`updateWhere` merges a patch into every match. `update` and `updateById` change single fields and can compute them from
-the document, in one step on the server, so concurrent increments never lose each other:
+`updateWhere` merges plain fields into every match. `update` and `updateById` change single fields and can compute them
+from the document, in one step on the server, so concurrent increments never lose each other:
 
 ```java
 orders.updateById("o-1", Update.create().increment("views", 1));
 
 long sold = orders.update(and(field("_id").eq("o-1"), field("stock").gt(0)), Update.create()
         .set("status", "sold")
-        .set("stock", MidOps.subs("stock", 1))
+        .set("stock", MidOps.subtract("stock", 1))
         .unset("reservedBy"));
 ```
 
@@ -172,7 +172,7 @@ orders.query().filter(field("title").text("red sho", TextMatch.ALL, true)).toLis
   matches any word that starts with it.
 - Both match a string field, or an array with a matching string element; any other value never matches. An invalid
   pattern, flag or a query with no words fails with `ErrorCode.INVALID_TEXT_SEARCH` (`400-61`), and a pattern that
-  runs out of steps on one value with `ErrorCode.REGEX_STEP_BUDGET` (`400-62`).
+  runs out of steps on one value with `ErrorCode.REGEX_STEP_BUDGET_EXCEEDED` (`400-62`).
 
 ## Indexes
 
@@ -216,7 +216,7 @@ subscription.close();
 The handler gets the whole result right away, then again every time a write changes it. Live queries use their own
 connections, not the pool.
 
-## Debugging procedures
+## Debugging scripts
 
 `Project.debug` attaches a remote debugger to the project's procedures. Runs of this client's user (every
 user's, for a project owner or admin) pause at the session's breakpoints, whatever started them: `CALL_PROCEDURE`, an
@@ -224,9 +224,9 @@ HTTP entrypoint or middleware, a trigger or a schedule.
 
 ```java
 try (DebugSession session = shop.debug(
-        DebugOptions.builder().kinds(DebugKind.CALL_PROCEDURE, DebugKind.ENTRYPOINT).build(),
+        DebugOptions.builder().kinds(DebugRunKind.CALL_PROCEDURE, DebugRunKind.ENTRYPOINT).build(),
         event -> {
-            if (event instanceof StoppedEvent stopped) {
+            if (event instanceof DebugStoppedEvent stopped) {
                 paused.add(stopped.runId());
             }
         })) {
@@ -237,16 +237,16 @@ try (DebugSession session = shop.debug(
     for (DebugScope scope : session.scopes(runId, frame)) {
         List<DebugVariable> variables = session.variables(runId, scope.variablesReference());
     }
-    Evaluation total = session.evaluate(runId, frame, "order.total * 2");
+    DebugEvaluation total = session.evaluate(runId, frame, "order.total * 2");
     session.control(runId, DebugAction.STEP_INTO);
     session.control(runId, DebugAction.CONTINUE);
 }
 ```
 
-The listener gets a `StoppedEvent`, `ContinuedEvent`, `OutputEvent` (console output and logpoints), `RunEndedEvent`
-or `ReleasedEvent` on the session's dispatcher thread, and `onEnded` when the server ends the session (`410-2`). A
-session uses its own connection, not the pool; `detach` or `close` ends it and releases its paused runs. The wire
-operations are described in [Debugging procedures](../../docs/protocol.md#debugging-procedures).
+The handler gets a `DebugStoppedEvent`, `DebugContinuedEvent`, `DebugOutputEvent` (console output and logpoints),
+`DebugEndedEvent` or `DebugReleasedEvent` on the session's dispatcher thread, and `onEnded` when the server ends the
+session (`410-2`). A session uses its own connection, not the pool; `detach` or `close` ends it and releases its paused
+runs. The wire operations are described in [Debugging procedures](../../docs/protocol.md#debugging-procedures).
 
 `session.setScriptBreakpoints(script, breakpoints)` sets breakpoints in an ad-hoc script, named by its full source:
 a `runScript` of exactly that text pauses at them, and its frames report the module `main` with the returned
@@ -262,7 +262,7 @@ client.sharedModules().save(SharedModuleDefinition.builder("money", "export cons
         .sharedWith("shop", "billing").build());
 shop.procedures().save(ProcedureDefinition.builder("total",
         "import args from \"args\";\nimport { cents } from \"shared/money\";\nreturn cents(args.total);").build());
-for (SharedModuleInfo module : client.sharedModules().listFor("shop")) {
+for (SharedModuleInfo module : client.sharedModules().list("shop")) {
     System.out.println(module.name() + " " + module.version());
 }
 ```
@@ -297,15 +297,16 @@ before its service call. See
 
 ## Project quotas
 
-Every project has fifteen quotas (`Quota`), each defaulting to a server setting. `create(Quotas)` overrides some at
-creation and `setQuotas(Quotas)` changes them later: `set` overrides one, `reset` returns it to the server default, and
-the reply holds every quota's effective limit. `quotas()` reads them back from the project stats with what the project
-uses.
+Every project has fifteen quotas (`ProjectQuota`), each defaulting to a server setting. `create(ProjectQuotaChanges)`
+overrides some at creation and `setQuotas(ProjectQuotaChanges)` changes them later: `set` overrides one, `reset` returns
+it to the server default, and the reply holds every quota's effective limit. `quotas()` reads them back from the project
+stats with what the project uses.
 
 ```java
-shop.create(Quotas.create().set(Quota.SERVICES, 4).set(Quota.DATA_BYTES, 1L << 30));
-Map<Quota, QuotaLimit> limits = shop.setQuotas(Quotas.create().set(Quota.SERVICES, 8).reset(Quota.DATA_BYTES));
-long used = shop.quotas().get(Quota.COLLECTIONS).used().orElse(0);
+shop.create(ProjectQuotaChanges.create().set(ProjectQuota.SERVICES, 4).set(ProjectQuota.DATA_BYTES, 1L << 30));
+Map<ProjectQuota, QuotaLimit> limits = shop.setQuotas(
+        ProjectQuotaChanges.create().set(ProjectQuota.SERVICES, 8).reset(ProjectQuota.DATA_BYTES));
+long used = shop.quotas().get(ProjectQuota.COLLECTIONS).used().orElse(0);
 ```
 
 An admin or a project owner changes them; only an admin may raise one above the server default (`403-8`). A save into
@@ -313,42 +314,42 @@ a project at its `dataBytes` quota answers `413-4`, and a service run past the p
 `serviceMemoryBytes` quota answers `503-25`, which the client never retries. See
 [`SET_PROJECT_QUOTAS`](../../docs/protocol.md#set_project_quotas).
 
-## Files
+## Project files
 
 Each project has a tree of directories and files beside its collections. `Project.files()` reads and writes it.
 
 ```java
 ProjectFiles files = shop.files();
 files.writeText("/public/index.html", "<h1>hi</h1>");
-files.write("/config.json", bytes, WriteOptions.builder().ifAbsent().build());
+files.write("/config.json", bytes, FileWriteOptions.builder().ifAbsent().build());
 files.append("/logs/app.log", line);
 String page = files.readText("/public/index.html");
 
 try (InputStream in = Files.newInputStream(build)) {
     files.upload("/public/app.js", in);
 }
-DirectoryUpload site = files.uploadDirectory(Path.of("dist"), "/public",
-        UploadDirectoryOptions.builder().deleteExtra(true).build());
-for (FileInfo entry : files.list("/public", ListOptions.builder().recursive(true).build())) {
+DirectoryUploadResult site = files.uploadDirectory(Path.of("dist"), "/public",
+        DirectoryUploadOptions.builder().deleteExtra(true).build());
+for (FileInfo entry : files.list("/public", FileListOptions.builder().recursive(true).build())) {
     System.out.println(entry.path() + " " + entry.size());
 }
 files.move("/public", "/www");
 files.delete("/www", true);
 ```
 
-`write` and `writeText` send the content in one request. `upload` streams any size in 4 MB chunks to a hidden
-sibling and then moves it over the target, so readers see the old file or the whole new one. `uploadDirectory` creates
-every directory of a local tree, empty ones included, and uploads its files one at a time in path order the same way;
-with `deleteExtra` it then deletes the remote files and directories the local tree doesn't have. `read` pages through
-the file and starts over when it changes in between, and `download` writes it to an `OutputStream`. `list` fetches its
-pages as you iterate. A write can be made conditional with `WriteOptions.ifVersion`, using the version a write, `stat`
-or `list` answered.
+`write` and `writeText` send the content in one request. `upload` streams any size in 4 MB chunks to a hidden sibling
+and then moves it over the target, so readers see the old file or the whole new one. `uploadDirectory` creates every
+directory of a local tree, empty ones included, and uploads its files one at a time in path order the same way; with
+`deleteExtra` it then deletes the remote files and directories the local tree doesn't have. `read` pages through the
+file and starts over when it changes in between, and `download` writes it to an `OutputStream`. `list` fetches its pages
+as you iterate. A write can be made conditional with `FileWriteOptions.ifVersion`, using the version a write, `stat` or
+`list` answered.
 
 A static mount serves a directory over the server's HTTP port, at `/{project}{pathPrefix}`:
 
 ```java
-shop.mounts().save(StaticMountDefinition.builder("site", "/", "/public").fallbackFile("index.html").build());
-for (StaticMountInfo mount : shop.mounts().list()) {
+shop.staticMounts().save(StaticMountDefinition.builder("site", "/", "/public").fallbackFile("index.html").build());
+for (StaticMountInfo mount : shop.staticMounts().list()) {
     System.out.println(mount.name() + " " + mount.url());
 }
 ```
@@ -396,9 +397,9 @@ mpp.password=${MPP_PASSWORD}
 mpp.project=shop
 ```
 
-`mpp.project` is the project of an entity that names none. The client's other settings have properties of the
-same name in kebab case (`mpp.pool-size`, `mpp.tls.*`, `mpp.retry.*`). With the actuator on the classpath,
-`/actuator/health` includes `mpp`.
+An entity that names no project uses the one in `mpp.project`. The client's other settings have properties of the same
+name in kebab case (`mpp.pool-size`, `mpp.tls.*`, `mpp.retry.*`). With the actuator on the classpath, `/actuator/health`
+includes `mpp`.
 
 ### Entities
 

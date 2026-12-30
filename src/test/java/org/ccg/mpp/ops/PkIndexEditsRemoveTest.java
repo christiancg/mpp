@@ -16,7 +16,7 @@ public class PkIndexEditsRemoveTest {
 
     private static List<PkIndexEntry> rows(int count) {
         return new ArrayList<>(IntStream.range(0, count)
-                .mapToObj(index -> new PkIndexEntry("db", "coll", idOf(index), index, 1, 0)).toList());
+                .mapToObj(index -> new PkIndexEntry("project", "coll", idOf(index), index, 1, 0)).toList());
     }
 
     private static List<String> idsWithParity(int count, int parity) {

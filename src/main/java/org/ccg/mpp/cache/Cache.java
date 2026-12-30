@@ -132,7 +132,7 @@ public class Cache implements UserCacheDelegate, AdminCacheDelegate {
     public LongFunction<PageOccupancy> pageOccupancy(String projectName, String collName) {
         return page -> {
             final var entry = adminCache.getAdminPageEntry(projectName, collName, page);
-            return entry == null ? null : new PageOccupancy(entry.getPageSize(), entry.getEntryCount());
+            return entry == null ? null : new PageOccupancy(entry.getSizeBytes(), entry.getDocumentCount());
         };
     }
 

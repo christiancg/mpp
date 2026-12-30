@@ -53,7 +53,7 @@ public class UsageTrackerTest {
         assertNotNull(first);
         assertSame(first, tracker.getCounter(AccessKind.COLLECTION, PROJECT, COLL, ""));
         assertEquals(3, first.getAccessCount());
-        assertTrue(first.getLastAccessMillis() >= before);
+        assertTrue(first.getLastAccessAt() >= before);
         assertEquals("", first.indexKey());
     }
 

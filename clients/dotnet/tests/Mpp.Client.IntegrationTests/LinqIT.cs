@@ -132,7 +132,7 @@ public sealed class LinqIT(LinqIT.Server fixture) : IClassFixture<LinqIT.Server>
             await Seed.QueryDataAsync(Client, "linq_it");
             var vectors = Client.Project("linq_it").Collection<Item>("vectors");
             await vectors.CreateAsync();
-            await vectors.SaveAllAsync([
+            await vectors.BulkSaveAsync([
                 new Item { Id = "v-1", Embedding = Vector.Of(1, 0) },
                 new Item { Id = "v-2", Embedding = Vector.Of(0.9, 0.1) },
                 new Item { Id = "v-3", Embedding = Vector.Of(0, 1) },

@@ -1,6 +1,6 @@
 import * as vscode from "vscode";
 import type { RunRow } from "./core/activity.js";
-import { ActivityView, type ActivityNode } from "./vscode/activity-view.js";
+import { ActivityView, type ActivityNode, type DeadLetteredNode } from "./vscode/activity-view.js";
 import type { BrowseForm } from "./core/browser-messages.js";
 import { DataTransfer, type DocumentsTarget } from "./vscode/data-transfer.js";
 import { FileCommands, type FileTarget } from "./vscode/file-commands.js";
@@ -236,12 +236,12 @@ export async function activate(context: vscode.ExtensionContext): Promise<MppApi
         "mpp.newProcedure": (node: CreationTarget | undefined) => mirrorCommands.newItem("procedure", node),
         "mpp.newEntrypoint": (node: CreationTarget | undefined) => mirrorCommands.newItem("entrypoint", node),
         "mpp.newMiddleware": (node: CreationTarget | undefined) => mirrorCommands.newItem("middleware", node),
-        "mpp.newMount": (node: CreationTarget | undefined) => mirrorCommands.newItem("mount", node),
+        "mpp.newStaticMount": (node: CreationTarget | undefined) => mirrorCommands.newItem("staticMount", node),
         "mpp.newSchedule": (node: CreationTarget | undefined) => mirrorCommands.newItem("schedule", node),
         "mpp.newTrigger": (node: CreationTarget | undefined) => mirrorCommands.newItem("trigger", node),
         "mpp.callProcedure": (argument: unknown) => run.callProcedure(argument),
         "mpp.sendRequest": (argument: unknown) => run.sendRequest(argument),
-        "mpp.openMount": (argument: unknown) => run.openMount(argument),
+        "mpp.openStaticMount": (argument: unknown) => run.openStaticMount(argument),
         "mpp.runScript": (argument: unknown) => run.runScript(argument),
         "mpp.runQuery": (argument: unknown) => run.runQuery(argument),
         "mpp.browseDocuments": async (node: BrowserTarget | undefined) => {
@@ -261,7 +261,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<MppApi
         [ADD_LIST_VALUE]: (uri: vscode.Uri, fieldId: string) => lists.addValue(uri, fieldId),
         [REMOVE_LIST_VALUE]: (uri: vscode.Uri, fieldId: string, value: string) =>
             lists.removeValue(uri, fieldId, value),
-        "mpp.watchActivity": async (node: Extract<TreeNode, { type: "project" }> | undefined) => {
+        "mpp.showProjectActivity": async (node: Extract<TreeNode, { type: "project" }> | undefined) => {
             const target = node ?? (await pickProject(connections));
             if (target !== undefined) {
                 await activity.watch(target.connection, target.project);
@@ -272,8 +272,8 @@ export async function activate(context: vscode.ExtensionContext): Promise<MppApi
             showHiddenSource(node);
         },
         "mpp.cancelScriptRun": (node: Extract<ActivityNode, { type: "running" }>) => activity.cancel(node),
-        "mpp.replayTriggerRun": (node: Extract<ActivityNode, { type: "dead" }>) => activity.resolve(node, true),
-        "mpp.discardTriggerRun": (node: Extract<ActivityNode, { type: "dead" }>) => activity.resolve(node, false),
+        "mpp.replayTriggerRun": (node: DeadLetteredNode) => activity.resolve(node, true),
+        "mpp.discardTriggerRun": (node: DeadLetteredNode) => activity.resolve(node, false),
     };
     for (const [id, handler] of Object.entries(commands)) {
         context.subscriptions.push(

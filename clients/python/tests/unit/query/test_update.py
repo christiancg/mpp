@@ -34,13 +34,13 @@ def test_set_takes_none_text_custom_values_and_operations() -> None:
         .set("note", None)
         .set("price", "$5.00")
         .set("location", GeoPoint(1, 2))
-        .set("stock", MidOps.subs("stock", 1))
+        .set("stock", MidOps.subtract("stock", 1))
     )
     assert ENCODER.changes(update)["set"] == [
         {"field": "note", "value": None},
         {"field": "price", "value": "$5.00"},
         {"field": "location", "value": "#geo(1.0,2.0)"},
-        {"field": "stock", "operator": {"type": "SUBS", "operands": ["stock", 1]}},
+        {"field": "stock", "operator": {"type": "SUBTRACT", "operands": ["stock", 1]}},
     ]
 
 

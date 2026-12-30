@@ -16,8 +16,8 @@ import org.ccg.mpp.ops.SavePatch;
 import org.ccg.mpp.ops.ScriptOperationHelper;
 import org.ccg.mpp.ops.UpdateRefusedException;
 import org.ccg.mpp.ops.req.SaveRequest;
+import org.ccg.mpp.ops.resp.ConditionalSaveResponse;
 import org.ccg.mpp.ops.resp.OperationResponse;
-import org.ccg.mpp.ops.resp.SaveWhereResponse;
 import org.ccg.mpp.simplejs.exceptions.ScriptCallableException;
 
 public final class ConditionalSaveBuffer {
@@ -29,7 +29,7 @@ public final class ConditionalSaveBuffer {
     public static OperationResponse buffer(SaveRequest request, Transaction transaction, Runnable onLockTimeout) {
         final var projectName = request.getProjectName();
         final var collName = request.getCollectionName();
-        return OperationResponse.respondOrError(OperationType.SAVE, ErrorCode.ERROR_TRANSACTION, () -> {
+        return OperationResponse.respondOrError(OperationType.SAVE, ErrorCode.ERROR_PROCESSING_TRANSACTION, () -> {
             final var lockResult = TransactionBuffer.lockedRefusal(transaction, OperationType.SAVE, projectName,
                     collName, 1, onLockTimeout);
             if (lockResult != null) {
@@ -49,8 +49,8 @@ public final class ConditionalSaveBuffer {
             if (merged.isEmpty()) {
                 return SavePatch.unmatched(request);
             }
-            return SaveWhereResponse.answering(TransactionBuffer.bufferBulkSave(SavePatch.bulkSaveOf(request, merged),
-                    transaction, onLockTimeout));
+            return ConditionalSaveResponse.answering(TransactionBuffer
+                    .bufferBulkSave(SavePatch.bulkSaveOf(request, merged), transaction, onLockTimeout));
         });
     }
 

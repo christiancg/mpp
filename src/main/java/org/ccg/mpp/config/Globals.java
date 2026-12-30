@@ -24,11 +24,11 @@ public final class Globals {
     public static final long COMPACT_STAY_DEAD_FLOOR = 16 * 1024;
     public static final long FIELD_INDEX_LOG_MIN_BYTES = 64 * 1024;
     public static final long INDEX_LOG_MEMO_MAX_BYTES = 16L * 1024 * 1024;
-    public static final String DB_FILE_EXTENSION = ".dat";
+    public static final String PAGE_FILE_EXTENSION = ".dat";
     public static final String VACUUM_FILE_EXTENSION = ".vacuum";
-    public static final String INTENT_LOG_EXTENSION = ".intents";
-    public static final String WAL_EXTENSION = ".wal";
-    public static final String SNAPSHOT_FOLDER_NAME = ".snapshots";
+    public static final String INTENT_LOG_FILE_EXTENSION = ".intents";
+    public static final String WAL_FILE_EXTENSION = ".wal";
+    public static final String SNAPSHOTS_FOLDER = ".snapshots";
     public static final String SNAPSHOT_IMAGES_EXTENSION = ".images";
     public static final int SNAPSHOT_MAX_PAGE_DOCUMENTS = 100_000;
     public static final String JSON_FILE_EXTENSION = ".json";
@@ -48,9 +48,9 @@ public final class Globals {
     public static final String MIDDLEWARES_FOLDER = ".middlewares";
     public static final String MIDDLEWARE_FILE_EXTENSION = JSON_FILE_EXTENSION;
     public static final int MIDDLEWARE_MAX_EXCLUDE_RULES = 16;
-    public static final String MOUNTS_FOLDER = ".mounts";
-    public static final String MOUNT_FILE_EXTENSION = JSON_FILE_EXTENSION;
-    public static final int MOUNT_MAX_CACHE_CONTROL_CHARS = 256;
+    public static final String STATIC_MOUNTS_FOLDER = ".static_mounts";
+    public static final String STATIC_MOUNT_FILE_EXTENSION = JSON_FILE_EXTENSION;
+    public static final int STATIC_MOUNT_MAX_CACHE_CONTROL_CHARS = 256;
     public static final String SHARED_MODULES_FOLDER = ".shared_modules";
     public static final String SHARED_MODULE_FILE_EXTENSION = JSON_FILE_EXTENSION;
     public static final String RESOURCES_FOLDER = ".resources";
@@ -72,7 +72,7 @@ public final class Globals {
     public static final String PK_INDEX_FILE_NAME = "pk";
     public static final String ID_SEPARATOR = "";
     public static final String STRING_LITERAL_PREFIX = "-";
-    public static final String FILE_CONFIG_NAME = "mpp.cfg";
+    public static final String CONFIG_FILE_NAME = "mpp.cfg";
     public static final String ADMIN_PROJECT_NAME = "admin";
     public static final String ADMIN_PROJECTS_COLLECTION_NAME = "projects";
     public static final String ADMIN_COLLECTIONS_COLLECTION_NAME = "collections";
@@ -80,11 +80,11 @@ public final class Globals {
     public static final String ADMIN_PAGES_FOLDER = "pages";
     public static final String ADMIN_PAGES_PROJECT_NAME = "admin_pages";
     public static final String ADMIN_PAGES_PER_COLLECTION_NAME = "%s_%s";
-    public static final String ADMIN_COLLECTION_USAGE_NAME = "collection_usage";
+    public static final String ADMIN_COLLECTION_USAGE_COLLECTION_NAME = "collection_usage";
     public static final String ADMIN_TRANSACTIONS_COLLECTION_NAME = "transactions";
     public static final String ADMIN_TRIGGER_RUNS_COLLECTION_NAME = "trigger_runs";
     public static final List<String> ADMIN_COLLECTION_NAMES = List.of(ADMIN_PROJECTS_COLLECTION_NAME,
-            ADMIN_COLLECTIONS_COLLECTION_NAME, ADMIN_USERS_COLLECTION_NAME, ADMIN_COLLECTION_USAGE_NAME,
+            ADMIN_COLLECTIONS_COLLECTION_NAME, ADMIN_USERS_COLLECTION_NAME, ADMIN_COLLECTION_USAGE_COLLECTION_NAME,
             ADMIN_TRANSACTIONS_COLLECTION_NAME, ADMIN_TRIGGER_RUNS_COLLECTION_NAME);
     public static final String SCRIPT_RUNS_COLLECTION_NAME = "script_runs";
     public static final long CACHE_DISABLED = -1L;
@@ -114,7 +114,7 @@ public final class Globals {
     public static final int SHAPE_TABLE_SLOTS = 1024;
     public static final int SHAPE_TABLE_MAX_PINNED = 256;
     public static final int SHAPE_TABLE_MAX_KEYS = 64;
-    public static final long MAX_REQUEST_SIZE_CEILING = 1_073_741_824L;
+    public static final long MAX_REQUEST_BYTES_CEILING = 1_073_741_824L;
     public static final String TLS_KEY_ALIAS = "mpp";
     public static final String TLS_KEY_ALGORITHM = "RSA";
     public static final int TLS_KEY_SIZE = 2048;

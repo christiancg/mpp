@@ -258,14 +258,14 @@ def _folder_contains(folder: str, token: str, suffixes: tuple) -> bool:
     return False
 
 
-def holds_tx_record(node, tx_id, suffix="") -> bool:
+def holds_tx_record(node, transaction_id, suffix="") -> bool:
     return _folder_contains(os.path.join(node.work_dir, "db", "admin", "transactions"),
-                            f"{tx_id}|{suffix}", (".dat",))
+                            f"{transaction_id}|{suffix}", (".dat",))
 
 
-def commit_in_background(conn: Conn, node, tx_id, marker, timeout_s, interval_s):
+def commit_in_background(conn: Conn, node, transaction_id, marker, timeout_s, interval_s):
     pending = BackgroundOp(conn, {"type": "COMMIT_TRANSACTION"})
-    return pending, wait_until(lambda: holds_tx_record(node, tx_id, marker), timeout_s=timeout_s, interval_s=interval_s)
+    return pending, wait_until(lambda: holds_tx_record(node, transaction_id, marker), timeout_s=timeout_s, interval_s=interval_s)
 
 
 def stored_documents(node, project, coll) -> dict:
@@ -457,8 +457,8 @@ class Node:
             "beforeTriggerInstructionBudget": 200000,
             "beforeTriggerTimeoutMs": 2000,
             "schedulesEnabled": True,
-            "scheduleTickMs": 200,
-            "scheduleRefreshMs": 2000,
+            "scheduleTickIntervalMs": 200,
+            "scheduleRefreshIntervalMs": 2000,
             "scheduleTimeoutMs": 10000,
             "faultInjectionEnabled": True,
             "httpPort": self.http_port,
@@ -1411,12 +1411,12 @@ def _escape_marker_anywhere(marker) -> list:
 
 
 def _forwarded(session: PeerSession, acting_user, body: dict) -> dict:
-    message = {"type": "FORWARD_REQUEST",
+    message = {"type": "FORWARD",
                "forwardBody": json.dumps(body)}
     if acting_user is not None:
         message["actingUser"] = acting_user
     reply = session.frame(message)
-    if reply.get("type") != "FORWARD_RESPONSE":
+    if reply.get("type") != "FORWARD_ACK":
         return reply
     return json.loads(reply["forwardBody"])
 
@@ -2790,14 +2790,14 @@ def pad_the_commit(conn, coll, prefix):
 def _commit_and_kill_mid_apply(victim, coll, ids):
     conn = authed(nodes[0].client_port)
     try:
-        tx_id = conn.send({"type": "START_TRANSACTION"}).get("transactionId")
-        if tx_id is None:
+        transaction_id = conn.send({"type": "START_TRANSACTION"}).get("transactionId")
+        if transaction_id is None:
             return None
         check_status("the ids the replay must skip were buffered", conn.send({
             "type": "BULK_SAVE", "project": PROJECT, "collection": coll,
             "documents": [{"_id": doc_id, "v": 2} for doc_id in ids]}), "OK")
         pad_the_commit(conn, coll, "filler")
-        pending, caught = commit_in_background(conn, victim, tx_id, "localcommit", timeout_s=60.0, interval_s=0.02)
+        pending, caught = commit_in_background(conn, victim, transaction_id, "localcommit", timeout_s=60.0, interval_s=0.02)
         if not caught:
             pending.join(60.0)
             return None
@@ -2805,7 +2805,7 @@ def _commit_and_kill_mid_apply(victim, coll, ids):
                                for doc_id in ids), timeout_s=30.0, interval_s=0.01)
         victim.kill()
         pending.join(30.0)
-        return tx_id
+        return transaction_id
     finally:
         conn.close()
 
@@ -2822,12 +2822,12 @@ def check_a_mid_commit_restart_keeps_the_newer_values():
     ids = [f"mc{i}" for i in range(8)]
 
     print(f"  Killing node-{victim.index} inside its commit of {coll} ...")
-    tx_id = _commit_and_kill_mid_apply(victim, coll, ids)
-    if not check("the node was killed while its commit was still applying", tx_id is not None,
+    transaction_id = _commit_and_kill_mid_apply(victim, coll, ids)
+    if not check("the node was killed while its commit was still applying", transaction_id is not None,
                  "no local-commit marker was ever observed, so the commit outran the harness"):
         return
     check("it kept the local-commit marker for the restart to finish",
-          holds_tx_record(victim, tx_id, "localcommit"), f"transaction={tx_id}")
+          holds_tx_record(victim, transaction_id, "localcommit"), f"transaction={transaction_id}")
     held = stored_documents(victim, PROJECT, coll)
     check("and it had already applied the ids the replay must later skip",
           all(held.get(doc_id, {}).get("v") == 2 for doc_id in ids),
@@ -2866,7 +2866,7 @@ def test_a_participant_killed_mid_commit_finishes_without_its_coordinator():
 
     conn = authed(edge.client_port)
     try:
-        tx_id = conn.send({"type": "START_TRANSACTION"}).get("transactionId")
+        transaction_id = conn.send({"type": "START_TRANSACTION"}).get("transactionId")
         check_status("a write to the coordinator's own collection", conn.send({
             "type": "SAVE", "project": PROJECT, "collection": quick, "document": {"_id": "mt_edge", "v": 1}}),
                      "OK")
@@ -2874,7 +2874,7 @@ def test_a_participant_killed_mid_commit_finishes_without_its_coordinator():
             "type": "SAVE", "project": PROJECT, "collection": slow, "document": {"_id": "mt_first", "v": 1}}),
                      "OK")
         pad_the_commit(conn, slow, "mtpad")
-        pending, caught = commit_in_background(conn, victim, tx_id, "localcommit", timeout_s=120.0, interval_s=0.02)
+        pending, caught = commit_in_background(conn, victim, transaction_id, "localcommit", timeout_s=120.0, interval_s=0.02)
         if caught:
             print(f"  Killing participant node-{victim.index} while it applies the decided slice ...")
             victim.kill()
@@ -2884,7 +2884,7 @@ def test_a_participant_killed_mid_commit_finishes_without_its_coordinator():
     if not check("the participant was killed while applying the decided slice", caught,
                  "no decided marker was ever observed on the participant, so the commit outran the harness"):
         return
-    check("it kept its decided marker", holds_tx_record(victim, tx_id, "localcommit"), f"transaction={tx_id}")
+    check("it kept its decided marker", holds_tx_record(victim, transaction_id, "localcommit"), f"transaction={transaction_id}")
 
     print(f"  Killing coordinator node-{edge.index} so nothing can re-drive the commit ...")
     edge.kill()
@@ -2893,15 +2893,15 @@ def test_a_participant_killed_mid_commit_finishes_without_its_coordinator():
 
     def _finished():
         return (stored_documents(victim, PROJECT, slow).get("mt_first", {}).get("v") == 1
-                and not holds_tx_record(victim, tx_id, "localcommit"))
+                and not holds_tx_record(victim, transaction_id, "localcommit"))
 
     check("the restarted participant finished the slice on its own", wait_until(_finished, timeout_s=90.0),
-          f"transaction={tx_id}")
+          f"transaction={transaction_id}")
     held = stored_documents(victim, PROJECT, slow)
     missing = [f"mtpad{f}_{n}" for f in range(MID_COMMIT_FILLER_OPS) for n in range(MID_COMMIT_FILLER_SIZE)
                if f"mtpad{f}_{n}" not in held]
     check("including every op it had not applied before the kill", not missing, f"{len(missing)} missing")
-    check("and lists nothing in doubt", in_doubt_row(victim.client_port, tx_id) is None, f"transaction={tx_id}")
+    check("and lists nothing in doubt", in_doubt_row(victim.client_port, transaction_id) is None, f"transaction={transaction_id}")
 
     print(f"  Restarting node-{edge.index} ...")
     edge.start()
@@ -3084,7 +3084,7 @@ REFUSED_PK_CONVERGE_S = 20.0
 
 
 def test_replica_with_refused_pk_applies_batches():
-    section(f"A replica whose pk index does not fit its cache applies replicated batches ({REFUSED_PK_DOCS} docs)")
+    section(f"A replica whose primary-key index does not fit its cache applies replicated batches ({REFUSED_PK_DOCS} docs)")
     port = nodes[0].client_port
     check_status("CREATE_COLLECTION", op_with_retry(lambda: create_coll(port, PROJECT, REFUSED_PK_COLL)), "OK")
     owner = owner_of(port, PROJECT, REFUSED_PK_COLL)
@@ -3115,7 +3115,7 @@ def test_replica_with_refused_pk_applies_batches():
         converged = wait_until(_replica_converged, timeout_s=REFUSED_PK_CONVERGE_S, interval_s=1.0)
         print(f"  the replica held every update {time.time() - started:.1f}s after the first batch was sent")
         check(f"the replica applies every batch within {REFUSED_PK_CONVERGE_S:.0f}s", converged)
-        check("the replica's pk index was refused, so it served the version checks from pk.idx point scans",
+        check("the replica's primary-key index was refused, so it served the version checks from pk.idx point scans",
               f"primary-key index of {PROJECT}|{REFUSED_PK_COLL} needs about" in bu.read_log(replica.log_path))
         stale = [d["_id"] for d in docs[:50] if find_by_id(replica.client_port, PROJECT, REFUSED_PK_COLL,
                                                            d["_id"]).get("document", {}).get("v") != 2]
@@ -3158,12 +3158,12 @@ def test_replicated_saves_stay_fast_with_many_tombstones():
 def drive_to_prepared(edge, watched, frozen, buffered, victim, timeout_s=20.0):
     conn = authed(edge.client_port)
     try:
-        tx_id = conn.send({"type": "START_TRANSACTION"}).get("transactionId")
-        if tx_id is None:
+        transaction_id = conn.send({"type": "START_TRANSACTION"}).get("transactionId")
+        if transaction_id is None:
             return None
         buffered(conn)
         frozen.suspend()
-        pending, prepared = commit_in_background(conn, watched, tx_id, "part", timeout_s=timeout_s, interval_s=0.05)
+        pending, prepared = commit_in_background(conn, watched, transaction_id, "part", timeout_s=timeout_s, interval_s=0.05)
         if prepared:
             print(f"  Killing node-{victim.index} with node-{watched.index} prepared ...")
             victim.kill()
@@ -3172,15 +3172,15 @@ def drive_to_prepared(edge, watched, frozen, buffered, victim, timeout_s=20.0):
         if not prepared:
             conn.send({"type": "ROLLBACK_TRANSACTION"})
         wait_until_cluster_is_healthy()
-        return tx_id if prepared else None
+        return transaction_id if prepared else None
     finally:
         frozen.resume()
         conn.close()
 
 
-def in_doubt_row(port, tx_id):
+def in_doubt_row(port, transaction_id):
     rows = op(port, {"type": "LIST_TRANSACTIONS"}).get("transactions") or []
-    return next((row for row in rows if row.get("transactionId") == tx_id), None)
+    return next((row for row in rows if row.get("transactionId") == transaction_id), None)
 
 
 def test_a_prepared_participant_resolves_without_its_coordinator():
@@ -3201,17 +3201,17 @@ def test_a_prepared_participant_resolves_without_its_coordinator():
                 "type": "SAVE", "project": PROJECT, "collection": slice_coll,
                 "document": {"_id": "dc", "v": 1}}), "OK")
 
-    tx_id = drive_to_prepared(coordinator, watched, frozen, _buffer, coordinator)
-    if not check(f"node-{watched.index} durably prepared before the coordinator was killed", tx_id is not None,
+    transaction_id = drive_to_prepared(coordinator, watched, frozen, _buffer, coordinator)
+    if not check(f"node-{watched.index} durably prepared before the coordinator was killed", transaction_id is not None,
                  "no participant marker was ever observed, so the commit round outran the harness"):
         return
 
     check("the cluster reports it in-doubt with an unreachable coordinator",
-          wait_until(lambda: (in_doubt_row(watched.client_port, tx_id) or {}).get("coordinatorReachable") is False,
+          wait_until(lambda: (in_doubt_row(watched.client_port, transaction_id) or {}).get("coordinatorReachable") is False,
                      timeout_s=30.0, interval_s=1.0),
-          detail=f"row={in_doubt_row(watched.client_port, tx_id)}")
+          detail=f"row={in_doubt_row(watched.client_port, transaction_id)}")
 
-    resolved = op(watched.client_port, {"type": "RESOLVE_TRANSACTION", "transactionId": tx_id, "decision": "COMMIT"},
+    resolved = op(watched.client_port, {"type": "RESOLVE_TRANSACTION", "transactionId": transaction_id, "decision": "COMMIT"},
                   timeout=60.0)
     check_status("RESOLVE_TRANSACTION answers rather than wedging on the prepared session's locks",
                  resolved, "OK")
@@ -3238,18 +3238,18 @@ def test_a_prepared_participant_resolves_without_its_coordinator():
 def prepare_then_kill_behind_a_slow_commit(edge, victim, buffered, padding, timeout_s=60.0):
     conn = authed(edge.client_port)
     try:
-        tx_id = conn.send({"type": "START_TRANSACTION"}).get("transactionId")
-        if tx_id is None:
+        transaction_id = conn.send({"type": "START_TRANSACTION"}).get("transactionId")
+        if transaction_id is None:
             return None
         buffered(conn)
         pad_the_commit(conn, padding, "pad")
-        pending, prepared = commit_in_background(conn, victim, tx_id, "part", timeout_s=timeout_s, interval_s=0.02)
+        pending, prepared = commit_in_background(conn, victim, transaction_id, "part", timeout_s=timeout_s, interval_s=0.02)
         if prepared:
             print(f"  Killing prepared participant node-{victim.index} before the commit reaches it ...")
             victim.kill()
         pending.join(180.0)
         wait_until_cluster_is_healthy()
-        return tx_id if prepared else None
+        return transaction_id if prepared else None
     finally:
         conn.close()
 
@@ -3281,12 +3281,12 @@ def test_a_post_prepare_write_survives_2pc_recovery():
             check_status(f"buffered DELETE of {doc_id}", conn.send({
                 "type": "DELETE", "project": PROJECT, "collection": coll, "_id": doc_id}), "OK")
 
-    tx_id = prepare_then_kill_behind_a_slow_commit(edge, victim, _buffer, padding)
-    if not check(f"node-{victim.index} durably prepared its delete slice", tx_id is not None,
+    transaction_id = prepare_then_kill_behind_a_slow_commit(edge, victim, _buffer, padding)
+    if not check(f"node-{victim.index} durably prepared its delete slice", transaction_id is not None,
                  "no participant marker was ever observed, so the commit outran the harness"):
         return
-    check("the killed participant kept its prepared marker", holds_tx_record(victim, tx_id, "part"),
-          f"transaction={tx_id}")
+    check("the killed participant kept its prepared marker", holds_tx_record(victim, transaction_id, "part"),
+          f"transaction={transaction_id}")
 
     def _rewritten():
         for doc_id in ids:
@@ -3311,9 +3311,9 @@ def test_a_post_prepare_write_survives_2pc_recovery():
                  f"stored={[stored_documents(victim, PROJECT, coll).get(doc_id) for doc_id in ids]}"):
         return
     check("and is still in-doubt, so the replay under test has not run yet",
-          in_doubt_row(victim.client_port, tx_id) is not None, f"transaction={tx_id}")
+          in_doubt_row(victim.client_port, transaction_id) is not None, f"transaction={transaction_id}")
 
-    resolved = op(victim.client_port, {"type": "RESOLVE_TRANSACTION", "transactionId": tx_id, "decision": "COMMIT"},
+    resolved = op(victim.client_port, {"type": "RESOLVE_TRANSACTION", "transactionId": transaction_id, "decision": "COMMIT"},
                   timeout=60.0)
     check_status("the in-doubt slice is force-committed", resolved, "OK")
 
@@ -3573,7 +3573,7 @@ def test_a_trigger_writing_only_to_another_owner_consumes_its_run():
 
     def _pending_runs_of_the_trigger():
         runs = op(host.client_port, {"type": "LIST_TRIGGER_RUNS", "status": "PENDING"}).get("runs") or []
-        return [run for run in runs if run.get("trigger") == "remotebody"]
+        return [run for run in runs if run.get("triggerName") == "remotebody"]
 
     check("the firing node holds no pending run for the trigger once it succeeded",
           wait_until(lambda: not _pending_runs_of_the_trigger(), timeout_s=15.0),
@@ -3616,7 +3616,7 @@ def test_a_triggers_writes_to_another_owner_keep_the_cascade_depth():
            f" if (args.id === 'deleteWhere') db.deleteWhere(db.name, coll, {by_id});"
            " return 1;")
     record = ("import db from 'db'; import args from 'args';"
-              f" db.save(db.name, '{marks}', {{ _id: args.trigger + '-' + args.id, depth: args.depth }}); return 1;")
+              f" db.save(db.name, '{marks}', {{ _id: args.triggerName + '-' + args.id, depth: args.depth }}); return 1;")
     for name, script, coll, events, cascades in (
             ("depthhop_plain", record, target, ["UPDATED", "DELETED"], False),
             ("depthhop_cascade", record, target, ["UPDATED", "DELETED"], True),
@@ -3840,7 +3840,7 @@ def test_live_streams_span_the_cluster():
     check_status("create a collection", op(nodes[0].client_port, {
         "type": "CREATE_COLLECTION", "project": PROJECT, "collection": coll}), "OK")
     script = ('import { stream } from "live";\n'
-              f'stream({{collection: "{coll}", steps: [{{type: "SORT", field: "_id", ascending: true}}]}});')
+              f'stream({{collection: "{coll}", pipeline: [{{type: "SORT", field: "_id", ascending: true}}]}});')
     check_status("save a live entrypoint via node-0", op(nodes[0].client_port, {
         "type": "SAVE_ENTRYPOINT", "project": PROJECT, "name": "clusterLive", "method": "GET", "path": "/live",
         "live": True, "procedure": {"name": "clusterLive", "source": script}}), "OK")
@@ -4887,7 +4887,7 @@ def test_a_dropped_commit_ack_is_redriven_and_the_marker_cleared():
                      arm_fault(participant, point, "DROP", match="COMMIT_TX"), "OK")
         conn = authed(edge.client_port)
         try:
-            tx_id = conn.send({"type": "START_TRANSACTION"}).get("transactionId")
+            transaction_id = conn.send({"type": "START_TRANSACTION"}).get("transactionId")
             check_status("a write to the coordinator's own collection", conn.send({
                 "type": "SAVE", "project": PROJECT, "collection": local,
                 "document": {"_id": "ack_edge", "v": 1}}), "OK")
@@ -4899,13 +4899,13 @@ def test_a_dropped_commit_ack_is_redriven_and_the_marker_cleared():
             conn.close()
         check_status("the acknowledgement was dropped", await_fault(participant, point, 5000), "OK")
         check("so the coordinator kept its marker for recovery",
-              f"Not every participant acknowledged the commit of {tx_id}" in bu.read_log(edge.log_path),
-              f"transaction={tx_id}")
+              f"Not every participant acknowledged the commit of {transaction_id}" in bu.read_log(edge.log_path),
+              f"transaction={transaction_id}")
         check("recovery re-drives the commit and clears the marker",
-              wait_until(lambda: not holds_tx_record(edge, tx_id, "coord"), timeout_s=60.0, interval_s=1.0),
-              f"transaction={tx_id}")
-        check("the participant holds no prepared marker", not holds_tx_record(participant, tx_id, "part"),
-              f"transaction={tx_id}")
+              wait_until(lambda: not holds_tx_record(edge, transaction_id, "coord"), timeout_s=60.0, interval_s=1.0),
+              f"transaction={transaction_id}")
+        check("the participant holds no prepared marker", not holds_tx_record(participant, transaction_id, "part"),
+              f"transaction={transaction_id}")
         check("every node sees the participant's write",
               all_nodes_see(PROJECT, remote, "ack_part", 1, ports=all_ports(), timeout_s=30.0))
         check("and the coordinator's own write",
@@ -4932,7 +4932,7 @@ def test_a_forwarded_read_the_owner_does_not_answer_is_retryable_not_served_loca
                      all_nodes_see(PROJECT, coll, "slow_read", 1, ports=all_ports(), timeout_s=30.0)):
             return
         check_status("ARM_FAULT drops the owner's next answer to a forwarded request",
-                     arm_fault(owner, point, "DROP", match="FORWARD_REQUEST"), "OK")
+                     arm_fault(owner, point, "DROP", match="FORWARD"), "OK")
         check_code("the edge answers 503-4 rather than reading its own copy",
                    find_by_id(edge.client_port, PROJECT, coll, "slow_read"), "ERROR", "503-4")
         check_status("the owner ran the read and dropped its answer", await_fault(owner, point, 5000), "OK")
@@ -4956,7 +4956,7 @@ def test_a_participant_halted_between_its_commit_markers_is_not_left_in_doubt():
             return
         conn = authed(edge.client_port)
         try:
-            tx_id = conn.send({"type": "START_TRANSACTION"}).get("transactionId")
+            transaction_id = conn.send({"type": "START_TRANSACTION"}).get("transactionId")
             check_status("a write to the coordinator's own collection", conn.send({
                 "type": "SAVE", "project": PROJECT, "collection": local,
                 "document": {"_id": "mark_edge", "v": 1}}), "OK")
@@ -4979,10 +4979,10 @@ def test_a_participant_halted_between_its_commit_markers_is_not_left_in_doubt():
         victim.start()
         check("the restarted participant finished the slice",
               wait_until(lambda: stored_documents(victim, PROJECT, remote).get("mark_part", {}).get("v") == 1
-                         and not holds_tx_record(victim, tx_id, "localcommit"), timeout_s=60.0),
-              f"transaction={tx_id}")
-        check("and dropped its prepared marker", not holds_tx_record(victim, tx_id, "part"), f"transaction={tx_id}")
-        check("so nothing is listed in doubt", in_doubt_row(victim.client_port, tx_id) is None, f"transaction={tx_id}")
+                         and not holds_tx_record(victim, transaction_id, "localcommit"), timeout_s=60.0),
+              f"transaction={transaction_id}")
+        check("and dropped its prepared marker", not holds_tx_record(victim, transaction_id, "part"), f"transaction={transaction_id}")
+        check("so nothing is listed in doubt", in_doubt_row(victim.client_port, transaction_id) is None, f"transaction={transaction_id}")
         check("every node sees the participant's write",
               all_nodes_see(PROJECT, remote, "mark_part", 1, ports=all_ports(), timeout_s=30.0))
         check("and the coordinator's own write",
@@ -5005,7 +5005,7 @@ def test_a_coordinator_halted_after_its_decision_record_recovers():
             return
         conn = authed(edge.client_port)
         try:
-            tx_id = conn.send({"type": "START_TRANSACTION"}).get("transactionId")
+            transaction_id = conn.send({"type": "START_TRANSACTION"}).get("transactionId")
             check_status("a write to the coordinator's own collection", conn.send({
                 "type": "SAVE", "project": PROJECT, "collection": local,
                 "document": {"_id": "decided_edge", "v": 1}}), "OK")
@@ -5026,15 +5026,15 @@ def test_a_coordinator_halted_after_its_decision_record_recovers():
         finally:
             conn.close()
         check("the participant still holds its prepared slice while the coordinator is down",
-              holds_tx_record(participant, tx_id, "part"), f"transaction={tx_id}")
+              holds_tx_record(participant, transaction_id, "part"), f"transaction={transaction_id}")
         print(f"  Restarting node-{edge.index} ...")
         edge.start()
         check("the restarted coordinator finished its own slice and re-drove the participant",
-              wait_until(lambda: not holds_tx_record(edge, tx_id, "coord")
-                         and not holds_tx_record(edge, tx_id, "localcommit")
-                         and not holds_tx_record(participant, tx_id, "part"), timeout_s=90.0, interval_s=1.0),
-              f"transaction={tx_id}")
-        check("nothing is listed in doubt", in_doubt_row(edge.client_port, tx_id) is None, f"transaction={tx_id}")
+              wait_until(lambda: not holds_tx_record(edge, transaction_id, "coord")
+                         and not holds_tx_record(edge, transaction_id, "localcommit")
+                         and not holds_tx_record(participant, transaction_id, "part"), timeout_s=90.0, interval_s=1.0),
+              f"transaction={transaction_id}")
+        check("nothing is listed in doubt", in_doubt_row(edge.client_port, transaction_id) is None, f"transaction={transaction_id}")
         check("every node sees the coordinator's own write",
               all_nodes_see(PROJECT, local, "decided_edge", 1, ports=all_ports(), timeout_s=30.0))
         check("and the participant's write",

@@ -32,7 +32,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 public class TriggeredBulkSaveBeforeTriggerTest {
-    private static final String RUNS_LOG = Globals.ADMIN_TRIGGER_RUNS_COLLECTION_NAME + Globals.WAL_EXTENSION;
+    private static final String RUNS_LOG = Globals.ADMIN_TRIGGER_RUNS_COLLECTION_NAME + Globals.WAL_FILE_EXTENSION;
     private static final String REFUSING_TRIGGER = "export default function (doc) {"
             + " if (doc._id === 'trigger-refused') { throw new Error('refused by the trigger'); } return doc; };";
     private final Cache cache = IocContainer.get(Cache.class);

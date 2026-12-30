@@ -6,7 +6,7 @@ import org.ccg.mpp.bckg_ops.TriggerExecutor;
 import org.ccg.mpp.cache.Cache;
 import org.ccg.mpp.concurrency.ResourceLocking;
 import org.ccg.mpp.config.Globals;
-import org.ccg.mpp.data.admin.AdminCollEntry;
+import org.ccg.mpp.data.admin.AdminCollectionEntry;
 import org.ccg.mpp.ex.CollectionBusyException;
 import org.ccg.mpp.fs.FileSystem;
 import org.ccg.mpp.ioc.IocContainer;
@@ -42,7 +42,7 @@ public final class CollectionOperationHelper {
     private CollectionOperationHelper() {
     }
 
-    public static OperationResponse processCreateCollectionOperation(CreateCollectionRequest createCollectionRequest) {
+    public static OperationResponse processCreateCollection(CreateCollectionRequest createCollectionRequest) {
         final var projectName = createCollectionRequest.getProjectName();
         return OperationLocks.withProjectShared(projectName, OperationType.CREATE_COLLECTION,
                 ErrorCode.ERROR_CREATING_COLLECTION, () -> createUnderProjectBarrier(createCollectionRequest));
@@ -101,7 +101,7 @@ public final class CollectionOperationHelper {
             return OperationResponse.ok(OperationType.CREATE_COLLECTION, "Collection created successfully");
         }
         AdminOperationHelper.createPageCollections(projectName, collName);
-        final var entry = new AdminCollEntry(projectName, collName);
+        final var entry = new AdminCollectionEntry(projectName, collName);
         entry.setIncarnation(hybridClock.next());
         AdminOperationHelper.saveCollectionEntry(entry);
         return OperationResponse.ok(OperationType.CREATE_COLLECTION, "Collection created successfully");
@@ -111,7 +111,7 @@ public final class CollectionOperationHelper {
         return cache.getAdminCollectionEntry(projectName, collName) == null;
     }
 
-    public static OperationResponse processDropCollectionOperation(DropCollectionRequest dropCollectionRequest,
+    public static OperationResponse processDropCollection(DropCollectionRequest dropCollectionRequest,
             RestampedRecords restamped) {
         final var projectName = dropCollectionRequest.getProjectName();
         final var collName = dropCollectionRequest.getCollectionName();
@@ -173,7 +173,7 @@ public final class CollectionOperationHelper {
         }
     }
 
-    public static OperationResponse processListCollectionsOperation(ListCollectionsRequest request) {
+    public static OperationResponse processListCollections(ListCollectionsRequest request) {
         final var projectName = request.getProjectName();
         if (projectName == null || projectName.isBlank()) {
             return new OperationResponse(OperationType.LIST_COLLECTIONS, "Project name is required",
@@ -188,7 +188,7 @@ public final class CollectionOperationHelper {
                 ErrorCode.ERROR_LISTING_COLLECTIONS, () -> {
                     if (cache.getAdminProjectEntry(projectName) == null) {
                         return new OperationResponse(OperationType.LIST_COLLECTIONS,
-                                "Project " + projectName + " not found", ErrorCode.PROJECT_NOT_FOUND);
+                                "Project '" + projectName + "' not found", ErrorCode.PROJECT_NOT_FOUND);
                     }
                     return new ListCollectionsResponse("Ok", cache.getCollectionNamesForProject(projectName));
                 });

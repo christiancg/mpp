@@ -18,7 +18,7 @@ import org.ccg.mpp.ioc.IocContainer;
 
 public final class Dump {
     public static final int PAGE_SIZE = 1000;
-    public static final int MAX_PAGE_SIZE = Globals.SNAPSHOT_MAX_PAGE_DOCUMENTS;
+    public static final int MAX_PAGE_BYTES = Globals.SNAPSHOT_MAX_PAGE_DOCUMENTS;
     public static final int BATCH_BYTES = 4 * 1024 * 1024;
     public static final long PAGE_TARGET_BYTES = 4L * 1024 * 1024;
     private static final String DONE = "done";
@@ -176,7 +176,7 @@ public final class Dump {
 
     public static int nextPageSize(long pageBytes, int documents) {
         final var bytesPerDocument = Math.max(1L, pageBytes / Math.max(1, documents));
-        return (int) Math.clamp(PAGE_TARGET_BYTES / bytesPerDocument, 1L, MAX_PAGE_SIZE);
+        return (int) Math.clamp(PAGE_TARGET_BYTES / bytesPerDocument, 1L, MAX_PAGE_BYTES);
     }
 
     private int append(String project, String collection, JsonObject document) throws IOException {

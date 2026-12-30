@@ -74,7 +74,7 @@ def write_config(work_dir: str, scripts_enabled: bool):
                     scriptMaxResultBytes=65536, scriptTextImportEnabled=False, scriptTimeZone="UTC",
                     scriptLocale="en-US", scriptOperatorInstructionBudget=BUDGET,
                     scriptOperatorTimeoutMs=TIMEOUT_MS, scriptOperatorMaxSourceBytes=MAX_SOURCE_BYTES,
-                    maxDocumentSize="16Kb", aggregateMaxResultBytes="1Mb",
+                    maxDocumentBytes="16Kb", aggregateMaxResultBytes="1Mb",
                     triggersEnabled=False, schedulesEnabled=False)
 
 
@@ -124,9 +124,9 @@ def test_computed_field(conn: Conn):
 
 
 def test_script_map_values_are_budgeted(conn: Conn):
-    section("MAP: SCRIPT values count toward maxDocumentSize and aggregateMaxResultBytes")
+    section("MAP: SCRIPT values count toward maxDocumentBytes and aggregateMaxResultBytes")
     oversized = conn.aggregate([script_map("big", "export default (doc) => 'x'.repeat(20000);")])
-    check_code("a value over maxDocumentSize is refused like CONCAT", oversized, "ERROR", "400-28")
+    check_code("a value over maxDocumentBytes is refused like CONCAT", oversized, "ERROR", "400-28")
 
     sources = [script_map(f"f{n}", f"export default (doc) => '{n}'.repeat(15000);") for n in range(8)]
     over_budget = conn.aggregate(sources)
