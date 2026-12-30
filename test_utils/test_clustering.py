@@ -3330,6 +3330,14 @@ def test_a_post_prepare_write_survives_2pc_recovery():
         check(f"{doc_id} survived several anti-entropy sweeps", doc_id not in diverged)
 
 
+def trigger_bound_on_every_node(coll, name, procedure) -> bool:
+    def _bound(port):
+        return (trigger_listed_on(port, coll, name).get("procedureName") == procedure
+                and procedure_version_on(port, PROJECT, procedure)[0] is not None)
+
+    return wait_until(lambda: all(_bound(n.client_port) for n in nodes if n.alive), timeout_s=30.0)
+
+
 def install_marking_trigger(host, watched, marks, name, procedure_label, trigger_label):
     conn = authed(host.client_port)
     try:
@@ -3349,6 +3357,7 @@ def install_marking_trigger(host, watched, marks, name, procedure_label, trigger
 
         wait_until(_trigger_installed, timeout_s=30.0, interval_s=1.0)
         check_status(trigger_label, trigger_result, "OK")
+        check(f"every node holds the trigger {name}", trigger_bound_on_every_node(watched, name, f"{name}_mark"))
     finally:
         conn.close()
 
@@ -3626,6 +3635,7 @@ def test_a_triggers_writes_to_another_owner_keep_the_cascade_depth():
         check_status(f"install the trigger {name}", op_with_retry(lambda n=name, c=coll, e=events, a=cascades: op(
             host.client_port, {"type": "SAVE_TRIGGER", "project": PROJECT, "collection": c, "name": n,
                                "events": e, "procedureName": n, "allowCascade": a})), "OK")
+        check(f"every node holds the trigger {name}", trigger_bound_on_every_node(coll, name, name))
 
     for call in calls:
         check_status(f"write the document whose trigger calls {call}",
@@ -3992,6 +4002,7 @@ def test_a_revoked_definer_is_disabled_on_every_node():
     check_status("and binds it to a collection the coordinator does not own", as_user(port, definer, password, {
         "type": "SAVE_TRIGGER", "project": PROJECT, "collection": source, "name": "revocable",
         "events": ["CREATED"], "procedureName": "revoke_audit_proc"}), "OK")
+    check("every node holds the bound trigger", trigger_bound_on_every_node(source, "revocable", "revoke_audit_proc"))
     check_status("a write fires it on the owner", save(owner.client_port, PROJECT, source, {"_id": "r1"}), "OK")
     check("while the definer holds READ the trigger runs", wait_until(
         lambda: find_by_id(owner.client_port, PROJECT, "revoke_audit", "audit-r1").get("status") == "OK",
@@ -4047,6 +4058,7 @@ def test_before_trigger_runs_on_the_owner():
             "events": ["CREATED", "UPDATED"], "procedureName": "triggercalc", "timing": "BEFORE"}), "OK")
     finally:
         conn.close()
+    check("every node binds the trigger to triggercalc", trigger_bound_on_every_node("triggered", "double", "triggercalc"))
 
     for i in range(NODE_COUNT):
         _id = f"h{i}"
@@ -4066,6 +4078,7 @@ def test_before_trigger_runs_on_the_owner():
             "events": ["CREATED", "UPDATED"], "procedureName": "triggerveto", "timing": "BEFORE"}), "OK")
     finally:
         conn.close()
+    check("every node binds the trigger to triggerveto", trigger_bound_on_every_node("triggered", "double", "triggerveto"))
 
     for i in range(NODE_COUNT):
         r = save(nodes[i].client_port, PROJECT, "triggered", {"_id": f"hv{i}", "v": 1})
@@ -4083,6 +4096,7 @@ def test_before_trigger_runs_on_the_owner():
             "events": ["CREATED", "UPDATED"], "procedureName": "triggerwho", "timing": "BEFORE"}), "OK")
     finally:
         conn.close()
+    check("every node binds the trigger to triggerwho", trigger_bound_on_every_node("triggered", "double", "triggerwho"))
 
     for i in range(NODE_COUNT):
         _id = f"hw{i}"

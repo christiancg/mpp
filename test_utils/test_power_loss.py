@@ -15,6 +15,7 @@ from base_utils import check, check_status, section
 from durability import oracles, shadow
 from durability.interrupts import FSYNC_FAILURE, MODE_SALT, SEEDED_MODES, interrupt, kill_process
 from durability.regression_seeds import REGRESSION_SEEDS
+from durability.shards import parse_shard, runs_cases, runs_of
 from durability.workload import Workload
 
 HOST = "127.0.0.1"
@@ -203,6 +204,19 @@ def planned_runs(args) -> list:
     return [(start + offset, modes[offset % len(modes)], args.rebuild) for offset in range(int(args.seeds))]
 
 
+def requested_shard(parser: argparse.ArgumentParser, args) -> tuple | None:
+    if args.shard is None:
+        return None
+    if args.replay is not None:
+        parser.error("--shard doesn't apply to --replay")
+    if args.seeds != "regression" and args.start is None:
+        parser.error("--shard with fresh seeds needs --start, so that every shard splits the same list")
+    try:
+        return parse_shard(args.shard)
+    except ValueError as exc:
+        parser.error(str(exc))
+
+
 def pinned_rebuild(entry: tuple, requested: str) -> str:
     return entry[3] if len(entry) > 3 else requested
 
@@ -222,16 +236,20 @@ def main() -> None:
     parser.add_argument("--report", default=None, help="write every run's divergences as JSON")
     parser.add_argument("--rebuild", default=AUTO, choices=[AUTO, *shadow.MODES],
                         help="how db/ is rebuilt from the shadow; auto picks strict or torn by seed")
+    parser.add_argument("--shard", default=None,
+                        help="run only part K of N (K/N); the hand-written cases run in part 1, which gets fewer seeds")
     args = parser.parse_args()
+    shard = requested_shard(parser, args)
+    with_cases = args.mode in (ALL, CASES) and args.replay is None
 
     bu.banner("power-loss harness", HOST, PORT)
     bu.require_jar()
     report = []
     deadline = time.time() + args.budget
-    if args.mode in (ALL, CASES) and args.replay is None:
+    if with_cases and runs_cases(shard):
         run_cases()
     if args.mode != CASES:
-        for seed, mode, rebuild in planned_runs(args):
+        for seed, mode, rebuild in runs_of(shard, planned_runs(args), with_cases):
             if time.time() > deadline:
                 bu.warn(f"seed {seed} [{mode}] skipped", "wall-clock budget exhausted")
                 continue

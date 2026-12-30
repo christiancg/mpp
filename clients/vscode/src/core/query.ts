@@ -15,6 +15,8 @@ export class PipelineTextError extends Error {
     }
 }
 
+const QUERY_KEYS: readonly string[] = ["collection", "pipeline"];
+
 export interface QueryFile {
     readonly collection: string;
     readonly pipeline: Document[];
@@ -52,6 +54,10 @@ export function queryFile(text: string): QueryFile {
     const parsed = parsedText(text, QueryFileError);
     if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
         throw new QueryFileError("the text is not a JSON object");
+    }
+    const unknown = Object.keys(parsed).filter((key) => !QUERY_KEYS.includes(key));
+    if (unknown.length > 0) {
+        throw new QueryFileError(`unknown ${unknown.map((key) => `"${key}"`).join(", ")}`);
     }
     const { collection, pipeline } = parsed as Record<string, unknown>;
     if (typeof collection !== "string" || collection === "") {
