@@ -17,7 +17,7 @@ Protocol version 1, storage format version 1: neither moves before the first rel
 - The VS Code extension types `args` in a procedure by what calls it: `HttpArgs` for an entrypoint's procedure,
   `MiddlewareArgs` for a middleware's, `TriggerArgs` for an after trigger's, the shape of its own `args` for a
   schedule's, and every field of all of them for a procedure nothing binds. It was `any`, so nothing was offered after
-  `args.`. Saving a definition file updates the hints of its procedure.
+  `args.`. Saving a definition file updates the hints of its procedure, even when TypeScript misses the file change.
 - The VS Code extension types `resources.get` and `resources.instantiate` from the mirror's `resources/` files: the
   names of the enabled resources complete, a config answers its value's read-only shape, a secret a string and a
   service a stub of its exported functions, each returning a promise. They answered `any`. A name the mirror lacks is

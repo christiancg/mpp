@@ -153,7 +153,31 @@ export function argsFilesOn(host: Pick<ts.System, "fileExists" | "createDirector
 }
 
 export function init({ typescript }: { typescript: TypeScript }): ts.server.PluginModule {
-    return { create: (info) => decorate(typescript, info) };
+    let created: ts.server.PluginCreateInfo | undefined;
+    return {
+        create: (info) => {
+            created = info;
+            return decorate(typescript, info);
+        },
+        onConfigurationChanged: () => {
+            if (created !== undefined) {
+                rereadGeneratedTypes(created);
+            }
+        },
+    };
+}
+
+function rereadGeneratedTypes({ project, serverHost }: ts.server.PluginCreateInfo): void {
+    const mirror = `${withSlashes(project.getCurrentDirectory())}/`;
+    const folders = [`${mirror}${ARGS_TYPES_FOLDER}/`, `${mirror}${RESOURCES_TYPES_FOLDER}/`];
+    const reread = project
+        .getFileNames()
+        .filter((file) => folders.some((folder) => withSlashes(file).startsWith(folder)) && serverHost.fileExists(file))
+        .map((file) => project.getScriptInfo(file))
+        .filter((script) => script !== undefined && !script.isScriptOpen() && script.reloadFromFile());
+    if (reread.length > 0) {
+        project.refreshDiagnostics();
+    }
 }
 
 function decorate(typescript: TypeScript, info: ts.server.PluginCreateInfo): RegionLanguageService {

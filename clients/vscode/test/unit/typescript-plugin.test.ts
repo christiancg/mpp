@@ -286,3 +286,65 @@ describe("args resolution", { timeout: COMPILING_TIMEOUT_MS }, () => {
         expect(host).toEqual({});
     });
 });
+
+describe("generated types changed on disk", () => {
+    function script(path: string, { open = false, changed = true } = {}) {
+        return { path, reads: 0, isScriptOpen: () => open, changed };
+    }
+
+    function reread(scripts: ReturnType<typeof script>[], missing: readonly string[] = []) {
+        let refreshes = 0;
+        const plugin = init({ typescript: ts });
+        plugin.onConfigurationChanged?.({ revision: 0 });
+        plugin.create({
+            languageService: {},
+            languageServiceHost: {},
+            serverHost: { fileExists: (path: string) => !missing.includes(path) },
+            project: {
+                getCurrentDirectory: () => "/shop",
+                getFileNames: () => scripts.map(({ path }) => path),
+                getScriptInfo: (path: string) => {
+                    const found = scripts.find((each) => each.path === path);
+                    return (
+                        found && {
+                            isScriptOpen: found.isScriptOpen,
+                            reloadFromFile: () => {
+                                found.reads += 1;
+                                return found.changed;
+                            },
+                        }
+                    );
+                },
+                refreshDiagnostics: () => {
+                    refreshes += 1;
+                },
+            },
+        } as unknown as ts.server.PluginCreateInfo);
+        plugin.onConfigurationChanged?.({ revision: 1 });
+        return { read: scripts.filter(({ reads }) => reads > 0).map(({ path }) => path), refreshes };
+    }
+
+    test("are read again when the extension says so, without any file event", () => {
+        const args = `/shop/${ARGS_TYPES_FOLDER}/greet.d.ts`;
+        const resources = `/shop/${RESOURCES_TYPES_FOLDER}/strict.d.ts`;
+        const others = [
+            "/shop/procedures/greet.js",
+            `/shop/${TYPES_FOLDER}/mpp-args.d.ts`,
+            `/other/${ARGS_TYPES_FOLDER}/a.d.ts`,
+        ];
+        expect(reread([args, resources, ...others].map((path) => script(path)))).toEqual({
+            read: [args, resources],
+            refreshes: 1,
+        });
+    });
+
+    test("an unchanged one refreshes nothing, and an open or deleted one is left alone", () => {
+        const path = (name: string): string => `/shop/${ARGS_TYPES_FOLDER}/${name}.d.ts`;
+        expect(
+            reread(
+                [script(path("same"), { changed: false }), script(path("open"), { open: true }), script(path("gone"))],
+                [path("gone")],
+            ),
+        ).toEqual({ read: [path("same")], refreshes: 0 });
+    });
+});

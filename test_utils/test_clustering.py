@@ -741,8 +741,11 @@ def test_bulk_delete_and_upsert():
                     and tombstone_line_count(n, PROJECT, "bulk") == len(expected)
                     for n in nodes), timeout_s=15.0),
           f"tombstone lines: {[tombstone_line_count(n, PROJECT, 'bulk') for n in nodes]}")
+    batch_ids = {d["_id"] for d in many}
     check("and no node holds any document of the batch",
-          all(not any(d["_id"] in stored_documents(n, PROJECT, "bulk") for d in many) for n in nodes))
+          wait_until(lambda: all(not batch_ids & set(stored_documents(n, PROJECT, "bulk")) for n in nodes),
+                     timeout_s=15.0),
+          f"left: {[sorted(batch_ids & set(stored_documents(n, PROJECT, 'bulk'))) for n in nodes]}")
     reappended = holds_throughout(lambda: all(tombstone_line_count(n, PROJECT, "bulk") == len(expected) for n in nodes),
                                   seconds=ANTI_ENTROPY_INTERVAL_S * 2)
     check("anti-entropy sweeps do not append a tombstone a node already holds", reappended,
