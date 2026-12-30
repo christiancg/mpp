@@ -325,8 +325,9 @@ collection with a table of its documents. It reads them with `AGGREGATE`, so `RE
   the server reports, so the server needs `httpPort` set.
 - **Run as Script** runs the active editor's text, or its selection, as an ad-hoc script in the mirror's project.
 - **Run as Query** runs a JSON file of the form `{"collection": "orders", "pipeline": [ ... ]}` (the `AGGREGATE` steps,
-  sent as written) and shows the rows; it needs `READ` on the collection. **Explain Query** runs it with
-  `"analyze": true` and shows the server's analysis and the rows.
+  sent as written) and shows the rows; it needs `READ` on the collection. Without `pipeline` it returns every document,
+  and any other key is refused. **Explain Query** runs it with `"analyze": true` and shows the server's analysis and
+  the rows.
 - **Test** (above a trigger in the mirror) runs the server's trigger with `TEST_TRIGGER` for an event you pick and a
   sample document, and shows its decision, the document it would save and its logs, without writing anything.
 - A live entrypoint (saved with `"live": true`, it answers with server-sent events) shows `live` in the tree. To a user

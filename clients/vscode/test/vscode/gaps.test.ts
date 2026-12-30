@@ -44,6 +44,13 @@ async function withDialog(dialog: Dialog, result: unknown, body: () => Promise<v
     }
 }
 
+async function openQueryFile(name: string, query: object): Promise<void> {
+    const path = inMirror(`queries/${name}.json`);
+    mkdirSync(inMirror("queries"), { recursive: true });
+    writeFileSync(path, JSON.stringify(query));
+    await vscode.window.showTextDocument(vscode.Uri.file(path));
+}
+
 async function indexNames(): Promise<string[]> {
     const children = await world.api.tree.getChildren(node("indexes") as TreeNode);
     return children.map((child) => (child.type === "index" ? child.index.field : child.type));
@@ -220,18 +227,10 @@ suite("Documents, indexes, files and server info from the tree", () => {
     });
 
     test("Explain Query on a query file opens the analysis next to it", async () => {
-        const query = inMirror("queries/shipped.json");
-        mkdirSync(inMirror("queries"), { recursive: true });
-        writeFileSync(
-            query,
-            JSON.stringify({
-                collection: "orders",
-                pipeline: [
-                    { type: "FILTER", operator: { fieldOperatorType: "EQUALS", field: "status", value: "open" } },
-                ],
-            }),
-        );
-        await vscode.window.showTextDocument(vscode.Uri.file(query));
+        await openQueryFile("shipped", {
+            collection: "orders",
+            pipeline: [{ type: "FILTER", operator: { fieldOperatorType: "EQUALS", field: "status", value: "open" } }],
+        });
         await vscode.commands.executeCommand("mpp.explainQuery");
         const opened = await until(
             () =>
@@ -243,6 +242,14 @@ suite("Documents, indexes, files and server info from the tree", () => {
         );
         const shown = JSON.parse(opened?.document.getText() ?? "{}") as { analysis: { indexUsed: boolean } };
         assert.equal(shown.analysis.indexUsed, true);
+    });
+
+    test("a query file with an unknown key is refused by Run as Query and Explain Query", async () => {
+        for (const command of ["mpp.runQuery", "mpp.explainQuery"]) {
+            await openQueryFile("misspelled", { collection: "orders", steps: [] });
+            const seen = await run(command, undefined, []);
+            assert.match(seen.errors.join(), /unknown "steps"/);
+        }
     });
 });
 
