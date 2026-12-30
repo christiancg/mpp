@@ -11,10 +11,10 @@ final class FilePaths {
     static final int MAX_REMEMBERED_PREFIXES = 8192;
     private final NameMemo<String> prefixes = new NameMemo<>(MAX_REMEMBERED_PREFIXES);
     private final NameMemo<File> pkIndexFiles = new NameMemo<>(MAX_REMEMBERED_PREFIXES);
-    private String dbPath;
+    private String dataPath;
 
-    void useDbPath(String dbPath) {
-        this.dbPath = new File(dbPath).getAbsolutePath();
+    void useDataPath(String dataPath) {
+        this.dataPath = new File(dataPath).getAbsolutePath();
         prefixes.clear();
         pkIndexFiles.clear();
     }
@@ -33,16 +33,16 @@ final class FilePaths {
         return prefixes.size();
     }
 
-    String dbPath() {
-        return dbPath;
+    String dataPath() {
+        return dataPath;
     }
 
     File projectFolder(String projectName) {
-        return new File(dbPath + Globals.FILE_SEPARATOR + resolveProjectPathSegment(segment(projectName)));
+        return new File(dataPath + Globals.FILE_SEPARATOR + resolveProjectPathSegment(segment(projectName)));
     }
 
     File rawProjectFolder(String projectName) {
-        return new File(dbPath + Globals.FILE_SEPARATOR + segment(projectName));
+        return new File(dataPath + Globals.FILE_SEPARATOR + segment(projectName));
     }
 
     File collectionFolder(String projectName, String collectionName) {
@@ -55,7 +55,7 @@ final class FilePaths {
     }
 
     File snapshotsFolder() {
-        return new File(dbPath + Globals.FILE_SEPARATOR + Globals.SNAPSHOTS_FOLDER);
+        return new File(dataPath + Globals.FILE_SEPARATOR + Globals.SNAPSHOTS_FOLDER);
     }
 
     File snapshotFolder(String snapshotId) {
@@ -105,16 +105,16 @@ final class FilePaths {
     }
 
     File adminTombstoneFile() {
-        return new File(dbPath + Globals.FILE_SEPARATOR + Globals.CLUSTER_FOLDER + Globals.FILE_SEPARATOR
+        return new File(dataPath + Globals.FILE_SEPARATOR + Globals.CLUSTER_FOLDER + Globals.FILE_SEPARATOR
                 + Globals.CLUSTER_ADMIN_TOMBSTONES_FILE);
     }
 
     File formatStampFile() {
-        return new File(dbPath + Globals.FILE_SEPARATOR + Globals.FORMAT_STAMP_FILE);
+        return new File(dataPath + Globals.FILE_SEPARATOR + Globals.FORMAT_STAMP_FILE);
     }
 
     File nodeIdFile() {
-        return new File(dbPath + Globals.FILE_SEPARATOR + Globals.CLUSTER_FOLDER + Globals.FILE_SEPARATOR
+        return new File(dataPath + Globals.FILE_SEPARATOR + Globals.CLUSTER_FOLDER + Globals.FILE_SEPARATOR
                 + Globals.CLUSTER_NODE_ID_FILE);
     }
 
@@ -134,7 +134,7 @@ final class FilePaths {
     }
 
     File adminPagesFolder() {
-        return new File(dbPath + Globals.FILE_SEPARATOR + Globals.ADMIN_PROJECT_NAME + Globals.FILE_SEPARATOR
+        return new File(dataPath + Globals.FILE_SEPARATOR + Globals.ADMIN_PROJECT_NAME + Globals.FILE_SEPARATOR
                 + Globals.ADMIN_PAGES_FOLDER);
     }
 

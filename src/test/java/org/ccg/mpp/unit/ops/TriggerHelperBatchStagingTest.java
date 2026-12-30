@@ -145,7 +145,7 @@ public class TriggerHelperBatchStagingTest {
         final var records = TriggerRunLog.pending();
         assertEquals(50, records.size());
         assertTrue(records.stream().allMatch(record -> record.getStatus() == TriggerRunStatus.STAGED));
-        assertEquals(50, records.stream().map(AdminTriggerRunEntry::getRunId).distinct().count());
+        assertEquals(50, records.stream().map(AdminTriggerRunEntry::getTriggerRunId).distinct().count());
     }
 
     @Test
@@ -169,9 +169,9 @@ public class TriggerHelperBatchStagingTest {
             TestUtils.setPrivateStaticField(TriggerHelper.class, "cache", cache);
         }
         assertEquals(20, events.size());
-        final var recordedRunIds = TriggerRunLog.pending().stream().map(AdminTriggerRunEntry::getRunId)
+        final var recordedRunIds = TriggerRunLog.pending().stream().map(AdminTriggerRunEntry::getTriggerRunId)
                 .collect(Collectors.toSet());
-        assertEquals(recordedRunIds, events.stream().map(TriggerEvent::getRunId).collect(Collectors.toSet()));
+        assertEquals(recordedRunIds, events.stream().map(TriggerEvent::getTriggerRunId).collect(Collectors.toSet()));
     }
 
     @Test

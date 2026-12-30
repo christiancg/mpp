@@ -19,9 +19,12 @@ import org.ccg.mpp.ops.req.DeleteTriggerRequest;
 import org.ccg.mpp.ops.req.InlineProcedure;
 import org.ccg.mpp.ops.req.ListEntrypointsRequest;
 import org.ccg.mpp.ops.req.ListMiddlewaresRequest;
+import org.ccg.mpp.ops.req.ListTriggerRunsRequest;
 import org.ccg.mpp.ops.req.ListTriggersRequest;
 import org.ccg.mpp.ops.req.OperationRequest;
 import org.ccg.mpp.ops.req.RequestParser;
+import org.ccg.mpp.ops.req.ResolveTriggerRunRequest;
+import org.ccg.mpp.ops.req.RunScriptRequest;
 import org.ccg.mpp.ops.req.SaveEntrypointRequest;
 import org.ccg.mpp.ops.req.SaveMiddlewareRequest;
 import org.ccg.mpp.ops.req.SaveProcedureRequest;
@@ -317,5 +320,62 @@ public class ScriptRequestValidationTest {
         assertEquals("static mount", nameError(new DeleteStaticMountRequest("myProject", "x")));
         assertEquals("shared module", nameError(new DeleteSharedModuleRequest("x")));
         assertEquals("procedure", nameError(new DeleteProcedureRequest("myProject", "x")));
+    }
+
+    @Test
+    public void test_run_script_valid() {
+        assertTrue(RequestValidator.validate(new RunScriptRequest("myProject", "return 1;", null)).isValid());
+    }
+
+    @Test
+    public void test_run_script_missing_script_returns_fail() {
+        assertFalse(RequestValidator.validate(new RunScriptRequest("myProject", null, null)).isValid());
+    }
+
+    @Test
+    public void test_run_script_blank_script_returns_fail() {
+        assertFalse(RequestValidator.validate(new RunScriptRequest("myProject", "   ", null)).isValid());
+    }
+
+    @Test
+    public void test_list_trigger_runs_without_status_returns_ok() {
+        assertTrue(RequestValidator.validate(new ListTriggerRunsRequest()).isValid());
+    }
+
+    @Test
+    public void test_list_trigger_runs_with_known_status_returns_ok() {
+        final var request = new ListTriggerRunsRequest();
+        request.setStatus("dead_lettered");
+        assertTrue(RequestValidator.validate(request).isValid());
+    }
+
+    @Test
+    public void test_list_trigger_runs_with_unknown_status_returns_fail() {
+        final var request = new ListTriggerRunsRequest();
+        request.setStatus("sideways");
+        assertFalse(RequestValidator.validate(request).isValid());
+    }
+
+    @Test
+    public void test_resolve_trigger_run_with_blank_run_id_returns_fail() {
+        final var request = new ResolveTriggerRunRequest();
+        request.setDecision("REPLAY");
+        assertFalse(RequestValidator.validate(request).isValid());
+    }
+
+    @Test
+    public void test_resolve_trigger_run_with_unknown_decision_returns_fail() {
+        final var request = new ResolveTriggerRunRequest();
+        request.setTriggerRunId("abc");
+        request.setDecision("MAYBE");
+        assertFalse(RequestValidator.validate(request).isValid());
+    }
+
+    @Test
+    public void test_resolve_trigger_run_with_replay_decision_returns_ok() {
+        final var request = new ResolveTriggerRunRequest();
+        request.setTriggerRunId("abc");
+        request.setDecision("DISCARD");
+        assertTrue(RequestValidator.validate(request).isValid());
     }
 }

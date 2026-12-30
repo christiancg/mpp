@@ -102,8 +102,8 @@ public class FileSystemTrustedLiveRowsTest extends FileSystemTestBase {
         fs.insertIntoCollection(document("a", "0"));
         fs.insertIntoCollection(document("b", "0"));
 
-        fs.applyPkRebuild(TestGlobals.PROJECT, TestGlobals.COLL,
-                fs.planPkRebuild(TestGlobals.PROJECT, TestGlobals.COLL));
+        fs.applyPkIndexRebuild(TestGlobals.PROJECT, TestGlobals.COLL,
+                fs.planPkIndexRebuild(TestGlobals.PROJECT, TestGlobals.COLL));
         assertTrustedEqualsFolded("a primary-key rebuild");
 
         fs.insertIntoCollection(document("c", "0"));

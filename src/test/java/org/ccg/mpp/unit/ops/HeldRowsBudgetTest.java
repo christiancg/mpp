@@ -171,7 +171,7 @@ public class HeldRowsBudgetTest {
         assertOk(run(write("BULK_SAVE", REMOTE, "\"documents\":[" + remote + "]")));
         final var steps = "{\"type\":\"FILTER\",\"operator\":{\"fieldOperatorType\":\"SMALLER_THAN\",\"field\":\"n\","
                 + "\"value\":3}},{\"type\":\"JOIN\",\"joinCollection\":\"" + REMOTE
-                + "\",\"localField\":\"k\",\"remoteField\":\"key\",\"asField\":\"m\"}";
+                + "\",\"localField\":\"k\",\"remoteField\":\"key\",\"resultField\":\"m\"}";
         capAt("64Kb");
         final var scanned = run(analyzed(TestGlobals.COLL, steps));
         final var rows = results(scanned);
@@ -204,7 +204,7 @@ public class HeldRowsBudgetTest {
         assertOk(run(write("BULK_SAVE", REMOTE, "\"documents\":[" + remote + "]")));
         final var steps = "{\"type\":\"FILTER\",\"operator\":{\"fieldOperatorType\":\"EQUALS\",\"field\":\"_id\","
                 + "\"value\":\"d1\"}},{\"type\":\"JOIN\",\"joinCollection\":\"" + REMOTE
-                + "\",\"localField\":\"k\",\"remoteField\":\"key\",\"asField\":\"m\"}";
+                + "\",\"localField\":\"k\",\"remoteField\":\"key\",\"resultField\":\"m\"}";
         capAt("64Kb");
         assertEquals(List.of("exact"), joinedIds(results(run(aggregate(TestGlobals.COLL, steps))), "d1"));
         uncapped();

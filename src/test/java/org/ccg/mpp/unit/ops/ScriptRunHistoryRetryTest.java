@@ -63,7 +63,7 @@ public class ScriptRunHistoryRetryTest {
         when(ownership.isOwner(anyString(), anyString())).thenReturn(false);
         when(ownership.ownerAddress(anyString(), anyString())).thenReturn(OWNER);
         TestUtils.setPrivateField(router, "ownershipManager", ownership);
-        TestUtils.setPrivateField(configuration, "backgroundProcessingThreads", 2);
+        TestUtils.setPrivateField(configuration, "backgroundThreads", 2);
         taskManager.stopBackgroundWorkers();
         taskManager.startBackgroundWorkers();
         history.startSweep();
@@ -73,8 +73,7 @@ public class ScriptRunHistoryRetryTest {
     public void tearDown() throws Exception {
         history.stopSweep();
         taskManager.stopBackgroundWorkers();
-        TestUtils.setPrivateField(configuration, "backgroundProcessingThreads",
-                ConfigKey.BACKGROUND_PROCESSING_THREADS.defaultValue());
+        TestUtils.setPrivateField(configuration, "backgroundThreads", ConfigKey.BACKGROUND_THREADS.defaultValue());
         TestUtils.setPrivateField(router, "pool", routerPool);
         TestUtils.setPrivateField(router, "ownershipManager", routerOwnership);
         cluster.disable();
@@ -147,7 +146,7 @@ public class ScriptRunHistoryRetryTest {
     }
 
     private String saved() {
-        return eJson.toJson(OperationResponse.ok(OperationType.SAVE, "Successfully saved"));
+        return eJson.toJson(OperationResponse.ok(OperationType.SAVE, "Document saved successfully"));
     }
 
     @SuppressWarnings("BusyWait")

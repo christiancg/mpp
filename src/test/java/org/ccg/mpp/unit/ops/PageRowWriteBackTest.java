@@ -18,8 +18,8 @@ import org.ccg.mpp.bckg_ops.BackgroundLanes;
 import org.ccg.mpp.bckg_ops.BackgroundProcessorThread;
 import org.ccg.mpp.bckg_ops.EventProcessorHelper;
 import org.ccg.mpp.bckg_ops.IdleSignal;
-import org.ccg.mpp.bckg_ops.events.EntityEvent;
-import org.ccg.mpp.bckg_ops.events.EntityRef;
+import org.ccg.mpp.bckg_ops.events.DocumentEvent;
+import org.ccg.mpp.bckg_ops.events.DocumentRef;
 import org.ccg.mpp.bckg_ops.events.EventType;
 import org.ccg.mpp.cache.Cache;
 import org.ccg.mpp.config.Configuration;
@@ -76,7 +76,7 @@ public class PageRowWriteBackTest {
     }
 
     private static void created(String collName, String id, long page) throws Exception {
-        EventProcessorHelper.processEvent(new EntityEvent(EventType.CREATED, TestGlobals.PROJECT, collName,
+        EventProcessorHelper.processEvent(new DocumentEvent(EventType.CREATED, TestGlobals.PROJECT, collName,
                 entryOnPage(collName, id, page), CollectionIncarnation.current(TestGlobals.PROJECT, collName)));
     }
 
@@ -84,7 +84,7 @@ public class PageRowWriteBackTest {
         final var entry = entryOnPage(TestGlobals.COLL, "a", 0);
         IocContainer.get(Cache.class).updatePageSizeInMemory(TestGlobals.PROJECT, TestGlobals.COLL, 0,
                 -entry.byteSize(), -1);
-        EventProcessorHelper.processEvent(new EntityEvent(EventType.DELETED, TestGlobals.PROJECT, TestGlobals.COLL,
+        EventProcessorHelper.processEvent(new DocumentEvent(EventType.DELETED, TestGlobals.PROJECT, TestGlobals.COLL,
                 entry, CollectionIncarnation.current(TestGlobals.PROJECT, TestGlobals.COLL)));
     }
 
@@ -144,12 +144,12 @@ public class PageRowWriteBackTest {
     @Test
     public void test_a_group_booking_touches_each_page_once_and_counts_every_created_id() throws Exception {
         created(TestGlobals.COLL, "seed", 1);
-        final var created = List.of(EntityRef.of(entryOnPage(TestGlobals.COLL, "g1", 0)),
-                EntityRef.of(entryOnPage(TestGlobals.COLL, "g2", 0)),
-                EntityRef.of(entryOnPage(TestGlobals.COLL, "g2", 0)),
-                EntityRef.of(entryOnPage(TestGlobals.COLL, "g3", 1)));
-        final var others = List.of(EntityRef.of(entryOnPage(TestGlobals.COLL, "u1", 1)),
-                EntityRef.of(entryOnPage(TestGlobals.COLL, "u2", 5)));
+        final var created = List.of(DocumentRef.of(entryOnPage(TestGlobals.COLL, "g1", 0)),
+                DocumentRef.of(entryOnPage(TestGlobals.COLL, "g2", 0)),
+                DocumentRef.of(entryOnPage(TestGlobals.COLL, "g2", 0)),
+                DocumentRef.of(entryOnPage(TestGlobals.COLL, "g3", 1)));
+        final var others = List.of(DocumentRef.of(entryOnPage(TestGlobals.COLL, "u1", 1)),
+                DocumentRef.of(entryOnPage(TestGlobals.COLL, "u2", 5)));
 
         AdminPageHelper.bookWritePathPages(TestGlobals.PROJECT, TestGlobals.COLL, created, others, INCARNATION);
         PageRowWriteBack.flushAll();
@@ -182,10 +182,10 @@ public class PageRowWriteBackTest {
     @Test
     public void test_two_hundred_write_backs_keep_the_row_file_compact() throws Exception {
         final var pages = 5;
-        final var refs = new ArrayList<EntityRef>();
+        final var refs = new ArrayList<DocumentRef>();
         for (var page = 0; page < pages; page++) {
             created(TestGlobals.COLL, "seed" + page, page);
-            refs.add(EntityRef.of(entryOnPage(TestGlobals.COLL, "seed" + page, page)));
+            refs.add(DocumentRef.of(entryOnPage(TestGlobals.COLL, "seed" + page, page)));
         }
         PageRowWriteBack.flushAll();
         final var floor = Math.min(Configuration.getInstance().getMaxPageBytes() / 4, Globals.COMPACT_STAY_DEAD_FLOOR);

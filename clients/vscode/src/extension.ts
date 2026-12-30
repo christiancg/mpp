@@ -1,6 +1,7 @@
 import * as vscode from "vscode";
 import type { RunRow } from "./core/activity.js";
 import { ActivityView, type ActivityNode, type DeadLetteredNode } from "./vscode/activity-view.js";
+import { commandTitles } from "./core/command-titles.js";
 import type { BrowseForm } from "./core/browser-messages.js";
 import { DataTransfer, type DocumentsTarget } from "./vscode/data-transfer.js";
 import { FileCommands, type FileTarget } from "./vscode/file-commands.js";
@@ -14,6 +15,7 @@ import { ADD_LIST_VALUE, LIST_LENS_SELECTOR, ListLenses, REMOVE_LIST_VALUE } fro
 import { closeLiveStreams, type LiveStreamsTarget } from "./vscode/live-commands.js";
 import { Feedback } from "./vscode/feedback.js";
 import { type CreationTarget, MirrorCommands } from "./vscode/mirror-commands.js";
+import { MirrorDirectories } from "./vscode/mirror-directories.js";
 import { MirrorSchemas } from "./vscode/mirror-schemas.js";
 import { ResourceChecks } from "./vscode/resource-checks.js";
 import { ScriptTypes } from "./vscode/script-types.js";
@@ -94,6 +96,7 @@ export interface MppApi {
     readonly documents: DocumentBrowser;
     readonly activity: ActivityView;
     readonly schemas: MirrorSchemas;
+    readonly directories: MirrorDirectories;
 }
 
 export async function activate(context: vscode.ExtensionContext): Promise<MppApi> {
@@ -115,11 +118,13 @@ export async function activate(context: vscode.ExtensionContext): Promise<MppApi
     const permissions = new PermissionDocuments(connections);
     const procedureLinks = new ProcedureLinks(connections, mirrors);
     const schemas = new MirrorSchemas(mirrors);
+    const directories = new MirrorDirectories(mirrors);
     const lists = new ListLenses(connections, mirrors);
     context.subscriptions.push(output, connections, remote, mirrors, feedback, tree, activity, mirrorCommands, scm);
     const serversView = vscode.window.createTreeView("mppServers", { treeDataProvider: tree });
     context.subscriptions.push(testing, documents, permissions, schemas, new ScriptTypes(mirrors, output), serversView);
     context.subscriptions.push(
+        directories,
         ...debugging.register(),
         vscode.window.registerTreeDataProvider("mppActivity", activity),
         vscode.languages.registerCodeLensProvider(LENS_SELECTOR, new MirrorLenses(mirrors)),
@@ -176,16 +181,12 @@ export async function activate(context: vscode.ExtensionContext): Promise<MppApi
                 tree.refresh();
             }
         },
-        "mpp.closeLiveStreams": async (node: LiveStreamsTarget) => {
-            if (await closeLiveStreams(connections, output, node)) {
-                tree.refresh();
-            }
-        },
-        "mpp.closeAllLiveStreams": async (node: LiveStreamsTarget) => {
-            if (await closeLiveStreams(connections, output, node)) {
-                tree.refresh();
-            }
-        },
+        "mpp.closeLiveStreams": refreshing(tree, (node: LiveStreamsTarget) =>
+            closeLiveStreams(connections, output, node),
+        ),
+        "mpp.closeAllLiveStreams": refreshing(tree, (node: LiveStreamsTarget) =>
+            closeLiveStreams(connections, output, node),
+        ),
         "mpp.newProject": async (node: NewProjectTarget | undefined) => {
             if (await newProject(connections, output, node)) {
                 tree.refresh();
@@ -275,10 +276,11 @@ export async function activate(context: vscode.ExtensionContext): Promise<MppApi
         "mpp.replayTriggerRun": (node: DeadLetteredNode) => activity.resolve(node, true),
         "mpp.discardTriggerRun": (node: DeadLetteredNode) => activity.resolve(node, false),
     };
+    const titles = commandTitles(context.extension.packageJSON);
     for (const [id, handler] of Object.entries(commands)) {
         context.subscriptions.push(
             vscode.commands.registerCommand(id, (...args: never[]) =>
-                guarded(output, id, async () => handler(...args)),
+                guarded(output, titles.get(id) ?? id, async () => handler(...args)),
             ),
         );
     }
@@ -288,13 +290,14 @@ export async function activate(context: vscode.ExtensionContext): Promise<MppApi
         problems.forEach((problem) => {
             output.fail("Reading a mirror", new Error(problem));
         });
+        await directories.refresh();
         await scm.refresh();
     }
 
     await discover();
     await schemas.update();
     await testing.refresh();
-    return { mirrors, connections, tree, testing, documents, activity, schemas };
+    return { mirrors, connections, tree, testing, documents, activity, schemas, directories };
 }
 
 export function deactivate(): void {

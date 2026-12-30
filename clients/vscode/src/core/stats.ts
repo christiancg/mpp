@@ -85,7 +85,7 @@ function memoryLine(memory: Fields): string {
     if (memory.cachingDisabled === true) {
         return `Memory: ${heap}, cache off`;
     }
-    const limit = memory.cacheUnlimited === true ? "unlimited" : sizeOf(memory.maxMemoryBytes);
+    const limit = memory.cacheUnlimited === true ? "unlimited" : sizeOf(memory.cacheMaxBytes);
     return `Memory: ${heap}, cache ${sizeOf(memory.userCacheBytes)} of ${limit}`;
 }
 
@@ -134,7 +134,8 @@ export function nodeStatsLines(stats: Document): string[] {
         ...section(
             stats,
             "background",
-            (b) => `Background: ${count(b.pending)} index updates, ${count(b.maintenance)} maintenance tasks waiting`,
+            (b) =>
+                `Background: ${count(b.indexQueued)} index updates, ${count(b.maintenanceQueued)} maintenance tasks waiting`,
         ),
         ...section(stats, "inDoubtTransactions", (t) => `In-doubt transactions: ${count(t.count)}`),
     ];

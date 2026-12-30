@@ -11,7 +11,7 @@ final class ChainRunHistory {
             long startedAt, ScriptOperationHelper.RunOutcome outcome) {
         final var result = outcome.result();
         record(new Run(kind, projectName, name, procedureName, definer, startedAt), outcome,
-                result.isError() ? ScriptRunRecord.OUTCOME_ERROR : ScriptRunRecord.OUTCOME_OK, result.getErrorName(),
+                ScriptRunRecord.outcomeOf(result.isError() ? result.getErrorName() : null), result.getErrorName(),
                 result.getErrorMessage());
     }
 

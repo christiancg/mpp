@@ -44,7 +44,7 @@ public class TransactionRecoveryCompletenessTest {
     private static final int LAST_RECORD = 3;
     private final Cache cache = IocContainer.get(Cache.class);
     private final ResourceLocking locks = IocContainer.get(ResourceLocking.class);
-    private final String collId = Cache.getCollectionIdentifier(TestGlobals.PROJECT, TestGlobals.COLL);
+    private final String collIdentifier = Cache.getCollectionIdentifier(TestGlobals.PROJECT, TestGlobals.COLL);
 
     @BeforeEach
     public void setUp() throws Exception {
@@ -106,7 +106,7 @@ public class TransactionRecoveryCompletenessTest {
         final var ops = largeOps(transactionId);
         final var inserts = new ArrayList<>(ops);
         inserts.add(TxCommitLog.localCommitMarker(transactionId,
-                ops.stream().map(AdminTransactionEntry::get_id).toList(), List.of(collId)));
+                ops.stream().map(AdminTransactionEntry::get_id).toList(), List.of(collIdentifier)));
         final var records = new AtomicInteger();
         final var spy = Mockito.spy(cache);
         Mockito.doAnswer(invocation -> {
@@ -136,7 +136,7 @@ public class TransactionRecoveryCompletenessTest {
         final var transaction = bufferSlice("first", "second", "third");
         final var transactionId = transaction.getTransactionId().toString();
         final var opIds = List.copyOf(transaction.getBufferedOpIds());
-        TxCommitLog.recordLocalCommit(transactionId, opIds, List.of(collId));
+        TxCommitLog.recordLocalCommit(transactionId, opIds, List.of(collIdentifier));
         AdminOperationHelper.deleteTransactionOps(List.of(opIds.getFirst()));
         TestUtils.releaseAllLocks();
 
@@ -152,14 +152,15 @@ public class TransactionRecoveryCompletenessTest {
         final var transaction = bufferSlice("k-first", "k-second");
         final var transactionId = transaction.getTransactionId().toString();
         final var opIds = List.copyOf(transaction.getBufferedOpIds());
-        TxCommitLog.recordLocalCommit(transactionId, opIds, List.of(collId));
+        TxCommitLog.recordLocalCommit(transactionId, opIds, List.of(collIdentifier));
         AdminOperationHelper.deleteTransactionOps(List.of(opIds.getFirst()));
         TestUtils.releaseAllLocks();
 
         assertFalse(TransactionRecovery.finishLocalCommit(transactionId));
 
-        assertTrue(locks.isWriteLockedByCurrentThread(collId), "a slice that may be partly applied keeps its fence");
-        assertTrue(locks.fences(List.of(collId)), "so a read answers 503-18 instead of waiting");
+        assertTrue(locks.isWriteLockedByCurrentThread(collIdentifier),
+                "a slice that may be partly applied keeps its fence");
+        assertTrue(locks.fences(List.of(collIdentifier)), "so a read answers 503-18 instead of waiting");
     }
 
     @Test
@@ -167,8 +168,8 @@ public class TransactionRecoveryCompletenessTest {
         final var transaction = bufferSlice("p-first", "p-second");
         final var transactionId = transaction.getTransactionId().toString();
         final var opIds = List.copyOf(transaction.getBufferedOpIds());
-        Tx2pcLog.recordParticipantPrepared(transactionId, "coordinator:1", List.of(), List.of(collId), List.of(),
-                opIds);
+        Tx2pcLog.recordParticipantPrepared(transactionId, "coordinator:1", List.of(), List.of(collIdentifier),
+                List.of(), opIds);
         AdminOperationHelper.deleteTransactionOps(List.of(opIds.getFirst()));
         TestUtils.releaseAllLocks();
 

@@ -4,9 +4,9 @@ import java.io.IOException;
 import java.util.List;
 import org.ccg.mpp.bckg_ops.EventProcessorHelper;
 import org.ccg.mpp.bckg_ops.PendingIndexWrites;
-import org.ccg.mpp.bckg_ops.events.BulkEntityEvent;
-import org.ccg.mpp.bckg_ops.events.EntityEvent;
-import org.ccg.mpp.bckg_ops.events.EntityRef;
+import org.ccg.mpp.bckg_ops.events.BulkDocumentEvent;
+import org.ccg.mpp.bckg_ops.events.DocumentEvent;
+import org.ccg.mpp.bckg_ops.events.DocumentRef;
 import org.ccg.mpp.bckg_ops.events.Event;
 import org.ccg.mpp.bckg_ops.events.EventType;
 import org.ccg.mpp.cache.Cache;
@@ -71,12 +71,12 @@ public class EventProcessorIncarnationTest {
     }
 
     private void seedLivePage() throws IOException, InterruptedException {
-        EventProcessorHelper.processEvent(new BulkEntityEvent(TestGlobals.PROJECT, TestGlobals.COLL,
+        EventProcessorHelper.processEvent(new BulkDocumentEvent(TestGlobals.PROJECT, TestGlobals.COLL,
                 List.of(entryOnPage("live", 0)), List.of(), CURRENT));
     }
 
-    private static EntityEvent event(EventType type, DbEntry entry, long incarnation) {
-        return new EntityEvent(type, TestGlobals.PROJECT, TestGlobals.COLL, entry, incarnation);
+    private static DocumentEvent event(EventType type, DbEntry entry, long incarnation) {
+        return new DocumentEvent(type, TestGlobals.PROJECT, TestGlobals.COLL, entry, incarnation);
     }
 
     @Test
@@ -103,7 +103,7 @@ public class EventProcessorIncarnationTest {
     public void test_stale_bulk_event_is_skipped_and_its_pending_marks_cleared() throws Exception {
         pendingIndexWrites.mark(TestGlobals.PROJECT, TestGlobals.COLL, "gone");
 
-        EventProcessorHelper.processEvent(new BulkEntityEvent(TestGlobals.PROJECT, TestGlobals.COLL,
+        EventProcessorHelper.processEvent(new BulkDocumentEvent(TestGlobals.PROJECT, TestGlobals.COLL,
                 List.of(entryOnPage("gone", 3)), List.of(), DROPPED));
 
         Assertions.assertNull(page(3));
@@ -147,9 +147,9 @@ public class EventProcessorIncarnationTest {
     @Test
     public void test_entry_count_refuses_an_incarnation_that_changed_under_the_lock() throws Exception {
         AdminOperationHelper.updateEntryCount(TestGlobals.PROJECT, TestGlobals.COLL, EventType.CREATED,
-                EntityRef.of(entryOnPage("raced", 9)), DROPPED);
+                DocumentRef.of(entryOnPage("raced", 9)), DROPPED);
         AdminOperationHelper.bulkUpdateEntryCount(TestGlobals.PROJECT, TestGlobals.COLL, EventType.CREATED,
-                List.of(EntityRef.of(entryOnPage("raced-bulk", 10))), DROPPED);
+                List.of(DocumentRef.of(entryOnPage("raced-bulk", 10))), DROPPED);
 
         Assertions.assertNull(page(9));
         Assertions.assertNull(page(10));
@@ -168,7 +168,7 @@ public class EventProcessorIncarnationTest {
     @Test
     public void test_a_booking_under_a_changed_incarnation_creates_no_row() throws Exception {
         AdminOperationHelper.bookWritePathPages(TestGlobals.PROJECT, TestGlobals.COLL,
-                List.of(EntityRef.of(entryOnPage("raced-group", 12))), List.of(), DROPPED);
+                List.of(DocumentRef.of(entryOnPage("raced-group", 12))), List.of(), DROPPED);
 
         Assertions.assertNull(page(12));
     }

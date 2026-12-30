@@ -31,7 +31,7 @@ public class FileSystemDropTest {
     private FileSystem fileSystemRootedAt(Path base) throws Exception {
         TestUtils.setPrivateField(config, "dataPath", base.toString());
         final var fs = new FileSystem();
-        fs.createBaseDbPath();
+        fs.createDataFolder();
         return fs;
     }
 

@@ -103,18 +103,18 @@ public final class TriggerRunRecovery {
         try {
             final var chunks = stored.stream().anyMatch(TriggerRunRecovery::isStaged) ? confirmLanded(stored) : stored;
             if (chunks.isEmpty()) {
-                TriggerDispatcher.consumeQuietly(first.getRunId(), first.getTriggerName());
+                TriggerDispatcher.consumeQuietly(first.getTriggerRunId(), first.getTriggerName());
                 return false;
             }
             final var event = toEvent(chunks);
             if (event == null) {
-                TriggerDispatcher.consumeQuietly(first.getRunId(), first.getTriggerName());
+                TriggerDispatcher.consumeQuietly(first.getTriggerRunId(), first.getTriggerName());
                 return false;
             }
             triggerExecutor.submit(event);
             return true;
         } catch (Exception e) {
-            logger.error("Failed to recover pending trigger run " + first.getRunId() + "; it stays pending", e);
+            logger.error("Failed to recover pending trigger run " + first.getTriggerRunId() + "; it stays pending", e);
             return false;
         }
     }
@@ -133,7 +133,7 @@ public final class TriggerRunRecovery {
                 }
             });
         }
-        return TriggerRunLog.confirmStaged(first.getRunId(), landed);
+        return TriggerRunLog.confirmStaged(first.getTriggerRunId(), landed);
     }
 
     private static boolean isStaged(AdminTriggerRunEntry chunk) {
@@ -210,8 +210,8 @@ public final class TriggerRunRecovery {
             return;
         }
         try {
-            TriggerRunLog.garbageCollect(configuration.getTriggerRunRetentionMs(), Math
-                    .max(configuration.getTriggerDeadLetterRetentionMs(), configuration.getTriggerRunRetentionMs()));
+            TriggerRunLog.garbageCollect(configuration.getTriggerRunRetentionMs(), Math.max(
+                    configuration.getTriggerDeadLetteredRunRetentionMs(), configuration.getTriggerRunRetentionMs()));
         } catch (Exception e) {
             logger.warning("Failed to garbage-collect stranded trigger runs: " + e.getMessage());
         }
@@ -252,7 +252,7 @@ public final class TriggerRunRecovery {
         }
         return new TriggerEvent(first.getEventType(), first.getTargetProject(), first.getCollName(),
                 first.getTriggerName(), first.getProcedureName(), first.isBatchMode(), entries, first.getActingUser(),
-                first.getTriggerDepth(), first.getRunId(), Math.max(1, attempt), recordedFiredAt(first));
+                first.getTriggerDepth(), first.getTriggerRunId(), Math.max(1, attempt), recordedFiredAt(first));
     }
 
     private static long recordedFiredAt(AdminTriggerRunEntry run) {

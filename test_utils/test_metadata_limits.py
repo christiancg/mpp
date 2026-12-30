@@ -107,10 +107,10 @@ def wait_for_log(log_path: str, needle: str, timeout_s: float = 10.0) -> bool:
 
 
 def test_a_collection_outgrowing_maxmemory_is_logged():
-    section("A primary-key index larger than maxMemory is logged at runtime and at startup")
+    section("A primary-key index larger than cacheMaxBytes is logged at runtime and at startup")
     work_dir = tempfile.mkdtemp(prefix="mpp-metalimits-outgrow-")
     log_path = os.path.join(work_dir, "server.log")
-    bu.write_config(work_dir, PORT, maxMemory="1mb")
+    bu.write_config(work_dir, PORT, cacheMaxBytes="1mb")
     proc = None
     try:
         proc = bu.start_server(work_dir, log_path, port=PORT)
@@ -131,7 +131,7 @@ def test_a_collection_outgrowing_maxmemory_is_logged():
                             "_id": "missing"})
         check_code("an absent id is still not found", absent, "NOT_FOUND", "404-2")
         check("the runtime warning names the collection", wait_for_log(log_path, RUNTIME_OUTGROW_LOG),
-              "no 'needs about ... more than maxMemory' line in the log")
+              "no 'needs about ... more than cacheMaxBytes' line in the log")
         check("it is logged once", bu.read_log(log_path).count(RUNTIME_OUTGROW_LOG) == 1,
               f"logged {bu.read_log(log_path).count(RUNTIME_OUTGROW_LOG)} times")
         conn.close()

@@ -249,7 +249,7 @@ public class RecordReplacerTest {
                 () -> "compacted=" + (rf.fx.page(0).length() < lengthBefore) + " rowsMoved="
                         + !rf.fx.indexed("c").toFileEntry().equals(cRowBefore));
 
-        rf.vacuum.vacuum(PROJECT, COLL, 0, PageRows.of(rf.fx.store, null, PROJECT, COLL, 0));
+        rf.vacuum.vacuum(PROJECT, COLL, 0, PagePkRows.of(rf.fx.store, null, PROJECT, COLL, 0));
 
         assertEquals(List.of("compacted=true rowsMoved=false"), observed);
         assertTrue(rf.fx.everyRowReadsItsOwnRecord());
@@ -266,7 +266,7 @@ public class RecordReplacerTest {
                                 .rewrites().containsKey(0L)
                         + " compacted=" + (rf.fx.page(0).length() < lengthBefore) + " intents=" + rf.intents());
 
-        rf.vacuum.vacuum(PROJECT, COLL, 0, PageRows.of(rf.fx.store, null, PROJECT, COLL, 0));
+        rf.vacuum.vacuum(PROJECT, COLL, 0, PagePkRows.of(rf.fx.store, null, PROJECT, COLL, 0));
 
         assertEquals(List.of("begun=true compacted=false intents=1"), observed);
         assertTrue(rf.fx.everyRowReadsItsOwnRecord());
@@ -292,7 +292,7 @@ public class RecordReplacerTest {
         final var rows = rf.fx.indexedRows();
         rf.replacer.delete(rf.fx.indexed(id), rows, page -> {
             final List<PkIndexEntry> onPage = rows.stream().filter(row -> row.getPage() == page).toList();
-            return new PageOccupancy(PageRows.liveBytes(onPage), onPage.size());
+            return new PageOccupancy(PagePkRows.liveBytes(onPage), onPage.size());
         });
     }
 

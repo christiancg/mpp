@@ -14,8 +14,8 @@ public final class DeferredApplies {
     private DeferredApplies() {
     }
 
-    public static boolean pending(String collectionId) {
-        return any && (unappliedLogs.contains(collectionId) || vacuumsBehind.contains(collectionId));
+    public static boolean pending(String collIdentifier) {
+        return any && (unappliedLogs.contains(collIdentifier) || vacuumsBehind.contains(collIdentifier));
     }
 
     static synchronized void flag(String projectName, String collName) {

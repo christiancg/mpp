@@ -85,14 +85,14 @@ def fmt_snap(s, pid=None):
     heap_used = stat(mem, "heapUsedBytes") / (1024 * 1024)
     heap_max = stat(mem, "heapMaxBytes") / (1024 * 1024)
     cache = stat(mem, "userCacheBytes") / (1024 * 1024)
-    cap = stat(mem, "maxMemoryBytes") / (1024 * 1024)
+    cap = stat(mem, "cacheMaxBytes") / (1024 * 1024)
     on_disk = stat(tot, "sizeBytes") / (1024 * 1024)
     rss_mb = get_pid_rss_mb(pid) if pid else None
-    rss = "" if rss_mb is None else f" rss={rss_mb:.1f}MB"
-    return (f"heap={heap_used:.1f}/{heap_max:.0f}MB "
+    rss = "" if rss_mb is None else f" rss={rss_mb:.1f}MiB"
+    return (f"heap={heap_used:.1f}/{heap_max:.0f}MiB "
             f"({heap_ratio(mem) * 100:.0f}%)  "
-            f"cache={cache:.2f}MB (cap {cap:.0f}MB)  "
-            f"onDisk={on_disk:.1f}MB  "
+            f"cache={cache:.2f}MiB (cap {cap:.0f}MiB)  "
+            f"onDisk={on_disk:.1f}MiB  "
             f"entries={tot.get('documentCount', 0)}{rss}")
 
 
@@ -223,8 +223,8 @@ def accounting_accuracy(c: Conn, pid):
     heap_delta = loaded_heap - baseline_heap
     ratio = cache_delta / heap_delta if heap_delta > 0 else float("inf")
     low, high = ACCOUNTING_RATIO_BOUNDS
-    check(f"userCacheBytes tracks live heap: cache delta={cache_delta/1024/1024:.1f}MB "
-          f"live heap delta={heap_delta/1024/1024:.1f}MB ratio={ratio:.2f} within [{low}, {high}]",
+    check(f"userCacheBytes tracks live heap: cache delta={cache_delta/1024/1024:.1f}MiB "
+          f"live heap delta={heap_delta/1024/1024:.1f}MiB ratio={ratio:.2f} within [{low}, {high}]",
           low <= ratio <= high,
           detail="the cache's modelled heap matches what the documents and indexes really hold"
           if low <= ratio <= high else "THE CACHE ACCOUNTING DOES NOT TRACK REAL HEAP")
@@ -281,15 +281,15 @@ def cache_stays_bounded_during_bulk_load(c: Conn, cap_bytes: float):
     after_first = samples[1:]
     peak = max(after_first, default=0.0)
     longest = longest_run_over(after_first, budget)
-    print(f"  {len(samples)} samples, peak after the first {peak/1024/1024:.2f}MB, "
-          f"cap {cap_bytes/1024/1024:.2f}MB, longest stretch over cap*{CACHE_CAP_TOLERANCE}: {longest} sample(s)")
+    print(f"  {len(samples)} samples, peak after the first {peak/1024/1024:.2f}MiB, "
+          f"cap {cap_bytes/1024/1024:.2f}MiB, longest stretch over cap*{CACHE_CAP_TOLERANCE}: {longest} sample(s)")
     if len(after_first) < SETTLE_SAMPLES:
         warn("the bulk load finished in under half a second — raise MEM_TEST_SAMPLED_LOAD_DOCS")
-    check(f"userCacheBytes never passes cap*{RUNAWAY_FACTOR}={runaway/1024/1024:.2f}MB during the load",
+    check(f"userCacheBytes never passes cap*{RUNAWAY_FACTOR}={runaway/1024/1024:.2f}MiB during the load",
           peak <= runaway,
           detail="writes wake the sweep as soon as the cache is over its cap" if peak <= runaway
-          else f"peak {peak/1024/1024:.2f}MB: the cache ran away from its cap")
-    check(f"every stretch over cap*{CACHE_CAP_TOLERANCE}={budget/1024/1024:.2f}MB ends within "
+          else f"peak {peak/1024/1024:.2f}MiB: the cache ran away from its cap")
+    check(f"every stretch over cap*{CACHE_CAP_TOLERANCE}={budget/1024/1024:.2f}MiB ends within "
           f"{SETTLE_SAMPLES} samples ({SETTLE_SAMPLES * SAMPLE_INTERVAL_S:.1f}s)",
           longest <= SETTLE_SAMPLES,
           detail="a lookup resize or a batch of in-place growth is evicted by the next sweep"
@@ -356,17 +356,17 @@ def test_hot_index_displaces_cold_index(c: Conn, cap_bytes: float):
     indexed, _ = indexed_ids(c, DISPLACE_COLL, [bu.filter_step("hot", "EQUALS", value)])
     check("every hot EQUALS answered its one document, and the index matches the scan",
           answered and scanned == indexed == [docs[7]["_id"]])
-    print(f"  cache with the cold index {with_cold/1024/1024:.2f}MB, after the hot queries "
-          f"{with_hot/1024/1024:.2f}MB, cap {cap_bytes/1024/1024:.2f}MB")
+    print(f"  cache with the cold index {with_cold/1024/1024:.2f}MiB, after the hot queries "
+          f"{with_hot/1024/1024:.2f}MiB, cap {cap_bytes/1024/1024:.2f}MiB")
     before_drop = cache_bytes(c)
     r = c.send({"type": "DROP_INDEX", "project": PROJECT, "collection": DISPLACE_COLL, "field": "hot"})
     freed = before_drop - cache_bytes(c)
     resident = r.get("status") == "OK" and freed >= DISPLACE_DOCS * DISPLACE_HOT_PAD
-    check(f"dropping the hot index frees its resident list ({freed/1024:.0f}KB >= "
-          f"{DISPLACE_DOCS * DISPLACE_HOT_PAD // 1024}KB): it replaced the colder one", resident,
+    check(f"dropping the hot index frees its resident list ({freed/1024:.0f}KiB >= "
+          f"{DISPLACE_DOCS * DISPLACE_HOT_PAD // 1024}KiB): it replaced the colder one", resident,
           detail="a field index used far more than a resident one displaces it" if resident
           else f"THE HOT INDEX NEVER BECAME RESIDENT ({r})")
-    check(f"userCacheBytes stays within the cap ({with_hot/1024/1024:.2f}MB)",
+    check(f"userCacheBytes stays within the cap ({with_hot/1024/1024:.2f}MiB)",
           with_hot <= cap_bytes * CACHE_CAP_TOLERANCE)
     c.send({"type": "DROP_COLLECTION", "project": PROJECT, "collection": DISPLACE_COLL})
 
@@ -407,7 +407,7 @@ def test_refused_pk_filter_limit_point_scans(c: Conn, cap_bytes: float):
     check("range + SORT + LIMIT 5 answers the five smallest matches in order",
           [row.get("_id") for row in response.get("results") or []] == [f"rp_{i:07d}" for i in range(1001, 1006)],
           detail=str(top))
-    check(f"userCacheBytes stays within the cap ({cache_bytes(c)/1024/1024:.2f}MB)",
+    check(f"userCacheBytes stays within the cap ({cache_bytes(c)/1024/1024:.2f}MiB)",
           cache_bytes(c) <= cap_bytes * CACHE_CAP_TOLERANCE)
     c.send({"type": "DROP_COLLECTION", "project": PROJECT, "collection": REFUSED_PK_COLL})
 
@@ -500,7 +500,7 @@ def teardown(c):
 def mass_insert(c: Conn, pid, rss_samples: list[float], cache_samples: list[float], heap_samples: list[float]):
     section(f"Mass insert: {NUM_COLLECTIONS} collections x {DOCS_PER_COLLECTION} docs "
             f"x {PAYLOAD_BYTES}B "
-            f"(~{(NUM_COLLECTIONS * DOCS_PER_COLLECTION * PAYLOAD_BYTES) // (1024*1024)}MB)")
+            f"(~{(NUM_COLLECTIONS * DOCS_PER_COLLECTION * PAYLOAD_BYTES) // (1024*1024)}MiB)")
 
     samples = {}
     categories = ["alpha", "beta", "gamma", "delta", "epsilon"]
@@ -651,8 +651,8 @@ def assert_cap(label: str, cache_used_bytes: float, cap_bytes: float):
         return
     budget = cap_bytes * CACHE_CAP_TOLERANCE
     check(
-        f"{label}: cache={cache_used_bytes/1024/1024:.2f}MB <= "
-        f"cap*{CACHE_CAP_TOLERANCE}={budget/1024/1024:.2f}MB",
+        f"{label}: cache={cache_used_bytes/1024/1024:.2f}MiB <= "
+        f"cap*{CACHE_CAP_TOLERANCE}={budget/1024/1024:.2f}MiB",
         cache_used_bytes <= budget,
         detail="eviction is bounding the cache" if cache_used_bytes <= budget
         else "EVICTION IS NOT KEEPING UP")
@@ -668,8 +668,8 @@ def assert_heap(label: str, used_ratio: float, high_watermark: float):
 
 def assert_rss_bounded(label: str, max_rss_mb: float, xmx_mb: float):
     envelope = xmx_mb * 2.0
-    check(f"{label}: max RSS {max_rss_mb:.1f}MB <= envelope {envelope:.0f}MB "
-          f"(-Xmx={xmx_mb}MB)",
+    check(f"{label}: max RSS {max_rss_mb:.1f}MiB <= envelope {envelope:.0f}MiB "
+          f"(-Xmx={xmx_mb}MiB)",
           max_rss_mb <= envelope,
           detail=("OS-visible process size respects the configured budget"
                   if max_rss_mb <= envelope else
@@ -681,7 +681,7 @@ def main():
     bu.banner("Extensive memory-bound stress test suite", HOST, PORT)
 
     pid = find_server_pid()
-    print(f"  server pid={pid}  initial rss={get_pid_rss_mb(pid)}MB")
+    print(f"  server pid={pid}  initial rss={get_pid_rss_mb(pid)}MiB")
     if pid is None:
         print("  [ERROR] could not find mpp server PID — is it running?")
         sys.exit(1)
@@ -693,8 +693,8 @@ def main():
     print(f"  after setup — {fmt_snap(snapshot(c), pid)}")
 
     s = snapshot(c)
-    cap_bytes = stat(s.get("memory", {}), "maxMemoryBytes")
-    print(f"  configured cap = {cap_bytes/1024/1024:.0f}MB")
+    cap_bytes = stat(s.get("memory", {}), "cacheMaxBytes")
+    print(f"  configured cap = {cap_bytes/1024/1024:.0f}MiB")
 
     test_hot_index_displaces_cold_index(c, cap_bytes)
     test_refused_pk_filter_limit_point_scans(c, cap_bytes)
@@ -725,18 +725,18 @@ def main():
     on_disk = stat(final_total, "sizeBytes")
 
     print(f"\n  Peaks across {len(cache_samples)} snapshots: "
-          f"cache_max={max_cache_seen/1024/1024:.2f}MB "
+          f"cache_max={max_cache_seen/1024/1024:.2f}MiB "
           f"heap_max={max_heap_seen*100:.1f}% "
-          f"rss_max={max_rss_seen:.1f}MB "
-          f"on_disk_final={on_disk/1024/1024:.1f}MB")
+          f"rss_max={max_rss_seen:.1f}MiB "
+          f"on_disk_final={on_disk/1024/1024:.1f}MiB")
 
     section("Memory-cap assertions")
     assert_cap("peak userCacheBytes vs cap", max_cache_seen, cap_bytes)
     assert_cap("final userCacheBytes vs cap", stat(final_memory, "userCacheBytes"), cap_bytes)
 
     if on_disk > cap_bytes:
-        check(f"on-disk size {on_disk/1024/1024:.1f}MB > cap "
-              f"{cap_bytes/1024/1024:.0f}MB → cache MUST be a subset",
+        check(f"on-disk size {on_disk/1024/1024:.1f}MiB > cap "
+              f"{cap_bytes/1024/1024:.0f}MiB → cache MUST be a subset",
               stat(final_memory, "userCacheBytes") < on_disk,
               detail="cache holds a strict subset of total data — eviction in effect")
     else:

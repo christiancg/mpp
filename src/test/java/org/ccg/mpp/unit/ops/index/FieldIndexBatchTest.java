@@ -272,7 +272,7 @@ public class FieldIndexBatchTest {
         document("d1", "value");
         registerIndex();
         IndexHelper.dropIndex(TestGlobals.PROJECT, TestGlobals.COLL, FIELD);
-        AdminOperationHelper.deleteIndex(TestGlobals.PROJECT, TestGlobals.COLL, FIELD);
+        AdminOperationHelper.dropIndex(TestGlobals.PROJECT, TestGlobals.COLL, FIELD);
 
         IndexHelper.bulkUpdateIndexes(TestGlobals.PROJECT, TestGlobals.COLL, List.of("d1"));
 

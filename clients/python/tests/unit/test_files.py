@@ -10,7 +10,6 @@ from mpp import (
     AsyncProjectFiles,
     ConflictError,
     FileChangedError,
-    FileEncoding,
     FileKind,
     FileWriteMode,
     MappingError,
@@ -54,7 +53,7 @@ async def test_bytes_travel_as_base64_and_text_as_utf8() -> None:
     binary = bytes(range(256))
     written = await files.write("/bin/all.dat", binary)
     assert channel.last()["encoding"] == "base64"
-    assert (written.path, written.size) == ("/bin/all.dat", 256)
+    assert (written.path, written.size_bytes) == ("/bin/all.dat", 256)
     await files.write("/notes.txt", "héllo")
     assert (channel.last()["encoding"], channel.last()["content"]) == ("utf8", "héllo")
     assert fake.files["/notes.txt"] == "héllo".encode()
@@ -73,11 +72,11 @@ async def test_append_and_conditional_writes_send_their_mode() -> None:
     assert channel.last()["ifVersion"] == "0"
 
 
-async def test_read_range_decodes_both_encodings() -> None:
+async def test_read_range_returns_one_window() -> None:
     channel, fake, files = _faked()
     fake.put("/a.txt", b"hello world")
-    window = await files.read_range("/a.txt", 6, 3, encoding=FileEncoding.UTF8)
-    assert (window.content, window.offset, window.size, window.eof) == (b"wor", 6, 11, False)
+    window = await files.read_range("/a.txt", 6, 3)
+    assert (window.content, window.offset, window.size_bytes, window.eof) == (b"wor", 6, 11, False)
     whole = await files.read_range("/a.txt")
     assert "length" not in channel.last()
     assert (whole.content, whole.eof, whole.path, whole.version) == (b"hello world", True, "/a.txt", "1")
@@ -87,11 +86,16 @@ async def test_the_reply_fixtures_decode() -> None:
     names = ("ok.write_file", "ok.read_file", "ok.stat_file", "ok.delete_file", "ok.move_file", "ok.make_directory")
     files = _files(_replying(*names))
     written = await files.write("/public/index.html", b"<h1>hi</h1>")
-    assert (written.version, written.size) == ("117673399272407040", 11)
+    assert (written.version, written.size_bytes) == ("117673399272407040", 11)
     window = await files.read_range("/public/index.html")
     assert (window.content, window.eof) == (b"<h1>hi</h1>", True)
     info = await files.stat("/public")
-    assert (info.kind, info.size, info.updated_at, info.is_directory) == (FileKind.DIRECTORY, 0, 1795553577765, True)
+    assert (info.kind, info.size_bytes, info.updated_at, info.is_directory) == (
+        FileKind.DIRECTORY,
+        0,
+        1795553577765,
+        True,
+    )
     assert await files.delete("/public", recursive=True) == 2
     moved = await files.move("/public", "/www")
     assert (moved.path, moved.version, moved.moved_count) == ("/www", "117673399272407040", 2)
@@ -103,7 +107,7 @@ async def test_missing_fields_decode_to_defaults() -> None:
     files = _files(RecordingChannel())
     assert await files.delete("/gone") == 0
     info = await files.stat("/x")
-    assert (info.path, info.size, info.version, info.is_directory) == ("", 0, "", False)
+    assert (info.path, info.size_bytes, info.version, info.is_directory) == ("", 0, "", False)
     assert [entry async for entry in files.list()] == []
 
 
@@ -147,7 +151,7 @@ async def test_upload_writes_chunks_to_a_sibling_then_moves_it() -> None:
     ]
     move = channel.last()
     assert (move["type"], move["from"], move["to"], move["overwrite"]) == ("MOVE_FILE", staging, "/data/big.bin", True)
-    assert (written.path, written.size) == ("/data/big.bin", 10)
+    assert (written.path, written.size_bytes) == ("/data/big.bin", 10)
     assert fake.files == {"/data/big.bin": b"0123456789"}
 
 
@@ -165,7 +169,7 @@ async def test_an_empty_upload_creates_an_empty_file() -> None:
     written = await files.upload("/empty", [])
     assert [request["type"] for request in channel.requests] == ["WRITE_FILE", "MOVE_FILE"]
     assert channel.requests[0]["content"] == ""
-    assert (fake.files, written.size) == ({"/empty": b""}, 0)
+    assert (fake.files, written.size_bytes) == ({"/empty": b""}, 0)
 
 
 @pytest.mark.usefixtures("small_chunks")

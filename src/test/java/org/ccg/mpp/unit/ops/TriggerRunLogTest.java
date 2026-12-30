@@ -290,7 +290,7 @@ public class TriggerRunLogTest {
 
         final var pending = TriggerRunLog.pending();
         assertEquals(1, pending.size());
-        assertEquals(recent, pending.getFirst().getRunId());
+        assertEquals(recent, pending.getFirst().getTriggerRunId());
     }
 
     @Test

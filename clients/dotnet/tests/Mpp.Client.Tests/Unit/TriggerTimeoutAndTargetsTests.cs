@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using System.Text.Json.Nodes;
 using System.Threading.Tasks;
+using Mpp.Client.Internal;
 using Mpp.Client.Scripting;
 using Mpp.Client.Tests.Support;
 using Xunit;
@@ -69,9 +70,27 @@ public sealed class TriggerTimeoutAndTargetsTests
     {
         ReplyWith("ok.list_middlewares_targets");
         var match = (await _recorder.Shop.Middlewares().ListAsync()).Single().Match!;
-        Assert.Equal(["FILE"], match.GetList("targets")!.Select(target => target!.ToString()));
-        var rule = match.GetList("exclude")!.Single() as Document;
-        Assert.Equal(["FILE", "UNROUTED"], rule!.GetList("targets")!.Select(target => target!.ToString()));
+        Assert.Equal([MiddlewareTarget.File], match.Targets!);
+        Assert.Equal([MiddlewareTarget.File, MiddlewareTarget.Unrouted], match.Exclude!.Single().Targets!);
+    }
+
+    [Fact]
+    public void ListedMatchDecodesEveryCriterionAndSkipsUnknownNames()
+    {
+        var row = Document.Parse("""
+            {"match":{"methods":["DELETE","TRACE"],"pathPrefix":"/orders","entrypoints":["getOrder"],
+            "exclude":[{"methods":["GET"],"entrypoints":["listOrders"]},7,{"pathPrefix":"/open"}]}}
+            """);
+        var match = Descriptors.Middleware(row).Match!;
+        Assert.Equal([EntrypointMethod.Delete], match.Methods!);
+        Assert.Equal("/orders", match.PathPrefix);
+        Assert.Equal(["getOrder"], match.Entrypoints!);
+        Assert.Null(match.Targets);
+        Assert.Equal(2, match.Exclude!.Count);
+        Assert.Equal([EntrypointMethod.Get], match.Exclude[0].Methods!);
+        Assert.Equal(["listOrders"], match.Exclude[0].Entrypoints!);
+        Assert.Equal(new MiddlewareCriteria { PathPrefix = "/open" }, match.Exclude[1]);
+        Assert.Null(Descriptors.Middleware(Document.Parse("{}")).Match);
     }
 
     private void ReplyWith(string fixture)

@@ -1,5 +1,5 @@
 import { prettyJson, ResourceFileKind, type IndexSpec } from "./codecs.js";
-import { FILES_FOLDER, ItemKind, type MirrorItem } from "./layout.js";
+import { FILES_FOLDER, ItemKind, nameProblem, type MirrorItem } from "./layout.js";
 
 export type CreatableResourceKind = typeof ResourceFileKind.CONFIG | typeof ResourceFileKind.SERVICE;
 
@@ -12,7 +12,6 @@ export function ping() {
 }
 `;
 
-const COLLECTION_NAME = /^[A-Za-z0-9_-]{3,64}$/;
 const MAX_FILE_NAME = 255;
 const PRINTABLE_ASCII = /^[\x20-\x7e]+$/;
 const FORBIDDEN_IN_FILE_NAME = /[/\\:*?"<>|%#]/;
@@ -30,8 +29,9 @@ export function resourceTemplates(name: string, kind: CreatableResourceKind): re
 }
 
 export function collectionNameProblem(value: string, taken: Iterable<string>): string | undefined {
-    if (!COLLECTION_NAME.test(value)) {
-        return "3 to 64 letters, digits, _ and -";
+    const problem = nameProblem(value);
+    if (problem !== undefined) {
+        return problem;
     }
     const folded = value.toLowerCase();
     const clash = [...taken].find((name) => name.toLowerCase() === folded);

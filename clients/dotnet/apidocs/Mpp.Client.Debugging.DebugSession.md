@@ -8,7 +8,7 @@ Changes which runs the session stops.
 @param kinds the kinds of run to stop, or null to keep the current ones
 @param pauseOnThrow whether to stop where a run throws, or null to keep the current setting
 @param ct cancels the wait
-@returns the cluster nodes the session reaches
+@returns the ids of the cluster nodes the session reaches
 
 ## ControlAsync(string, DebugAction, CancellationToken)
 Resumes, steps, pauses or releases a run.
@@ -46,8 +46,8 @@ The session's id.
 ## IsActive
 Whether the session is still attached: false once it is detached, ended by the server or its connection is lost.
 
-## Nodes
-The cluster nodes the session reaches, as the last reply reported them.
+## NodeIds
+The ids of the cluster nodes the session reaches, as the last reply reported them.
 
 ## PauseAsync(CancellationToken)
 Pauses the next run of the project that reaches a statement, with reason `pause`.

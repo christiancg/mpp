@@ -130,9 +130,9 @@ public class ListenProcessorThread implements Runnable {
     }
 
     private List<JsonObject> rerunOutsideAnyApply(ListenGroup group) {
-        final var before = manager.applySnapshot(group.collectionKeys());
+        final var before = manager.applySnapshot(group.collIdentifiers());
         if (before == null) {
-            manager.holdBack(group.id(), group.collectionKeys());
+            manager.holdBack(group.id(), group.collIdentifiers());
             return null;
         }
         final List<JsonObject> results;
@@ -147,7 +147,7 @@ public class ListenProcessorThread implements Runnable {
             return null;
         }
         if (!manager.unchangedSince(before)) {
-            manager.holdBack(group.id(), group.collectionKeys());
+            manager.holdBack(group.id(), group.collIdentifiers());
             return null;
         }
         return results;

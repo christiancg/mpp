@@ -12,7 +12,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import org.ccg.mpp.cache.Cache;
-import org.ccg.mpp.cache.CacheableResource;
+import org.ccg.mpp.cache.CachedItem;
 import org.ccg.mpp.cache.FieldIndexLookup;
 import org.ccg.mpp.cache.Measure;
 import org.ccg.mpp.cache.UserCache;
@@ -71,8 +71,7 @@ public class UserCacheRunningTotalTest {
     }
 
     private static long listedBytes(UserCache cache) {
-        return cache.listCacheableResources(Measure.REMEMBERED).stream()
-                .mapToLong(CacheableResource::estimatedSizeBytes).sum();
+        return cache.listCachedItems(Measure.REMEMBERED).stream().mapToLong(CachedItem::estimatedSizeBytes).sum();
     }
 
     private void underLock(String collName, ThrowingRunnable body) throws Exception {
@@ -123,7 +122,7 @@ public class UserCacheRunningTotalTest {
         assertEquals(listedBytes(cache), cache.footprintBytes());
         cache.evictProject(PROJECT);
         assertEquals(0L, cache.footprintBytes());
-        assertTrue(cache.listCacheableResources().isEmpty());
+        assertTrue(cache.listCachedItems().isEmpty());
     }
 
     @Test

@@ -140,7 +140,7 @@ public sealed class DirectoryUploadTests : IDisposable
                 Assert.Equal(0, mkfifo.ExitCode);
             }
             var result = await Files.UploadDirectoryAsync(_local.FullName, "/l");
-            Assert.Equal(2, result.Uploaded);
+            Assert.Equal(2, result.UploadedCount);
             Assert.Equal(["/l"], PathsOf("MAKE_DIRECTORY"));
             Assert.Equal(["/l/file-link.txt", "/l/real.txt"], Sent("MOVE_FILE").Select(request => Text(request, "to")));
             Assert.Equal("linked", Encoding.UTF8.GetString(Convert.FromBase64String(Text(Sent("WRITE_FILE").First(), "content"))));
@@ -172,7 +172,7 @@ public sealed class DirectoryUploadTests : IDisposable
         {
             ["path"] = entry.Path,
             ["kind"] = entry.Kind,
-            ["size"] = 1,
+            ["sizeBytes"] = 1,
             ["version"] = "1",
             ["updatedAt"] = 1,
         })]),

@@ -2,7 +2,7 @@ import type { MppClient } from "mpp-client";
 import * as vscode from "vscode";
 import { collectionNameProblem } from "../core/creation.js";
 import { indexesIn } from "../core/indexes.js";
-import { isName, ItemKind, pathOf } from "../core/layout.js";
+import { ItemKind, nameProblem, pathOf } from "../core/layout.js";
 import type { ConnectionStore } from "./connection-store.js";
 import type { Mirror, Mirrors } from "./mirrors.js";
 import type { Output } from "./output.js";
@@ -85,7 +85,7 @@ export class AdminCommands {
         const username = await vscode.window.showInputBox({
             prompt: `Name of the new user on ${connection}`,
             ignoreFocusOut: true,
-            validateInput: (value) => (isName(value) ? undefined : "1 to 64 letters, digits, _ and -"),
+            validateInput: nameProblem,
         });
         const password = username === undefined ? undefined : await askNewPassword(username);
         const role =
@@ -311,8 +311,9 @@ export class AdminCommands {
 }
 
 function sharedModuleNameProblem(value: string, taken: ReadonlySet<string>): string | undefined {
-    if (!isName(value)) {
-        return "letters, digits, _ and - only, at most 64";
+    const problem = nameProblem(value);
+    if (problem !== undefined) {
+        return problem;
     }
     return taken.has(value) ? `shared/${value} already exists: edit it in the mirror instead` : undefined;
 }

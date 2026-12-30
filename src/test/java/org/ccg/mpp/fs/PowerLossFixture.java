@@ -89,7 +89,7 @@ final class PowerLossFixture implements Forcer, AutoCloseable {
     }
 
     static void restart(FilePaths paths, String projectName, String collName) {
-        final var root = new File(paths.dbPath());
+        final var root = new File(paths.dataPath());
         WriteAheadLog.forgetUnder(root);
         WriteIntentJournal.forgetUnder(root);
         PageLengths.forgetUnder(root);

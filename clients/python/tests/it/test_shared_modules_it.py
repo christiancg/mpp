@@ -65,7 +65,7 @@ async def test_shared_modules_are_saved_listed_imported_refused_and_deleted(
     assert (await shop.procedures().call("uses_numbers")).value == 1
 
     users = client.admin().users()
-    await users.create("reader", READER_PASSWORD, Permissions(projects={"shared_it": DataPermission.READ}))
+    await users.create("reader", READER_PASSWORD, Permissions(project_permissions={"shared_it": DataPermission.READ}))
     try:
         reader_settings = settings_for(server, credentials=Credentials("reader", READER_PASSWORD))
         async with await AsyncMppClient.connect(reader_settings) as reader:

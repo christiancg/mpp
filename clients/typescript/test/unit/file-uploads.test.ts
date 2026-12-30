@@ -41,7 +41,7 @@ function recordingSink(failMove = false, failDiscard = false) {
     const sink: UploadSink = {
         write: (path, chunk, mode) => {
             calls.push(`${mode} ${[...chunk].join(",")}`);
-            return Promise.resolve({ path, version: "1", size: chunk.byteLength });
+            return Promise.resolve({ path, version: "1", sizeBytes: chunk.byteLength });
         },
         move: (_, to) => {
             calls.push(`MOVE ${to}`);
@@ -78,13 +78,13 @@ describe("chunked uploads", () => {
     test("the first chunk creates the staging file, the rest append, and a move places it", async () => {
         const { calls, sink } = recordingSink();
         const placed = await upload(sink, "/docs/report.pdf", piecesOf([1, 2], [3, 4, 5]), 2);
-        expect(placed).toEqual({ path: "/docs/report.pdf", version: "9", size: 5 });
+        expect(placed).toEqual({ path: "/docs/report.pdf", version: "9", sizeBytes: 5 });
         expect(calls).toEqual(["CREATE 1,2", "APPEND 3,4", "APPEND 5", "MOVE /docs/report.pdf"]);
     });
 
     test("an empty source still creates an empty file", async () => {
         const { calls, sink } = recordingSink();
-        expect(await upload(sink, "/docs/report.pdf", piecesOf(), 2)).toMatchObject({ size: 0 });
+        expect(await upload(sink, "/docs/report.pdf", piecesOf(), 2)).toMatchObject({ sizeBytes: 0 });
         expect(calls).toEqual(["CREATE ", "MOVE /docs/report.pdf"]);
     });
 
@@ -96,7 +96,7 @@ describe("chunked uploads", () => {
         await expect(upload(failing.sink, "/docs/report.pdf", piecesOf([1]), 2)).rejects.toThrow("move refused");
     });
 
-    test("the facade writes 4 MB chunks to the sibling and moves it over the target", async () => {
+    test("the facade writes 4 MiB chunks to the sibling and moves it over the target", async () => {
         const { channel, files } = setup((request) =>
             request.type === "MOVE_FILE"
                 ? ok(request, { path: request.to as string, version: "5", movedCount: 1 })
@@ -104,7 +104,7 @@ describe("chunked uploads", () => {
         );
         const data = new Uint8Array(9 * MB).map((_, index) => index % 251);
         const placed = await files.upload("/docs/report.pdf", bytesOf(data.subarray(0, 10), data.subarray(10)));
-        expect(placed).toEqual({ path: "/docs/report.pdf", version: "5", size: 9 * MB });
+        expect(placed).toEqual({ path: "/docs/report.pdf", version: "5", sizeBytes: 9 * MB });
         const writes = channel.requests.filter((request) => request.type === "WRITE_FILE");
         expect(writes.map((request) => [request.mode, request.encoding, request.createParents])).toEqual([
             ["CREATE", "base64", true],

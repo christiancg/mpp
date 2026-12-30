@@ -1,7 +1,7 @@
 package org.ccg.mpp.unit.cluster;
 
 import static org.ccg.mpp.test.Tx2pcFixtures.SELF_ADDRESS;
-import static org.ccg.mpp.test.Tx2pcFixtures.collectionId;
+import static org.ccg.mpp.test.Tx2pcFixtures.collIdentifier;
 import static org.ccg.mpp.test.Tx2pcFixtures.findStatus;
 import static org.ccg.mpp.test.Tx2pcFixtures.saveOp;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -170,7 +170,8 @@ public class Tx2pcRecoveryTest {
         delPayload.add("_id", new JsonString("mix-del"));
         AdminOperationHelper.saveTransactionOp(new AdminTransactionEntry(transactionId, "client", 2,
                 AdminTransactionEntry.OP_TYPE_DELETE, TestGlobals.PROJECT, TestGlobals.COLL, delPayload));
-        Tx2pcLog.recordParticipantPrepared(transactionId, SELF_ADDRESS, List.of(SELF_ADDRESS), List.of(collectionId()));
+        Tx2pcLog.recordParticipantPrepared(transactionId, SELF_ADDRESS, List.of(SELF_ADDRESS),
+                List.of(collIdentifier()));
         Tx2pcLog.recordCoordinatorCommit(transactionId, null, List.of(SELF_ADDRESS));
 
         recovery.recover();
@@ -252,7 +253,7 @@ public class Tx2pcRecoveryTest {
     public void test_a_slice_halted_between_its_decided_and_prepared_markers_is_not_left_in_doubt() throws Exception {
         final var transactionId = "16161616-1616-1616-1616-161616161616";
         seedPreparedSlice(transactionId, "rec-both-markers", "127.0.0.1:1", List.of("127.0.0.1:1", SELF_ADDRESS));
-        TxCommitLog.recordLocalCommit(transactionId, Tx2pcLog.sliceOpIds(transactionId), List.of(collectionId()));
+        TxCommitLog.recordLocalCommit(transactionId, Tx2pcLog.sliceOpIds(transactionId), List.of(collIdentifier()));
 
         assertTrue(TransactionRecovery.finishLocalCommit(transactionId));
 

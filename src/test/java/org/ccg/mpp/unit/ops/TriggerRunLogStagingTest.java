@@ -120,8 +120,8 @@ public class TriggerRunLogStagingTest {
         assertTrue(sunk.size() > 1, "the run spans several chunks");
         assertEquals(List.of(), TriggerRunLog.pending(), "a sink writes nothing itself");
         assertEquals(entries.size(), sunk.stream().mapToInt(chunk -> chunk.getIds().size()).sum());
-        assertTrue(sunk.stream()
-                .allMatch(chunk -> runId.equals(chunk.getRunId()) && chunk.getStatus() == TriggerRunStatus.STAGED));
+        assertTrue(sunk.stream().allMatch(
+                chunk -> runId.equals(chunk.getTriggerRunId()) && chunk.getStatus() == TriggerRunStatus.STAGED));
         AdminOperationHelper.saveTriggerRuns(sunk);
         assertEquals(sunk.size(), TriggerRunLog.pending().size());
         assertEquals(sunk.size(), TriggerRunLog.recordIdsFor(runId).size());
@@ -257,7 +257,8 @@ public class TriggerRunLogStagingTest {
         TriggerRunLog.recordDeterministic(descriptor(EventType.CREATED, entriesSpanningSeveralChunks()), TRANSACTION_ID,
                 runId);
 
-        final var chunks = TriggerRunLog.pending().stream().filter(entry -> runId.equals(entry.getRunId())).toList();
+        final var chunks = TriggerRunLog.pending().stream().filter(entry -> runId.equals(entry.getTriggerRunId()))
+                .toList();
         assertTrue(chunks.size() > 1);
         assertTrue(chunks.stream().allMatch(entry -> TRANSACTION_ID.equals(entry.getTransactionId())),
                 "every chunk of a deterministic run must name the transaction that staged it");

@@ -911,7 +911,7 @@ def test_dropping_a_joined_collection_ends_the_listen(writer: Conn, listener: Co
     joined = "listen_joined_coll"
     writer.send({"type": "CREATE_COLLECTION", "project": PROJECT, "collection": joined})
     steps = [{"type": "JOIN", "joinCollection": joined, "localField": "ref", "remoteField": "_id",
-              "asField": "joined"}]
+              "resultField": "joined"}]
     r = listen(listener, steps)
     check_status("LISTEN with a JOIN registered", r, "OK")
     listen_id = r.get("listenId")

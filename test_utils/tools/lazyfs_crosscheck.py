@@ -27,7 +27,7 @@ from lazyfs.container import LazyFsContainer, LazyFsDied
 
 ALL = "all"
 SETTINGS = {"maxPageBytes": "8kb", "maxDocumentBytes": "4kb", "walCheckpointBytes": "4kb", "walIdleCheckpointMs": 200,
-            "maxMemory": "1mb", "syncWrites": True, "faultInjectionEnabled": True}
+            "cacheMaxBytes": "1mb", "syncWrites": True, "faultInjectionEnabled": True}
 REBUILD = "lazyfs clear-cache"
 DEFAULT_BUDGET_S = 3600.0
 COMPARE_REPLAYS = 3

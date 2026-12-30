@@ -112,7 +112,7 @@ final class SnapshotTestSupport {
         String afterId = null;
         while (true) {
             final var page = page(snapshotId, coll, afterId, limit);
-            documents.addAll(page.getResults());
+            documents.addAll(page.getDocuments());
             if (page.isDone()) {
                 return documents;
             }

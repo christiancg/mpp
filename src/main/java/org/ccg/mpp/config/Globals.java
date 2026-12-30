@@ -154,8 +154,9 @@ public final class Globals {
     public static final int INLINE_FRAME_MAX_BYTES = 16 * 1024;
     public static final long RESPONSE_BUDGET_FLOOR_BYTES = 64L * 1024;
     public static final long SCRIPT_HISTORY_COALESCE_MS = 50L;
-    public static final double AUTO_MAX_MEMORY_HEAP_FRACTION = 0.40;
-    public static final double MAX_MEMORY_HEAP_CEILING = 0.60;
+    public static final double AUTO_CACHE_HEAP_FRACTION = 0.40;
+    public static final double CACHE_HEAP_CEILING = 0.60;
+    public static final double AUTO_UNSENT_RESPONSE_HEAP_FRACTION = 0.25;
     public static final double AUTO_AGGREGATE_RESULT_HEAP_FRACTION = 0.25;
     public static final double AUTO_AGGREGATE_TOTAL_HEAP_FRACTION = 0.25;
     public static final double AUTO_TRANSACTION_TOTAL_HEAP_FRACTION = 0.25;

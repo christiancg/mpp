@@ -8,7 +8,6 @@ from mpp.aio.files import AsyncProjectFiles
 from mpp.file_types import (
     DirectoryCreated,
     DirectoryUploadResult,
-    FileEncoding,
     FileInfo,
     FileMoved,
     FileRange,
@@ -51,10 +50,8 @@ class ProjectFiles:
     ) -> DirectoryUploadResult:
         return self._runtime.run(self._inner.upload_directory(local, remote, delete_extra=delete_extra))
 
-    def read_range(
-        self, path: str, offset: int = 0, length: int | None = None, *, encoding: FileEncoding = FileEncoding.BASE64
-    ) -> FileRange:
-        return self._runtime.run(self._inner.read_range(path, offset, length, encoding=encoding))
+    def read_range(self, path: str, offset: int = 0, length: int | None = None) -> FileRange:
+        return self._runtime.run(self._inner.read_range(path, offset, length))
 
     def read(self, path: str) -> bytes:
         return self._runtime.run(self._inner.read(path))

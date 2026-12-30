@@ -64,7 +64,7 @@ public final class MidOps {
     }
 
     public static MidOperation cast(String field, CustomType customType) {
-        return new CastOperation(field, CastType.JSON_CUSTOM, customType);
+        return new CastOperation(field, CastType.CUSTOM, customType);
     }
 
     public static MidOperation script(String source) {

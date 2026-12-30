@@ -63,14 +63,14 @@ public class IndexHelperFoldTest {
     public void setUp() throws Exception {
         TestUtils.standardInitialSetup();
         TestUtils.createTestProjectAndCollection();
-        savedMaxMemory = TestUtils.getPrivateField(configuration, "maxMemoryBytes", Long.class);
+        savedMaxMemory = TestUtils.getPrivateField(configuration, "cacheMaxBytes", Long.class);
     }
 
     @AfterEach
     public void tearDown() throws Exception {
         TestUtils.setPrivateStaticField(FieldIndexFolds.class, "fs", realFs);
         TestUtils.setPrivateStaticField(Class.forName(SLOT_CLASS), "fs", realFs);
-        TestUtils.setPrivateField(configuration, "maxMemoryBytes", savedMaxMemory);
+        TestUtils.setPrivateField(configuration, "cacheMaxBytes", savedMaxMemory);
         TestUtils.releaseAllLocks();
         TestUtils.standardTearDown();
     }
@@ -200,7 +200,7 @@ public class IndexHelperFoldTest {
     @Test
     public void aRefusedTypeAppendsWithTheRefusedThreshold() throws Exception {
         indexTheField();
-        TestUtils.setPrivateField(configuration, "maxMemoryBytes", Globals.CACHE_DISABLED);
+        TestUtils.setPrivateField(configuration, "cacheMaxBytes", Globals.CACHE_DISABLED);
         cache.evictFieldIndexAllTypes(TestGlobals.PROJECT, TestGlobals.COLL, FIELD);
         final var spied = spy(realFs);
         TestUtils.setPrivateStaticField(Class.forName(SLOT_CLASS), "fs", spied);
@@ -300,7 +300,7 @@ public class IndexHelperFoldTest {
         assertNotNull(logOnly);
         assertTrue(logOnly.pastResidentCeiling(), "a log-only fold is never deferred");
         indexTheField();
-        TestUtils.setPrivateField(configuration, "maxMemoryBytes", Globals.CACHE_DISABLED);
+        TestUtils.setPrivateField(configuration, "cacheMaxBytes", Globals.CACHE_DISABLED);
         cache.evictFieldIndexAllTypes(TestGlobals.PROJECT, TestGlobals.COLL, FIELD);
         final var folded = foldedLogLengths();
 

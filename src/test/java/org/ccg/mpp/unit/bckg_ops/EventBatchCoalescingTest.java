@@ -5,8 +5,8 @@ import java.util.ArrayList;
 import java.util.List;
 import org.ccg.mpp.bckg_ops.EventProcessorHelper;
 import org.ccg.mpp.bckg_ops.PendingIndexWrites;
-import org.ccg.mpp.bckg_ops.events.BulkEntityEvent;
-import org.ccg.mpp.bckg_ops.events.EntityEvent;
+import org.ccg.mpp.bckg_ops.events.BulkDocumentEvent;
+import org.ccg.mpp.bckg_ops.events.DocumentEvent;
 import org.ccg.mpp.bckg_ops.events.Event;
 import org.ccg.mpp.bckg_ops.events.EventType;
 import org.ccg.mpp.cache.Cache;
@@ -67,14 +67,14 @@ public class EventBatchCoalescingTest {
         final var batched = new ArrayList<Event>();
         final var inserted = new ArrayList<DbEntry>();
         for (var i = 0; i < 12; i++) {
-            batched.add(new EntityEvent(EventType.CREATED, TestGlobals.PROJECT, TestGlobals.COLL, entry("id" + i)));
+            batched.add(new DocumentEvent(EventType.CREATED, TestGlobals.PROJECT, TestGlobals.COLL, entry("id" + i)));
             final var other = entry("id" + i);
             other.setCollectionName(OTHER_COLL);
             inserted.add(other);
         }
 
         EventProcessorHelper.processBatch(batched);
-        EventProcessorHelper.processEvent(new BulkEntityEvent(TestGlobals.PROJECT, OTHER_COLL, inserted, List.of()));
+        EventProcessorHelper.processEvent(new BulkDocumentEvent(TestGlobals.PROJECT, OTHER_COLL, inserted, List.of()));
 
         Assertions.assertEquals(12, totalEntryCount(TestGlobals.COLL));
         Assertions.assertEquals(totalEntryCount(OTHER_COLL), totalEntryCount(TestGlobals.COLL),
@@ -86,7 +86,7 @@ public class EventBatchCoalescingTest {
         seedCollections();
         final var batch = new ArrayList<Event>();
         for (var i = 0; i < 6; i++) {
-            batch.add(new EntityEvent(EventType.CREATED, TestGlobals.PROJECT, TestGlobals.COLL, entry("once" + i)));
+            batch.add(new DocumentEvent(EventType.CREATED, TestGlobals.PROJECT, TestGlobals.COLL, entry("once" + i)));
         }
         try (var admin = Mockito.mockStatic(AdminOperationHelper.class, Mockito.CALLS_REAL_METHODS)) {
             EventProcessorHelper.processBatch(batch);
@@ -105,7 +105,7 @@ public class EventBatchCoalescingTest {
         final var batch = new ArrayList<Event>();
         for (var i = 0; i < 8; i++) {
             pending.mark(TestGlobals.PROJECT, TestGlobals.COLL, "id" + i);
-            batch.add(new EntityEvent(EventType.CREATED, TestGlobals.PROJECT, TestGlobals.COLL, entry("id" + i)));
+            batch.add(new DocumentEvent(EventType.CREATED, TestGlobals.PROJECT, TestGlobals.COLL, entry("id" + i)));
         }
 
         EventProcessorHelper.processBatch(batch);
@@ -118,12 +118,12 @@ public class EventBatchCoalescingTest {
         seedCollections();
         final var batch = new ArrayList<Event>();
         for (var i = 0; i < 5; i++) {
-            batch.add(new EntityEvent(EventType.CREATED, TestGlobals.PROJECT, TestGlobals.COLL, entry("a" + i)));
+            batch.add(new DocumentEvent(EventType.CREATED, TestGlobals.PROJECT, TestGlobals.COLL, entry("a" + i)));
         }
         for (var i = 0; i < 3; i++) {
             final var dbEntry = entry("b" + i);
             dbEntry.setCollectionName(OTHER_COLL);
-            batch.add(new EntityEvent(EventType.CREATED, TestGlobals.PROJECT, OTHER_COLL, dbEntry));
+            batch.add(new DocumentEvent(EventType.CREATED, TestGlobals.PROJECT, OTHER_COLL, dbEntry));
         }
 
         EventProcessorHelper.processBatch(batch);
@@ -139,9 +139,9 @@ public class EventBatchCoalescingTest {
         seedCollections();
 
         final var batched = new ArrayList<Event>();
-        batched.add(new EntityEvent(EventType.CREATED, TestGlobals.PROJECT, TestGlobals.COLL, entry("id0")));
-        batched.add(new EntityEvent(EventType.UPDATED, TestGlobals.PROJECT, TestGlobals.COLL, entry("id0")));
-        batched.add(new EntityEvent(EventType.CREATED, TestGlobals.PROJECT, TestGlobals.COLL, entry("id1")));
+        batched.add(new DocumentEvent(EventType.CREATED, TestGlobals.PROJECT, TestGlobals.COLL, entry("id0")));
+        batched.add(new DocumentEvent(EventType.UPDATED, TestGlobals.PROJECT, TestGlobals.COLL, entry("id0")));
+        batched.add(new DocumentEvent(EventType.CREATED, TestGlobals.PROJECT, TestGlobals.COLL, entry("id1")));
         EventProcessorHelper.processBatch(batched);
 
         final var inserted = new ArrayList<DbEntry>();
@@ -153,7 +153,7 @@ public class EventBatchCoalescingTest {
         final var updated = entry("id0");
         updated.setCollectionName(OTHER_COLL);
         EventProcessorHelper
-                .processEvent(new BulkEntityEvent(TestGlobals.PROJECT, OTHER_COLL, inserted, List.of(updated)));
+                .processEvent(new BulkDocumentEvent(TestGlobals.PROJECT, OTHER_COLL, inserted, List.of(updated)));
 
         Assertions.assertEquals(2, totalEntryCount(TestGlobals.COLL));
         Assertions.assertEquals(totalEntryCount(OTHER_COLL), totalEntryCount(TestGlobals.COLL),
@@ -164,10 +164,10 @@ public class EventBatchCoalescingTest {
     public void test_a_create_and_delete_of_one_id_in_a_group_count_every_created_id() throws Exception {
         seedCollections();
         final var batched = new ArrayList<Event>();
-        batched.add(new EntityEvent(EventType.CREATED, TestGlobals.PROJECT, TestGlobals.COLL, entry("flip")));
-        batched.add(new EntityEvent(EventType.DELETED, TestGlobals.PROJECT, TestGlobals.COLL, entry("flip")));
-        batched.add(new EntityEvent(EventType.CREATED, TestGlobals.PROJECT, TestGlobals.COLL, entry("flip")));
-        batched.add(new EntityEvent(EventType.CREATED, TestGlobals.PROJECT, TestGlobals.COLL, entry("kept")));
+        batched.add(new DocumentEvent(EventType.CREATED, TestGlobals.PROJECT, TestGlobals.COLL, entry("flip")));
+        batched.add(new DocumentEvent(EventType.DELETED, TestGlobals.PROJECT, TestGlobals.COLL, entry("flip")));
+        batched.add(new DocumentEvent(EventType.CREATED, TestGlobals.PROJECT, TestGlobals.COLL, entry("flip")));
+        batched.add(new DocumentEvent(EventType.CREATED, TestGlobals.PROJECT, TestGlobals.COLL, entry("kept")));
 
         EventProcessorHelper.processBatch(batched);
 
@@ -183,7 +183,7 @@ public class EventBatchCoalescingTest {
         final var batch = new ArrayList<Event>();
         for (var i = 0; i < 4; i++) {
             pending.mark(TestGlobals.PROJECT, TestGlobals.COLL, "ghost" + i);
-            batch.add(new EntityEvent(EventType.CREATED, TestGlobals.PROJECT, TestGlobals.COLL, entry("ghost" + i)));
+            batch.add(new DocumentEvent(EventType.CREATED, TestGlobals.PROJECT, TestGlobals.COLL, entry("ghost" + i)));
         }
 
         Assertions.assertDoesNotThrow(() -> EventProcessorHelper.processBatch(batch));
@@ -197,7 +197,7 @@ public class EventBatchCoalescingTest {
         seedCollections();
 
         EventProcessorHelper.processBatch(
-                List.of(new EntityEvent(EventType.CREATED, TestGlobals.PROJECT, TestGlobals.COLL, entry("solo"))));
+                List.of(new DocumentEvent(EventType.CREATED, TestGlobals.PROJECT, TestGlobals.COLL, entry("solo"))));
 
         Assertions.assertEquals(1, totalEntryCount(TestGlobals.COLL));
     }
@@ -206,8 +206,8 @@ public class EventBatchCoalescingTest {
     public void test_duplicate_ids_in_one_batch_are_indexed_once_but_counted_per_event() throws Exception {
         seedCollections();
         final var batch = new ArrayList<Event>();
-        batch.add(new EntityEvent(EventType.CREATED, TestGlobals.PROJECT, TestGlobals.COLL, entry("dup")));
-        batch.add(new EntityEvent(EventType.UPDATED, TestGlobals.PROJECT, TestGlobals.COLL, entry("dup")));
+        batch.add(new DocumentEvent(EventType.CREATED, TestGlobals.PROJECT, TestGlobals.COLL, entry("dup")));
+        batch.add(new DocumentEvent(EventType.UPDATED, TestGlobals.PROJECT, TestGlobals.COLL, entry("dup")));
 
         Assertions.assertDoesNotThrow(() -> EventProcessorHelper.processBatch(batch));
 

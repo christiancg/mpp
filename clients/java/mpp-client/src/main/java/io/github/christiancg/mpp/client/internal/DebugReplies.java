@@ -39,17 +39,17 @@ final class DebugReplies {
         return text(reply, "sessionId");
     }
 
-    static List<String> nodes(ObjectNode reply) {
-        return ResponseDecoder.strings(reply.get("nodes"));
+    static List<String> nodeIds(ObjectNode reply) {
+        return ResponseDecoder.strings(reply.get("nodeIds"));
     }
 
     static BreakpointsSet breakpoints(ObjectNode reply) {
         return new BreakpointsSet(text(reply, "procedureName"), reply.path("version").asLong(-1),
-                optional(reply, SOURCE_HASH), placed(reply), nodes(reply));
+                optional(reply, SOURCE_HASH), placed(reply), nodeIds(reply));
     }
 
     static ScriptBreakpointsSet scriptBreakpoints(ObjectNode reply) {
-        return new ScriptBreakpointsSet(text(reply, "sourceHash"), placed(reply), nodes(reply));
+        return new ScriptBreakpointsSet(text(reply, "sourceHash"), placed(reply), nodeIds(reply));
     }
 
     private static List<PlacedBreakpoint> placed(ObjectNode reply) {
@@ -100,11 +100,11 @@ final class DebugReplies {
     }
 
     private static DebugStoppedEvent stopped(ObjectNode frame, String sessionId, String runId) {
-        return new DebugStoppedEvent(sessionId, runId, text(frame, "node"), text(frame, "kind"),
+        return new DebugStoppedEvent(sessionId, runId, text(frame, "nodeId"), text(frame, "kind"),
                 text(frame, "procedureName"), text(frame, REASON), list(frame.get("breakpointIds"), id -> id.asInt(0)),
                 text(frame, MODULE), frame.path(LINE).asInt(0), frame.path("column").asInt(0),
-                frame.path("holdsLocks").asBoolean(false), optional(frame, "exceptionName"),
-                optional(frame, "exceptionMessage"), optional(frame, "conditionError"));
+                frame.path("holdsLocks").asBoolean(false), optional(frame, "errorName"),
+                optional(frame, "errorMessage"), optional(frame, "conditionError"));
     }
 
     private static <T> List<T> list(JsonNode array, Function<JsonNode, T> decode) {

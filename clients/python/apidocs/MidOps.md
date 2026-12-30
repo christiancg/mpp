@@ -57,7 +57,7 @@ The length of a field's text, list or object.
 
 ## cast
 
-Converts a field to a `CastType` (other than `JSON_CUSTOM`) or to a `CustomType`.
+Converts a field to a `CastType` (other than `CUSTOM`) or to a `CustomType`.
 
 ## script
 

@@ -79,12 +79,12 @@ class MidOps:
         return FieldFunctionOperation(FieldFunction.SIZE, require_text(field, "field"))
 
     @staticmethod
-    def cast(field: str, to: CastType | CustomType) -> MidOperation:
-        if isinstance(to, CastType) and to is not CastType.JSON_CUSTOM:
-            return CastOperation(require_text(field, "field"), to, None)
-        if isinstance(to, CustomType):
-            return CastOperation(require_text(field, "field"), CastType.JSON_CUSTOM, to)
-        raise TypeError(f"cast takes a CastType other than JSON_CUSTOM, or a CustomType such as CustomType.GEO: {to!r}")
+    def cast(field: str, type_: CastType | CustomType) -> MidOperation:
+        if isinstance(type_, CastType) and type_ is not CastType.CUSTOM:
+            return CastOperation(require_text(field, "field"), type_, None)
+        if isinstance(type_, CustomType):
+            return CastOperation(require_text(field, "field"), CastType.CUSTOM, type_)
+        raise TypeError(f"cast takes a CastType other than CUSTOM, or a CustomType such as CustomType.GEO: {type_!r}")
 
     @staticmethod
     def script(source: str) -> MidOperation:

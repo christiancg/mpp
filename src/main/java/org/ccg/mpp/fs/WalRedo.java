@@ -38,7 +38,7 @@ final class WalRedo {
     }
 
     private static List<File> findLogs(FilePaths paths) throws IOException {
-        final var root = new File(paths.dbPath()).toPath();
+        final var root = new File(paths.dataPath()).toPath();
         if (!Files.isDirectory(root)) {
             return List.of();
         }

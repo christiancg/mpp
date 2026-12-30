@@ -20,8 +20,8 @@ final class DocumentTier {
         return cache.residentDocuments();
     }
 
-    private ResidentDocuments residentFor(String collectionIdentifier) {
-        return residents().computeIfAbsent(collectionIdentifier,
+    private ResidentDocuments residentFor(String collIdentifier) {
+        return residents().computeIfAbsent(collIdentifier,
                 _ -> new ResidentDocuments(cache.sizes().footprint().newCell(AccessKind.COLLECTION)));
     }
 
@@ -29,8 +29,8 @@ final class DocumentTier {
         if (UserCache.isReservedProject(projectName)) {
             return;
         }
-        final var collId = Cache.getCollectionIdentifier(projectName, collName);
-        final var existing = residents().get(collId);
+        final var collIdentifier = Cache.getCollectionIdentifier(projectName, collName);
+        final var existing = residents().get(collIdentifier);
         if (existing != null && existing.containsKey(entry.get_id())) {
             existing.put(entry);
             return;
@@ -39,15 +39,15 @@ final class DocumentTier {
                 () -> CacheSizeEstimator.estimateCollectionEntry(entry))) {
             return;
         }
-        residentFor(collId).put(entry);
+        residentFor(collIdentifier).put(entry);
     }
 
     void addEntriesToCache(String projectName, String collName, List<DbEntry> entries) {
         if (UserCache.isReservedProject(projectName)) {
             return;
         }
-        final var collId = Cache.getCollectionIdentifier(projectName, collName);
-        final var existing = residents().get(collId);
+        final var collIdentifier = Cache.getCollectionIdentifier(projectName, collName);
+        final var existing = residents().get(collIdentifier);
         final var newEntries = new ArrayList<DbEntry>();
         for (var e : entries) {
             if (existing != null && existing.containsKey(e.get_id())) {
@@ -60,7 +60,7 @@ final class DocumentTier {
                 () -> CacheSizeEstimator.estimateCollectionEntries(newEntries))) {
             return;
         }
-        final var target = residentFor(collId);
+        final var target = residentFor(collIdentifier);
         for (var e : newEntries) {
             target.put(e);
         }
@@ -70,8 +70,8 @@ final class DocumentTier {
         if (cache.isCachingDisabled(projectName)) {
             return cache.fs().getById(idxEntry);
         }
-        final var collectionIdentifier = Cache.getCollectionIdentifier(projectName, collName);
-        final var resident = residents().get(collectionIdentifier);
+        final var collIdentifier = Cache.getCollectionIdentifier(projectName, collName);
+        final var resident = residents().get(collIdentifier);
         final var hit = resident == null ? null : resident.get(idxEntry.getValue());
         if (hit != null) {
             return hit;
@@ -79,7 +79,7 @@ final class DocumentTier {
         final var entry = cache.fs().getById(idxEntry);
         if (cache.locks().holdsCollectionLock(projectName, collName) && cache.admits(projectName, AccessKind.COLLECTION,
                 collName, null, () -> CacheSizeEstimator.estimateCollectionEntry(entry))) {
-            residentFor(collectionIdentifier).put(entry);
+            residentFor(collIdentifier).put(entry);
         }
         return entry;
     }
@@ -120,9 +120,9 @@ final class DocumentTier {
             return new ArrayList<>();
         }
         final var result = new ArrayList<DbEntry>(ids.size());
-        final var collectionIdentifier = Cache.getCollectionIdentifier(projectName, collName);
+        final var collIdentifier = Cache.getCollectionIdentifier(projectName, collName);
         final var cachingDisabled = cache.isCachingDisabled(projectName);
-        final var resident = cachingDisabled ? null : residents().get(collectionIdentifier);
+        final var resident = cachingDisabled ? null : residents().get(collIdentifier);
         final var missingIds = new ArrayList<String>();
         for (var id : ids) {
             final var hit = resident != null ? resident.get(id) : null;
@@ -143,7 +143,7 @@ final class DocumentTier {
         result.addAll(read);
         if (!cachingDisabled && cache.locks().holdsCollectionLock(projectName, collName) && cache.admits(projectName,
                 AccessKind.COLLECTION, collName, null, () -> CacheSizeEstimator.estimateCollectionEntries(read))) {
-            final var target = residentFor(collectionIdentifier);
+            final var target = residentFor(collIdentifier);
             for (var e : read) {
                 target.put(e);
             }
@@ -158,8 +158,8 @@ final class DocumentTier {
         }
     }
 
-    void evictCollectionDocuments(String collectionIdentifier) {
-        final var removed = residents().remove(collectionIdentifier);
+    void evictCollectionDocuments(String collIdentifier) {
+        final var removed = residents().remove(collIdentifier);
         if (removed != null) {
             removed.retire();
         }

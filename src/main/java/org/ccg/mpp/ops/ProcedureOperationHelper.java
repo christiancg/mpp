@@ -223,7 +223,7 @@ public final class ProcedureOperationHelper {
     }
 
     public static OperationResponse executeList(ListProceduresRequest request, String actingUser) {
-        return OperationResponse.respondOrError(OperationType.LIST_PROCEDURES, ErrorCode.ERROR_FINDING_DOCUMENT,
+        return OperationResponse.respondOrError(OperationType.LIST_PROCEDURES, ErrorCode.ERROR_LISTING_PROCEDURES,
                 () -> listProcedures(request, actingUser));
     }
 

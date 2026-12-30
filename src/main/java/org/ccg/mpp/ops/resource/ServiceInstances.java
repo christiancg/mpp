@@ -251,13 +251,13 @@ public final class ServiceInstances implements ServiceLifecycle, ServiceEndpoint
             }
             final var nodeCap = configuration.intValue(ConfigKey.MAX_SERVICES_PER_NODE);
             if (instances.size() >= nodeCap) {
-                return Started.refusedWith(ScriptErrorNames.SERVICE_CAPACITY,
+                return Started.refusedWith(ScriptErrorNames.TOO_MANY_SERVICES,
                         "resources: this node already runs " + nodeCap + " services (maxServicesPerNode)");
             }
             final var settings = settingsFor(definition);
             final var projectRefusal = projectRefusal(projectName, settings.limits().turnMemoryBytes());
             if (projectRefusal != null) {
-                return Started.refusedWith(ScriptErrorNames.PROJECT_SERVICE_CAPACITY, projectRefusal);
+                return Started.refusedWith(ScriptErrorNames.PROJECT_SERVICE_QUOTA, projectRefusal);
             }
             final var created = new ServiceInstance(projectName, definition, settings, this);
             instances.put(key, created);

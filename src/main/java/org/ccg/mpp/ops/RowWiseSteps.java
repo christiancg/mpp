@@ -2,7 +2,7 @@ package org.ccg.mpp.ops;
 
 import org.ccg.mpp.ops.req.agg.BaseAggregationStep;
 import org.ccg.mpp.ops.req.agg.BaseOperator;
-import org.ccg.mpp.ops.req.agg.mid_operators.MidOperationType;
+import org.ccg.mpp.ops.req.agg.mid_operators.MidOperatorType;
 import org.ccg.mpp.ops.req.agg.step.FilterAggregationStep;
 import org.ccg.mpp.ops.req.agg.step.MapAggregationStep;
 import org.ccg.mpp.ops.req.agg.step.map.AddFieldMapOperator;
@@ -25,7 +25,7 @@ final class RowWiseSteps {
             return false;
         }
         return !(operator instanceof AddFieldMapOperator add) || add.getOperator() == null
-                || add.getOperator().getType() != MidOperationType.SCRIPT;
+                || add.getOperator().getType() != MidOperatorType.SCRIPT;
     }
 
     private static boolean plainPredicate(BaseOperator operator) {

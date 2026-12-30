@@ -84,7 +84,7 @@ public class AdminProjectReadFreshnessTest {
         scannedProjectRecords();
 
         assertNull(userCache.getCachedCollection(Globals.ADMIN_PROJECT_NAME, Globals.ADMIN_PROJECTS_COLLECTION_NAME));
-        assertTrue(userCache.listCacheableResources().stream()
+        assertTrue(userCache.listCachedItems().stream()
                 .noneMatch(resource -> Globals.ADMIN_PROJECT_NAME.equals(resource.projectName())));
     }
 }

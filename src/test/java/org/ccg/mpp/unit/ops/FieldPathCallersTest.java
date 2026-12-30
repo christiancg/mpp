@@ -18,7 +18,7 @@ import org.ccg.mpp.ops.FilterOperatorHelper;
 import org.ccg.mpp.ops.filter.FieldPredicateFactory;
 import org.ccg.mpp.ops.req.agg.FieldOperatorType;
 import org.ccg.mpp.ops.req.agg.mid_operators.ArrayParamMidOperator;
-import org.ccg.mpp.ops.req.agg.mid_operators.MidOperationType;
+import org.ccg.mpp.ops.req.agg.mid_operators.MidOperatorType;
 import org.ccg.mpp.ops.req.agg.mid_operators.OneParamMidOperator;
 import org.ccg.mpp.ops.req.agg.operators.CustomOperator;
 import org.ccg.mpp.ops.req.agg.operators.FieldOperator;
@@ -193,9 +193,8 @@ public class FieldPathCallersTest extends FilterResolutionSupport {
     @Test
     public void test_map_operators_of_one_step_share_operand_paths() throws IOException {
         final var sum = new AddFieldMapOperator("out.total", null,
-                new ArrayParamMidOperator(MidOperationType.SUM, arrayOf(new JsonString("a.n"), new JsonString("a.n"))));
-        final var size = new AddFieldMapOperator("out.len", null,
-                new OneParamMidOperator(MidOperationType.SIZE, "a.s"));
+                new ArrayParamMidOperator(MidOperatorType.SUM, arrayOf(new JsonString("a.n"), new JsonString("a.n"))));
+        final var size = new AddFieldMapOperator("out.len", null, new OneParamMidOperator(MidOperatorType.SIZE, "a.s"));
         final var remove = new RemoveFieldMapOperator("a.s", null);
         final var mapped = rows(filter(FieldOperatorType.EQUALS, Globals.PK_FIELD, new JsonString("d1")),
                 new MapAggregationStep(List.of(sum, size, remove)));

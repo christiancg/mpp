@@ -13,7 +13,7 @@ public class SharedModuleDefinitionTest {
     @Test
     public void test_a_definition_shared_with_projects_leaves_every_option_to_the_server() {
         final var module = SharedModuleDefinition.builder("postgres", "export const one = 1;")
-                .sharedWith("shop", "billing").build();
+                .projects("shop", "billing").build();
         assertEquals("postgres", module.name());
         assertEquals("export const one = 1;", module.source());
         assertFalse(module.allProjects());
@@ -25,7 +25,7 @@ public class SharedModuleDefinitionTest {
 
     @Test
     public void test_a_definition_shared_with_all_projects_exposes_what_was_set() {
-        final var module = SharedModuleDefinition.builder("text", "export const one = 1;").sharedWithAllProjects()
+        final var module = SharedModuleDefinition.builder("text", "export const one = 1;").allProjects()
                 .description("helpers").enabled(false).ifVersion(0).build();
         assertTrue(module.allProjects());
         assertTrue(module.projects().isEmpty());
@@ -37,10 +37,9 @@ public class SharedModuleDefinitionTest {
     @Test
     public void test_a_definition_needs_exactly_one_of_projects_and_all_projects() {
         assertThrows(IllegalArgumentException.class, () -> SharedModuleDefinition.builder("m", "x").build());
+        assertThrows(IllegalArgumentException.class, () -> SharedModuleDefinition.builder("m", "x").projects().build());
         assertThrows(IllegalArgumentException.class,
-                () -> SharedModuleDefinition.builder("m", "x").sharedWith().build());
-        assertThrows(IllegalArgumentException.class,
-                () -> SharedModuleDefinition.builder("m", "x").sharedWith("shop").sharedWithAllProjects().build());
-        assertThrows(NullPointerException.class, () -> SharedModuleDefinition.builder("m", "x").sharedWith("a", null));
+                () -> SharedModuleDefinition.builder("m", "x").projects("shop").allProjects().build());
+        assertThrows(NullPointerException.class, () -> SharedModuleDefinition.builder("m", "x").projects("a", null));
     }
 }

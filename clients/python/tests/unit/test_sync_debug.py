@@ -64,7 +64,7 @@ def test_a_sync_session_calls_back_on_its_own_thread_which_may_use_the_session(
     ) as session:
         holder.append(session)
         assert session.id == SESSION_ID
-        assert session.nodes
+        assert session.node_ids
         assert session.is_active
         portal.run(_send(fake.sessions[-1], frame("frames.debug_stopped")))
         assert arrived.wait(5)

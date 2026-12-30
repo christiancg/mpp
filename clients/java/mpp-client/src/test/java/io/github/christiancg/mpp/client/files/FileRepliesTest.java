@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -61,7 +62,7 @@ public class FileRepliesTest {
         final var range = files.readRange("/public/index.html", 0, 64);
         assertEquals("/public/index.html", range.path());
         assertEquals(VERSION, range.version());
-        assertEquals(11, range.size());
+        assertEquals(11, range.sizeBytes());
         assertEquals(0, range.offset());
         assertEquals(11, range.length());
         assertEquals("<h1>hi</h1>", range.text());
@@ -71,12 +72,24 @@ public class FileRepliesTest {
     }
 
     @Test
+    public void test_file_ranges_compare_by_their_content() {
+        final var range = new FileRange("/a", "1", 3, 0, new byte[]{1, 2, 3}, true);
+        final var same = new FileRange("/a", "1", 3, 0, new byte[]{1, 2, 3}, true);
+        assertEquals(range, same);
+        assertEquals(range.hashCode(), same.hashCode());
+        assertNotEquals(new FileRange("/a", "1", 3, 0, new byte[]{1, 2, 4}, true), range);
+        assertNotEquals(new FileRange("/a", "2", 3, 0, new byte[]{1, 2, 3}, true), range);
+    }
+
+    @Test
     public void test_a_text_range_reply_keeps_its_utf8_content() {
-        channel.replyWith(request -> FakeServer.ok(request).put("path", "/logs/app.log").put("version", "7")
-                .put("size", 20).put("offset", 8).put("content", "ñandú").put("encoding", "utf8").put("eof", false));
+        channel.replyWith(
+                request -> FakeServer.ok(request).put("path", "/logs/app.log").put("version", "7").put("sizeBytes", 20)
+                        .put("offset", 8).put("content", "ñandú").put("encoding", "utf8").put("eof", false));
         final var range = files.readTextRange("/logs/app.log", 8, 4096);
         assertEquals("ñandú", range.text());
         assertEquals(7, range.length());
+        assertEquals(20, range.sizeBytes());
         assertEquals(8, range.offset());
         assertFalse(range.eof());
         assertEquals("utf8", channel.last().get("encoding").asString());

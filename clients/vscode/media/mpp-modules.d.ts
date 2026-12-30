@@ -144,7 +144,7 @@ declare namespace mpp {
         operands?: unknown[];
         operand?: unknown;
         field?: string;
-        toType?: "NUMBER" | "STRING" | "BOOLEAN" | "JSON_CUSTOM";
+        toType?: "NUMBER" | "STRING" | "BOOLEAN" | "CUSTOM";
         customTypeName?: string;
         script?: string;
     }
@@ -165,7 +165,7 @@ declare namespace mpp {
         | { type: "FILTER"; operator: Condition }
         | { type: "MAP"; operators: MapOperator[] }
         | { type: "GROUP_BY"; field: string }
-        | { type: "JOIN"; joinCollection: string; localField: string; remoteField: string; asField: string }
+        | { type: "JOIN"; joinCollection: string; localField: string; remoteField: string; resultField: string }
         | { type: "COUNT" }
         | { type: "DISTINCT"; field?: string }
         | { type: "LIMIT"; limit: number }

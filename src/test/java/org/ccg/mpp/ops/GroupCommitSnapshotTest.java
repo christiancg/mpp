@@ -100,7 +100,7 @@ public class GroupCommitSnapshotTest {
         faultInjector.release(FaultPoint.WAL_GROUP_APPENDED);
         group.get(WAIT_MS, TimeUnit.MILLISECONDS);
         final var results = assertInstanceOf(ReadSnapshotResponse.class, page.get(WAIT_MS, TimeUnit.MILLISECONDS))
-                .getResults();
+                .getDocuments();
         assertEquals(List.of("seed=v0"),
                 results.stream().map(document -> document.get(Globals.PK_FIELD).asJsonString().getValue() + "="
                         + document.get("v").asJsonString().getValue()).toList());

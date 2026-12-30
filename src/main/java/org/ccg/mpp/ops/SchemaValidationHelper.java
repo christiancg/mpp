@@ -51,7 +51,7 @@ public final class SchemaValidationHelper {
         } catch (SchemaBudgetExceededException e) {
             logger.warning("Refusing the write: validating it against the schema of " + request.getProjectName() + "|"
                     + request.getCollectionName() + " exceeded the schema validation budget");
-            return new OperationResponse(request.getType(), ErrorCode.SCHEMA_VALIDATION_BUDGET_EXCEEDED);
+            return new OperationResponse(request.getType(), ErrorCode.SCHEMA_VALIDATION_STEP_BUDGET_EXCEEDED);
         } catch (Exception e) {
             logger.error("Refusing the write: the schema check for " + request.getProjectName() + "|"
                     + request.getCollectionName() + " failed unexpectedly", e);

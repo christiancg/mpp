@@ -185,8 +185,8 @@ public class TransactionCrashAtomicityTest {
                 TestGlobals.PROJECT, "ghost-collection", document("unreachable"));
         AdminOperationHelper.saveTransactionOp(corrupt);
         transaction.getBufferedOpIds().add(corrupt.get_id());
-        final var collId = Cache.getCollectionIdentifier(TestGlobals.PROJECT, TestGlobals.COLL);
-        TxCommitLog.recordLocalCommit(transactionId, transaction.getBufferedOpIds(), List.of(collId));
+        final var collIdentifier = Cache.getCollectionIdentifier(TestGlobals.PROJECT, TestGlobals.COLL);
+        TxCommitLog.recordLocalCommit(transactionId, transaction.getBufferedOpIds(), List.of(collIdentifier));
         TestUtils.releaseAllLocks();
 
         assertFalse(TransactionRecovery.finishLocalCommit(transactionId));
@@ -194,14 +194,14 @@ public class TransactionCrashAtomicityTest {
         final var locks = IocContainer.get(ResourceLocking.class);
         try {
             assertTrue(documentExists("stuck-at-startup"), "the op that landed before the corrupt one stays applied");
-            assertTrue(locks.isWriteLockedByCurrentThread(collId),
+            assertTrue(locks.isWriteLockedByCurrentThread(collIdentifier),
                     "a replay that could not finish applying must keep its collection locked, not release it");
             assertTrue(TxCommitLog.isLocallyCommitted(transactionId),
                     "the local-commit marker must survive so a later attempt can retry the slice");
             assertEquals(2, AdminOperationHelper.readTransactionOps(transaction.getBufferedOpIds()).size(),
                     "the op slice must not be discarded while the replay is stuck");
         } finally {
-            locks.releaseWrite(collId);
+            locks.releaseWrite(collIdentifier);
             TxCommitLog.clearLocalCommit(transactionId);
         }
     }
@@ -209,14 +209,15 @@ public class TransactionCrashAtomicityTest {
     @Test
     public void test_a_partially_applied_2pc_recovery_replay_keeps_its_collection_locked() throws Exception {
         final var transactionId = UUID.randomUUID().toString();
-        final var collId = Cache.getCollectionIdentifier(TestGlobals.PROJECT, TestGlobals.COLL);
+        final var collIdentifier = Cache.getCollectionIdentifier(TestGlobals.PROJECT, TestGlobals.COLL);
         final var goodOp = new AdminTransactionEntry(transactionId, "client", 0, AdminTransactionEntry.OP_TYPE_SAVE,
                 TestGlobals.PROJECT, TestGlobals.COLL, document("prepared-doc"));
         AdminOperationHelper.saveTransactionOp(goodOp);
         final var corrupt = new AdminTransactionEntry(transactionId, "client", 1, AdminTransactionEntry.OP_TYPE_SAVE,
                 TestGlobals.PROJECT, "ghost-collection", document("unreachable"));
         AdminOperationHelper.saveTransactionOp(corrupt);
-        Tx2pcLog.recordParticipantPrepared(transactionId, "127.0.0.1:5000", List.of("127.0.0.1:5000"), List.of(collId));
+        Tx2pcLog.recordParticipantPrepared(transactionId, "127.0.0.1:5000", List.of("127.0.0.1:5000"),
+                List.of(collIdentifier));
 
         assertThrows(DurableReplayIncompleteException.class,
                 () -> TransactionRecovery.resolveFromDurable(transactionId, true, 0L));
@@ -224,12 +225,12 @@ public class TransactionCrashAtomicityTest {
         final var locks = IocContainer.get(ResourceLocking.class);
         try {
             assertTrue(documentExists("prepared-doc"), "the op that landed before the corrupt one stays applied");
-            assertTrue(locks.isWriteLockedByCurrentThread(collId),
+            assertTrue(locks.isWriteLockedByCurrentThread(collIdentifier),
                     "a 2PC recovery replay that could not finish applying must keep its collection locked");
             assertTrue(TxCommitLog.isLocallyCommitted(transactionId),
                     "the decided marker must survive so the next recovery round can retry the slice");
         } finally {
-            locks.releaseWrite(collId);
+            locks.releaseWrite(collIdentifier);
             Tx2pcLog.deleteParticipantMarker(transactionId);
             TxCommitLog.clearLocalCommit(transactionId);
             AdminOperationHelper.deleteTransactionOps(List.of(goodOp.get_id(), corrupt.get_id()));
@@ -240,15 +241,15 @@ public class TransactionCrashAtomicityTest {
     public void test_a_fully_applied_startup_replay_still_releases_its_lock() throws Exception {
         final var transaction = bufferSlice("released-at-startup");
         final var transactionId = transaction.getTransactionId().toString();
-        final var collId = Cache.getCollectionIdentifier(TestGlobals.PROJECT, TestGlobals.COLL);
-        TxCommitLog.recordLocalCommit(transactionId, transaction.getBufferedOpIds(), List.of(collId));
+        final var collIdentifier = Cache.getCollectionIdentifier(TestGlobals.PROJECT, TestGlobals.COLL);
+        TxCommitLog.recordLocalCommit(transactionId, transaction.getBufferedOpIds(), List.of(collIdentifier));
         TestUtils.releaseAllLocks();
 
         assertTrue(TransactionRecovery.finishLocalCommit(transactionId));
 
         final var locks = IocContainer.get(ResourceLocking.class);
         assertTrue(documentExists("released-at-startup"));
-        assertFalse(locks.isWriteLockedByCurrentThread(collId),
+        assertFalse(locks.isWriteLockedByCurrentThread(collIdentifier),
                 "a replay that finishes applying must still release its lock, not hold it forever");
         assertFalse(TxCommitLog.isLocallyCommitted(transactionId));
     }

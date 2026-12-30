@@ -35,8 +35,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 public class ScriptRunDirectoryTest {
-    private static final String SELF_ADDRESS = "127.0.0.1:5000";
-    private static final String OTHER_ADDRESS = "127.0.0.1:5001";
     private final Configuration config = Configuration.getInstance();
     private final ScriptRunDirectory directory = IocContainer.get(ScriptRunDirectory.class);
     private final MembershipService membershipService = IocContainer.get(MembershipService.class);
@@ -152,10 +150,8 @@ public class ScriptRunDirectoryTest {
                 new RunningScript(remoteId, "SCHEDULE", "shop", "nightly", "definer", System.currentTimeMillis())));
         final var localRun = registry.register(ScriptRunKind.RUN_SCRIPT, "shop", null, "alice", null);
         for (final var row : directory.listClusterWide()) {
-            final var expected = row.get("runId").asJsonString().getValue().equals(localRun.runId())
-                    ? SELF_ADDRESS
-                    : OTHER_ADDRESS;
-            assertEquals(expected, row.get("node").asJsonString().getValue());
+            final var expected = row.get("runId").asJsonString().getValue().equals(localRun.runId()) ? "self" : "other";
+            assertEquals(expected, row.get("nodeId").asJsonString().getValue());
         }
     }
 

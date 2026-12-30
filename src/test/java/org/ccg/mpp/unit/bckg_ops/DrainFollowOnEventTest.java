@@ -49,8 +49,8 @@ public class DrainFollowOnEventTest {
     public void setUp() throws Exception {
         TestUtils.standardInitialSetup();
         TestUtils.createTestProjectAndCollection();
-        origThreads = configuration.getBackgroundProcessingThreads();
-        TestUtils.setPrivateField(configuration, "backgroundProcessingThreads", 2);
+        origThreads = configuration.getBackgroundThreads();
+        TestUtils.setPrivateField(configuration, "backgroundThreads", 2);
         TestUtils.setPrivateField(configuration, "scriptRunHistoryEnabled", true);
         TestUtils.setPrivateField(configuration, "scriptRunHistoryKinds", "TRIGGER");
         ScriptRunHistory.reset();
@@ -59,7 +59,7 @@ public class DrainFollowOnEventTest {
     @AfterEach
     public void tearDown() throws Exception {
         backgroundTaskManager.stopBackgroundWorkers();
-        TestUtils.setPrivateField(configuration, "backgroundProcessingThreads", origThreads);
+        TestUtils.setPrivateField(configuration, "backgroundThreads", origThreads);
         TestUtils.setPrivateField(configuration, "scriptRunHistoryEnabled", false);
         TestUtils.setPrivateField(configuration, "scriptRunHistoryKinds",
                 ConfigKey.SCRIPT_RUN_HISTORY_KINDS.defaultValue());

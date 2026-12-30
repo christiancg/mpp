@@ -1,7 +1,6 @@
 package org.ccg.mpp.unit.structure;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
@@ -13,71 +12,40 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.regex.Pattern;
-import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 public class NoDatabaseTermTest {
     static final Path ALLOWANCE = Path.of("config/database-term-allowlist.txt");
     private static final String SELF = "src/test/java/org/ccg/mpp/unit/structure/NoDatabaseTermTest.java";
-    private static final List<Path> ROOTS = Stream.of("src", "clients", "docs", "test_utils", "config", ".github")
-            .map(Path::of).toList();
-    private static final List<String> TOP_LEVEL_FILES = List.of("README.md", "QUICKSTART.md", "CONTRIBUTING.md",
-            "SECURITY.md", "Dockerfile", "docker-entrypoint.sh", "healthcheck.sh", "pom.xml", "mpp.cfg");
-    private static final Set<String> BUILD_OUTPUT_FOLDERS = Set.of("target", "node_modules", "bin", "obj", "dist",
-            "coverage", "results", "artifacts", "__pycache__");
     private static final Pattern TERM = Pattern.compile("database", Pattern.CASE_INSENSITIVE);
     private static final String FILE = "docs/a.md";
-
-    static boolean scanned(String relativePath) {
-        if (relativePath.equals(SELF) || relativePath.equals(ALLOWANCE.toString().replace('\\', '/'))) {
-            return false;
-        }
-        final var segments = relativePath.split("/");
-        for (var i = 0; i < segments.length - 1; i++) {
-            final var folder = segments[i];
-            if (BUILD_OUTPUT_FOLDERS.contains(folder) || i > 0 && folder.startsWith(".")) {
-                return false;
-            }
-        }
-        return !segments[segments.length - 1].startsWith(".");
-    }
 
     static int mentions(String text) {
         return (int) TERM.matcher(text).results().count();
     }
 
+    private static boolean allowed(String relativePath) {
+        return relativePath.equals(SELF) || relativePath.equals(ScannedFiles.relative(ALLOWANCE));
+    }
+
     static Map<String, Integer> currentMentions() throws IOException {
         final var counts = new TreeMap<String, Integer>();
-        for (final var name : TOP_LEVEL_FILES) {
-            count(Path.of(name), counts);
-        }
-        for (final var root : ROOTS) {
-            if (Files.isDirectory(root)) {
-                try (Stream<Path> paths = Files.walk(root)) {
-                    paths.filter(Files::isRegularFile).filter(path -> scanned(relative(path)))
-                            .forEach(path -> count(path, counts));
-                }
+        for (final var file : ScannedFiles.all()) {
+            if (!allowed(ScannedFiles.relative(file))) {
+                count(file, counts);
             }
         }
         return counts;
     }
 
-    private static String relative(Path path) {
-        return path.toString().replace('\\', '/');
-    }
-
     private static void count(Path path, Map<String, Integer> counts) {
-        if (!Files.isRegularFile(path)) {
-            return;
-        }
         try {
             final var found = mentions(Files.readString(path, StandardCharsets.ISO_8859_1));
             if (found > 0) {
-                counts.put(relative(path), found);
+                counts.put(ScannedFiles.relative(path), found);
             }
         } catch (IOException e) {
             throw new UncheckedIOException(e);
@@ -134,17 +102,5 @@ public class NoDatabaseTermTest {
     @Test
     public void test_matching_counts_have_no_problems() {
         assertTrue(problems(Map.of(FILE, 2), Map.of(FILE, 2)).isEmpty());
-    }
-
-    @Test
-    public void test_build_output_and_hidden_files_are_not_scanned() {
-        assertTrue(scanned("clients/typescript/src/project.ts"));
-        assertTrue(scanned(".github/workflows/sanity_check.yml"));
-        assertFalse(scanned("clients/typescript/node_modules/pkg/index.js"));
-        assertFalse(scanned("clients/java/mpp-client/target/classes/A.class"));
-        assertFalse(scanned("clients/python/.mypy_cache/cache.json"));
-        assertFalse(scanned("clients/java/.flattened-pom.xml"));
-        assertFalse(scanned(SELF));
-        assertFalse(scanned("config/database-term-allowlist.txt"));
     }
 }

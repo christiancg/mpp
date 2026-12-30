@@ -95,7 +95,7 @@ public class ReindexPrimaryKeyEvictionTest {
             seen.add(new AtPlan(cache.userCache().isResidentPkIndex(TestGlobals.PROJECT, TestGlobals.COLL, cast(pk)),
                     cache.residentFieldIndex(TestGlobals.PROJECT, TestGlobals.COLL, tagIndex) != null));
             return invocation.callRealMethod();
-        }).when(spied).planPkRebuild(eq(TestGlobals.PROJECT), eq(TestGlobals.COLL));
+        }).when(spied).planPkIndexRebuild(eq(TestGlobals.PROJECT), eq(TestGlobals.COLL));
 
         final var response = processor
                 .processMessage(new ReindexRequest(TestGlobals.PROJECT, TestGlobals.COLL, List.of(), true));

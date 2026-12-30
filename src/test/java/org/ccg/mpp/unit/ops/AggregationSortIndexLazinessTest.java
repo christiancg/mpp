@@ -9,7 +9,7 @@ import java.util.Set;
 import org.ccg.mpp.analyze.ReadObserver;
 import org.ccg.mpp.bckg_ops.EventProcessorHelper;
 import org.ccg.mpp.bckg_ops.PendingIndexWrites;
-import org.ccg.mpp.bckg_ops.events.EntityEvent;
+import org.ccg.mpp.bckg_ops.events.DocumentEvent;
 import org.ccg.mpp.bckg_ops.events.EventType;
 import org.ccg.mpp.cache.Cache;
 import org.ccg.mpp.cache.UserCache;
@@ -84,7 +84,7 @@ public class AggregationSortIndexLazinessTest {
             final var entries = IocContainer.get(Cache.class).getEntriesByIds(TestGlobals.PROJECT, COLL, Set.of(id));
             if (!entries.isEmpty()) {
                 EventProcessorHelper.processEvent(
-                        new EntityEvent(EventType.CREATED, TestGlobals.PROJECT, COLL, entries.getFirst()));
+                        new DocumentEvent(EventType.CREATED, TestGlobals.PROJECT, COLL, entries.getFirst()));
             }
         }
         assertTrue(pending.idsFor(TestGlobals.PROJECT, COLL).isEmpty(), "the pending overlay must be drained");

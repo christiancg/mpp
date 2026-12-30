@@ -22,7 +22,7 @@ function windowsOf(content: Uint8Array, windowBytes: number, versionAt: (request
         return {
             path: request.path as string,
             version: versionAt(served++),
-            size: content.byteLength,
+            sizeBytes: content.byteLength,
             offset,
             content: base64(window),
             encoding: "base64",
@@ -43,8 +43,8 @@ const BYTES = Uint8Array.from({ length: 256 }, (_, index) => index);
 
 describe("file writes", () => {
     test("bytes go as base64 and text as utf8, with the defaults spelled out", async () => {
-        const { channel, files } = setup((request) => ({ path: request.path as string, version: "7", size: 3 }));
-        expect(await files.write("/a.bin", BYTES)).toEqual({ path: "/a.bin", version: "7", size: 3 });
+        const { channel, files } = setup((request) => ({ path: request.path as string, version: "7", sizeBytes: 3 }));
+        expect(await files.write("/a.bin", BYTES)).toEqual({ path: "/a.bin", version: "7", sizeBytes: 3 });
         expect(channel.last()).toEqual({
             type: "WRITE_FILE",
             project: "shop",
@@ -65,7 +65,7 @@ describe("file writes", () => {
         const { channel, files } = setup();
         await files.write("/view.bin", BYTES.subarray(10, 13));
         expect(channel.last().content).toBe(base64(Uint8Array.of(10, 11, 12)));
-        expect(await files.write("/empty.bin", new Uint8Array(0))).toEqual({ path: "", version: "", size: 0 });
+        expect(await files.write("/empty.bin", new Uint8Array(0))).toEqual({ path: "", version: "", sizeBytes: 0 });
     });
 });
 
@@ -73,11 +73,11 @@ describe("file reads", () => {
     test("ranges decode their content and default what the reply leaves out", async () => {
         const { channel, files } = setup((request) =>
             request.encoding === "base64"
-                ? { path: "/a.bin", version: "3", size: 256, offset: 4, content: base64(BYTES), eof: false }
+                ? { path: "/a.bin", version: "3", sizeBytes: 256, offset: 4, content: base64(BYTES), eof: false }
                 : { content: "héllo" },
         );
         const bytes = await files.readRange("/a.bin", 4, 256);
-        expect(bytes).toEqual({ path: "/a.bin", version: "3", size: 256, offset: 4, content: BYTES, eof: false });
+        expect(bytes).toEqual({ path: "/a.bin", version: "3", sizeBytes: 256, offset: 4, content: BYTES, eof: false });
         expect(channel.last()).toEqual({
             type: "READ_FILE",
             project: "shop",
@@ -87,7 +87,7 @@ describe("file reads", () => {
             encoding: "base64",
         });
         const text = await files.readTextRange("/a.txt", 0, 10);
-        expect(text).toEqual({ path: "", version: "", size: 0, offset: 0, content: "héllo", eof: true });
+        expect(text).toEqual({ path: "", version: "", sizeBytes: 0, offset: 0, content: "héllo", eof: true });
         expect(channel.last().encoding).toBe("utf8");
         const { files: sparse } = setup(() => ({}));
         expect((await sparse.readRange("/none", 0, 1)).content).toEqual(new Uint8Array(0));
@@ -133,18 +133,18 @@ describe("file reads", () => {
 
 describe("file metadata", () => {
     test("stat decodes both kinds", async () => {
-        const row = { path: "/d", kind: "DIRECTORY", size: 0, version: "4", updatedAt: 1763700000000 };
+        const row = { path: "/d", kind: "DIRECTORY", sizeBytes: 0, version: "4", updatedAt: 1763700000000 };
         const { channel, files } = setup(() => row);
         expect(await files.stat("/d")).toEqual({ ...row, kind: FileKind.DIRECTORY });
         expect(channel.last()).toEqual({ type: "STAT_FILE", project: "shop", path: "/d" });
         const { files: sparse } = setup(() => ({}));
-        expect(await sparse.stat("/x")).toEqual({ path: "", kind: "FILE", size: 0, version: "", updatedAt: 0 });
+        expect(await sparse.stat("/x")).toEqual({ path: "", kind: "FILE", sizeBytes: 0, version: "", updatedAt: 0 });
     });
 
     test("list pages with after until next is null", async () => {
         const pages: Record<string, JsonObject> = {
             start: {
-                entries: [{ path: "/a", kind: "FILE", size: 1, version: "1", updatedAt: 5 }, "skip"],
+                entries: [{ path: "/a", kind: "FILE", sizeBytes: 1, version: "1", updatedAt: 5 }, "skip"],
                 next: "/a",
             },
             "/a": { entries: [{ path: "/b", kind: "DIRECTORY" }], next: "/b" },
@@ -209,19 +209,19 @@ describe("the file reply fixtures", () => {
         expect(await files.write("/public/index.html", "<h1>hi</h1>")).toEqual({
             path: "/public/index.html",
             version,
-            size: 11,
+            sizeBytes: 11,
         });
         expect(await files.readText("/public/index.html")).toBe("<h1>hi</h1>");
         expect(await files.stat("/public")).toEqual({
             path: "/public",
             kind: "DIRECTORY",
-            size: 0,
+            sizeBytes: 0,
             version,
             updatedAt: 1795553577765,
         });
         const listed = files.list("/", { recursive: true });
         expect((await listed.next()).value).toMatchObject({ path: "/public", kind: "DIRECTORY" });
-        expect((await listed.next()).value).toMatchObject({ path: "/public/index.html", kind: "FILE", size: 11 });
+        expect((await listed.next()).value).toMatchObject({ path: "/public/index.html", kind: "FILE", sizeBytes: 11 });
         await listed.return();
         expect(await files.delete("/public", { recursive: true })).toBe(2);
         expect(await files.move("/public", "/www")).toEqual({ path: "/www", version, movedCount: 2 });

@@ -33,7 +33,7 @@ public static class MidOps
 
     public static MidOperation Cast(string field, CastType type)
     {
-        if (type == CastType.JsonCustom || !Enum.IsDefined(type))
+        if (type == CastType.Custom || !Enum.IsDefined(type))
         {
             throw new ArgumentException($"cast takes Number, String or Boolean, or a CustomType: {type}", nameof(type));
         }
@@ -43,7 +43,7 @@ public static class MidOps
     public static MidOperation Cast(string field, CustomType type)
     {
         return Enum.IsDefined(type)
-            ? new CastOperation(Checks.Text(field, nameof(field)), CastType.JsonCustom, type)
+            ? new CastOperation(Checks.Text(field, nameof(field)), CastType.Custom, type)
             : throw new ArgumentException($"not a custom type: {type}", nameof(type));
     }
 

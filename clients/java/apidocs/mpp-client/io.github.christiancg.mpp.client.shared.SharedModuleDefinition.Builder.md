@@ -1,15 +1,15 @@
 Builds a `SharedModuleDefinition`.
 
-## sharedWith(String...)
+## projects(String...)
 
-Shares the module with these projects only. Cannot be combined with `sharedWithAllProjects()`.
+Shares the module with these projects only. Cannot be combined with `allProjects()`.
 
 @param projects the projects whose scripts may import it
 @return this builder
 
-## sharedWithAllProjects()
+## allProjects()
 
-Shares the module with every project, including the ones created later. Cannot be combined with `sharedWith`.
+Shares the module with every project, including the ones created later. Cannot be combined with `projects`.
 
 @return this builder
 
@@ -31,5 +31,5 @@ Shares the module with every project, including the ones created later. Cannot b
 ## build()
 
 @return the definition
-@throws IllegalArgumentException when neither or both of `sharedWith` and `sharedWithAllProjects()` were chosen, or
-`sharedWith` was given no project
+@throws IllegalArgumentException when neither or both of `projects` and `allProjects()` were chosen, or
+`projects` was given no project

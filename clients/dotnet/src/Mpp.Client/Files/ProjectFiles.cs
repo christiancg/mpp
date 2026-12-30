@@ -118,24 +118,24 @@ public sealed class ProjectFiles
             FileRequestEncoder.Read(_project, path, offset, length, FileRequestEncoder.Utf8),
             ct).ConfigureAwait(false));
 
-    public async Task<long> DownloadAsync(string path, Stream destination, CancellationToken ct = default)
+    public async Task<long> DownloadAsync(string path, Stream target, CancellationToken ct = default)
     {
-        ArgumentNullException.ThrowIfNull(destination);
-        var start = destination.CanSeek ? destination.Position : -1;
+        ArgumentNullException.ThrowIfNull(target);
+        var start = target.CanSeek ? target.Position : -1;
         for (var restarts = 0; ; restarts++)
         {
-            if (await CopyOnceAsync(path, destination, ct).ConfigureAwait(false) is { } copied)
+            if (await CopyOnceAsync(path, target, ct).ConfigureAwait(false) is { } copied)
             {
                 return copied;
             }
             if (start < 0 || restarts == MaxReadRestarts)
             {
                 throw new FileChangedException(start < 0
-                    ? $"{path} changed while it was being read, and the destination stream cannot seek back to restart"
+                    ? $"{path} changed while it was being read, and the target stream cannot seek back to restart"
                     : $"{path} kept changing while it was being read, {MaxReadRestarts} restarts included");
             }
-            destination.SetLength(start);
-            destination.Position = start;
+            target.SetLength(start);
+            target.Position = start;
         }
     }
 
@@ -227,7 +227,7 @@ public sealed class ProjectFiles
             .ConfigureAwait(false);
     }
 
-    private async Task<long?> CopyOnceAsync(string path, Stream destination, CancellationToken ct)
+    private async Task<long?> CopyOnceAsync(string path, Stream target, CancellationToken ct)
     {
         string? version = null;
         long offset = 0;
@@ -239,7 +239,7 @@ public sealed class ProjectFiles
                 return null;
             }
             version = range.Version;
-            await destination.WriteAsync(range.Content, ct).ConfigureAwait(false);
+            await target.WriteAsync(range.Content, ct).ConfigureAwait(false);
             offset += range.Content.Length;
             if (range.Eof || range.Content.IsEmpty)
             {

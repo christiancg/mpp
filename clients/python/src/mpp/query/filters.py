@@ -26,8 +26,8 @@ def _require_point(point: object, name: str) -> GeoPoint:
     return point
 
 
-def field(name: str) -> FieldCondition:
-    return FieldCondition(name)
+def field(field_: str) -> FieldCondition:
+    return FieldCondition(field_)
 
 
 def and_(*operands: Filter) -> Filter:
@@ -50,28 +50,28 @@ def nand(*operands: Filter) -> Filter:
     return conjunction(Conjunction.NAND, operands)
 
 
-def distance(name: str, target: GeoPoint, comparator: GeoDistanceComparator, metres: float) -> Filter:
+def distance(field_: str, target: GeoPoint, comparator: GeoDistanceComparator, metres: float) -> Filter:
     if isinstance(metres, bool) or not isinstance(metres, int | float) or not math.isfinite(metres) or metres < 0:
         raise ValueError(f"distance must be a finite, non-negative number of metres: {metres!r}")
     return DistanceFilter(
-        require_text(name, "field"),
+        require_text(field_, "field"),
         _require_point(target, "target"),
         GeoDistanceComparator(comparator),
         metres,
     )
 
 
-def within(name: str, *polygon: GeoPoint) -> Filter:
+def within(field_: str, *polygon: GeoPoint) -> Filter:
     if len(polygon) < _MIN_POLYGON_POINTS:
         raise ValueError(f"a within polygon needs at least 3 points, got {len(polygon)}")
     return WithinFilter(
-        require_text(name, "field"),
+        require_text(field_, "field"),
         tuple(_require_point(point, "a polygon point") for point in polygon),
     )
 
 
-def nearest(name: str, query: Vector, k: int) -> NearestFilter:
-    return NearestFilter(name, query, k)
+def nearest(field_: str, query: Vector, k: int) -> NearestFilter:
+    return NearestFilter(field_, query, k)
 
 
 def script(source: str) -> Filter:

@@ -17,7 +17,7 @@ public class TriggerEvent extends CollectionScopedEvent {
     private final String actingUser;
     private final int depth;
     private final long firedAt;
-    private final String runId;
+    private final String triggerRunId;
     private final int attempt;
     private final boolean staleEntries;
 
@@ -27,25 +27,26 @@ public class TriggerEvent extends CollectionScopedEvent {
     }
 
     public TriggerEvent(EventType type, String projectName, String collName, String triggerName, String procedureName,
-            boolean batchMode, List<DbEntry> entries, String actingUser, int depth, String runId) {
-        this(type, projectName, collName, triggerName, procedureName, batchMode, entries, actingUser, depth, runId, 1);
+            boolean batchMode, List<DbEntry> entries, String actingUser, int depth, String triggerRunId) {
+        this(type, projectName, collName, triggerName, procedureName, batchMode, entries, actingUser, depth,
+                triggerRunId, 1);
     }
 
     public TriggerEvent(EventType type, String projectName, String collName, String triggerName, String procedureName,
-            boolean batchMode, List<DbEntry> entries, String actingUser, int depth, String runId, int attempt) {
-        this(type, projectName, collName, triggerName, procedureName, batchMode, entries, actingUser, depth, runId,
-                attempt, System.currentTimeMillis());
+            boolean batchMode, List<DbEntry> entries, String actingUser, int depth, String triggerRunId, int attempt) {
+        this(type, projectName, collName, triggerName, procedureName, batchMode, entries, actingUser, depth,
+                triggerRunId, attempt, System.currentTimeMillis());
     }
 
     public TriggerEvent(EventType type, String projectName, String collName, String triggerName, String procedureName,
-            boolean batchMode, List<DbEntry> entries, String actingUser, int depth, String runId, int attempt,
+            boolean batchMode, List<DbEntry> entries, String actingUser, int depth, String triggerRunId, int attempt,
             long firedAt) {
-        this(type, projectName, collName, triggerName, procedureName, batchMode, entries, actingUser, depth, runId,
-                attempt, firedAt, false);
+        this(type, projectName, collName, triggerName, procedureName, batchMode, entries, actingUser, depth,
+                triggerRunId, attempt, firedAt, false);
     }
 
     private TriggerEvent(EventType type, String projectName, String collName, String triggerName, String procedureName,
-            boolean batchMode, List<DbEntry> entries, String actingUser, int depth, String runId, int attempt,
+            boolean batchMode, List<DbEntry> entries, String actingUser, int depth, String triggerRunId, int attempt,
             long firedAt, boolean staleEntries) {
         super(type, projectName, collName);
         this.triggerName = triggerName;
@@ -55,19 +56,19 @@ public class TriggerEvent extends CollectionScopedEvent {
         this.actingUser = actingUser;
         this.depth = depth;
         this.firedAt = firedAt;
-        this.runId = runId;
+        this.triggerRunId = triggerRunId;
         this.attempt = attempt;
         this.staleEntries = staleEntries;
     }
 
     public TriggerEvent retry(int nextAttempt) {
         return new TriggerEvent(getType(), getProjectName(), getCollName(), triggerName, procedureName, batchMode,
-                entries, actingUser, depth, runId, nextAttempt, firedAt, getType() != EventType.DELETED);
+                entries, actingUser, depth, triggerRunId, nextAttempt, firedAt, getType() != EventType.DELETED);
     }
 
     public TriggerEvent withCurrentEntries(List<DbEntry> currentEntries) {
         return new TriggerEvent(getType(), getProjectName(), getCollName(), triggerName, procedureName, batchMode,
-                currentEntries, actingUser, depth, runId, attempt, firedAt, false);
+                currentEntries, actingUser, depth, triggerRunId, attempt, firedAt, false);
     }
 
     public TriggerEvent withIdsOnly() {
@@ -83,7 +84,7 @@ public class TriggerEvent extends CollectionScopedEvent {
             stubs.add(stub);
         }
         return new TriggerEvent(getType(), getProjectName(), getCollName(), triggerName, procedureName, batchMode,
-                stubs, actingUser, depth, runId, attempt, firedAt, true);
+                stubs, actingUser, depth, triggerRunId, attempt, firedAt, true);
     }
 
     public long queuedBytes() {
@@ -132,8 +133,8 @@ public class TriggerEvent extends CollectionScopedEvent {
         return firedAt;
     }
 
-    public String getRunId() {
-        return runId;
+    public String getTriggerRunId() {
+        return triggerRunId;
     }
 
     @Override
@@ -146,12 +147,13 @@ public class TriggerEvent extends CollectionScopedEvent {
             return false;
         return batchMode == that.batchMode && depth == that.depth && Objects.equals(triggerName, that.triggerName)
                 && Objects.equals(procedureName, that.procedureName) && Objects.equals(entries, that.entries)
-                && Objects.equals(actingUser, that.actingUser) && Objects.equals(runId, that.runId);
+                && Objects.equals(actingUser, that.actingUser) && Objects.equals(triggerRunId, that.triggerRunId);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(super.hashCode(), triggerName, procedureName, batchMode, entries, actingUser, depth, runId);
+        return Objects.hash(super.hashCode(), triggerName, procedureName, batchMode, entries, actingUser, depth,
+                triggerRunId);
     }
 
     @Override
@@ -159,6 +161,6 @@ public class TriggerEvent extends CollectionScopedEvent {
         return "TriggerEvent(super=" + super.toString() + ", projectName=" + getProjectName() + ", collName="
                 + getCollName() + ", triggerName=" + triggerName + ", procedureName=" + procedureName + ", batchMode="
                 + batchMode + ", entries=" + entries.size() + ", actingUser=" + actingUser + ", depth=" + depth
-                + ", runId=" + runId + ")";
+                + ", triggerRunId=" + triggerRunId + ")";
     }
 }

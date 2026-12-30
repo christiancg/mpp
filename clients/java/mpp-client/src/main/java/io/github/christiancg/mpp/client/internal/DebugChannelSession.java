@@ -22,7 +22,7 @@ import tools.jackson.databind.node.ObjectNode;
 public final class DebugChannelSession implements DebugSession {
     private final RequestChannel channel;
     private final String id;
-    private final List<String> nodes;
+    private final List<String> nodeIds;
     private final BooleanSupplier open;
     private final Runnable onDetach;
     private final AtomicBoolean detached = new AtomicBoolean();
@@ -30,7 +30,7 @@ public final class DebugChannelSession implements DebugSession {
     private DebugChannelSession(RequestChannel channel, ObjectNode reply, BooleanSupplier open, Runnable onDetach) {
         this.channel = channel;
         this.id = DebugReplies.sessionId(reply);
-        this.nodes = List.copyOf(DebugReplies.nodes(reply));
+        this.nodeIds = List.copyOf(DebugReplies.nodeIds(reply));
         this.open = open;
         this.onDetach = onDetach;
     }
@@ -48,8 +48,8 @@ public final class DebugChannelSession implements DebugSession {
     }
 
     @Override
-    public List<String> nodes() {
-        return nodes;
+    public List<String> nodeIds() {
+        return nodeIds;
     }
 
     @Override
@@ -59,7 +59,7 @@ public final class DebugChannelSession implements DebugSession {
 
     @Override
     public List<String> configure(DebugOptions options) {
-        return DebugReplies.nodes(channel.send(Operation.DEBUG_CONFIGURE,
+        return DebugReplies.nodeIds(channel.send(Operation.DEBUG_CONFIGURE,
                 DebugRequests.configure(id, Objects.requireNonNull(options, "options"))));
     }
 

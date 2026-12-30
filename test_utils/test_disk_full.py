@@ -33,11 +33,11 @@ MAX_CHECKPOINT_ERRORS_PER_LOG = 2
 LISTEN_STEPS = [{"type": "COUNT"}]
 LISTEN_DRAIN_S = 30.0
 LISTEN_QUIET_S = 3.0
-WRITE_BACK_REFUSED = "Could not write the page-occupancy rows"
+WRITE_BACK_REFUSED = "Could not write the page rows"
 
 
 def fill_during_workload(run: Run):
-    section(f"D1 fill_during_workload (seed {run.seed}): the ballast grows 1 MB at a time to ENOSPC under 4 clients")
+    section(f"D1 fill_during_workload (seed {run.seed}): the ballast grows 1 MiB at a time to ENOSPC under 4 clients")
     workload = run.prepare()
     workload.start(connect)
     time.sleep(0.5)
@@ -45,7 +45,7 @@ def fill_during_workload(run: Run):
     while run.container.grow(DATA_BALLAST, MEGABYTE_BLOCKS) and steps < 64:
         steps += 1
         time.sleep(0.2)
-    run.note(f"ENOSPC after {steps} MB of ballast, {run.container.free_blocks(DATA)} free blocks; holding "
+    run.note(f"ENOSPC after {steps} MiB of ballast, {run.container.free_blocks(DATA)} free blocks; holding "
              f"{HOLD_FULL_S:.0f} s")
     time.sleep(HOLD_FULL_S)
     run.free_data()
@@ -406,7 +406,7 @@ def selected(names: list) -> list:
 
 
 def main():
-    parser = argparse.ArgumentParser(description="disk-full harness: a 48 MB tmpfs filled with a ballast file")
+    parser = argparse.ArgumentParser(description="disk-full harness: a 48 MiB tmpfs filled with a ballast file")
     parser.add_argument("--scenario", action="append", default=[], help="d1..d8 or a scenario name; repeatable")
     parser.add_argument("--seed", type=int, default=1)
     parser.add_argument("--keep", action="store_true", help="leave the last container running")

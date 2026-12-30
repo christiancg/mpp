@@ -37,7 +37,7 @@ public class UserCachePkRefusalTest {
     @BeforeEach
     public void setUp() throws Exception {
         TestUtils.standardInitialSetup();
-        savedMaxMemory = TestUtils.getPrivateField(configuration, "maxMemoryBytes", Long.class);
+        savedMaxMemory = TestUtils.getPrivateField(configuration, "cacheMaxBytes", Long.class);
         cache = new UserCache();
         final var fs = mock(FileSystem.class);
         final var rows = new ArrayList<PkIndexEntry>();
@@ -50,13 +50,13 @@ public class UserCachePkRefusalTest {
 
     @AfterEach
     public void tearDown() throws Exception {
-        TestUtils.setPrivateField(configuration, "maxMemoryBytes", savedMaxMemory);
+        TestUtils.setPrivateField(configuration, "cacheMaxBytes", savedMaxMemory);
         TestUtils.releaseAllLocks();
         TestUtils.standardTearDown();
     }
 
     private void maxMemory(long bytes) throws Exception {
-        TestUtils.setPrivateField(configuration, "maxMemoryBytes", bytes);
+        TestUtils.setPrivateField(configuration, "cacheMaxBytes", bytes);
     }
 
     private List<PkIndexEntry> loadUnderLock() throws Exception {

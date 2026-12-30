@@ -67,11 +67,11 @@ public class ScriptRunHistory {
         if (runRecord == null || !isEnabled() || !records(runRecord)) {
             return;
         }
-        final var cap = configuration.intValue(ConfigKey.SCRIPT_RUN_HISTORY_MAX_QUEUED);
+        final var cap = configuration.intValue(ConfigKey.SCRIPT_RUN_HISTORY_QUEUE_MAX_RUNS);
         if (taskManager.queuedHistory() + heldRuns.rows() >= cap) {
             dropped.increment();
             if (queueFull.compareAndSet(false, true)) {
-                logger.warning("The script run history queue holds " + cap + " rows (scriptRunHistoryMaxQueued);"
+                logger.warning("The script run history queue holds " + cap + " rows (scriptRunHistoryQueueMaxRuns);"
                         + " runs are not recorded until it drains");
             }
             return;
@@ -91,6 +91,7 @@ public class ScriptRunHistory {
 
     private static boolean failed(ScriptRunRecord runRecord) {
         return ScriptRunRecord.OUTCOME_ERROR.equals(runRecord.outcome())
+                || ScriptRunRecord.OUTCOME_CANCELLED.equals(runRecord.outcome())
                 || ScriptRunRecord.OUTCOME_DEAD_LETTERED.equals(runRecord.outcome());
     }
 
@@ -368,7 +369,7 @@ public class ScriptRunHistory {
         document.addProperty("event", runRecord.event());
         document.addProperty("username", runRecord.username());
         document.addProperty("actingUser", runRecord.actingUser());
-        document.addProperty("node", nodeAddress());
+        document.addProperty("nodeId", nodeId());
         document.addProperty("startedAt", runRecord.startedAt());
         document.addProperty("durationMs", runRecord.durationMs());
         document.addProperty("attempt", runRecord.attempt());
@@ -399,8 +400,8 @@ public class ScriptRunHistory {
         return message.substring(0, max) + "…";
     }
 
-    private static String nodeAddress() {
+    private static String nodeId() {
         final var self = membershipService.getSelf();
-        return self == null ? Globals.STANDALONE_NODE_ID : self.address().toString();
+        return self == null ? Globals.STANDALONE_NODE_ID : self.getNodeId();
     }
 }

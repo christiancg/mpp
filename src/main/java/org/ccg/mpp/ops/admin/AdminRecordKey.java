@@ -68,7 +68,7 @@ public record AdminRecordKey(Kind kind, String projectName, String name) {
         return new AdminRecordKey(Kind.MIDDLEWARE, projectName, name);
     }
 
-    public static AdminRecordKey mount(String projectName, String name) {
+    public static AdminRecordKey staticMount(String projectName, String name) {
         return new AdminRecordKey(Kind.STATIC_MOUNT, projectName, name);
     }
 
@@ -106,8 +106,8 @@ public record AdminRecordKey(Kind kind, String projectName, String name) {
                     : List.of(procedure(projectName, save.getProcedure().getName()),
                             middleware(projectName, save.getName()));
             case DeleteMiddlewareRequest delete -> List.of(middleware(projectName, delete.getName()));
-            case SaveStaticMountRequest save -> List.of(mount(projectName, save.getName()));
-            case DeleteStaticMountRequest delete -> List.of(mount(projectName, delete.getName()));
+            case SaveStaticMountRequest save -> List.of(staticMount(projectName, save.getName()));
+            case DeleteStaticMountRequest delete -> List.of(staticMount(projectName, delete.getName()));
             case SaveSharedModuleRequest save -> List.of(sharedModule(save.getName()));
             case DeleteSharedModuleRequest delete -> List.of(sharedModule(delete.getName()));
             case SaveResourceRequest save -> List.of(resource(projectName, save.getName()));

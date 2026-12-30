@@ -127,7 +127,7 @@ describe("resource listings", () => {
             exports: ["query"],
             definer: "alice",
             source: undefined,
-            instance: { state: "STOPPED", startedAt: undefined, pendingCalls: 0, lastError: undefined },
+            instance: { state: "STOPPED", startedAt: undefined, pendingCallCount: 0, lastError: undefined },
             raw: rows[1],
         });
     });
@@ -152,7 +152,7 @@ describe("resource listings", () => {
             exports: ["query", "close"],
             definer: "alice",
             source: "export function query() {}",
-            instance: { state: "FAILED", startedAt: 30, pendingCalls: 4, lastError: "boom" },
+            instance: { state: "FAILED", startedAt: 30, pendingCallCount: 4, lastError: "boom" },
         };
         const rows = [
             config,

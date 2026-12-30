@@ -133,7 +133,7 @@ public class OperationProcessorScriptControlTest {
         routableMembership();
         assertNull(router.forward(new org.ccg.mpp.ops.req.ListTriggerRunsRequest(), "{}", false, "admin", null));
         final var resolve = new org.ccg.mpp.ops.req.ResolveTriggerRunRequest();
-        resolve.setRunId(UUID.randomUUID().toString());
+        resolve.setTriggerRunId(UUID.randomUUID().toString());
         resolve.setDecision("DISCARD");
         assertNull(router.forward(resolve, "{}", false, "admin", null));
     }

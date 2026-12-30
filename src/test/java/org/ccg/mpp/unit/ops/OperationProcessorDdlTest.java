@@ -131,7 +131,7 @@ public class OperationProcessorDdlTest {
         final var dropIndexResponse = processor.processMessage(dropIndexRequest);
         assertEquals(OperationType.DROP_INDEX, dropIndexResponse.getType());
         assertEquals(OperationStatus.OK, dropIndexResponse.getStatus());
-        assertEquals("Successfully dropped index: field", dropIndexResponse.getMessage());
+        assertEquals("Index 'field' dropped successfully", dropIndexResponse.getMessage());
     }
 
     @Test

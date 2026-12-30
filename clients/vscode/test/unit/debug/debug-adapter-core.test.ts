@@ -139,7 +139,7 @@ describe("breakpoints and settings", () => {
                 verified: index === 0,
                 message: index === 0 ? undefined : "No statement at or after line 99",
             })),
-            nodes: ["local"],
+            nodeIds: ["local"],
         });
         const source = { path: join(root, "procedures", "quote.js") };
         const { breakpoints } = await harness.body<{ breakpoints: unknown[] }>("setBreakpoints", {
@@ -167,7 +167,7 @@ describe("breakpoints and settings", () => {
             version: 2,
             sourceHash: "another",
             breakpoints: [{ id: 1, line: 1, verified: true, message: undefined }],
-            nodes: [],
+            nodeIds: [],
         });
         const { breakpoints } = await harness.body<{ breakpoints: unknown[] }>("setBreakpoints", {
             source: { path: join(root, "procedures", "quote.js") },

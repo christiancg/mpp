@@ -423,8 +423,7 @@ public class ScriptRunHistoryTest {
         try {
             ScriptRunHistory.write(
                     row("run-node", ScriptRunKind.TRIGGER, System.currentTimeMillis(), ScriptRunRecord.OUTCOME_OK));
-            assertEquals("127.0.0.1:7777",
-                    Objects.requireNonNull(readRow("run-node")).get("node").asJsonString().getValue());
+            assertEquals("self", Objects.requireNonNull(readRow("run-node")).get("nodeId").asJsonString().getValue());
         } finally {
             TestUtils.setPrivateField(membership, "self", null);
         }
@@ -437,7 +436,7 @@ public class ScriptRunHistoryTest {
                 null);
         ScriptRunHistory
                 .write(row("run-local", ScriptRunKind.TRIGGER, System.currentTimeMillis(), ScriptRunRecord.OUTCOME_OK));
-        assertEquals("local", Objects.requireNonNull(readRow("run-local")).get("node").asJsonString().getValue());
+        assertEquals("local", Objects.requireNonNull(readRow("run-local")).get("nodeId").asJsonString().getValue());
     }
 
     // A run kind is normally never null - record() filters those out - but write() is also reached from

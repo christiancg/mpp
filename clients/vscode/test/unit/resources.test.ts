@@ -5,7 +5,6 @@ import { bytesOf, CodecError } from "../../src/core/codecs.js";
 import { contentVersion, RemoteChangedError } from "../../src/core/gateway.js";
 import { ItemKind, type MirrorItem } from "../../src/core/layout.js";
 import {
-    isResourceName,
     NEW_SECRET_REFUSAL,
     resourceState,
     resourceSummary,
@@ -295,19 +294,6 @@ describe("deleting a resource", () => {
     });
 });
 
-describe("resource names", () => {
-    test.each([
-        ["abc", true],
-        ["stripe-key_2", true],
-        ["a".repeat(64), true],
-        ["ab", false],
-        ["a".repeat(65), false],
-        ["bad name", false],
-    ])("%s is a resource name: %s", (name, expected) => {
-        expect(isResourceName(name)).toBe(expected);
-    });
-});
-
 describe("setting a secret's value", () => {
     test("a new secret is created with ifVersion 0", () => {
         expect(secretSave("newKey", "sk_test", undefined)).toEqual({
@@ -340,12 +326,12 @@ describe("what the tree shows", () => {
         updatedBy: "alice",
         exports: ["query", "close"],
         definer: "alice",
-        instance: { state: "RUNNING", startedAt: 0, pendingCalls: 2, lastError: "timeout" },
+        instance: { state: "RUNNING", startedAt: 0, pendingCallCount: 2, lastError: "timeout" },
     };
 
     test("a service shows the state of its instance on the connected node", () => {
         expect(resourceState(running)).toBe("RUNNING · 2 pending");
-        expect(resourceState({ ...running, instance: { state: "STOPPED", pendingCalls: 0 } })).toBe("STOPPED");
+        expect(resourceState({ ...running, instance: { state: "STOPPED", pendingCallCount: 0 } })).toBe("STOPPED");
         expect(resourceState({ ...running, instance: { state: "FAILED" } })).toBe("FAILED");
         expect(resourceState({ ...running, enabled: false })).toBe("disabled");
         expect(resourceState({ ...running, instance: null })).toBeUndefined();

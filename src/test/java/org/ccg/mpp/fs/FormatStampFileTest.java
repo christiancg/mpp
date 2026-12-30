@@ -27,7 +27,7 @@ public class FormatStampFileTest {
     @BeforeEach
     public void setUp() {
         final var paths = new FilePaths();
-        paths.useDbPath(tmp.toString());
+        paths.useDataPath(tmp.toString());
         file = new FormatStampFile(paths);
     }
 

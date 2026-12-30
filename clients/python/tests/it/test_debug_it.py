@@ -72,7 +72,7 @@ async def test_a_breakpoint_pauses_a_call_that_is_inspected_stepped_into_and_con
     inbox = Inbox()
     session = await shop.debug(kinds=[DebugRunKind.CALL_PROCEDURE], on_event=inbox.on_event)
     assert session.id
-    assert session.nodes
+    assert session.node_ids
     placed = await session.set_breakpoints("quote", [Breakpoint(CALL_LINE)])
     assert placed.version > 0
     assert [(spot.line, spot.verified) for spot in placed.breakpoints] == [(CALL_LINE, True)]

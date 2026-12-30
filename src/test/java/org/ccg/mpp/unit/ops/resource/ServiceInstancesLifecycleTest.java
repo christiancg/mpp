@@ -11,7 +11,7 @@ import org.ccg.mpp.config.ConfigKey;
 import org.ccg.mpp.ioc.IocContainer;
 import org.ccg.mpp.ops.ResourceOperationHelper;
 import org.ccg.mpp.ops.req.DeleteResourceRequest;
-import org.ccg.mpp.ops.resource.ServiceHooks;
+import org.ccg.mpp.ops.resource.ServiceLifecycleHolder;
 import org.ccg.mpp.simplejs.SimpleJs;
 import org.ccg.mpp.simplejs.host.EnforcingProjectAccess;
 import org.ccg.mpp.simplejs.host.ProjectHostBindings;
@@ -22,7 +22,7 @@ import org.junit.jupiter.api.Test;
 
 public class ServiceInstancesLifecycleTest extends ServiceInstancesFixture {
     private static final ResourceCache resources = IocContainer.get(ResourceCache.class);
-    private static final ServiceHooks hooks = IocContainer.get(ServiceHooks.class);
+    private static final ServiceLifecycleHolder hooks = IocContainer.get(ServiceLifecycleHolder.class);
 
     @Test
     public void test_an_idle_instance_is_stopped_by_the_sweep_and_restarts_on_the_next_call() throws Exception {

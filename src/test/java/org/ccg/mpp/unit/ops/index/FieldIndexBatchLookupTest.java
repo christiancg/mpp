@@ -239,9 +239,9 @@ public class FieldIndexBatchLookupTest {
         final var cached = lookup();
         assertNotNull(cached);
         final var config = Configuration.getInstance();
-        final long original = config.getMaxMemoryBytes();
+        final long original = config.getCacheMaxBytes();
         support.put("id3", new JsonString("v3"));
-        TestUtils.setPrivateField(config, "maxMemoryBytes", 1L);
+        TestUtils.setPrivateField(config, "cacheMaxBytes", 1L);
         try {
             cache.evictFieldIndexLookup(TestGlobals.PROJECT, TestGlobals.COLL, FIELD);
             final var built = openBatchLookup(List.of("id3"));
@@ -249,7 +249,7 @@ public class FieldIndexBatchLookupTest {
             assertEquals(1, built.size(), "a lookup that cannot be admitted holds only the batch's ids");
             assertNull(lookup());
         } finally {
-            TestUtils.setPrivateField(config, "maxMemoryBytes", original);
+            TestUtils.setPrivateField(config, "cacheMaxBytes", original);
         }
         assertNull(support.residentMismatch(FIELD));
     }
@@ -274,8 +274,8 @@ public class FieldIndexBatchLookupTest {
     @Test
     public void theLookupIsNotAdmittedWhileCachingIsDisabled() throws Exception {
         final var config = Configuration.getInstance();
-        final long original = config.getMaxMemoryBytes();
-        TestUtils.setPrivateField(config, "maxMemoryBytes", -1L);
+        final long original = config.getCacheMaxBytes();
+        TestUtils.setPrivateField(config, "cacheMaxBytes", -1L);
         try {
             seedTwoBatches();
 
@@ -284,7 +284,7 @@ public class FieldIndexBatchLookupTest {
             assertEquals(Map.of("String", Set.of("y => a"), "Number", Set.of("3 => b")),
                     FieldIndexBatchSupport.snapshot(FIELD));
         } finally {
-            TestUtils.setPrivateField(config, "maxMemoryBytes", original);
+            TestUtils.setPrivateField(config, "cacheMaxBytes", original);
         }
     }
 

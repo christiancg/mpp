@@ -145,7 +145,7 @@ public class LiveStreamDirectoryTest {
         verify(pool).request(any(), sent.capture(), anyLong());
         assertEquals(ClusterMessageType.CLOSE_LIVE_STREAMS, sent.getValue().getType());
         assertEquals("shop", sent.getValue().getLiveStreams().getProject());
-        assertEquals("orders", sent.getValue().getLiveStreams().getEntrypoint());
+        assertEquals("orders", sent.getValue().getLiveStreams().getEntrypointName());
     }
 
     @Test
@@ -154,7 +154,7 @@ public class LiveStreamDirectoryTest {
 
         assertEquals(1, rows.size());
         assertEquals("shop", rows.getFirst().getProject());
-        assertEquals("orders", rows.getFirst().getEntrypoint());
+        assertEquals("orders", rows.getFirst().getEntrypointName());
         assertEquals(1, rows.getFirst().getOpen());
     }
 
@@ -186,6 +186,6 @@ public class LiveStreamDirectoryTest {
         assertFalse(json.contains("entrypoint"), json);
         final var back = eJson.fromJson(json, ClusterMessage.class);
         assertEquals("shop", back.getLiveStreams().getProject());
-        assertNull(back.getLiveStreams().getEntrypoint());
+        assertNull(back.getLiveStreams().getEntrypointName());
     }
 }

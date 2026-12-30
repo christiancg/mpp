@@ -156,7 +156,7 @@ public final class TriggerRunLog {
     static Map<String, List<AdminTriggerRunEntry>> chunksByRun(List<AdminTriggerRunEntry> entries) {
         final var runs = new LinkedHashMap<String, List<AdminTriggerRunEntry>>();
         for (final var entry : entries) {
-            runs.computeIfAbsent(entry.getRunId(), _ -> new ArrayList<>()).add(entry);
+            runs.computeIfAbsent(entry.getTriggerRunId(), _ -> new ArrayList<>()).add(entry);
         }
         return runs;
     }

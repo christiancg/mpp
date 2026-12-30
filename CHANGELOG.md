@@ -28,7 +28,7 @@ Protocol version 1, storage format version 1: neither moves before the first rel
   **Documents** and in the document browser, written into the mirror; an **Indexes** node per collection listing each
   index and its kind, with **New Index...** (plain, compound, unique or text) and **Drop Index**, then the mirror's
   `indexes.json` pulled; **Explain** in the document browser's filter and pipeline tabs and **Explain Query** on a query
-  file, showing the server's `analyze` result; **Import Documents...** from a JSON array or NDJSON file in batches of
+  file, showing the server's `analyze` result; **Import Documents...** from a JSON array or one-document-per-line (`.jsonl`) file in batches of
   500, every line checked first, and **Export Documents...** of a collection or the browser's filter; **Rename or
   Move...** (F2) on a project file or directory; a **Live** checkbox in the document browser that re-reads the page when
   another client changes a matching document; the server's version on each connection, with its state, protocol,
@@ -59,13 +59,13 @@ Protocol version 1, storage format version 1: neither moves before the first rel
   User...**, **Delete User**, **Set Password...** and a permissions document saved through `CHANGE_PERMISSIONS`;
   **Change My Password...**; **Set Owners...**, **Drop Project...**, **Drop Collection...** and **Reindex...**; the
   cluster's in-doubt distributed transactions in the Activity view with commit and abort; a **Test** lens on triggers;
-  and, for admins, pushing, deleting and creating (**New Shared Module**) shared modules from the mirror.
+  and, for admins, pushing, deleting and creating (**New Shared Module...**) shared modules from the mirror.
 - Project quotas: fifteen per-project limits (collections, procedures, schedules, entrypoints, middlewares, static
   mounts, resources, concurrent scripts, live streams, document bytes, file bytes, file entries, services, service
   memory and service CPU), each defaulting to a configuration key. `CREATE_PROJECT` takes optional `quotas`, and the
   new `SET_PROJECT_QUOTAS` changes them later; an admin may set any value, an owner only up to the server default.
   `GET_PROJECT_STATS` reports each project's limits and use to its owners and admins, and dumps carry the overrides.
-  Services gain per-project bounds: an instance count and a memory reservation per node (`ProjectServiceCapacityError`) and a CPU share in
+  Services gain per-project bounds: an instance count and a memory reservation per node (`ProjectServiceQuotaError`) and a CPU share in
   SimpleJS instructions over a 10-second window that slows a project's services instead of failing them; every
   service turn now yields its carrier thread. New error codes `400-63`, `403-8`, `413-4`, `500-50` and `503-25`,
   configuration keys `dataMaxBytesPerProject`, `maxServicesPerProject`, `serviceMaxMemoryBytesPerProject` and
@@ -85,7 +85,7 @@ Protocol version 1, storage format version 1: neither moves before the first rel
   `maxResourcesPerProject`, `resourceMaxValueBytes`, `servicesEnabled`, `maxServicesPerNode`, `serviceIdleTimeoutMs`,
   `serviceStartTimeoutMs`, `serviceStopTimeoutMs`, `serviceCallTimeoutMs`, `serviceMaxCallTimeoutMs`,
   `serviceMaxPendingCalls`, `serviceTurnInstructionBudget`, `serviceTurnTimeoutMs`, `serviceTurnMaxMemoryBytes`,
-  `serviceNetMaxSockets` and `serviceRestartBackoffMs`, and the `SERVICE` run history kind, recorded by default.
+  `maxSocketsPerService` and `serviceRestartBackoffMs`, and the `SERVICE` run history kind, recorded by default.
   `node:test` gets `mock.resource` and `RUN_SCRIPT` gets `resources.instantiate`, to test code that uses them (see
   [docs/simplejs.md](docs/simplejs.md#project-resources)). A server whose projects hold a secret refuses to start
   without its key file rather than generate one that couldn't read them. Resources replicate across a cluster like the
@@ -152,7 +152,7 @@ Protocol version 1, storage format version 1: neither moves before the first rel
   project's files on the HTTP port under a path prefix, with `ETag` and `Last-Modified` revalidation (`304`), single
   byte ranges (`206`, `416`), precompressed `.br` and `.gz` siblings, `HEAD`, an index file, a fallback file for
   single-page apps, a `Cache-Control` per mount and a `308` to a directory's slash. An entrypoint matching the same path
-  wins, and a `HEAD` on a `GET` entrypoint's path answers `405` rather than the mount. A file is streamed in 256 KB
+  wins, and a `HEAD` on a `GET` entrypoint's path answers `405` rather than the mount. A file is streamed in 256 KiB
   windows at one version, a change mid-stream cuts the connection rather than mixing versions, and files that stay busy
   answer `503`. A mount serves as its definer, who needs `READ` on the project, replicates like an entrypoint and is
   written by `--dump`, a revoked one restoring disabled. Error codes `400-53`, `400-54`, `409-24`, `500-44` and `500-45`; config key
@@ -161,7 +161,7 @@ Protocol version 1, storage format version 1: neither moves before the first rel
   entrypoints and static mounts alike.
 - The jar client copies directories: `--upload <local> --project p --to /remote [--delete-extra]` writes every file to a
   hidden sibling and moves it into place, refusing the whole upload when a name breaks the file path grammar, and
-  `--download /remote --project p --to <local> [--force]` reads them back window by window. `--dump` now carries each
+  `--download /remote --project p --to <local> [--overwrite]` reads them back window by window. `--dump` now carries each
   whole project's files after its definitions (`MAKE_DIRECTORY`, then `WRITE_FILE` to a sibling and `MOVE_FILE`), so
   `--restore` replaces them in one step; `--no-files` leaves them out.
 - The client libraries gain `uploadDirectory` (`upload_directory` in Python, `UploadDirectoryAsync` in .NET): a local
@@ -179,13 +179,14 @@ Protocol version 1, storage format version 1: neither moves before the first rel
   entrypoint or a static mount. The protocol, scripting and project-files references are served as `mpp://` resources, one per
   heading. A reply over 100,000 characters is cut, and a call whose connection broke is reported as of unknown outcome,
   never resent. It runs from the Docker image too (see [docs/mcp.md](docs/mcp.md)). No wire operation changed.
-- `SERVER_INFO` tells an authenticated user where the HTTP listener is: `http` holds its `port` and whether it speaks
-  `tls`, and is left out while `httpPort=0`. Anonymous callers still see only `state`.
+- `SERVER_INFO` tells an authenticated user where the HTTP listener is: `http` holds its `port` and `tlsEnabled`,
+  and is left out while `httpPort=0`. Anonymous callers still see only `state`.
 - A trigger takes its own `timeoutMs` (`SAVE_TRIGGER`, `LIST_TRIGGERS`, dumps, `--push`, MCP and every client),
   capped by the new `triggerMaxTimeoutMs` (300 s). Zero uses `triggerTimeoutMs`; a negative value, one above the
   ceiling, or any value on a before trigger is refused with `400-14`.
 - Indexes travel with a project: the VS Code mirror and the jar's `--push` carry a collection's indexed fields as
-  `collections/<collection>/indexes.json`, a sorted JSON array of field names. `--push` sends it as `CREATE_INDEX` after
+  `collections/<collection>/indexes.json`, a sorted JSON array of field names (or objects, for the unique
+  and text ones below). `--push` sends it as `CREATE_INDEX` after
   the schema and before the triggers and never drops an index; the extension pulls it from `GET_PROJECT_STATS`,
   creates new indexes on save and drops a removed field only through **MPP: Push**, which lists each drop among the
   deletions it asks about.
@@ -207,7 +208,7 @@ Protocol version 1, storage format version 1: neither moves before the first rel
   counters recipe in [docs/recipes.md](docs/recipes.md#counters-and-stock)).
 - Create-only bulk saves. `BULK_SAVE` takes `failOnUpdate`, as `SAVE` does: if any `_id` of the batch exists the whole
   batch is refused with `409-18`, which names up to 10 of them, and nothing is written. Scripts call it
-  `db.bulkInsert`, the client libraries `insertAll` (`insert_all`, `InsertAllAsync`), Spring's `MppTemplate` and the
+  `db.bulkInsert`, the client libraries `bulkInsert` (`bulk_insert`, `BulkInsertAsync`), Spring's `MppTemplate` and the
   MCP server's `bulk_save` have it too. [docs/protocol.md](docs/protocol.md#saving-only-if-it-doesnt-exist) lists how
   each operation saves only what doesn't exist.
 - Pattern and word search. `FILTER` takes two new field operators that work on any string field: `REGEX`, a
@@ -256,7 +257,7 @@ Protocol version 1, storage format version 1: neither moves before the first rel
   successful requests write nothing.
 - A response header may carry several values: an entrypoint envelope, an egress `next({headers})` and `reject(...)`
   accept a non-empty array for a header, written as one header line per value, so a response can set two cookies.
-  Egress middlewares see a header sent several times as an array, and the VS Code extension's **Send Request** shows
+  Egress middlewares see a header sent several times as an array, and the VS Code extension's **Send Request...** shows
   each value on its own line instead of joining them with commas.
 - Middlewares wrap static files and unrouted paths: `match.targets` (`ENTRYPOINT`, `FILE`, `UNROUTED`; entrypoints
   only when missing) lets a middleware guard a directory of static files, answer CORS preflights for every route without
@@ -274,6 +275,42 @@ Protocol version 1, storage format version 1: neither moves before the first rel
 
 ### Changed
 
+- A naming audit after that pass, below, closes what it left. Again a client, a server, a mirror and a stored script must
+  all be from this release.
+  - Requests and replies: a node is named by its id, in `nodeId` of `LIST_SCRIPT_RUNS`, `LIST_TRIGGER_RUNS`, `script_runs`
+    and the debugger's `stopped` event and in `nodeIds` of the debugger's replies (they were addresses, in `node` and
+    `nodes`), and is `local` on a standalone server. A recorded trigger run is `triggerRunId` in `LIST_TRIGGER_RUNS` and
+    `RESOLVE_TRIGGER_RUN` (it was `runId`, which now always names one execution). File replies answer `sizeBytes` (it
+    was `size`), `READ_SNAPSHOT` `documents` (it was `results`), `LIST_RESOURCES` `pendingCallCount` (it was
+    `pendingCalls`), `SERVER_INFO` `aliveMemberCount` (it was `aliveMembers`) and the `stopped` event `errorName` and
+    `errorMessage` (they were `exceptionName` and `exceptionMessage`).
+  - Pipelines: `JOIN` takes `resultField` (it was `asField`), as `REDUCE` does, and `CAST` converts to `CUSTOM` (it was
+    `JSON_CUSTOM`).
+  - `GET_PROJECT_STATS`: `memory.cacheMaxBytes` (it was `maxMemoryBytes`), `background.indexQueued` and
+    `background.maintenanceQueued` (they were `pending` and `maintenance`), and `...EntryCount` for the entries of
+    each cache (it was `...Entries`). The protocol reference now describes every field.
+  - Error codes: `400-23` is `SCHEMA_VALIDATION_STEP_BUDGET_EXCEEDED`, `413-3` `PROJECT_FILE_QUOTA_EXCEEDED`, `500-22`
+    `ERROR_GATHERING_PROJECT_STATS` and `503-15` `LISTEN_BUDGET_EXHAUSTED`. The codes didn't change.
+  - Messages: every saved or dropped thing reads "Document saved successfully", and a module a script can't use where it
+    runs says "db is not available here".
+  - Scripts: `ProjectServiceQuotaError` and `TooManyServicesError` (they were `ProjectServiceCapacityError` and
+    `ServiceCapacityError`), and a run's `lastError` starts with a name ending in `Error`.
+  - Configuration: `cacheMaxBytes` (it was `maxMemory`), `transactionMaxOperations` (it was `transactionMaxOps`),
+    `backgroundThreads` (it was `backgroundProcessingThreads`), `maxSocketsPerRun` and `maxSocketsPerService` (they were
+    `scriptNetMaxSockets` and `serviceNetMaxSockets`), `scriptRunHistoryQueueMaxRuns` (it was
+    `scriptRunHistoryMaxQueued`) and `triggerDeadLetteredRunRetentionMs` (it was `triggerDeadLetterRetentionMs`).
+    `maxUnsentResponseBytes` and `maxConcurrentPasswordChecks` take `auto` for the derived value (it was `0`, now
+    refused).
+  - Run history: a before trigger's row has the writer as its `username`, whose permissions it ran with (it was the
+    definer), as `LIST_SCRIPT_RUNS` says, and a service's row has no `procedureName` (it repeated the service's name).
+  - Client libraries: permissions are sent as `globalPermissions`, `projectPermissions`, `collectionPermissions` and
+    `scriptPermissions`, a directory upload answers `uploadedCount` and `deletedCount`, and every renamed field above has
+    its new name. Python's `update` and `delete_where` take `condition`, and Spring properties are `mpp.retry-policy.*`
+    (they were `mpp.retry.*`).
+  - VS Code extension: commands that ask something end in `...` (**Call Procedure...**, **Send Request...**, **Debug
+    Procedure...**, **Test Trigger...**, **Add Connection...**), and **Show Activity of Project** is **Show Project
+    Activity**. Their lenses read the same way, failure messages start with the command's title, exports default to
+    `.jsonl`, and a name of 1 or 2 characters is refused as you type it, as the server does.
 - One last pass gives every thing one name. A client, a server, a mirror and a stored script must all be from this
   release.
   - Requests and replies: a run names its trigger `triggerName`, `LIST_SCHEDULES` answers `nodeId` (it was `owner`),
@@ -432,7 +469,7 @@ Protocol version 1, storage format version 1: neither moves before the first rel
 - A server whose secrets were sealed with another resource key than the one it loaded logs a
   `RESOURCE KEY WARNING` at startup naming each of them, instead of failing only when a script reads one.
 - The Python client's keyword arguments no longer shadow built-ins: `find_by_id` and `delete` of `Collection`,
-  `AsyncCollection`, `TransactionCollection` and `AsyncTransactionCollection` take `document_id` instead of `id`,
+  `AsyncCollection`, `TransactionCollection` and `AsyncTransactionCollection` take `id_` instead of `id`,
   `Users.list`, `AsyncUsers.list` and the query builder's `filter` take `condition` instead of `filter`, and
   `DebugSession.variables` and `AsyncDebugSession.variables` take `kind` instead of `filter`. A call that passes them
   by position is unaffected. Its private packages are now `mpp.internal`, `mpp.aio` and `mpp.blocking` (they were
@@ -443,6 +480,20 @@ Protocol version 1, storage format version 1: neither moves before the first rel
 
 ### Fixed
 
+- **Push This File** and **Compare with Server** never appeared in the VS Code extension's menus. They now do on the files
+  of a mirror.
+- A `MAP` step ignored its `type`, so an `ADD_FIELD` without an `operator` removed the field. A `type` that disagrees with
+  the `operator` is now refused.
+- A schedule operation on a server with `schedulesEnabled=false` said that scripts were disabled (`403-2`). It answers
+  the new `403-9`.
+- Failures of the `LIST_...` definition operations, `GET_SCHEMA` and `CALL_PROCEDURE`, and any failure nobody expected,
+  answered `500-8`, "Error finding the document". They have their own codes, `500-51` to `500-61`.
+- A run stopped with `CANCEL_SCRIPT_RUN` was `ERROR` in `script_runs` and `CANCELLED` in the debugger. It is `CANCELLED` in
+  both.
+- `DEBUG_ATTACH` and `DEBUG_CONFIGURE` took the kind `SERVICE`, which never pauses. It is refused with `400-1`.
+- The client libraries offered a `STAGED` trigger run status that the server refuses. It is gone.
+- The log called two different ids of a trigger run `runId`. The recorded run's id is now `triggerRunId`, and the
+  `TRIGGER` line names the procedure.
 - **Run as Query** and **Explain Query** in the VS Code extension ignored a key they didn't know, so a misspelled
   `pipeline` returned the whole collection. They now refuse the file and name the key.
 - The VS Code extension showed internal ids in a few places: the prompt for a new static mount said "staticMount", and
@@ -482,7 +533,7 @@ Protocol version 1, storage format version 1: neither moves before the first rel
   its own. It now names each address's reason, such as `connect ECONNREFUSED ::1:8989; connect ECONNREFUSED
   127.0.0.1:8989`, which is what the VS Code extension shows when its server is down.
 - Every client library's trigger test result now carries the `reason` and `stack` a rejecting trigger sends with
-  `TEST_TRIGGER`; they were dropped, so a rejected test said only `reject`. The VS Code extension's **Test** lens
+  `TEST_TRIGGER`; they were dropped, so a rejected test said only `REJECT`. The VS Code extension's **Test** lens
   shows them, and offers only the events the trigger watches.
 - `HandshakeDeadlineTest` could hang the unit run on macOS. Its listener was bound to every address, so when another
   process held the same port on `127.0.0.1` the test's own connection went to that process and `accept()` never
@@ -491,7 +542,7 @@ Protocol version 1, storage format version 1: neither moves before the first rel
   belongs (a middleware's `match`, a service's `options`). It now says "must be an object".
 - `scriptHeapCeilingPercent` refused scripts on an idle server. Past the ceiling it trusted G1's old-generation usage
   from the last concurrent cycle, which counts garbage that later young collections free, and it also wanted that
-  figure under half the ceiling. A few scrypt logins (16 MB each) on a 512 MB heap were then refused as
+  figure under half the ceiling. A few scrypt logins (16 MiB each) on a 512 MiB heap were then refused as
   `ScriptMemoryError` until the next concurrent cycle. The guard now reads the heap left by the latest collection of
   any kind, from the JVM's collection notifications, and stops a script only when that, plus what the script asks for,
   is above the ceiling. The Docker image's runtime adds the `jdk.management` module for it.

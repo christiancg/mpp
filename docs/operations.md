@@ -40,7 +40,7 @@ guide describes what the server does today, not a promise that it is ready for d
 | Script fetch | `scriptFetchAllowlist` narrowed to the hosts your scripts call, or `scriptFetchEnabled=false` | The shipped `*` lets any script call any public host |
 | Script net | `scriptNetAllowlist` narrowed to the `host:port` pairs your scripts connect to, or `scriptNetEnabled=false` | The shipped `*` lets any script open a TCP connection to any public host and port |
 | Shutdown | `shutdownTimeoutMs` below the supervisor's kill grace period | Docker kills after 10 s, the default budget is 15 s ([Shutdown and restart](#shutdown-and-restart)) |
-| Memory | A container memory limit or `-Xmx`, and `maxMemory=auto` unless you measured | [Sizing](#sizing) |
+| Memory | A container memory limit or `-Xmx`, and `cacheMaxBytes=auto` unless you measured | [Sizing](#sizing) |
 | Monitoring | `metricsPort`, a `metricsToken` if it leaves loopback, and the alerts below | [Monitoring](#monitoring) |
 | Backups | A scheduled `--dump`, a script that recreates users, grants, shared modules and secrets, and a restore drill | A dump carries no users, no shared modules and no secret values ([Backups](#backups)) |
 | Logs | `logPath` with room for `(maxLogFiles + 1) x 2 x maxLogFileBytes` | [Logs](#logs) |
@@ -98,7 +98,7 @@ Windows, Linux and macOS as they are. What differs:
   start recovers as after a crash.
 - Each connection holds a platform thread on Windows, so keep that in mind when you size `maxConnections`.
 - Windows PowerShell 5.1 strips the double quotes inside `--exec '<json>'`. Put the requests in a file instead:
-  `cmd /c "java -jar mpp.jar --exec < commands.jsonl"`.
+  `cmd /c "java -jar mpp.jar --exec < requests.jsonl"`.
 
 ## Bootstrap
 
@@ -151,10 +151,10 @@ shutdownTimeoutMs=8000
 | `maxUnauthenticatedConnectionsPerAddress` | `16` | Connections one address may hold before logging in, then `503-14`. Clients behind one NAT share it |
 | `maxUnauthenticatedInvalidRequests` | `5` | Bad requests a connection may send before logging in, then it is closed |
 | `authTimeoutMs` | `10000` | Time a new connection has to log in, then `408-4` and it is closed |
-| `maxRequestBytes` | `64Mb` | Largest request line once logged in (64 KB before), then `400-22` and the connection is closed |
+| `maxRequestBytes` | `64Mb` | Largest request line once logged in (64 KiB before), then `400-22` and the connection is closed |
 | `clientOutboundQueueMaxBytes` | `16Mb` | Unread responses and LISTEN updates one connection may pile up before it is closed with `413-1` |
-| `maxUnsentResponseBytes` | `0` | Unsent responses the whole server may hold before large reads answer `503-17`. `0` means a quarter of the heap |
-| `clientWriteStallTimeoutMs` | `30000` | A client that reads less than 64 KB of its responses in this time is disconnected |
+| `maxUnsentResponseBytes` | `auto` | Unsent responses the whole server may hold before large reads answer `503-17`. `auto` is a quarter of the heap |
+| `clientWriteStallTimeoutMs` | `30000` | A client that reads less than 64 KiB of its responses in this time is disconnected |
 
 ### Authentication
 
@@ -165,7 +165,7 @@ shutdownTimeoutMs=8000
 | `maxFailedAuthAttempts` | `5` | Failed logins one connection may make. The last one answers `401-4` and closes it |
 | `authFailureDelayBaseMs` | `250` | Delay after a failed login for the same user and address, doubled on each failure |
 | `authFailureDelayMaxMs` | `30000` | Longest delay |
-| `maxConcurrentPasswordChecks` | `0` | Password hashes computed at once. `0` means one per processor |
+| `maxConcurrentPasswordChecks` | `auto` | Password hashes computed at once. `auto` is one per processor |
 | `authVerifierCacheEnabled` | `true` | Lets a repeated correct login skip the slow hash. The password itself is never kept |
 
 ### TLS
@@ -209,9 +209,9 @@ shutdownTimeoutMs=8000
 
 | Key | Default | What it does |
 |---|---|---|
-| `maxMemory` | `auto` | Document and index cache. `auto` is 40% of the heap, a size is capped at 60%, `0` is unlimited and `-1` turns caching off |
+| `cacheMaxBytes` | `auto` | Document and index cache. `auto` is 40% of the heap, a size is capped at 60%, `0` is unlimited and `-1` turns caching off |
 | `transientLoadPermits` | `4` | Index loads too big for the cache that may run at once. The rest wait |
-| `metadataCacheMaxBytes` | `72Mb` | Cache of procedures, schemas, schedules and entrypoints, on top of `maxMemory` |
+| `metadataCacheMaxBytes` | `72Mb` | Cache of procedures, schemas, schedules and entrypoints, on top of `cacheMaxBytes` |
 | `metadataCacheMaxEntries` | `4096` | Cache of trigger lists and "not found" answers, by count. `0` reads from disk every time |
 | `procedureCacheMaxEntries` | `128` | Compiled procedures kept. `0` compiles on every call |
 | `procedureCacheMaxBytes` | `16Mb` | Heap the compiled procedures and scripts may hold |
@@ -221,7 +221,7 @@ shutdownTimeoutMs=8000
 
 | Key | Default | What it does |
 |---|---|---|
-| `backgroundProcessingThreads` | `10` | Workers that update the field indexes and admin data after a write |
+| `backgroundThreads` | `10` | Workers that update the field indexes and admin data after a write |
 | `backgroundQueueMaxEvents` | `200000` | Background events queued. When full, writes wait and then answer `503-16` with nothing written |
 | `backgroundBacklogWaitMs` | `5000` | How long such a write waits for room. `0` refuses at once |
 
@@ -245,7 +245,7 @@ shutdownTimeoutMs=8000
 | `transactionLockTimeoutMs` | `5000` | How long a transactional write waits for a busy collection before the transaction aborts with `409-5` |
 | `transactionIdleTimeoutMs` | `30000` | A transaction idle this long is rolled back, then `409-16` |
 | `transactionMaxAgeMs` | `600000` | Oldest a transaction may get before it is rolled back with `408-5` |
-| `transactionMaxOps` | `100000` | Operations one transaction may buffer, then `400-26` |
+| `transactionMaxOperations` | `100000` | Operations one transaction may buffer, then `400-26` |
 | `transactionMaxBytes` | `256Mb` | Document bytes one transaction may buffer, then `400-26` |
 | `transactionTotalMaxBytes` | `auto` | Document bytes all open transactions may buffer together, then `503-21`. `auto` is a quarter of the heap |
 | `snapshotMaxBytes` | `1Gb` | Old document versions one [snapshot](protocol.md#snapshots-start_snapshot-read_snapshot-release_snapshot) may keep, then `409-17` |
@@ -333,7 +333,7 @@ What scripts can do is in [simplejs.md](simplejs.md).
 | `scriptNetAllowlist` | `*` | `host:port` pairs scripts may connect to: `host:*`, `*.example.com:port`, `*:port`, `[::1]:port`, or `*` for every public host and port. Private addresses need an exact host, an entry without a port fails startup, an empty list denies all |
 | `scriptNetConnectTimeoutMs` | `5000` | Time budget of one connect |
 | `scriptNetReadTimeoutMs` | `5000` | Longest wait of one read for data; a timeout closes the socket |
-| `scriptNetMaxSockets` | `8` | Sockets one run may have open at once |
+| `maxSocketsPerRun` | `8` | Sockets one run may have open at once |
 | `scriptNetMaxBytes` | `64Mb` | Bytes one run may read and write in total |
 
 ### Script run history
@@ -342,10 +342,10 @@ What scripts can do is in [simplejs.md](simplejs.md).
 |---|---|---|
 | `scriptRunHistoryEnabled` | `true` | Record finished runs in each project's `script_runs` collection, best effort |
 | `scriptRunHistoryKinds` | `CALL_PROCEDURE,TRIGGER,SCHEDULE,SERVICE` | Kinds recorded; `SERVICE` is one row per service instance lifetime. `RUN_SCRIPT`, `ENTRYPOINT`, `MIDDLEWARE` and `BEFORE_TRIGGER` (failures only) can be added |
-| `scriptRunHistoryFailureKinds` | `ENTRYPOINT,MIDDLEWARE` | Kinds whose failed runs (an error or a dead-lettered run) are recorded even when the kind isn't in `scriptRunHistoryKinds`, so the `runId` of a failed HTTP request finds its row while successful requests write nothing. Empty records no extra failures |
+| `scriptRunHistoryFailureKinds` | `ENTRYPOINT,MIDDLEWARE` | Kinds whose failed runs (an error, a cancelled or a dead-lettered run) are recorded even when the kind isn't in `scriptRunHistoryKinds`, so the `runId` of a failed HTTP request finds its row while successful requests write nothing. Empty records no extra failures |
 | `scriptRunHistoryIncludeLogs` | `false` | Keep the run's console output on its row |
 | `scriptRunHistoryMaxErrorChars` | `2000` | Characters of an error message kept |
-| `scriptRunHistoryMaxQueued` | `10000` | Rows waiting to be written. More are dropped and counted |
+| `scriptRunHistoryQueueMaxRuns` | `10000` | Rows waiting to be written. More are dropped and counted |
 | `scriptRunHistoryMaxRows` | `100000` | Rows kept per project. `0` means no cap |
 | `scriptRunHistoryRetentionMs` | `604800000` | How long a row is kept (7 days) |
 | `scriptRunHistorySweepIntervalMs` | `3600000` | How often old rows are deleted |
@@ -367,7 +367,7 @@ What scripts can do is in [simplejs.md](simplejs.md).
 | `triggerMaxAttempts` | `3` | Attempts before a failing run is [dead-lettered](#dead-lettered-trigger-runs) |
 | `triggerRetryBackoffMs` | `1000` | Pause before a retry, doubled each time |
 | `triggerRetryMaxBackoffMs` | `60000` | Longest pause between retries |
-| `triggerDeadLetterRetentionMs` | `604800000` | How long a dead-lettered run is kept (7 days) |
+| `triggerDeadLetteredRunRetentionMs` | `604800000` | How long a dead-lettered run is kept (7 days) |
 | `maxDeadLetteredRunsPerProject` | `10000` | Dead-lettered runs kept per project. `0` means no cap |
 | `beforeTriggerInstructionBudget` | `200000` | Instructions all the before triggers of one request may run |
 | `beforeTriggerTimeoutMs` | `200` | Time for the same. Past it the write is refused with `408-1` |
@@ -376,7 +376,7 @@ What scripts can do is in [simplejs.md](simplejs.md).
 
 | Key | Default | What it does |
 |---|---|---|
-| `schedulesEnabled` | `true` | Fire schedules. Off answers `403-2` to the schedule operations |
+| `schedulesEnabled` | `true` | Fire schedules. Off answers `403-9` to the schedule operations |
 | `scheduleThreads` | `2` | Schedule workers |
 | `scheduleQueueMaxRuns` | `100` | Due runs waiting. When full the oldest is dropped |
 | `scheduleTickIntervalMs` | `1000` | How often due schedules are checked, the finest a schedule can fire |
@@ -445,7 +445,7 @@ default below, within the `serviceMax*` ceilings.
 | `resourceMaxValueBytes` | `64Kb` | Largest config or secret value, serialized as JSON, then `400-58` |
 | `servicesEnabled` | `true` | Whether this node starts service instances. With `false`, a script's `resources.get` of a service throws, while services can still be saved |
 | `maxServicesPerNode` | `64` | Service instances running on one node at once; a call that would start one more rejects, and a run that lets it escape answers `503-24` (never retried, since the run may have written first) |
-| `maxServicesPerProject` | `16` | Default `services` [project quota](#project-quotas): service instances one project runs on one node; past it a call that would start one more rejects with `ProjectServiceCapacityError`, `503-25` if it escapes (never retried) |
+| `maxServicesPerProject` | `16` | Default `services` [project quota](#project-quotas): service instances one project runs on one node; past it a call that would start one more rejects with `ProjectServiceQuotaError`, `503-25` if it escapes (never retried) |
 | `serviceMaxMemoryBytesPerProject` | `auto` | Default `serviceMemoryBytes` [project quota](#project-quotas): memory one project's running service instances reserve on one node, each reserving `serviceTurnMaxMemoryBytes`. `auto` is half the JVM's max heap |
 | `serviceMaxInstructionsPerSecondPerProject` | `50000000` | Default `serviceInstructionsPerSecond` [project quota](#project-quotas): SimpleJS instructions per second one project's services run on one node, averaged over 10 seconds; past it the next turn waits instead of failing |
 | `serviceIdleTimeoutMs` | `300000` | A service instance with no call for this long is stopped, unless the service sets `idleTimeoutMs` |
@@ -457,7 +457,7 @@ default below, within the `serviceMax*` ceilings.
 | `serviceTurnInstructionBudget` | `10000000` | Instructions one service turn (a call, a timer or a finished read, with its promise callbacks) may run before the instance fails |
 | `serviceTurnTimeoutMs` | `5000` | Time one service turn may spend running JavaScript before the instance fails. Waiting on I/O between turns doesn't count |
 | `serviceTurnMaxMemoryBytes` | `64Mb` | Memory one service turn may allocate, less what the instance's event loop still holds, before the instance fails |
-| `serviceNetMaxSockets` | `32` | Sockets one service instance may hold open. A service has no `scriptNetMaxBytes` budget |
+| `maxSocketsPerService` | `32` | Sockets one service instance may hold open. A service has no `scriptNetMaxBytes` budget |
 | `serviceRestartBackoffMs` | `1000` | How long a failed instance keeps answering its failure before the next call starts a new one |
 
 ### Cluster
@@ -502,56 +502,56 @@ How a cluster behaves is in [clustering.md](clustering.md).
 
 The heap holds four things:
 
-- the document and index cache, `maxMemory` (40% of the heap with `auto`);
-- the metadata caches, `metadataCacheMaxBytes` (72 MB) plus the procedure and schema caches;
-- scripts, up to `maxConcurrentScripts x scriptMaxMemoryBytes` (64 x 64 MB) when every slot runs a greedy script, though
+- the document and index cache, `cacheMaxBytes` (40% of the heap with `auto`);
+- the metadata caches, `metadataCacheMaxBytes` (72 MiB) plus the procedure and schema caches;
+- scripts, up to `maxConcurrentScripts x scriptMaxMemoryBytes` (64 x 64 MiB) when every slot runs a greedy script, though
   `scriptHeapCeilingPercent` stops scripts once the heap passes 75%;
-- script sockets, up to `maxConcurrentScripts x scriptNetMaxSockets` (64 x 8) open connections, each holding a virtual
+- script sockets, up to `maxConcurrentScripts x maxSocketsPerRun` (64 x 8) open connections, each holding a virtual
   thread and one read's worth of bytes while a read is pending; a busy `net` user needs a file-descriptor limit to
   match;
-- [services](simplejs.md#services), up to `maxServicesPerNode x serviceTurnMaxMemoryBytes` (64 x 64 MB) while every
+- [services](simplejs.md#services), up to `maxServicesPerNode x serviceTurnMaxMemoryBytes` (64 x 64 MiB) while every
   instance runs a greedy turn, plus whatever each one keeps between turns, which only `scriptHeapCeilingPercent` bounds,
-  and up to `maxServicesPerNode x serviceNetMaxSockets` (64 x 32) more open connections. Services don't take script
+  and up to `maxServicesPerNode x maxSocketsPerService` (64 x 32) more open connections. Services don't take script
   slots, so this comes on top of the scripts' share;
 - everything else: the collector's headroom, requests and responses in flight, open transactions and running
   aggregates (the last two capped at a quarter of the heap each).
 
 The image gives the JVM 70% of the container's memory limit, so in Docker the only number to pick is that limit. Change
 the share with `-e JDK_JAVA_OPTIONS=-XX:MaxRAMPercentage=50` (or `-Xmx`). The startup log warns when the budgets don't
-fit the heap. A small cached document takes about 3 KB of heap, against under 200 bytes on disk, so plan the cache
+fit the heap. A small cached document takes about 3 KiB of heap, against under 200 bytes on disk, so plan the cache
 around the data you query most. The README's [performance section](../README.md#performance) shows what the server
-does with 100,000 documents in 4 GB.
+does with 100,000 documents in 4 GiB.
 
 A `REGEX` or `TEXT` filter on an indexed field tests each distinct indexed value once and reads no documents, so it
 costs in proportion to the number of distinct values: cheap on names, emails, titles and tags, close to a scan on long
 free text where almost every value is distinct. A `REGEX` anchored with a literal prefix (`^abc`) only walks that
 prefix's slice of the index. On long free text, give the field a [text index](protocol.md#pattern-and-word-search)
 instead: it costs one posting per word per document, about the size of the text it covers, and a `TEXT` over it reads
-only the documents holding the query words. Its build keeps the words in memory up to the build's share of `maxMemory`
+only the documents holding the query words. Its build keeps the words in memory up to the build's share of `cacheMaxBytes`
 and spills sorted runs next to the index past that, which are merged into the index and deleted when it finishes.
 
 ### Memory management
 
-`maxMemory` is the cache's own estimate of the heap it holds, checked every 5 seconds. When it goes over, the least
+`cacheMaxBytes` is the cache's own estimate of the heap it holds, checked every 5 seconds. When it goes over, the least
 used collections and indexes are evicted, documents first and primary keys last. `0` never evicts and `-1` reads
 everything from disk (admin data is always cached). With `auto` nothing needs sizing. With an explicit value, give the
-heap about twice `maxMemory` plus the metadata and script budgets, and the startup log tells you when that's off.
+heap about twice `cacheMaxBytes` plus the metadata and script budgets, and the startup log tells you when that's off.
 
-A primary key or field index too big for `maxMemory` is never cached and the log says so once. It still works, but
-reads and writes on it go to disk, so raise `maxMemory` above the size the warning gives if you query it.
+A primary key or field index too big for `cacheMaxBytes` is never cached and the log says so once. It still works, but
+reads and writes on it go to disk, so raise `cacheMaxBytes` above the size the warning gives if you query it.
 
 The process takes more memory than the heap: metaspace, compiled code and unused committed heap are outside it.
 
 ### JVM flags
 
 - `-XX:+UseG1GC`: ZGC needed about 21% more heap for the same data and 2.5 times the process memory. The flag is
-  explicit because the JVM picks SerialGC by itself in a container under 2 CPUs or 1792 MB.
+  explicit because the JVM picks SerialGC by itself in a container under 2 CPUs or 1792 MiB.
 - `-XX:G1PeriodicGCInterval=60000`: lets an idle server give back the heap it no longer uses. Without it the process
   stays at its peak after a burst.
 - `-Djdk.nio.maxCachedBufferSize=262144`: stops the JDK from caching a native buffer per thread for large file writes,
-  outside the heap. Without it, restoring a dump with large documents on a 512 MB container ran out of memory.
+  outside the heap. Without it, restoring a dump with large documents on a 512 MiB container ran out of memory.
 
-On a glibc host (the image uses Alpine), the same server uses about 185 MB more native memory. With `java -jar` there,
+On a glibc host (the image uses Alpine), the same server uses about 185 MiB more native memory. With `java -jar` there,
 set `MALLOC_ARENA_MAX=2`, consider `-XX:TrimNativeHeapInterval=60000`, and keep the heap nearer the JVM's default
 quarter of memory than the image's 70%.
 
@@ -560,7 +560,7 @@ quarter of memory than the image's 70%.
 Every [HTTP entrypoint](protocol.md#http-entrypoints) request runs a script, so the three script-concurrency keys are
 what size entrypoint throughput: `maxConcurrentScriptsPerUser` (32, counted against the entrypoint's definer, so all
 traffic to one user's entrypoints shares those slots), `maxConcurrentScriptsPerProject` (48) and `maxConcurrentScripts`
-(64). A request past them answers `503` with `Retry-After: 1`. Raise them for a busy endpoint, or set one to `0` to
+(64). A request past them answers `503` with `Retry-After: 1`. Raise them for a busy entrypoint, or set one to `0` to
 lift it, and keep the script memory worst case above in mind. The body is read only once a run has its slot, so request
 bodies in memory are bounded by `maxConcurrentScripts x httpMaxRequestBytes`, not by the open connections.
 
@@ -617,19 +617,19 @@ Besides the documents, each collection takes:
 | What | Up to |
 |---|---|
 | Dead space in its pages | Updates and deletes leave the old copy as blank space until the page is compacted, about a third more than the live data |
-| Its primary key index, `pk.idx` | One short row per write since the last compaction |
-| Its write-ahead log, `{collection}.wal` | `walCheckpointBytes` (8 MB), twice that under heavy writes |
-| Each field index | The `.idx` file plus a change log, folded back once the log reaches the size of the `.idx` (at least 64 KB), and at most 4 times that |
+| Its primary-key index, `pk.idx` | One short row per write since the last compaction |
+| Its write-ahead log, `{collection}.wal` | `walCheckpointBytes` (8 MiB), twice that under heavy writes |
+| Each field index | The `.idx` file plus a change log, folded back once the log reaches the size of the `.idx` (at least 64 KiB), and at most 4 times that |
 
 And the server as a whole:
 
 | What | Up to |
 |---|---|
-| Snapshots while a dump runs | `snapshotMaxBytes` (1 GB) for each of up to `maxSnapshots` (4), deleted when released |
+| Snapshots while a dump runs | `snapshotMaxBytes` (1 GiB) for each of up to `maxSnapshots` (4), deleted when released |
 | Script run history | `scriptRunHistoryMaxRows` (100,000) rows per project, for `scriptRunHistoryRetentionMs` (7 days) |
 | Dead-lettered trigger runs | `maxDeadLetteredRunsPerProject` (10,000) per project |
 | Cluster tombstones | One line per deleted document, for `tombstoneRetentionMs` (1 day) |
-| Logs | `(maxLogFiles + 1) x 2 x maxLogFileBytes`, 1.6 GB with the defaults |
+| Logs | `(maxLogFiles + 1) x 2 x maxLogFileBytes`, 1.6 GiB with the defaults |
 
 `mpp_document_bytes` and [`GET_PROJECT_STATS`](protocol.md#get_project_stats) give the live document bytes. Keep free
 at least the size of the biggest collection's files, plus twice `walCheckpointBytes` for every collection written at
@@ -738,7 +738,7 @@ services on this node.
 | `in_flight_requests` | gauge | | Requests being served |
 | `live_streams` | gauge | | [Live entrypoint](protocol.md#live-entrypoints) streams open on this node |
 | `unsent_response_bytes`, `unsent_response_limit_bytes` | gauge | | Responses waiting to be sent, and `maxUnsentResponseBytes` |
-| `cache_bytes`, `cache_limit_bytes` | gauge | | What the cache holds, and `maxMemory` (`+Inf` unlimited, `0` off) |
+| `cache_bytes`, `cache_limit_bytes` | gauge | | What the cache holds, and `cacheMaxBytes` (`+Inf` unlimited, `0` off) |
 | `heap_used_bytes`, `heap_max_bytes` | gauge | | JVM heap |
 | `gc_collections_total`, `gc_seconds_total` | counter | `gc` | Garbage collections and their time, per collector |
 | `background_queued` | gauge | `queue` (`index`, `maintenance`, `history`) | Background work waiting |
@@ -830,9 +830,9 @@ Every refusal is one `FATAL` line and exit status `1`. Nothing on disk changes, 
 | `These field indexes were left half-built or half-dropped` | `REINDEX` or `DROP_INDEX` each field it names. Until then queries on it scan |
 | `The unique index ... holds duplicates` | Two documents have the same value, after a cluster changed owner or a repair. Change or delete one of the two it names. New duplicates are still refused. The line can also come from a `REINDEX` |
 | `The configured memory budgets total ... but JVM -Xmx is only` | Lower the budgets or raise the heap ([Sizing](#sizing)) |
-| `maxMemory=... is more than 60% of the JVM heap` | The cache was capped. Raise the heap, lower `maxMemory`, or use `auto` |
-| `JVM -Xmx (...) is more than 2x the configured maxMemory` | Raise `maxMemory` towards half the heap, or use `auto` |
-| `The primary-key index of ... needs at least` | That collection's keys don't fit in `maxMemory`, so keyed access reads from disk. Raise `maxMemory` |
+| `cacheMaxBytes=... is more than 60% of the JVM heap` | The cache was capped. Raise the heap, lower `cacheMaxBytes`, or use `auto` |
+| `JVM -Xmx (...) is more than 2x the configured cacheMaxBytes` | Raise `cacheMaxBytes` towards half the heap, or use `auto` |
+| `The primary-key index of ... needs at least` | That collection's keys don't fit in `cacheMaxBytes`, so keyed access reads from disk. Raise `cacheMaxBytes` |
 | `These names share one on-disk path and collide on a case-insensitive filesystem` | Two names differ only in case on a filesystem that ignores case. Move the data to a case-sensitive one |
 | `Project '...' is stored in the directory this node keeps its cluster state in` | Copy that project's data elsewhere before enabling clustering |
 | `the resource key ... cannot be read (...). No project holds a secret yet` | The server started, but saving a secret answers `500-48` until `resourceKeyPath` holds 32 bytes in Base64. Restore or delete the file and restart |
@@ -1039,7 +1039,7 @@ scan finds, rebuild the indexes from the documents:
 {"type":"REINDEX","project":"shop","collection":"orders"}
 ```
 
-`fields` limits it to some fields, and `"text": true` rebuilds those fields' text indexes
+`fields` limits it to some fields. Every index on a named field is rebuilt, its text index included
 ([`REINDEX`](protocol.md#reindex)).
 
 ### A damaged primary-key index
@@ -1058,7 +1058,7 @@ If it answers `409-15`, restart the server and run it again.
 A trigger that fails `triggerMaxAttempts` times is set aside with its last error.
 [`LIST_TRIGGER_RUNS`](protocol.md#list_trigger_runs-admin-only) lists them. Fix the cause, then replay or discard each
 one with [`RESOLVE_TRIGGER_RUN`](protocol.md#resolve_trigger_run-admin-only). They are deleted after
-`triggerDeadLetterRetentionMs`, or past `maxDeadLetteredRunsPerProject` per project.
+`triggerDeadLetteredRunRetentionMs`, or past `maxDeadLetteredRunsPerProject` per project.
 
 ### In-doubt distributed transactions
 

@@ -9,7 +9,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.ccg.mpp.bckg_ops.BackgroundLanes;
 import org.ccg.mpp.bckg_ops.BackgroundProcessorThread;
 import org.ccg.mpp.bckg_ops.IdleSignal;
-import org.ccg.mpp.bckg_ops.events.EntityEvent;
+import org.ccg.mpp.bckg_ops.events.DocumentEvent;
 import org.ccg.mpp.bckg_ops.events.Event;
 import org.ccg.mpp.bckg_ops.events.EventType;
 import org.ccg.mpp.cache.Cache;
@@ -127,7 +127,7 @@ public class BackgroundProcessorThreadTest {
     private void assertDeferredEventStaysCounted() throws Exception {
         final var queue = new BackgroundLanes(1);
         final var inFlight = new AtomicInteger(1);
-        queue.add(new EntityEvent(EventType.UPDATED, TestGlobals.PROJECT, TestGlobals.COLL, deferredEntry()));
+        queue.add(new DocumentEvent(EventType.UPDATED, TestGlobals.PROJECT, TestGlobals.COLL, deferredEntry()));
         final var idleSignal = new IdleSignal();
         final var worker = new Thread(new BackgroundProcessorThread(queue, 0, inFlight, new AtomicInteger(),
                 new AtomicInteger(1), idleSignal));

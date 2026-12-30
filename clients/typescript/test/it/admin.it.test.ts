@@ -16,7 +16,7 @@ describe("administration", () => {
         await it.client
             .admin()
             .users()
-            .create("bob", BOB_PASSWORD, { projects: { admin_it: DataPermission.READ } });
+            .create("bob", BOB_PASSWORD, { projectPermissions: { admin_it: DataPermission.READ } });
         const bob = await asBob();
         try {
             const orders = bob.project("admin_it").collection("orders");
@@ -33,7 +33,7 @@ describe("administration", () => {
         await it.client
             .admin()
             .users()
-            .changePermissions("bob", { projects: { admin_it: DataPermission.READ_WRITE } });
+            .changePermissions("bob", { projectPermissions: { admin_it: DataPermission.READ_WRITE } });
         await it.client.admin().users().setPassword("bob", BOB_PASSWORD);
         const writer = await asBob();
         try {

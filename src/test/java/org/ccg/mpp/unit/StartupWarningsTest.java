@@ -45,7 +45,7 @@ public class StartupWarningsTest {
         origLogPath = config.getLogPath();
         origFetchEnabled = String.valueOf(config.isScriptFetchEnabled());
         origAllowlist = String.join(",", config.getScriptFetchAllowlist());
-        origMaxMemory = String.valueOf(config.getMaxMemoryBytes());
+        origMaxMemory = String.valueOf(config.getCacheMaxBytes());
         origMetadataCacheMaxBytes = String.valueOf(config.getMetadataCacheMaxBytes());
         origScriptsEnabled = String.valueOf(config.isScriptsEnabled());
         origFaultInjection = String.valueOf(config.isFaultInjectionEnabled());
@@ -61,7 +61,7 @@ public class StartupWarningsTest {
         TestUtils.setPrivateField(config, "logPath", origLogPath);
         TestUtils.setPrivateField(config, "scriptFetchEnabled", origFetchEnabled);
         TestUtils.setPrivateField(config, "scriptFetchAllowlist", origAllowlist);
-        TestUtils.setPrivateField(config, "maxMemory", origMaxMemory);
+        TestUtils.setPrivateField(config, "cacheMaxBytes", origMaxMemory);
         TestUtils.setPrivateField(config, "metadataCacheMaxBytes", origMetadataCacheMaxBytes);
         TestUtils.setPrivateField(config, "scriptsEnabled", origScriptsEnabled);
         TestUtils.setPrivateField(config, "faultInjectionEnabled", origFaultInjection);
@@ -118,7 +118,7 @@ public class StartupWarningsTest {
 
     @Test
     public void test_budgets_totalling_more_than_the_heap_are_warned_about() throws Exception {
-        TestUtils.setPrivateField(config, "maxMemory", "1024Gb");
+        TestUtils.setPrivateField(config, "cacheMaxBytes", "1024Gb");
         TestUtils.setPrivateField(config, "metadataCacheMaxBytes", "1024Gb");
         TestUtils.setPrivateField(config, "scriptsEnabled", "false");
         try (var logWriter = mockStatic(LogWriter.class)) {
@@ -129,17 +129,17 @@ public class StartupWarningsTest {
 
     @Test
     public void test_an_xmx_far_above_maxMemory_is_warned_about() throws Exception {
-        TestUtils.setPrivateField(config, "maxMemory", "1Mb");
+        TestUtils.setPrivateField(config, "cacheMaxBytes", "1Mb");
         try (var logWriter = mockStatic(LogWriter.class)) {
             StartupWarnings.warnIfXmxExceedsMaxMemory();
-            assertLogged(logWriter, "more than 2x the configured maxMemory");
-            assertLogged(logWriter, "keep maxMemory around half of -Xmx");
+            assertLogged(logWriter, "more than 2x the configured cacheMaxBytes");
+            assertLogged(logWriter, "keep cacheMaxBytes around half of -Xmx");
         }
     }
 
     @Test
     public void test_an_auto_cache_skips_the_xmx_comparison() throws Exception {
-        TestUtils.setPrivateField(config, "maxMemory", "auto");
+        TestUtils.setPrivateField(config, "cacheMaxBytes", "auto");
         try (var logWriter = mockStatic(LogWriter.class)) {
             StartupWarnings.warnIfXmxExceedsMaxMemory();
             logWriter.verifyNoInteractions();
@@ -148,7 +148,7 @@ public class StartupWarningsTest {
 
     @Test
     public void test_an_unlimited_cache_skips_the_xmx_comparison() throws Exception {
-        TestUtils.setPrivateField(config, "maxMemory", String.valueOf(Globals.CACHE_UNLIMITED));
+        TestUtils.setPrivateField(config, "cacheMaxBytes", String.valueOf(Globals.CACHE_UNLIMITED));
         try (var logWriter = mockStatic(LogWriter.class)) {
             StartupWarnings.warnIfXmxExceedsMaxMemory();
             logWriter.verifyNoInteractions();
@@ -298,7 +298,7 @@ public class StartupWarningsTest {
     public void test_every_warning_is_silent_on_a_sane_configuration() throws Exception {
         TestUtils.setPrivateField(config, "scriptFetchEnabled", "false");
         TestUtils.setPrivateField(config, "faultInjectionEnabled", "false");
-        assertTrue(config.getMaxMemoryBytes() > 0, "the fixture must have a bounded cache");
+        assertTrue(config.getCacheMaxBytes() > 0, "the fixture must have a bounded cache");
         try (var logWriter = mockStatic(LogWriter.class)) {
             StartupWarnings.warnIfScriptFetchEnabled();
             StartupWarnings.warnIfFaultInjectionEnabled();

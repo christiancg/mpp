@@ -10,7 +10,7 @@ A service's instance on the node that answered the listing.
 
 When it started, in milliseconds since the epoch; missing when it is not running.
 
-## pendingCalls
+## pendingCallCount
 
 How many calls are waiting on it.
 

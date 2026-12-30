@@ -4,7 +4,7 @@ public class ScriptMidOperator extends BaseMidOperator {
     private String source;
 
     public ScriptMidOperator(String source) {
-        super(MidOperationType.SCRIPT);
+        super(MidOperatorType.SCRIPT);
         this.source = source;
     }
 

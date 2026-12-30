@@ -98,7 +98,7 @@ public final class PipelineEncoder {
             node.put(TYPE, "GROUP_BY").put(FIELD, groupBy.field());
         } else if (step instanceof PipelineStep.JoinStep join) {
             node.put(TYPE, "JOIN").put("joinCollection", join.collection()).put("localField", join.localField())
-                    .put("remoteField", join.remoteField()).put("asField", join.asField());
+                    .put("remoteField", join.remoteField()).put("resultField", join.resultField());
         } else if (step instanceof PipelineStep.CountStep) {
             node.put(TYPE, "COUNT");
         } else if (step instanceof PipelineStep.DistinctStep distinct) {

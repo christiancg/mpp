@@ -1395,16 +1395,30 @@ def test_aggregation_steps(c):
                all(("meta" not in d and "name" in d) for d in (r.get("results") or [])),
                detail=f"first row={ (r.get('results') or [{}])[0] }")
 
+    absolute = {"type": "ABS", "operand": "age"}
+    r = aggregate(c, COLL_AGG, [{"type": "MAP", "operators": [
+        {"type": "ADD_FIELD", "field": "years", "operator": absolute}, {"type": "REMOVE_FIELD", "field": "meta"}]}])
+    check_status("MAP with types that agree with its operators (OK)", r, "OK")
+    check("it adds one field and removes the other",
+          len(r.get("results") or []) == 4 and all(d.get("years") == d.get("age") and "meta" not in d
+                                                   for d in r.get("results") or []), detail=f"got {r}")
+    for label, contradiction, code in (
+            ("ADD_FIELD without an operator", {"type": "ADD_FIELD", "field": "name"}, "400-1"),
+            ("REMOVE_FIELD with one", {"type": "REMOVE_FIELD", "field": "name", "operator": absolute}, "400-1"),
+            ("an unknown type", {"type": "RENAME_FIELD", "field": "name"}, "400-43")):
+        check_code(f"MAP {label} -> {code}",
+                   aggregate(c, COLL_AGG, [{"type": "MAP", "operators": [contradiction]}]), "ERROR", code)
+
     r = aggregate(c, COLL_AGG, [{"type": "GROUP_BY", "field": "age"}])
     check_status("GROUP_BY age (OK)", r, "OK")
     groups = {d.get("age"): len(d.get("group") or []) for d in (r.get("results") or [])}
     check("GROUP_BY age=25 has two members", groups.get(25) == 2, detail=f"groups={groups}")
 
     r = aggregate(c, COLL_JOIN_LEFT, [{"type": "JOIN", "joinCollection": COLL_JOIN_RIGHT,
-                                          "localField": "key", "remoteField": "key", "asField": "joined"}])
+                                          "localField": "key", "remoteField": "key", "resultField": "joined"}])
     check_status("JOIN left->right (OK)", r, "OK")
     by_id = {d.get("_id"): d for d in (r.get("results") or [])}
-    check("JOIN populates asField for l1",
+    check("JOIN populates resultField for l1",
                (by_id.get("l1", {}).get("joined") or [{}])[0].get("label") == "first",
                detail=f"l1.joined={by_id.get('l1', {}).get('joined')}")
 
@@ -1413,7 +1427,7 @@ def test_aggregation_steps(c):
     save(c, COLL_JOIN_LEFT, {"_id": "lOrder", "key": "kOrder"})
     r = aggregate(c, COLL_JOIN_LEFT, [filter_step("_id", "EQUALS", "lOrder"),
                                       {"type": "JOIN", "joinCollection": COLL_JOIN_RIGHT,
-                                       "localField": "key", "remoteField": "key", "asField": "joined"}])
+                                       "localField": "key", "remoteField": "key", "resultField": "joined"}])
     joined_ids = [d.get("_id") for d in ((r.get("results") or [{}])[0].get("joined") or [])]
     check("a joined array is in _id order", joined_ids == sorted(ordered_ids), detail=f"got {joined_ids}")
 
@@ -1500,10 +1514,10 @@ def test_aggregation_steps_write_dotted_fields_nested(c):
 
     r = aggregate(c, coll, [filter_step("_id", "EQUALS", "n1"),
                             {"type": "JOIN", "joinCollection": coll, "localField": "a.b", "remoteField": "a.b",
-                             "asField": "same.rows"}])
+                             "resultField": "same.rows"}])
     row = (r.get("results") or [{}])[0]
     joined = [d.get("_id") for d in ((row.get("same") or {}).get("rows") or [])]
-    check("JOIN asField same.rows nests the joined array", joined == ["n1", "n3"], detail=f"got {row}")
+    check("JOIN resultField same.rows nests the joined array", joined == ["n1", "n3"], detail=f"got {row}")
 
 
 def test_nested_paths_and_contains_on_scan_and_index(c):
@@ -1968,7 +1982,7 @@ def test_operation_permissions(_c):
         check_code("JOIN without READ on the remote collection -> 403-1",
                    aggregate(jc, COLL_JOIN_LEFT,
                              [{"type": "JOIN", "joinCollection": COLL_JOIN_RIGHT,
-                               "localField": "key", "remoteField": "key", "asField": "j"}]),
+                               "localField": "key", "remoteField": "key", "resultField": "j"}]),
                    "FORBIDDEN", "403-1")
 
 
@@ -2219,7 +2233,7 @@ def test_join_then_map_on_a_shared_group_stays_small(c):
     for start in range(0, 2000, 500):
         bulk_save(c, COLL_SHARED_LEFT, [{"_id": f"l{i:04d}", "key": "shared"} for i in range(start, start + 500)])
     join = {"type": "JOIN", "joinCollection": COLL_SHARED_RIGHT, "localField": "key", "remoteField": "key",
-            "asField": "j"}
+            "resultField": "j"}
     add_x = {"type": "MAP", "operators": [{"field": "x", "operator": {"type": "CONCAT", "operands": ["-x"]}}]}
 
     r = aggregate(c, COLL_SHARED_LEFT, [join, add_x, {"type": "COUNT"}])
@@ -2337,10 +2351,10 @@ def test_a_request_pipelined_after_a_large_one_is_not_lost(c):
 
 
 def test_a_large_document_round_trips(c):
-    section("A 300 KB document is saved, updated and read back byte for byte")
+    section("A 300 KiB document is saved, updated and read back byte for byte")
     rows = [{"i": i, "name": f"row-{i}", "tags": ["a", "é", "日本"], "score": i * 0.5} for i in range(3000)]
     document = {"_id": "large_doc", "rows": rows, "blob": "z" * 60_000}
-    check("the document is about 300 KB", 250_000 < len(json.dumps(document)) < 400_000,
+    check("the document is about 300 KiB", 250_000 < len(json.dumps(document)) < 400_000,
           str(len(json.dumps(document))))
     check_status("the large document is saved", save(c, COLL_CRUD, document), "OK")
     check("the large document reads back unchanged",

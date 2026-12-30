@@ -266,7 +266,7 @@ public class Cache implements UserCacheDelegate, AdminCacheDelegate {
             return false;
         }
         final var request = AdmissionRequest.forFieldIndex(projectName, collName, indexIdentifier, bytes);
-        if (userCache.admission().makeRoomInTier(request, userCache.maxMemoryBytes())) {
+        if (userCache.admission().makeRoomInTier(request, userCache.cacheMaxBytes())) {
             return true;
         }
         userCache.admission().recordRefusal(request);
@@ -437,7 +437,7 @@ public class Cache implements UserCacheDelegate, AdminCacheDelegate {
     }
 
     private long freeBudgetBytes() {
-        final var maxBytes = userCache.maxMemoryBytes();
+        final var maxBytes = userCache.cacheMaxBytes();
         return maxBytes == Globals.CACHE_UNLIMITED ? Long.MAX_VALUE : maxBytes - userCache.footprintBytes();
     }
 

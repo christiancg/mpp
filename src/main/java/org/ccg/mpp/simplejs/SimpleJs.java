@@ -25,7 +25,7 @@ import org.ccg.mpp.simplejs.exceptions.ScriptArrayLengthException;
 import org.ccg.mpp.simplejs.exceptions.ScriptCallableException;
 import org.ccg.mpp.simplejs.exceptions.ScriptCancelledException;
 import org.ccg.mpp.simplejs.exceptions.ScriptMemoryException;
-import org.ccg.mpp.simplejs.exceptions.ScriptPendingResultException;
+import org.ccg.mpp.simplejs.exceptions.ScriptResultPendingException;
 import org.ccg.mpp.simplejs.exceptions.ScriptTimeoutException;
 import org.ccg.mpp.simplejs.exceptions.SimpleJsRuntimeException;
 import org.ccg.mpp.simplejs.exceptions.SyntaxErrorException;
@@ -342,7 +342,7 @@ public final class SimpleJs {
             case UnterminatedRegexException error -> new ScriptError("SyntaxError", error.getMessage());
             case UnsupportedNodeException error ->
                 new ScriptError("SyntaxError", "Unsupported syntax: " + error.getMessage());
-            case ScriptPendingResultException error ->
+            case ScriptResultPendingException error ->
                 new ScriptError(RESULT_PENDING, error.getMessage(), error.getCapturedStack());
             case SimpleJsRuntimeException error ->
                 new ScriptError(INTERNAL_ERROR, error.getMessage(), error.getCapturedStack());
@@ -421,7 +421,7 @@ public final class SimpleJs {
         return switch (promise.getState()) {
             case FULFILLED -> promise.getResult();
             case REJECTED -> throw new JsThrowException(promise.getResult());
-            case PENDING -> throw new ScriptPendingResultException("The script's result promise never settled");
+            case PENDING -> throw new ScriptResultPendingException("The script's result promise never settled");
         };
     }
 

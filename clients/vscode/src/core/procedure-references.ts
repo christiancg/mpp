@@ -1,4 +1,4 @@
-import { ItemKind, isName } from "./layout.js";
+import { ItemKind, isIdentifier } from "./layout.js";
 
 export interface ProcedureReference {
     readonly name: string;
@@ -19,7 +19,7 @@ export function procedureReferences(text: string): ProcedureReference[] {
     return [...text.matchAll(PROCEDURE_NAME_FIELD)].flatMap((match) => {
         const name = match[1] ?? "";
         const end = match.index + match[0].length - 1;
-        return isName(name) ? [{ name, start: end - name.length, end }] : [];
+        return isIdentifier(name) ? [{ name, start: end - name.length, end }] : [];
     });
 }
 
@@ -29,5 +29,5 @@ export function referenceAt(text: string, offset: number): ProcedureReference | 
 
 export function procedureNameOf(definition: Readonly<Record<string, unknown>> | undefined): string | undefined {
     const name = definition?.procedureName;
-    return typeof name === "string" && isName(name) ? name : undefined;
+    return typeof name === "string" && isIdentifier(name) ? name : undefined;
 }

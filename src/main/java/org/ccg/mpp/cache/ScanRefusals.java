@@ -17,27 +17,27 @@ final class ScanRefusals {
         }
     }
 
-    boolean refusedAt(String collectionIdentifier, long freeBudgetBytes, long liveBytes) {
-        final var refusal = refusals.get(collectionIdentifier);
+    boolean refusedAt(String collIdentifier, long freeBudgetBytes, long liveBytes) {
+        final var refusal = refusals.get(collIdentifier);
         if (refusal == null) {
             return false;
         }
         if (refusal.stillRefuses(freeBudgetBytes, liveBytes)) {
             return true;
         }
-        refusals.remove(collectionIdentifier, refusal);
+        refusals.remove(collIdentifier, refusal);
         return false;
     }
 
-    void refused(String collectionIdentifier, long reachedBytes, long liveBytes) {
-        if (refusals.size() >= MAX_REMEMBERED && !refusals.containsKey(collectionIdentifier)) {
+    void refused(String collIdentifier, long reachedBytes, long liveBytes) {
+        if (refusals.size() >= MAX_REMEMBERED && !refusals.containsKey(collIdentifier)) {
             refusals.clear();
         }
-        refusals.put(collectionIdentifier, new Refusal(reachedBytes, liveBytes));
+        refusals.put(collIdentifier, new Refusal(reachedBytes, liveBytes));
     }
 
-    void forget(String collectionIdentifier) {
-        refusals.remove(collectionIdentifier);
+    void forget(String collIdentifier) {
+        refusals.remove(collIdentifier);
     }
 
     void forgetProject(String projectName) {

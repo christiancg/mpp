@@ -146,7 +146,7 @@ public class ScriptCancellationIntegrationTest {
         IocContainer.get(CompiledProcedureCache.class).invalidateProject(TestGlobals.PROJECT);
         schedules.clear();
         for (final var entry : TriggerRunLog.pending()) {
-            TriggerDispatcher.consumeQuietly(entry.getRunId(), entry.getTriggerName());
+            TriggerDispatcher.consumeQuietly(entry.getTriggerRunId(), entry.getTriggerName());
         }
         registry.list().forEach(run -> registry.unregister(run.runId()));
     }

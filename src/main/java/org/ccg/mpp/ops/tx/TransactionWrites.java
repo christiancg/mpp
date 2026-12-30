@@ -53,14 +53,14 @@ public final class TransactionWrites {
         }
     }
 
-    public static OperationResponse runDeleteBeforeTriggers(Transaction transaction, String collId, String projectName,
-            String collName, String id) {
+    public static OperationResponse runDeleteBeforeTriggers(Transaction transaction, String collIdentifier,
+            String projectName, String collName, String id) {
         if (!BeforeTriggerContext.hasBeforeTriggersFor(projectName, collName, EventType.DELETED)) {
             return null;
         }
         final JsonObject document;
         try {
-            document = effectiveDocumentFor(transaction, collId, projectName, collName, id);
+            document = effectiveDocumentFor(transaction, collIdentifier, projectName, collName, id);
         } catch (IOException e) {
             logger.error(OperationType.DELETE + " failed with " + ErrorCode.ERROR_DELETING_DOCUMENT.getCode(), e);
             return new OperationResponse(OperationType.DELETE, ErrorCode.ERROR_DELETING_DOCUMENT);
@@ -75,9 +75,9 @@ public final class TransactionWrites {
         }
     }
 
-    public static JsonObject effectiveDocumentFor(Transaction transaction, String collId, String projectName,
+    public static JsonObject effectiveDocumentFor(Transaction transaction, String collIdentifier, String projectName,
             String collName, String id) throws IOException {
-        final var overlay = transaction.overlayFor(collId);
+        final var overlay = transaction.overlayFor(collIdentifier);
         if (overlay != null && overlay.containsKey(id)) {
             final var buffered = overlay.get(id);
             return Transaction.isTombstone(buffered) ? null : buffered;
@@ -86,13 +86,13 @@ public final class TransactionWrites {
         return entries.isEmpty() ? null : entries.getFirst().getData();
     }
 
-    public static JsonObject documentForDeletedTrigger(Transaction transaction, String collId, String projectName,
-            String collName, String id) {
+    public static JsonObject documentForDeletedTrigger(Transaction transaction, String collIdentifier,
+            String projectName, String collName, String id) {
         final var depth = transaction.getTriggerDepth();
         if (!TriggerHelper.firesOnDelete(projectName, collName, depth)) {
             return null;
         }
-        final var overlay = transaction.overlayFor(collId);
+        final var overlay = transaction.overlayFor(collIdentifier);
         final var buffered = overlay == null ? null : overlay.get(id);
         if (buffered != null && !Transaction.isTombstone(buffered)) {
             return buffered;
@@ -101,9 +101,9 @@ public final class TransactionWrites {
         return captured == null ? null : captured.getData();
     }
 
-    public static boolean isVisible(Transaction transaction, String collId, List<PkIndexEntry> primaryKeyIndex,
+    public static boolean isVisible(Transaction transaction, String collIdentifier, List<PkIndexEntry> primaryKeyIndex,
             String id) {
-        final var overlay = transaction.overlayFor(collId);
+        final var overlay = transaction.overlayFor(collIdentifier);
         if (overlay != null && overlay.containsKey(id)) {
             return !Transaction.isTombstone(overlay.get(id));
         }

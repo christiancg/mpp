@@ -214,7 +214,7 @@ public class TriggerHelperStagingTest {
 
         assertEquals(1, events.size());
         final var record = onlyRecord();
-        assertEquals(record.getRunId(), events.getFirst().getRunId());
+        assertEquals(record.getTriggerRunId(), events.getFirst().getTriggerRunId());
         assertEquals("landed", events.getFirst().getEntries().getFirst().get_id());
     }
 
@@ -291,7 +291,7 @@ public class TriggerHelperStagingTest {
         store("retyped");
 
         final var events = dispatched(
-                () -> runStaged(staged, () -> new SaveResponse("Successfully saved", "retyped", false)));
+                () -> runStaged(staged, () -> new SaveResponse("Document saved successfully", "retyped", false)));
 
         assertEquals(1, events.size());
         assertEquals(EventType.UPDATED, events.getFirst().getType());
@@ -308,7 +308,7 @@ public class TriggerHelperStagingTest {
                 () -> SaveOperationHelper.executeSave(request)));
 
         assertEquals(1, events.size());
-        assertNull(events.getFirst().getRunId());
+        assertNull(events.getFirst().getTriggerRunId());
     }
 
     @Test

@@ -67,7 +67,8 @@ public class ConditionalSaveBufferTest {
             TransactionOperationHelper.abort(clientId);
         }
         clientTracker.removeById(clientId);
-        TestUtils.setPrivateField(configuration, "transactionMaxOps", ConfigKey.TRANSACTION_MAX_OPS.defaultValue());
+        TestUtils.setPrivateField(configuration, "transactionMaxOperations",
+                ConfigKey.TRANSACTION_MAX_OPERATIONS.defaultValue());
         TestUtils.setPrivateField(configuration, "updateMaxMatches", ConfigKey.UPDATE_MAX_MATCHES.defaultValue());
         TriggerTestSupport.clearTriggersAndProcedures();
         TestUtils.setPrivateField(configuration, "triggersEnabled", true);
@@ -164,7 +165,7 @@ public class ConditionalSaveBufferTest {
 
     @Test
     public void test_past_transaction_max_ops_is_400_26_and_buffers_nothing() throws Exception {
-        TestUtils.setPrivateField(configuration, "transactionMaxOps", 3);
+        TestUtils.setPrivateField(configuration, "transactionMaxOperations", 3);
 
         final var response = inTransaction(saveWhereNBelow(4, "done"));
 

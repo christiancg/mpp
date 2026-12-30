@@ -39,8 +39,8 @@ public class UserCacheAdmissionTest {
     @Test
     public void test_addEntryToCache_skips_when_caching_disabled() throws Exception {
         final var config = Configuration.getInstance();
-        final long original = config.getMaxMemoryBytes();
-        TestUtils.setPrivateField(config, "maxMemoryBytes", -1L);
+        final long original = config.getCacheMaxBytes();
+        TestUtils.setPrivateField(config, "cacheMaxBytes", -1L);
         try {
             UserCache cache = IocContainer.get(UserCache.class);
             final var obj = new JsonObject();
@@ -49,7 +49,7 @@ public class UserCacheAdmissionTest {
             final var collectionMap = CacheResidents.documentsByCollection(cache);
             assertFalse(collectionMap.containsKey(Cache.getCollectionIdentifier("userProject", "c1")));
         } finally {
-            TestUtils.setPrivateField(config, "maxMemoryBytes", original);
+            TestUtils.setPrivateField(config, "cacheMaxBytes", original);
         }
     }
 
@@ -72,8 +72,8 @@ public class UserCacheAdmissionTest {
     @Test
     public void test_addEntriesToCache_skips_when_caching_disabled() throws Exception {
         final var config = Configuration.getInstance();
-        final long original = config.getMaxMemoryBytes();
-        TestUtils.setPrivateField(config, "maxMemoryBytes", -1L);
+        final long original = config.getCacheMaxBytes();
+        TestUtils.setPrivateField(config, "cacheMaxBytes", -1L);
         try {
             UserCache cache = IocContainer.get(UserCache.class);
             final var obj = new JsonObject();
@@ -82,15 +82,15 @@ public class UserCacheAdmissionTest {
             final var collectionMap = CacheResidents.documentsByCollection(cache);
             assertFalse(collectionMap.containsKey(Cache.getCollectionIdentifier("userProject", "c1")));
         } finally {
-            TestUtils.setPrivateField(config, "maxMemoryBytes", original);
+            TestUtils.setPrivateField(config, "cacheMaxBytes", original);
         }
     }
 
     @Test
     public void test_addEntryToCache_refuses_when_over_cap() throws Exception {
         final var config = Configuration.getInstance();
-        final long original = config.getMaxMemoryBytes();
-        TestUtils.setPrivateField(config, "maxMemoryBytes", 1L);
+        final long original = config.getCacheMaxBytes();
+        TestUtils.setPrivateField(config, "cacheMaxBytes", 1L);
         try {
             UserCache cache = IocContainer.get(UserCache.class);
             final var collectionMap = CacheResidents.documentsByCollection(cache);
@@ -102,15 +102,15 @@ public class UserCacheAdmissionTest {
             assertFalse(collectionMap.containsKey(Cache.getCollectionIdentifier("userProject", "c1")),
                     "entry should not be admitted when it exceeds the cap");
         } finally {
-            TestUtils.setPrivateField(config, "maxMemoryBytes", original);
+            TestUtils.setPrivateField(config, "cacheMaxBytes", original);
         }
     }
 
     @Test
     public void test_addEntryToCache_admits_when_within_cap() throws Exception {
         final var config = Configuration.getInstance();
-        final long original = config.getMaxMemoryBytes();
-        TestUtils.setPrivateField(config, "maxMemoryBytes", 1024L * 1024L);
+        final long original = config.getCacheMaxBytes();
+        TestUtils.setPrivateField(config, "cacheMaxBytes", 1024L * 1024L);
         try {
             UserCache cache = IocContainer.get(UserCache.class);
             final var collectionMap = CacheResidents.documentsByCollection(cache);
@@ -121,15 +121,15 @@ public class UserCacheAdmissionTest {
             assertTrue(collectionMap.containsKey(Cache.getCollectionIdentifier("userProject", "c1")),
                     "small entry should be admitted under a generous cap");
         } finally {
-            TestUtils.setPrivateField(config, "maxMemoryBytes", original);
+            TestUtils.setPrivateField(config, "cacheMaxBytes", original);
         }
     }
 
     @Test
     public void test_addEntriesToCache_refuses_when_total_over_cap() throws Exception {
         final var config = Configuration.getInstance();
-        final long original = config.getMaxMemoryBytes();
-        TestUtils.setPrivateField(config, "maxMemoryBytes", 1L);
+        final long original = config.getCacheMaxBytes();
+        TestUtils.setPrivateField(config, "cacheMaxBytes", 1L);
         try {
             UserCache cache = IocContainer.get(UserCache.class);
             final var collectionMap = CacheResidents.documentsByCollection(cache);
@@ -144,15 +144,15 @@ public class UserCacheAdmissionTest {
                     DbEntry.fromJsonObject("userProject", "c1", obj2)));
             assertFalse(collectionMap.containsKey(Cache.getCollectionIdentifier("userProject", "c1")));
         } finally {
-            TestUtils.setPrivateField(config, "maxMemoryBytes", original);
+            TestUtils.setPrivateField(config, "cacheMaxBytes", original);
         }
     }
 
     @Test
     public void test_getById_skips_cache_when_disabled() throws Exception {
         final var config = Configuration.getInstance();
-        final long original = config.getMaxMemoryBytes();
-        TestUtils.setPrivateField(config, "maxMemoryBytes", -1L);
+        final long original = config.getCacheMaxBytes();
+        TestUtils.setPrivateField(config, "cacheMaxBytes", -1L);
         try {
             UserCache cache = IocContainer.get(UserCache.class);
             FileSystem fsMock = mock(FileSystem.class);
@@ -173,15 +173,15 @@ public class UserCacheAdmissionTest {
                 fsField.set(cache, originalFs);
             }
         } finally {
-            TestUtils.setPrivateField(config, "maxMemoryBytes", original);
+            TestUtils.setPrivateField(config, "cacheMaxBytes", original);
         }
     }
 
     @Test
     public void test_getById_admission_check_when_over_cap() throws Exception {
         final var config = Configuration.getInstance();
-        final long original = config.getMaxMemoryBytes();
-        TestUtils.setPrivateField(config, "maxMemoryBytes", 1L);
+        final long original = config.getCacheMaxBytes();
+        TestUtils.setPrivateField(config, "cacheMaxBytes", 1L);
         try {
             UserCache cache = IocContainer.get(UserCache.class);
             FileSystem fsMock = mock(FileSystem.class);
@@ -207,15 +207,15 @@ public class UserCacheAdmissionTest {
                 fsField.set(cache, originalFs);
             }
         } finally {
-            TestUtils.setPrivateField(config, "maxMemoryBytes", original);
+            TestUtils.setPrivateField(config, "cacheMaxBytes", original);
         }
     }
 
     @Test
     public void test_shouldCache_refuses_new_entry_when_over_cap() throws Exception {
         final var config = Configuration.getInstance();
-        final long original = config.getMaxMemoryBytes();
-        TestUtils.setPrivateField(config, "maxMemoryBytes", 100L);
+        final long original = config.getCacheMaxBytes();
+        TestUtils.setPrivateField(config, "cacheMaxBytes", 100L);
         try {
             UserCache cache = IocContainer.get(UserCache.class);
             final var collectionMap = CacheResidents.documentsByCollection(cache);
@@ -235,16 +235,16 @@ public class UserCacheAdmissionTest {
             assertTrue(collectionMap.containsKey(Cache.getCollectionIdentifier("userProject", "old")));
             assertFalse(collectionMap.containsKey(Cache.getCollectionIdentifier("userProject", "new")));
         } finally {
-            TestUtils.setPrivateField(config, "maxMemoryBytes", original);
+            TestUtils.setPrivateField(config, "cacheMaxBytes", original);
         }
     }
 
-    private static void injectPkIndex(UserCache cache, String collId, List<PkIndexEntry> entries)
+    private static void injectPkIndex(UserCache cache, String collIdentifier, List<PkIndexEntry> entries)
             throws NoSuchFieldException, IllegalAccessException {
         final var type = new ReflectionUtils.TypeToken<Map<String, List<PkIndexEntry>>>() {
         };
         final var pkIndexMap = TestUtils.getPrivateField(cache, "pkIndexMap", type);
-        pkIndexMap.put(collId, new ArrayList<>(entries));
+        pkIndexMap.put(collIdentifier, new ArrayList<>(entries));
     }
 
     @Test
@@ -253,11 +253,11 @@ public class UserCacheAdmissionTest {
         FileSystem fsMock = mock(FileSystem.class);
         TestUtils.setPrivateField(cache, "fs", fsMock);
         final var config = Configuration.getInstance();
-        final var savedMaxMemory = TestUtils.getPrivateField(config, "maxMemoryBytes", Long.class);
-        TestUtils.setPrivateField(config, "maxMemoryBytes", 1L);
+        final var savedMaxMemory = TestUtils.getPrivateField(config, "cacheMaxBytes", Long.class);
+        TestUtils.setPrivateField(config, "cacheMaxBytes", 1L);
 
-        final var collId = Cache.getCollectionIdentifier("userProject", "c1");
-        injectPkIndex(cache, collId, List.of(new PkIndexEntry("userProject", "c1", "id1", 0, 50, 0)));
+        final var collIdentifier = Cache.getCollectionIdentifier("userProject", "c1");
+        injectPkIndex(cache, collIdentifier, List.of(new PkIndexEntry("userProject", "c1", "id1", 0, 50, 0)));
         final var readObj = new JsonObject();
         readObj.addProperty(Globals.PK_FIELD, "id1");
         when(fsMock.getByIndexEntries(anyList()))
@@ -267,26 +267,26 @@ public class UserCacheAdmissionTest {
         try {
             result = cache.getEntriesByIds("userProject", "c1", Set.of("id1"));
         } finally {
-            TestUtils.setPrivateField(config, "maxMemoryBytes", savedMaxMemory);
+            TestUtils.setPrivateField(config, "cacheMaxBytes", savedMaxMemory);
         }
 
         assertEquals(1, result.size());
         final var collectionMap = CacheResidents.documentsByCollection(cache);
-        assertFalse(collectionMap.containsKey(collId), "rejected admission must not populate the cache");
+        assertFalse(collectionMap.containsKey(collIdentifier), "rejected admission must not populate the cache");
     }
 
     @Test
     public void test_getEntriesByIds_caching_disabled_reads_directly() throws Exception {
         final var config = Configuration.getInstance();
-        final long original = config.getMaxMemoryBytes();
-        TestUtils.setPrivateField(config, "maxMemoryBytes", -1L);
+        final long original = config.getCacheMaxBytes();
+        TestUtils.setPrivateField(config, "cacheMaxBytes", -1L);
         try {
             UserCache cache = new UserCache();
             FileSystem fsMock = mock(FileSystem.class);
             TestUtils.setPrivateField(cache, "fs", fsMock);
 
-            final var collId = Cache.getCollectionIdentifier("userProject", "c1");
-            injectPkIndex(cache, collId, List.of(new PkIndexEntry("userProject", "c1", "id1", 0, 50, 0)));
+            final var collIdentifier = Cache.getCollectionIdentifier("userProject", "c1");
+            injectPkIndex(cache, collIdentifier, List.of(new PkIndexEntry("userProject", "c1", "id1", 0, 50, 0)));
             final var readObj = new JsonObject();
             readObj.addProperty(Globals.PK_FIELD, "id1");
             when(fsMock.getByIndexEntries(anyList()))
@@ -297,9 +297,9 @@ public class UserCacheAdmissionTest {
             assertEquals(1, result.size());
             verify(fsMock).getByIndexEntries(anyList());
             final var collectionMap = CacheResidents.documentsByCollection(cache);
-            assertFalse(collectionMap.containsKey(collId), "caching disabled must not populate the cache");
+            assertFalse(collectionMap.containsKey(collIdentifier), "caching disabled must not populate the cache");
         } finally {
-            TestUtils.setPrivateField(config, "maxMemoryBytes", original);
+            TestUtils.setPrivateField(config, "cacheMaxBytes", original);
         }
     }
 
@@ -314,19 +314,19 @@ public class UserCacheAdmissionTest {
     public void test_addEntryToCache_refreshes_resident_document_despite_admission_reject() throws Exception {
         final var cache = IocContainer.get(UserCache.class);
         final var config = Configuration.getInstance();
-        final var originalMax = config.getMaxMemoryBytes();
+        final var originalMax = config.getCacheMaxBytes();
         CacheResidents.documentsByCollection(cache).clear();
         try {
-            TestUtils.setPrivateField(config, "maxMemoryBytes", 100_000_000L);
+            TestUtils.setPrivateField(config, "cacheMaxBytes", 100_000_000L);
             cache.addEntryToCache(TestGlobals.PROJECT, TestGlobals.COLL, cacheEntry("a", 1));
-            TestUtils.setPrivateField(config, "maxMemoryBytes", 1L);
+            TestUtils.setPrivateField(config, "cacheMaxBytes", 1L);
             cache.addEntryToCache(TestGlobals.PROJECT, TestGlobals.COLL, cacheEntry("a", 2));
             final var refreshed = cache.getCachedCollection(TestGlobals.PROJECT, TestGlobals.COLL).get("a");
             assertEquals(2, refreshed.getData().get("v").asJsonNumber().asInteger());
             cache.addEntryToCache(TestGlobals.PROJECT, TestGlobals.COLL, cacheEntry("b", 9));
             assertNull(cache.getCachedCollection(TestGlobals.PROJECT, TestGlobals.COLL).get("b"));
         } finally {
-            TestUtils.setPrivateField(config, "maxMemoryBytes", originalMax);
+            TestUtils.setPrivateField(config, "cacheMaxBytes", originalMax);
         }
     }
 
@@ -334,19 +334,19 @@ public class UserCacheAdmissionTest {
     public void test_addEntriesToCache_refreshes_resident_and_gates_new_under_reject() throws Exception {
         final var cache = IocContainer.get(UserCache.class);
         final var config = Configuration.getInstance();
-        final var originalMax = config.getMaxMemoryBytes();
+        final var originalMax = config.getCacheMaxBytes();
         CacheResidents.documentsByCollection(cache).clear();
         try {
-            TestUtils.setPrivateField(config, "maxMemoryBytes", 100_000_000L);
+            TestUtils.setPrivateField(config, "cacheMaxBytes", 100_000_000L);
             cache.addEntriesToCache(TestGlobals.PROJECT, TestGlobals.COLL, List.of(cacheEntry("a", 1)));
-            TestUtils.setPrivateField(config, "maxMemoryBytes", 1L);
+            TestUtils.setPrivateField(config, "cacheMaxBytes", 1L);
             cache.addEntriesToCache(TestGlobals.PROJECT, TestGlobals.COLL,
                     List.of(cacheEntry("a", 2), cacheEntry("b", 9)));
             final var cached = cache.getCachedCollection(TestGlobals.PROJECT, TestGlobals.COLL);
             assertEquals(2, cached.get("a").getData().get("v").asJsonNumber().asInteger());
             assertNull(cached.get("b"));
         } finally {
-            TestUtils.setPrivateField(config, "maxMemoryBytes", originalMax);
+            TestUtils.setPrivateField(config, "cacheMaxBytes", originalMax);
         }
     }
 }

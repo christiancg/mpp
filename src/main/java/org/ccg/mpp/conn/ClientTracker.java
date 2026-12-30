@@ -169,16 +169,16 @@ public class ClientTracker {
         return client != null ? client.getTransactionParticipants() : Set.of();
     }
 
-    public void recordTransactionWrite(UUID clientId, String collectionId, String holder) {
+    public void recordTransactionWrite(UUID clientId, String collIdentifier, String holder) {
         final var client = clientId != null ? clients.get(clientId) : null;
         if (client != null) {
-            client.recordTransactionWrite(collectionId, holder);
+            client.recordTransactionWrite(collIdentifier, holder);
         }
     }
 
-    public Set<String> transactionWriteHolders(UUID clientId, Collection<String> collectionIds) {
+    public Set<String> transactionWriteHolders(UUID clientId, Collection<String> collIdentifiers) {
         final var client = clientId != null ? clients.get(clientId) : null;
-        return client != null ? client.transactionWriteHolders(collectionIds) : Set.of();
+        return client != null ? client.transactionWriteHolders(collIdentifiers) : Set.of();
     }
 
     public void clearTransactionState(UUID clientId) {

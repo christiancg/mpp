@@ -22,8 +22,8 @@ import org.ccg.mpp.ops.req.ListResourcesRequest;
 import org.ccg.mpp.ops.req.SaveResourceRequest;
 import org.ccg.mpp.ops.resource.ResourceKey;
 import org.ccg.mpp.ops.resource.SealingKey;
-import org.ccg.mpp.ops.resource.ServiceHooks;
 import org.ccg.mpp.ops.resource.ServiceLifecycle;
+import org.ccg.mpp.ops.resource.ServiceLifecycleHolder;
 import org.ccg.mpp.ops.resp.ListResourcesResponse;
 import org.ccg.mpp.ops.resp.OperationResponse;
 import org.ccg.mpp.test.TestGlobals;
@@ -42,7 +42,7 @@ final class ResourceFixture {
     private static final FileSystem fs = IocContainer.get(FileSystem.class);
     private static final ResourceCache resources = IocContainer.get(ResourceCache.class);
     private static final ResourceKey resourceKey = IocContainer.get(ResourceKey.class);
-    private static final ServiceHooks serviceHooks = IocContainer.get(ServiceHooks.class);
+    private static final ServiceLifecycleHolder serviceHooks = IocContainer.get(ServiceLifecycleHolder.class);
     private static SealingKey previousKey;
 
     private ResourceFixture() {

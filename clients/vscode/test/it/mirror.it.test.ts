@@ -104,7 +104,7 @@ describe("a mirror of a real project", () => {
         expect(pushed.outcomes).toEqual([
             { path: "procedures/getOrder.js", kind: "pushed", version: Number(before) + 1 },
         ]);
-        const procedures = await it.client.project(PROJECT).procedures().list(true);
+        const procedures = await it.client.project(PROJECT).procedures().list({ includeSource: true });
         const saved = procedures.find((procedure) => procedure.name === "getOrder");
         expect(saved?.source).toContain("edited: true");
         expect(saved?.description).toBe("reads an order");
@@ -119,7 +119,7 @@ describe("a mirror of a real project", () => {
         expect(conflicted.conflicts).toEqual(["procedures/getOrder.js"]);
         expect((await mirror.pull()).conflicts).toEqual(["procedures/getOrder.js"]);
         expect(
-            (await it.client.project(PROJECT).procedures().list(true)).find(
+            (await it.client.project(PROJECT).procedures().list({ includeSource: true })).find(
                 (procedure) => procedure.name === "getOrder",
             )?.source,
         ).toBe("return 'theirs';");
@@ -181,8 +181,9 @@ describe("a mirror of a real project", () => {
         expect(outcome).toMatchObject({ path: "procedures/lib.js", kind: "refused", code: "400-13", line: 1 });
         expect(outcome?.kind === "refused" ? outcome.column : undefined).toBeGreaterThan(0);
         expect(
-            (await it.client.project(PROJECT).procedures().list(true)).find((procedure) => procedure.name === "lib")
-                ?.source,
+            (await it.client.project(PROJECT).procedures().list({ includeSource: true })).find(
+                (procedure) => procedure.name === "lib",
+            )?.source,
         ).toBe("export default 2;");
     });
 

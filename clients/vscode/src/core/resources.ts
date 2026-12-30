@@ -21,12 +21,6 @@ export const VALUE_HIDDEN_CODE = "403-6";
 export const NEW_SECRET_REFUSAL =
     "a secret is created with MPP: Set Secret Value... in the MPP view, never from the mirror";
 
-const RESOURCE_NAME = /^[A-Za-z0-9_-]{3,64}$/;
-
-export function isResourceName(name: string): boolean {
-    return RESOURCE_NAME.test(name);
-}
-
 function filesOf(resource: ResourceInfo): [MirrorItem, Uint8Array][] {
     const definition: [MirrorItem, Uint8Array] = [
         { kind: ItemKind.RESOURCE, name: resource.name },
@@ -101,7 +95,7 @@ export function resourceState(info: Document): string | undefined {
     if (info.kind !== ResourceFileKind.SERVICE || instance === undefined) {
         return undefined;
     }
-    const pending = typeof instance.pendingCalls === "number" ? instance.pendingCalls : 0;
+    const pending = typeof instance.pendingCallCount === "number" ? instance.pendingCallCount : 0;
     const state = labelOf(instance.state);
     return pending > 0 ? `${state} · ${String(pending)} pending` : state;
 }

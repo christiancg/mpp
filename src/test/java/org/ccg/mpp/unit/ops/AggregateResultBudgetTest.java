@@ -15,7 +15,7 @@ import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import org.ccg.mpp.bckg_ops.EventProcessorHelper;
 import org.ccg.mpp.bckg_ops.PendingIndexWrites;
-import org.ccg.mpp.bckg_ops.events.EntityEvent;
+import org.ccg.mpp.bckg_ops.events.DocumentEvent;
 import org.ccg.mpp.bckg_ops.events.EventType;
 import org.ccg.mpp.cache.Cache;
 import org.ccg.mpp.config.ConfigKey;
@@ -93,7 +93,7 @@ public class AggregateResultBudgetTest {
             final var entries = IocContainer.get(Cache.class).getEntriesByIds(TestGlobals.PROJECT, collection,
                     Set.of(id));
             EventProcessorHelper.processEvent(
-                    new EntityEvent(EventType.CREATED, TestGlobals.PROJECT, collection, entries.getFirst()));
+                    new DocumentEvent(EventType.CREATED, TestGlobals.PROJECT, collection, entries.getFirst()));
         }
         assertTrue(pending.idsFor(TestGlobals.PROJECT, collection).isEmpty());
     }
@@ -115,7 +115,7 @@ public class AggregateResultBudgetTest {
 
     private static String joinOnK() {
         return "{\"type\":\"JOIN\",\"joinCollection\":\"" + JOINED
-                + "\",\"localField\":\"k\",\"remoteField\":\"k\",\"asField\":\"m\"}";
+                + "\",\"localField\":\"k\",\"remoteField\":\"k\",\"resultField\":\"m\"}";
     }
 
     private static String firstRows(int count) {
@@ -154,7 +154,7 @@ public class AggregateResultBudgetTest {
         assertEquals(OperationStatus.OK, run(write("CREATE_INDEX", remote, "\"field\":\"k\"")).getStatus());
         drainPending();
         final var steps = firstRows(2) + ",{\"type\":\"JOIN\",\"joinCollection\":\"" + remote
-                + "\",\"localField\":\"n\",\"remoteField\":\"k\",\"asField\":\"m\"},"
+                + "\",\"localField\":\"n\",\"remoteField\":\"k\",\"resultField\":\"m\"},"
                 + "{\"type\":\"LIMIT\",\"limit\":1}";
         final var uncapped = run(aggregate(steps));
         assertEquals(OperationStatus.OK, uncapped.getStatus(), uncapped.getMessage());

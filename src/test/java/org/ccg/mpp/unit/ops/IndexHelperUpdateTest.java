@@ -423,7 +423,7 @@ public class IndexHelperUpdateTest {
 
         final var fs = IocContainer.get(FileSystem.class);
         TestUtils.deleteFolder(
-                new File(TestUtils.getDbPath(fs), TestGlobals.PROJECT + File.separator + TestGlobals.COLL));
+                new File(TestUtils.getDataPath(fs), TestGlobals.PROJECT + File.separator + TestGlobals.COLL));
 
         TestUtils.cacheEntry(cache, TestGlobals.PROJECT, TestGlobals.COLL, entryWith("d1", "score", new JsonNumber(8)));
         assertThrows(IOException.class, () -> IndexHelper.updateIndexes(TestGlobals.PROJECT, TestGlobals.COLL, "d1"));

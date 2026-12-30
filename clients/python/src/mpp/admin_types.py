@@ -31,7 +31,6 @@ class TransactionDecision(StrEnum):
 class TriggerRunStatus(StrEnum):
     PENDING = "PENDING"
     DEAD_LETTERED = "DEAD_LETTERED"
-    STAGED = "STAGED"
 
 
 class TriggerRunDecision(StrEnum):
@@ -43,9 +42,9 @@ class TriggerRunDecision(StrEnum):
 class Permissions:
     admin: bool = False
     global_permissions: Sequence[GlobalPermission] = ()
-    projects: Mapping[str, DataPermission] = field(default_factory=dict)
-    collections: Mapping[str, DataPermission] = field(default_factory=dict)
-    scripts: Mapping[str, ScriptPermission] = field(default_factory=dict)
+    project_permissions: Mapping[str, DataPermission] = field(default_factory=dict)
+    collection_permissions: Mapping[str, DataPermission] = field(default_factory=dict)
+    script_permissions: Mapping[str, ScriptPermission] = field(default_factory=dict)
 
 
 def collection_key(project: str, collection: str) -> str:
@@ -77,7 +76,7 @@ class TransactionInfo:
 @dataclass(frozen=True, slots=True)
 class ScriptRun:
     run_id: str
-    node: str | None
+    node_id: str | None
     kind: str
     project: str | None
     name: str | None
@@ -88,7 +87,7 @@ class ScriptRun:
 
 @dataclass(frozen=True, slots=True)
 class TriggerRun:
-    run_id: str
+    trigger_run_id: str
     status: str
     project: str | None
     collection: str | None

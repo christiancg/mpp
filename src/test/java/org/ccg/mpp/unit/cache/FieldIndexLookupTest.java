@@ -13,7 +13,7 @@ import java.util.Set;
 import org.ccg.mpp.cache.AccessKind;
 import org.ccg.mpp.cache.Cache;
 import org.ccg.mpp.cache.CacheSizeEstimator;
-import org.ccg.mpp.cache.CacheableResource;
+import org.ccg.mpp.cache.CachedItem;
 import org.ccg.mpp.cache.FieldIndexLookup;
 import org.ccg.mpp.cache.UserCache;
 import org.ccg.mpp.cache.heap.HeapLayout;
@@ -125,7 +125,7 @@ public class FieldIndexLookupTest {
         lookup.add("a", "tag|String", entry("red"));
         admitted(lookup);
 
-        final var listed = userCache.listCacheableResources().stream()
+        final var listed = userCache.listCachedItems().stream()
                 .filter(resource -> Cache.getFieldLookupIdentifier(FIELD).equals(resource.indexKey())).toList();
         assertEquals(1, listed.size());
         assertEquals(AccessKind.FIELD_INDEX, listed.getFirst().kind());
@@ -149,7 +149,7 @@ public class FieldIndexLookupTest {
         final var identifier = Cache.getFieldLookupIdentifier(FIELD);
 
         assertTrue(Cache.isFieldLookupIdentifier(identifier));
-        assertEquals(FIELD, CacheableResource.indexedFieldOf(identifier));
+        assertEquals(FIELD, CachedItem.indexedFieldOf(identifier));
         assertFalse(Cache.isFieldLookupIdentifier(Cache.getIndexIdentifier(FIELD, String.class)));
         assertFalse(Cache.isFieldLookupIdentifier(Cache.getHashIndexIdentifier(FIELD, "Object")));
     }

@@ -146,7 +146,7 @@ public class TornPageTailTest {
     public void test_an_unreadable_pk_index_leaves_an_unterminated_tail_untouched(@TempDir File tmp)
             throws IOException {
         final var paths = new FilePaths();
-        paths.useDbPath(tmp.getAbsolutePath());
+        paths.useDataPath(tmp.getAbsolutePath());
         assertTrue(paths.collectionFolder("project", "coll").mkdirs());
         final var unterminated = "{\"_id\":\"a\"}";
         Files.writeString(paths.collectionPage("project", "coll", 0).toPath(), unterminated, StandardCharsets.UTF_8);

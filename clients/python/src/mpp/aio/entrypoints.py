@@ -30,8 +30,8 @@ class AsyncEntrypoints:
         )
         return [entrypoint(row) for row in documents(reply, "entrypoints")]
 
-    async def close_live_streams(self, name: str | None = None) -> int:
+    async def close_live_streams(self, entrypoint_name: str | None = None) -> int:
         reply = await self._context.channel.send(
-            "CLOSE_LIVE_STREAMS", self._context.scripts.close_live_streams(self._project, name)
+            "CLOSE_LIVE_STREAMS", self._context.scripts.close_live_streams(self._project, entrypoint_name)
         )
         return int(number_of(reply.get("closedCount")) or 0)

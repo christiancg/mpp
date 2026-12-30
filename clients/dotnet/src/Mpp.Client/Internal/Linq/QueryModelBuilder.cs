@@ -257,10 +257,10 @@ internal sealed class QueryModelBuilder(MppQueryProvider provider)
         var resultSelector = Lambda(call, 4);
         var local = MemberPaths.Resolve(outerKey.Body, outerKey.Parameters[0], _options, "the outer key");
         var remote = MemberPaths.Resolve(innerKey.Body, innerKey.Parameters[0], inner.Context.Json, "the inner key");
-        var asField = resultSelector.Parameters[1].Name
+        var resultField = resultSelector.Parameters[1].Name
             ?? throw TranslationFailure.For(call, "the result selector's second parameter needs a name, which names the joined field");
-        _steps.Add(new JoinStep(inner.Collection, local.Path, remote.Path, asField));
-        _shape = new GroupJoinShape((EntityShape)_shape, asField, new EntityShape(inner), resultSelector);
+        _steps.Add(new JoinStep(inner.Collection, local.Path, remote.Path, resultField));
+        _shape = new GroupJoinShape((EntityShape)_shape, resultField, new EntityShape(inner), resultSelector);
     }
 
     private IQueryRoot InnerRoot(MethodCallExpression call)

@@ -16,7 +16,7 @@ import org.ccg.mpp.cache.AccessKind;
 import org.ccg.mpp.cache.Cache;
 import org.ccg.mpp.cache.CacheResidents;
 import org.ccg.mpp.cache.CacheSizeEstimator;
-import org.ccg.mpp.cache.CacheableResource;
+import org.ccg.mpp.cache.CachedItem;
 import org.ccg.mpp.cache.Measure;
 import org.ccg.mpp.cache.UserCache;
 import org.ccg.mpp.concurrency.ResourceLocking;
@@ -45,13 +45,13 @@ public class UserCachePkAccountingTest {
     public void setUp() throws Exception {
         TestUtils.standardInitialSetup();
         PK_LIST_ARMED.set(false);
-        savedMaxMemory = TestUtils.getPrivateField(config, "maxMemoryBytes", Long.class);
-        TestUtils.setPrivateField(config, "maxMemoryBytes", GENEROUS_CAP);
+        savedMaxMemory = TestUtils.getPrivateField(config, "cacheMaxBytes", Long.class);
+        TestUtils.setPrivateField(config, "cacheMaxBytes", GENEROUS_CAP);
     }
 
     @AfterEach
     public void tearDown() throws Exception {
-        TestUtils.setPrivateField(config, "maxMemoryBytes", savedMaxMemory);
+        TestUtils.setPrivateField(config, "cacheMaxBytes", savedMaxMemory);
         TestUtils.releaseAllLocks();
         TestUtils.standardTearDown();
     }
@@ -95,8 +95,8 @@ public class UserCachePkAccountingTest {
     }
 
     private static long pkBytes(UserCache cache) {
-        return cache.listCacheableResources().stream().filter(resource -> resource.kind() == AccessKind.PK_INDEX)
-                .mapToLong(CacheableResource::estimatedSizeBytes).sum();
+        return cache.listCachedItems().stream().filter(resource -> resource.kind() == AccessKind.PK_INDEX)
+                .mapToLong(CachedItem::estimatedSizeBytes).sum();
     }
 
     @Test
@@ -119,7 +119,7 @@ public class UserCachePkAccountingTest {
 
     @Test
     public void test_pk_index_is_not_measured_when_caching_is_disabled() throws Exception {
-        TestUtils.setPrivateField(config, "maxMemoryBytes", -1L);
+        TestUtils.setPrivateField(config, "cacheMaxBytes", -1L);
         final var rows = pkRows(3);
         PK_LIST_ARMED.set(true);
         final var cache = cacheReading(rows);
@@ -137,10 +137,10 @@ public class UserCachePkAccountingTest {
         cache.evictPkIndex(PROJECT, COLL);
         assertEquals(0L, pkBytes(cache));
 
-        final var collId = Cache.getCollectionIdentifier(PROJECT, COLL);
+        final var collIdentifier = Cache.getCollectionIdentifier(PROJECT, COLL);
         final var type = new ReflectionUtils.TypeToken<Map<String, List<PkIndexEntry>>>() {
         };
-        TestUtils.getPrivateField(cache, "pkIndexMap", type).put(collId, pkRows(2));
+        TestUtils.getPrivateField(cache, "pkIndexMap", type).put(collIdentifier, pkRows(2));
         assertEquals(2 * CacheSizeEstimator.pkIndexBytesPerEntry(List.of()), pkBytes(cache),
                 "an index with no recorded size falls back to the typical row, not the evicted record");
     }
@@ -172,8 +172,8 @@ public class UserCachePkAccountingTest {
     }
 
     private static long fieldIndexBytes(UserCache cache) {
-        return cache.listCacheableResources().stream().filter(resource -> resource.kind() == AccessKind.FIELD_INDEX)
-                .mapToLong(CacheableResource::estimatedSizeBytes).sum();
+        return cache.listCachedItems().stream().filter(resource -> resource.kind() == AccessKind.FIELD_INDEX)
+                .mapToLong(CachedItem::estimatedSizeBytes).sum();
     }
 
     private long fieldIndexBytesWhileItsWriterHoldsTheLock(UserCache cache) throws InterruptedException {
@@ -244,8 +244,8 @@ public class UserCachePkAccountingTest {
         final var footprint = UserCache.class.getDeclaredMethod("footprintBytes");
         footprint.setAccessible(true);
 
-        final var remembered = cache.listCacheableResources(Measure.REMEMBERED).stream()
-                .mapToLong(CacheableResource::estimatedSizeBytes).sum();
+        final var remembered = cache.listCachedItems(Measure.REMEMBERED).stream()
+                .mapToLong(CachedItem::estimatedSizeBytes).sum();
 
         assertTrue(remembered > 0L);
         assertEquals(remembered, (long) footprint.invoke(cache));

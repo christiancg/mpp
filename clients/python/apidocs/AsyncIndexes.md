@@ -34,7 +34,7 @@ Raises:
 
 ## create_text
 
-Creates a word index on one field, which `TEXT` filters on that field read. It is listed under `textIndexes` in the project's stats.
+Creates a text index on one field, which `TEXT` filters on that field read. It is listed under `textIndexes` in the project's stats.
 
 Args:
     field: the field
@@ -45,7 +45,7 @@ Drops the index on a field.
 
 ## drop_text
 
-Drops the word index on a field.
+Drops the text index on a field.
 
 Args:
     field: the field

@@ -85,7 +85,7 @@ public class SliceStateMachineTest extends VersionedReplaySupport {
     @Test
     public void test_outcome_outranks_every_other_marker() throws Exception {
         final var transactionId = prepared();
-        TxCommitLog.recordLocalCommit(transactionId, List.of(), List.of(collId));
+        TxCommitLog.recordLocalCommit(transactionId, List.of(), List.of(collIdentifier));
         Tx2pcLog.recordOutcome(transactionId, true, null);
 
         assertEquals(State.COMMITTED, SliceStateMachine.stateOf(transactionId, null));
@@ -94,7 +94,7 @@ public class SliceStateMachineTest extends VersionedReplaySupport {
     @Test
     public void test_localcommit_outranks_part() throws Exception {
         final var transactionId = prepared();
-        TxCommitLog.recordLocalCommit(transactionId, List.of(), List.of(collId));
+        TxCommitLog.recordLocalCommit(transactionId, List.of(), List.of(collIdentifier));
 
         assertEquals(State.COMMITTING, SliceStateMachine.stateOf(transactionId, null));
         assertTrue(SliceStateMachine.isFenced(transactionId));
@@ -150,7 +150,7 @@ public class SliceStateMachineTest extends VersionedReplaySupport {
     @Test
     public void test_no_restart_turns_a_decided_slice_into_a_lost_one() throws Exception {
         final var committing = prepared();
-        TxCommitLog.recordLocalCommit(committing, List.of(), List.of(collId));
+        TxCommitLog.recordLocalCommit(committing, List.of(), List.of(collIdentifier));
         final var committed = UUID.randomUUID().toString();
         Tx2pcLog.recordOutcome(committed, true, null);
 
@@ -194,7 +194,7 @@ public class SliceStateMachineTest extends VersionedReplaySupport {
         final var marker = TxCommitLog.readLocalCommitMarker(transactionId);
         assertNotNull(marker);
         assertEquals(List.of(op.get_id()), marker.opIds());
-        assertEquals(List.of(collId), marker.collections());
+        assertEquals(List.of(collIdentifier), marker.collections());
         assertFalse(Tx2pcLog.isPrepared(transactionId));
     }
 
@@ -281,7 +281,7 @@ public class SliceStateMachineTest extends VersionedReplaySupport {
 
         assertEquals(SliceCommit.Result.COMMITTED, SliceCommit.finish(transaction, ops, "admin", false));
         TxCommitLog.recordLocalCommit(transaction.getTransactionId().toString(), transaction.getBufferedOpIds(),
-                List.of(collId));
+                List.of(collIdentifier));
         assertEquals(SliceCommit.Result.COMMITTED, SliceCommit.finish(transaction, ops, "admin", false));
 
         assertEquals("two", valueOf("twice"));

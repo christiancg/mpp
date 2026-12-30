@@ -27,7 +27,7 @@ import org.ccg.mpp.ops.req.CreateCollectionRequest;
 import org.ccg.mpp.ops.req.CreateIndexRequest;
 import org.ccg.mpp.ops.req.agg.BaseAggregationStep;
 import org.ccg.mpp.ops.req.agg.FieldOperatorType;
-import org.ccg.mpp.ops.req.agg.mid_operators.MidOperationType;
+import org.ccg.mpp.ops.req.agg.mid_operators.MidOperatorType;
 import org.ccg.mpp.ops.req.agg.mid_operators.OneParamMidOperator;
 import org.ccg.mpp.ops.req.agg.operators.FieldOperator;
 import org.ccg.mpp.ops.req.agg.step.CountAggregationStep;
@@ -114,7 +114,7 @@ public class GroupByOperatorHelperTest {
     }
 
     private static AddFieldMapOperator sizeOf(String target, String operand) {
-        return new AddFieldMapOperator(target, null, new OneParamMidOperator(MidOperationType.SIZE, operand));
+        return new AddFieldMapOperator(target, null, new OneParamMidOperator(MidOperatorType.SIZE, operand));
     }
 
     private static RemoveFieldMapOperator remove(String field) {
@@ -162,14 +162,14 @@ public class GroupByOperatorHelperTest {
     public void test_a_map_that_keeps_the_group_still_sorts_it() {
         final List<BaseAggregationStep> nearMisses = new ArrayList<>(List.of(map(sizeOf("size", "group")),
                 map(remove("group"), sizeOf("size", "group")), map(sizeOf("first", "group.0"), remove("group")),
-                map(new AddFieldMapOperator("abs", null, new OneParamMidOperator(MidOperationType.ABS, "group")),
+                map(new AddFieldMapOperator("abs", null, new OneParamMidOperator(MidOperatorType.ABS, "group")),
                         remove("group")),
                 map(sizeOf("size", "group"), remove("other")),
                 map(sizeOf("size", "group"), new RemoveFieldMapOperator("group", condition())),
                 map(new AddFieldMapOperator("size", condition(),
-                        new OneParamMidOperator(MidOperationType.SIZE, "group")), remove("group")),
+                        new OneParamMidOperator(MidOperatorType.SIZE, "group")), remove("group")),
                 map(sizeOf("group", "group"), remove("group")), map(sizeOf("group.size", "group"), remove("group")),
-                map(new AddFieldMapOperator(null, null, new OneParamMidOperator(MidOperationType.SIZE, "group")),
+                map(new AddFieldMapOperator(null, null, new OneParamMidOperator(MidOperatorType.SIZE, "group")),
                         remove("group")),
                 new MapAggregationStep(List.of()), new MapAggregationStep(null), new SortAggregationStep("cat", true),
                 new SkipAggregationStep(1)));

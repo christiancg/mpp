@@ -117,11 +117,12 @@ public class SnapshotConsistencyTest {
         final var snapshotId = support.start();
         final var held = new CountDownLatch(1);
         final var release = new CountDownLatch(1);
-        final var collId = Cache.getCollectionIdentifier(SnapshotTestSupport.PROJECT, SnapshotTestSupport.OTHER);
+        final var collIdentifier = Cache.getCollectionIdentifier(SnapshotTestSupport.PROJECT,
+                SnapshotTestSupport.OTHER);
         final var holder = Thread.ofPlatform().start(() -> {
             try {
                 locks.lock(SnapshotTestSupport.PROJECT, SnapshotTestSupport.OTHER);
-                locks.fence(List.of(collId));
+                locks.fence(List.of(collIdentifier));
                 held.countDown();
                 release.await();
                 locks.release(SnapshotTestSupport.PROJECT, SnapshotTestSupport.OTHER);

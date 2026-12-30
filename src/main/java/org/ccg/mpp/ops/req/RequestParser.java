@@ -10,6 +10,7 @@ import org.ccg.mpp.config.Globals;
 import org.ccg.mpp.data.MiddlewarePhase;
 import org.ccg.mpp.ejson.EJson;
 import org.ccg.mpp.ejson.elements.JsonArray;
+import org.ccg.mpp.ejson.elements.JsonBaseElement;
 import org.ccg.mpp.ejson.elements.JsonObject;
 import org.ccg.mpp.ejson.elements.JsonString;
 import org.ccg.mpp.ex.InvalidRequestException;
@@ -25,7 +26,7 @@ import org.ccg.mpp.ops.req.agg.mid_operators.ArrayParamMidOperator;
 import org.ccg.mpp.ops.req.agg.mid_operators.BaseMidOperator;
 import org.ccg.mpp.ops.req.agg.mid_operators.CastMidOperator;
 import org.ccg.mpp.ops.req.agg.mid_operators.CastToType;
-import org.ccg.mpp.ops.req.agg.mid_operators.MidOperationType;
+import org.ccg.mpp.ops.req.agg.mid_operators.MidOperatorType;
 import org.ccg.mpp.ops.req.agg.mid_operators.OneParamMidOperator;
 import org.ccg.mpp.ops.req.agg.mid_operators.ScriptMidOperator;
 import org.ccg.mpp.ops.req.agg.operators.ConjunctionOperator;
@@ -46,6 +47,7 @@ import org.ccg.mpp.ops.req.agg.step.SkipAggregationStep;
 import org.ccg.mpp.ops.req.agg.step.SortAggregationStep;
 import org.ccg.mpp.ops.req.agg.step.map.AddFieldMapOperator;
 import org.ccg.mpp.ops.req.agg.step.map.MapOperator;
+import org.ccg.mpp.ops.req.agg.step.map.MapOperatorType;
 import org.ccg.mpp.ops.req.agg.step.map.RemoveFieldMapOperator;
 
 public final class RequestParser {
@@ -336,27 +338,33 @@ public final class RequestParser {
             }
             final var fieldName = mapStepObj.get("field").asJsonString().getValue();
             final var operator = mapStepObj.get("operator");
-            MapOperator parsed;
-            if (operator != null) {
-                final var operatorObj = operator.asJsonObject();
-                parsed = new AddFieldMapOperator(fieldName, parsedCondition, parseMidOperator(operatorObj));
-            } else {
-                parsed = new RemoveFieldMapOperator(fieldName, parsedCondition);
-            }
+            final var hasOperator = operator != null && !operator.isJsonNull();
+            final var parsed = switch (mapOperatorType(mapStepObj.get("type"), hasOperator)) {
+                case ADD_FIELD -> new AddFieldMapOperator(fieldName, parsedCondition,
+                        hasOperator ? parseMidOperator(operator.asJsonObject()) : null);
+                case REMOVE_FIELD -> new RemoveFieldMapOperator(fieldName, parsedCondition, hasOperator);
+            };
             mapOperators.add(parsed);
         }
         return mapOperators;
     }
 
+    private static MapOperatorType mapOperatorType(final JsonBaseElement type, final boolean hasOperator) {
+        if (type == null || type.isJsonNull()) {
+            return hasOperator ? MapOperatorType.ADD_FIELD : MapOperatorType.REMOVE_FIELD;
+        }
+        return MapOperatorType.valueOf(type.asJsonString().getValue());
+    }
+
     private static BaseMidOperator parseMidOperator(final JsonObject obj) {
-        final var midOperationType = eJson.fromJson(obj.get("type"), MidOperationType.class);
+        final var midOperationType = eJson.fromJson(obj.get("type"), MidOperatorType.class);
         return switch (midOperationType) {
             case AVG, SUM, SUBTRACT, MAX, MIN, MULTIPLY, DIVIDE, POW, ROOT, CONCAT ->
                 new ArrayParamMidOperator(midOperationType, obj.get("operands").asJsonArray());
             case ABS, SIZE -> new OneParamMidOperator(midOperationType, obj.get("operand").asJsonString().getValue());
             case CAST -> {
                 final var toType = eJson.fromJson(obj.get("toType"), CastToType.class);
-                if (toType == CastToType.JSON_CUSTOM) {
+                if (toType == CastToType.CUSTOM) {
                     yield new CastMidOperator(obj.get("field").asJsonString().getValue(),
                             obj.get("customTypeName").asJsonString().getValue());
                 }

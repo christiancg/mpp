@@ -152,8 +152,8 @@ public class TriggerExactlyOnceTest {
 
         final var event = settleOne();
         assertNotNull(event, "the trigger should have been queued");
-        assertNotNull(event.getRunId(), "a queued trigger should carry the id of its durable record");
-        assertFalse(TriggerRunLog.recordIdsFor(event.getRunId()).isEmpty(),
+        assertNotNull(event.getTriggerRunId(), "a queued trigger should carry the id of its durable record");
+        assertFalse(TriggerRunLog.recordIdsFor(event.getTriggerRunId()).isEmpty(),
                 "the pending run should still be on disk while the run has not applied");
     }
 
@@ -170,7 +170,7 @@ public class TriggerExactlyOnceTest {
 
         final var event = settleOne();
         assertNotNull(event);
-        final var runId = event.getRunId();
+        final var runId = event.getTriggerRunId();
         assertNotNull(runId);
 
         TriggerDispatcher.dispatch(event);
@@ -193,13 +193,13 @@ public class TriggerExactlyOnceTest {
 
         final var event = settleOne();
         assertNotNull(event);
-        assertFalse(TriggerRunLog.recordIdsFor(event.getRunId()).isEmpty());
+        assertFalse(TriggerRunLog.recordIdsFor(event.getTriggerRunId()).isEmpty());
 
         captured.clear();
         TriggerRunRecovery.recoverLocal(TriggerRunLog.pendingRunIds());
         sleep(50);
         assertEquals(1, captured.size(), "a pending run must be re-queued at startup");
-        assertEquals(event.getRunId(), captured.getFirst().getRunId());
+        assertEquals(event.getTriggerRunId(), captured.getFirst().getTriggerRunId());
     }
 
     // triggerMaxAttempts=1 the first failure is already the last, so the run is dead-lettered: its record is
@@ -219,7 +219,7 @@ public class TriggerExactlyOnceTest {
         assertNotNull(event);
         TriggerDispatcher.dispatch(event);
 
-        assertEquals(TriggerRunStatus.DEAD_LETTERED, statusOf(event.getRunId()),
+        assertEquals(TriggerRunStatus.DEAD_LETTERED, statusOf(event.getTriggerRunId()),
                 "a failed run must be dead-lettered rather than replay forever");
         assertEquals(0L, counterValue(), "a failed run's writes must roll back");
 
@@ -245,16 +245,16 @@ public class TriggerExactlyOnceTest {
         assertNotNull(event);
         TriggerDispatcher.dispatch(event);
 
-        assertFalse(TriggerRunLog.recordIdsFor(event.getRunId()).isEmpty(),
+        assertFalse(TriggerRunLog.recordIdsFor(event.getTriggerRunId()).isEmpty(),
                 "a run with an attempt left keeps its record so the retry can replay it");
-        assertEquals(TriggerRunStatus.PENDING, statusOf(event.getRunId()));
+        assertEquals(TriggerRunStatus.PENDING, statusOf(event.getTriggerRunId()));
 
         captured.clear();
         TriggerDispatcher.dispatch(new TriggerEvent(event.getType(), event.getProjectName(), event.getCollName(),
                 event.getTriggerName(), event.getProcedureName(), event.isBatchMode(), event.getEntries(),
-                event.getActingUser(), event.getDepth(), event.getRunId(), 2));
+                event.getActingUser(), event.getDepth(), event.getTriggerRunId(), 2));
 
-        assertEquals(TriggerRunStatus.DEAD_LETTERED, statusOf(event.getRunId()),
+        assertEquals(TriggerRunStatus.DEAD_LETTERED, statusOf(event.getTriggerRunId()),
                 "the last attempt must dead-letter rather than retry forever");
         assertEquals(0L, counterValue(), "a failed run's writes must roll back");
 
@@ -273,7 +273,7 @@ public class TriggerExactlyOnceTest {
         assertNotNull(event);
         TriggerDispatcher.dispatch(event);
 
-        assertTrue(TriggerRunLog.recordIdsFor(event.getRunId()).isEmpty());
+        assertTrue(TriggerRunLog.recordIdsFor(event.getTriggerRunId()).isEmpty());
     }
 
     @Test
@@ -285,10 +285,10 @@ public class TriggerExactlyOnceTest {
         assertNotNull(queued);
 
         final var deep = new TriggerEvent(EventType.UPDATED, TestGlobals.PROJECT, TestGlobals.COLL, "audit", "noop3",
-                false, List.of(), DEFINER, configuration.getTriggerMaxDepth(), queued.getRunId());
+                false, List.of(), DEFINER, configuration.getTriggerMaxDepth(), queued.getTriggerRunId());
         TriggerDispatcher.dispatch(deep);
 
-        assertTrue(TriggerRunLog.recordIdsFor(queued.getRunId()).isEmpty());
+        assertTrue(TriggerRunLog.recordIdsFor(queued.getTriggerRunId()).isEmpty());
     }
 
     @Test
@@ -299,7 +299,7 @@ public class TriggerExactlyOnceTest {
 
         final var event = settleOne();
         assertNotNull(event);
-        assertNull(event.getRunId(), "with the log off a run carries no record id");
+        assertNull(event.getTriggerRunId(), "with the log off a run carries no record id");
         assertTrue(TriggerRunLog.pending().isEmpty());
     }
 

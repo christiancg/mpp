@@ -124,8 +124,8 @@ describe("adding and removing", () => {
             level: "READ",
         });
         expect(permissionsOf(withProject)).toMatchObject({
-            projects: { shop: "READ", billing: "READ" },
-            collections: { "shop|orders": "READ_WRITE" },
+            projectPermissions: { shop: "READ", billing: "READ" },
+            collectionPermissions: { "shop|orders": "READ_WRITE" },
         });
         expect(withProject).toContain('\n        "shop|orders": "READ_WRITE"\n');
     });
@@ -138,9 +138,9 @@ describe("adding and removing", () => {
         expect(events("UPDATED")).toEqual(["CREATED", "DELETED"]);
         expect(events("DELETED")).toEqual(["CREATED", "UPDATED"]);
         const scripts = removed("permissions", PERMISSIONS, "permissions.scriptPermissions", "shop");
-        expect(permissionsOf(scripts).scripts).toEqual({ billing: "RUN" });
+        expect(permissionsOf(scripts).scriptPermissions).toEqual({ billing: "RUN" });
         const none = removed("permissions", scripts, "permissions.scriptPermissions", "billing");
-        expect(permissionsOf(none).scripts).toEqual({});
+        expect(permissionsOf(none).scriptPermissions).toEqual({});
     });
 
     test("removing a value that is not there changes nothing", () => {

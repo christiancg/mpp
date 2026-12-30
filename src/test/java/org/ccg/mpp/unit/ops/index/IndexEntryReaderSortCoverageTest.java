@@ -15,7 +15,7 @@ import java.util.Set;
 import org.ccg.mpp.analyze.ReadObserver;
 import org.ccg.mpp.bckg_ops.EventProcessorHelper;
 import org.ccg.mpp.bckg_ops.PendingIndexWrites;
-import org.ccg.mpp.bckg_ops.events.EntityEvent;
+import org.ccg.mpp.bckg_ops.events.DocumentEvent;
 import org.ccg.mpp.bckg_ops.events.EventType;
 import org.ccg.mpp.cache.Cache;
 import org.ccg.mpp.cache.IndexIdCounts;
@@ -63,7 +63,7 @@ public class IndexEntryReaderSortCoverageTest {
     public void setUp() throws Exception {
         TestUtils.standardInitialSetup();
         TestUtils.createTestProjectAndCollection();
-        savedMaxMemory = TestUtils.getPrivateField(configuration, "maxMemoryBytes", Long.class);
+        savedMaxMemory = TestUtils.getPrivateField(configuration, "cacheMaxBytes", Long.class);
         final var documents = new ArrayList<JsonObject>();
         for (var i = 0; i < DOCUMENTS; i++) {
             documents.add(document("d" + i, i % 50));
@@ -78,7 +78,7 @@ public class IndexEntryReaderSortCoverageTest {
     @AfterEach
     public void tearDown() throws Exception {
         idCounts.forgetProject(PROJECT);
-        TestUtils.setPrivateField(configuration, "maxMemoryBytes", savedMaxMemory);
+        TestUtils.setPrivateField(configuration, "cacheMaxBytes", savedMaxMemory);
         TestUtils.releaseAllLocks();
         TestUtils.standardTearDown();
     }
@@ -102,7 +102,7 @@ public class IndexEntryReaderSortCoverageTest {
             final var entries = IocContainer.get(Cache.class).getEntriesByIds(PROJECT, COLL, Set.of(id));
             if (!entries.isEmpty()) {
                 EventProcessorHelper
-                        .processEvent(new EntityEvent(EventType.CREATED, PROJECT, COLL, entries.getFirst()));
+                        .processEvent(new DocumentEvent(EventType.CREATED, PROJECT, COLL, entries.getFirst()));
             }
         }
         assertTrue(pending.idsFor(PROJECT, COLL).isEmpty());
@@ -155,7 +155,7 @@ public class IndexEntryReaderSortCoverageTest {
 
     @Test
     public void test_an_inexact_batch_forces_one_recount() throws Exception {
-        TestUtils.setPrivateField(configuration, "maxMemoryBytes", Globals.CACHE_DISABLED);
+        TestUtils.setPrivateField(configuration, "cacheMaxBytes", Globals.CACHE_DISABLED);
         IocContainer.get(Cache.class).evictCollection(PROJECT, COLL);
         assertEquals(DOCUMENTS, sorted().size());
         assertEquals(DOCUMENTS, known(Number.class));

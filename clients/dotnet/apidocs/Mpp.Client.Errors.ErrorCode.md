@@ -51,7 +51,7 @@ Code `400-15` (`SCRIPT_RESULT_TOO_LARGE`). Script result exceeds the maximum all
 Code `400-16` (`INVALID_SCHEDULE`). The schedule definition is not valid.
 
 ## TooManySchedules
-Code `400-17` (`TOO_MANY_SCHEDULES`). The project already has the maximum number of schedules.
+Code `400-17` (`TOO_MANY_SCHEDULES`). The project has the maximum number of schedules.
 
 ## ImportNotFound
 Code `400-18` (`IMPORT_NOT_FOUND`). The source imports a procedure or shared module that does not exist.
@@ -68,8 +68,8 @@ Code `400-21` (`BEFORE_TRIGGER_REJECTED`). A before trigger rejected this write.
 ## RequestTooLarge
 Code `400-22` (`REQUEST_TOO_LARGE`). The request exceeds the maximum allowed size.
 
-## SchemaValidationBudgetExceeded
-Code `400-23` (`SCHEMA_VALIDATION_BUDGET_EXCEEDED`). Schema validation exceeded its evaluation budget.
+## SchemaValidationStepBudgetExceeded
+Code `400-23` (`SCHEMA_VALIDATION_STEP_BUDGET_EXCEEDED`). Schema validation exceeded its step budget.
 
 ## SchemaTooComplex
 Code `400-24` (`SCHEMA_TOO_COMPLEX`). The schema expands past the complexity limit.
@@ -185,7 +185,7 @@ Code `400-60` (`UPDATE_NOT_APPLICABLE`). The update can't be applied to a matchi
 ## InvalidTextSearch
 Code `400-61` (`INVALID_TEXT_SEARCH`). The REGEX pattern, its flags or the TEXT query is invalid.
 
-## RegexStepBudget
+## RegexStepBudgetExceeded
 Code `400-62` (`REGEX_STEP_BUDGET_EXCEEDED`). A REGEX filter ran out of steps or stack depth on one value.
 
 ## InvalidProjectQuota
@@ -208,6 +208,9 @@ Code `403-1` (`NO_PERMISSIONS`). Action is forbidden, no permissions.
 
 ## ScriptsDisabled
 Code `403-2` (`SCRIPTS_DISABLED`). Script execution is disabled on this server.
+
+## SchedulesDisabled
+Code `403-9` (`SCHEDULES_DISABLED`). Schedules are disabled on this server.
 
 ## FaultInjectionDisabled
 Code `403-3` (`FAULT_INJECTION_DISABLED`). Fault injection is disabled on this server.
@@ -380,8 +383,8 @@ Code `413-1` (`OUTBOUND_BACKLOG`). The connection's outbound buffer overflowed.
 ## FileTooLarge
 Code `413-2` (`FILE_TOO_LARGE`). The file would exceed the maximum file size.
 
-## FileQuotaExceeded
-Code `413-3` (`FILE_QUOTA_EXCEEDED`). The project's files would exceed their quota.
+## ProjectFileQuotaExceeded
+Code `413-3` (`PROJECT_FILE_QUOTA_EXCEEDED`). The project's files would exceed their quota.
 
 ## ProjectDataQuotaExceeded
 Code `413-4` (`PROJECT_DATA_QUOTA_EXCEEDED`). The project's documents are at their data quota.
@@ -455,8 +458,8 @@ Code `500-20` (`ERROR_DROPPING_INDEX`). Error dropping the index.
 ## ErrorReindexing
 Code `500-21` (`ERROR_REINDEXING`). Error reindexing the collection.
 
-## ErrorGatheringStats
-Code `500-22` (`ERROR_GATHERING_STATS`). Error gathering the project stats.
+## ErrorGatheringProjectStats
+Code `500-22` (`ERROR_GATHERING_PROJECT_STATS`). Error gathering the project stats.
 
 ## ErrorListening
 Code `500-23` (`ERROR_LISTENING`). Error processing the listen operation.
@@ -542,6 +545,39 @@ Code `500-49` (`ERROR_DELETING_RESOURCE`). Error deleting the resource.
 ## ErrorSettingProjectQuotas
 Code `500-50` (`ERROR_SETTING_PROJECT_QUOTAS`). Error setting the project quotas.
 
+## ErrorListingProcedures
+Code `500-51` (`ERROR_LISTING_PROCEDURES`). Error listing the procedures.
+
+## ErrorListingTriggers
+Code `500-52` (`ERROR_LISTING_TRIGGERS`). Error listing the triggers.
+
+## ErrorListingSchedules
+Code `500-53` (`ERROR_LISTING_SCHEDULES`). Error listing the schedules.
+
+## ErrorListingEntrypoints
+Code `500-54` (`ERROR_LISTING_ENTRYPOINTS`). Error listing the entrypoints.
+
+## ErrorListingMiddlewares
+Code `500-55` (`ERROR_LISTING_MIDDLEWARES`). Error listing the middlewares.
+
+## ErrorListingStaticMounts
+Code `500-56` (`ERROR_LISTING_STATIC_MOUNTS`). Error listing the static mounts.
+
+## ErrorListingSharedModules
+Code `500-57` (`ERROR_LISTING_SHARED_MODULES`). Error listing the shared modules.
+
+## ErrorListingResources
+Code `500-58` (`ERROR_LISTING_RESOURCES`). Error listing the resources.
+
+## ErrorGettingSchema
+Code `500-59` (`ERROR_GETTING_SCHEMA`). Error getting the schema.
+
+## ErrorCallingProcedure
+Code `500-60` (`ERROR_CALLING_PROCEDURE`). Error calling the procedure.
+
+## InternalError
+Code `500-61` (`INTERNAL_ERROR`). The server failed unexpectedly while handling the request.
+
 ## TooManyConnections
 Code `503-1` (`TOO_MANY_CONNECTIONS`). Max number of connections reached.
 
@@ -581,8 +617,8 @@ Code `503-13` (`SERVER_SHUTTING_DOWN`). The server is shutting down, retry again
 ## TooManyUnauthenticatedConnections
 Code `503-14` (`TOO_MANY_UNAUTHENTICATED_CONNECTIONS`). Too many unauthenticated connections from this address.
 
-## ListenRetainedBytesExhausted
-Code `503-15` (`LISTEN_RETAINED_BYTES_EXHAUSTED`). The server holds the maximum bytes of listen registrations, retry later.
+## ListenBudgetExhausted
+Code `503-15` (`LISTEN_BUDGET_EXHAUSTED`). The server holds the maximum bytes of listen registrations, retry later.
 
 ## BackgroundBacklog
 Code `503-16` (`BACKGROUND_BACKLOG`). The background index queue is full and nothing was written; retry shortly. Safe to retry.

@@ -12,7 +12,7 @@ import org.ccg.mpp.ops.req.agg.FieldOperatorType;
 import org.ccg.mpp.ops.req.agg.mid_operators.ArrayParamMidOperator;
 import org.ccg.mpp.ops.req.agg.mid_operators.CastMidOperator;
 import org.ccg.mpp.ops.req.agg.mid_operators.CastToType;
-import org.ccg.mpp.ops.req.agg.mid_operators.MidOperationType;
+import org.ccg.mpp.ops.req.agg.mid_operators.MidOperatorType;
 import org.ccg.mpp.ops.req.agg.mid_operators.OneParamMidOperator;
 import org.ccg.mpp.ops.req.agg.operators.ConjunctionOperator;
 import org.ccg.mpp.ops.req.agg.operators.FieldOperator;
@@ -163,7 +163,7 @@ public class AggregationOperatorValidatorTest {
     public void validate_mapStep_conditionWithRankingOperator_returnsInvalid() {
         new org.ccg.mpp.ejson.EJson();
         final var mapOp = new AddFieldMapOperator("result", nearestOperator(5, null),
-                new OneParamMidOperator(MidOperationType.ABS, "score"));
+                new OneParamMidOperator(MidOperatorType.ABS, "score"));
         final var result = AggregationStepValidator.validate(new MapAggregationStep(List.of(mapOp)));
         assertFalse(result.isValid());
         assertTrue(result.getErrorMessage().contains("nearest"));
@@ -175,7 +175,7 @@ public class AggregationOperatorValidatorTest {
         final var condition = new ConjunctionOperator(ConjunctionOperatorType.AND,
                 List.of(distanceOperator("location"), nearestOperator(5, null)));
         final var mapOp = new AddFieldMapOperator("result", condition,
-                new OneParamMidOperator(MidOperationType.ABS, "score"));
+                new OneParamMidOperator(MidOperatorType.ABS, "score"));
         assertFalse(AggregationStepValidator.validate(new MapAggregationStep(List.of(mapOp))).isValid());
     }
 
@@ -183,7 +183,7 @@ public class AggregationOperatorValidatorTest {
     public void validate_mapStep_conditionWithGeoDistanceOperator_returnsOk() {
         new org.ccg.mpp.ejson.EJson();
         final var mapOp = new AddFieldMapOperator("result", distanceOperator("location"),
-                new OneParamMidOperator(MidOperationType.ABS, "score"));
+                new OneParamMidOperator(MidOperatorType.ABS, "score"));
         assertTrue(AggregationStepValidator.validate(new MapAggregationStep(List.of(mapOp))).isValid());
     }
 
@@ -197,7 +197,7 @@ public class AggregationOperatorValidatorTest {
     public void validate_mapStep_conditionWithRankingOperatorAndInvalidK_reportsTheRoleNotTheArgument() {
         new org.ccg.mpp.ejson.EJson();
         final var mapOp = new AddFieldMapOperator("result", nearestOperator(0, null),
-                new OneParamMidOperator(MidOperationType.ABS, "score"));
+                new OneParamMidOperator(MidOperatorType.ABS, "score"));
         final var result = AggregationStepValidator.validate(new MapAggregationStep(List.of(mapOp)));
         assertFalse(result.isValid());
         assertTrue(result.getErrorMessage().contains("cannot be a MAP condition"));
@@ -280,18 +280,18 @@ public class AggregationOperatorValidatorTest {
         operands.add(new JsonString("field1"));
         operands.add(new JsonString("field2"));
         assertTrue(AggregationStepValidator
-                .validateMidOperator(new ArrayParamMidOperator(MidOperationType.SUM, operands)).isValid());
+                .validateMidOperator(new ArrayParamMidOperator(MidOperatorType.SUM, operands)).isValid());
     }
 
     @Test
     public void validate_arrayParamMidOperator_emptyOperands_returnsFail() {
         assertFalse(AggregationStepValidator
-                .validateMidOperator(new ArrayParamMidOperator(MidOperationType.SUM, new JsonArray())).isValid());
+                .validateMidOperator(new ArrayParamMidOperator(MidOperatorType.SUM, new JsonArray())).isValid());
     }
 
     @Test
     public void validate_arrayParamMidOperator_nullOperands_returnsFail() {
-        assertFalse(AggregationStepValidator.validateMidOperator(new ArrayParamMidOperator(MidOperationType.AVG, null))
+        assertFalse(AggregationStepValidator.validateMidOperator(new ArrayParamMidOperator(MidOperatorType.AVG, null))
                 .isValid());
     }
 
@@ -300,7 +300,7 @@ public class AggregationOperatorValidatorTest {
         final var operands = new JsonArray();
         operands.add(new JsonString("field1"));
         assertFalse(AggregationStepValidator
-                .validateMidOperator(new ArrayParamMidOperator(MidOperationType.DIVIDE, operands)).isValid());
+                .validateMidOperator(new ArrayParamMidOperator(MidOperatorType.DIVIDE, operands)).isValid());
     }
 
     @Test
@@ -309,7 +309,7 @@ public class AggregationOperatorValidatorTest {
         operands.add(new JsonString("a"));
         operands.add(new JsonString("b"));
         assertTrue(AggregationStepValidator
-                .validateMidOperator(new ArrayParamMidOperator(MidOperationType.SUBTRACT, operands)).isValid());
+                .validateMidOperator(new ArrayParamMidOperator(MidOperatorType.SUBTRACT, operands)).isValid());
     }
 
     @Test
@@ -317,7 +317,7 @@ public class AggregationOperatorValidatorTest {
         final var operands = new JsonArray();
         operands.add(new JsonString("base"));
         assertFalse(AggregationStepValidator
-                .validateMidOperator(new ArrayParamMidOperator(MidOperationType.POW, operands)).isValid());
+                .validateMidOperator(new ArrayParamMidOperator(MidOperatorType.POW, operands)).isValid());
     }
 
     @Test
@@ -325,24 +325,24 @@ public class AggregationOperatorValidatorTest {
         final var operands = new JsonArray();
         operands.add(new JsonString("base"));
         assertFalse(AggregationStepValidator
-                .validateMidOperator(new ArrayParamMidOperator(MidOperationType.ROOT, operands)).isValid());
+                .validateMidOperator(new ArrayParamMidOperator(MidOperatorType.ROOT, operands)).isValid());
     }
 
     @Test
     public void validate_oneParamMidOperator_validOperand_returnsOk() {
-        assertTrue(AggregationStepValidator
-                .validateMidOperator(new OneParamMidOperator(MidOperationType.ABS, "myField")).isValid());
+        assertTrue(AggregationStepValidator.validateMidOperator(new OneParamMidOperator(MidOperatorType.ABS, "myField"))
+                .isValid());
     }
 
     @Test
     public void validate_oneParamMidOperator_blankOperand_returnsFail() {
-        assertFalse(AggregationStepValidator.validateMidOperator(new OneParamMidOperator(MidOperationType.SIZE, "  "))
+        assertFalse(AggregationStepValidator.validateMidOperator(new OneParamMidOperator(MidOperatorType.SIZE, "  "))
                 .isValid());
     }
 
     @Test
     public void validate_oneParamMidOperator_nullOperand_returnsFail() {
-        assertFalse(AggregationStepValidator.validateMidOperator(new OneParamMidOperator(MidOperationType.ABS, null))
+        assertFalse(AggregationStepValidator.validateMidOperator(new OneParamMidOperator(MidOperatorType.ABS, null))
                 .isValid());
     }
 
@@ -372,7 +372,7 @@ public class AggregationOperatorValidatorTest {
 
     @Test
     public void validate_castMidOperator_jsonCustom_missingTypeName_returnsFail() {
-        final var op = new CastMidOperator("score", CastToType.JSON_CUSTOM);
+        final var op = new CastMidOperator("score", CastToType.CUSTOM);
         assertFalse(AggregationStepValidator.validateMidOperator(op).isValid());
     }
 
@@ -386,13 +386,13 @@ public class AggregationOperatorValidatorTest {
         final var operands = new JsonArray();
         operands.add(new JsonString("a"));
         assertTrue(AggregationStepValidator
-                .validateMidOperator(new ArrayParamMidOperator(MidOperationType.MAX, operands)).isValid());
+                .validateMidOperator(new ArrayParamMidOperator(MidOperatorType.MAX, operands)).isValid());
     }
 
     @Test
     public void validate_minOperator_emptyOperands_returnsFail() {
         assertFalse(AggregationStepValidator
-                .validateMidOperator(new ArrayParamMidOperator(MidOperationType.MIN, new JsonArray())).isValid());
+                .validateMidOperator(new ArrayParamMidOperator(MidOperatorType.MIN, new JsonArray())).isValid());
     }
 
     @Test
@@ -400,7 +400,7 @@ public class AggregationOperatorValidatorTest {
         final var operands = new JsonArray();
         operands.add(new JsonString("a"));
         assertTrue(AggregationStepValidator
-                .validateMidOperator(new ArrayParamMidOperator(MidOperationType.MULTIPLY, operands)).isValid());
+                .validateMidOperator(new ArrayParamMidOperator(MidOperatorType.MULTIPLY, operands)).isValid());
     }
 
     @Test
@@ -408,7 +408,7 @@ public class AggregationOperatorValidatorTest {
         final var operands = new JsonArray();
         operands.add(new JsonString("hello"));
         assertTrue(AggregationStepValidator
-                .validateMidOperator(new ArrayParamMidOperator(MidOperationType.CONCAT, operands)).isValid());
+                .validateMidOperator(new ArrayParamMidOperator(MidOperatorType.CONCAT, operands)).isValid());
     }
 
     @Test
@@ -439,7 +439,7 @@ public class AggregationOperatorValidatorTest {
     public void validate_mapStep_conditionWithoutValue_returnsFail() {
         final var condition = new FieldOperator(FieldOperatorType.EQUALS, "age", null);
         final var mapOp = new AddFieldMapOperator("result", condition,
-                new OneParamMidOperator(MidOperationType.ABS, "age"));
+                new OneParamMidOperator(MidOperatorType.ABS, "age"));
         assertFalse(AggregationStepValidator.validate(new MapAggregationStep(List.of(mapOp))).isValid());
     }
 }

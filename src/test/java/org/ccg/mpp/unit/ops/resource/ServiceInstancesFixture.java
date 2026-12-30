@@ -21,8 +21,8 @@ import org.ccg.mpp.ejson.elements.JsonString;
 import org.ccg.mpp.ioc.IocContainer;
 import org.ccg.mpp.ops.ResourceOperationHelper;
 import org.ccg.mpp.ops.req.SaveResourceRequest;
-import org.ccg.mpp.ops.resource.ServiceHooks;
 import org.ccg.mpp.ops.resource.ServiceInstances;
+import org.ccg.mpp.ops.resource.ServiceLifecycleHolder;
 import org.ccg.mpp.ops.resp.SaveResourceResponse;
 import org.ccg.mpp.simplejs.exceptions.ScriptCallableException;
 import org.ccg.mpp.test.ResourceFixtures;
@@ -38,7 +38,7 @@ abstract class ServiceInstancesFixture {
     static final long WAIT_SECONDS = 20;
     private static final EJson eJson = new EJson();
     private static final Configuration configuration = Configuration.getInstance();
-    private static final ServiceHooks hooks = IocContainer.get(ServiceHooks.class);
+    private static final ServiceLifecycleHolder hooks = IocContainer.get(ServiceLifecycleHolder.class);
 
     private final List<ConfigKey> overridden = new ArrayList<>();
     private final ServiceInstances instances = IocContainer.get(ServiceInstances.class);

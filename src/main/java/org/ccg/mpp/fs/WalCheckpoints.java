@@ -161,6 +161,6 @@ final class WalCheckpoints {
     }
 
     private String root() {
-        return new File(paths.dbPath()).getAbsolutePath() + File.separator;
+        return new File(paths.dataPath()).getAbsolutePath() + File.separator;
     }
 }

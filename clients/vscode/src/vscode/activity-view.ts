@@ -60,7 +60,7 @@ export class ActivityView implements vscode.TreeDataProvider<ActivityNode>, vsco
     #target: { connection: string; project: string } | undefined;
     #subscription: Subscription | undefined;
     #rows: readonly RunRow[] = [];
-    #status = "Pick a project in Servers and choose “Show Activity of Project”.";
+    #status = "Pick a project in Servers and choose “Show Project Activity”.";
     #retry: NodeJS.Timeout | undefined;
     #resubscribed = false;
 
@@ -141,7 +141,7 @@ export class ActivityView implements vscode.TreeDataProvider<ActivityNode>, vsco
 
     async resolve(node: DeadLetteredNode, replay: boolean): Promise<void> {
         const decision = replay ? TriggerRunDecision.REPLAY : TriggerRunDecision.DISCARD;
-        await this.#admin((client) => client.admin().triggerRuns().resolve(node.run.runId, decision));
+        await this.#admin((client) => client.admin().triggerRuns().resolve(node.run.triggerRunId, decision));
         this.refresh();
     }
 

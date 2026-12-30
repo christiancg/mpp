@@ -102,7 +102,7 @@ public final class IndexBuild {
         if (configuration.isCachingDisabled() || configuration.isCacheUnlimited()) {
             return UNBOUNDED_PASS_BUDGET_BYTES;
         }
-        return Math.max(configuration.getMaxMemoryBytes() / 2, MIN_PASS_BUDGET_BYTES);
+        return Math.max(configuration.getCacheMaxBytes() / 2, MIN_PASS_BUDGET_BYTES);
     }
 
     private static long documentCount(String projectName, String collName) {

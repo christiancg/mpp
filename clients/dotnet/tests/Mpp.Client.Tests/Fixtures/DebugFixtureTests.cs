@@ -15,8 +15,8 @@ public sealed class DebugFixtureTests
     [Fact]
     public void TheAttachAndConfigureRepliesCarryTheNodes()
     {
-        Assert.Equal(["10.0.0.1:9989", "10.0.0.2:9989"], DebugDecoder.Nodes(Frame("ok.debug_attach")));
-        Assert.Equal(["local"], DebugDecoder.Nodes(Frame("ok.debug_configure")));
+        Assert.Equal(["n1", "n2"], DebugDecoder.NodeIds(Frame("ok.debug_attach")));
+        Assert.Equal(["local"], DebugDecoder.NodeIds(Frame("ok.debug_configure")));
     }
 
     [Fact]
@@ -24,7 +24,7 @@ public sealed class DebugFixtureTests
     {
         var placed = DebugDecoder.Breakpoints(Frame("ok.debug_set_breakpoints"));
         Assert.Equal(("getOrder", 3L), (placed.ProcedureName, placed.Version));
-        Assert.Equal(["local"], placed.Nodes);
+        Assert.Equal(["local"], placed.NodeIds);
         Assert.StartsWith("5a1bbe35", placed.SourceHash, System.StringComparison.Ordinal);
         Assert.Equal(new PlacedBreakpoint(1, 12, true, null), placed.Breakpoints[0]);
         Assert.Equal(new PlacedBreakpoint(2, 99, false, "No statement at or after line 99"), placed.Breakpoints[1]);
@@ -35,7 +35,7 @@ public sealed class DebugFixtureTests
     {
         var placed = DebugDecoder.ScriptBreakpoints(Frame("ok.debug_set_script_breakpoints"));
         Assert.StartsWith("c41d0f2b", placed.SourceHash, System.StringComparison.Ordinal);
-        Assert.Equal(["local"], placed.Nodes);
+        Assert.Equal(["local"], placed.NodeIds);
         Assert.Equal(
             [new PlacedBreakpoint(3, 2, true, null), new PlacedBreakpoint(4, 3, true, null)],
             placed.Breakpoints);
@@ -67,14 +67,14 @@ public sealed class DebugFixtureTests
         var stopped = Assert.IsType<DebugStoppedEvent>(DebugDecoder.Event(Frame("frames.debug_stopped")));
         Assert.Equal(WireFixtureDebugCases.SessionId, stopped.SessionId);
         Assert.Equal(WireFixtureDebugCases.RunId, stopped.RunId);
-        Assert.Equal(("local", "ENTRYPOINT", "getOrder", "breakpoint"), (stopped.Node, stopped.Kind, stopped.ProcedureName, stopped.Reason));
+        Assert.Equal(("n1", "ENTRYPOINT", "getOrder", "breakpoint"), (stopped.NodeId, stopped.Kind, stopped.ProcedureName, stopped.Reason));
         Assert.Equal([1], stopped.BreakpointIds);
         Assert.Equal(("procedures/getOrder", 12, 5, false), (stopped.Module, stopped.Line, stopped.Column, stopped.HoldsLocks));
-        Assert.Null(stopped.ExceptionName);
+        Assert.Null(stopped.ErrorName);
         Assert.Null(stopped.ConditionError);
         var thrown = Assert.IsType<DebugStoppedEvent>(DebugDecoder.Event(Frame("frames.debug_stopped_exception")));
-        Assert.Equal(("exception", "TypeError", true), (thrown.Reason, thrown.ExceptionName, thrown.HoldsLocks));
-        Assert.Contains("total", thrown.ExceptionMessage, System.StringComparison.Ordinal);
+        Assert.Equal(("exception", "TypeError", true), (thrown.Reason, thrown.ErrorName, thrown.HoldsLocks));
+        Assert.Contains("total", thrown.ErrorMessage, System.StringComparison.Ordinal);
         Assert.Empty(thrown.BreakpointIds);
         Assert.IsType<DebugContinuedEvent>(DebugDecoder.Event(Frame("frames.debug_continued")));
         var output = Assert.IsType<DebugOutputEvent>(DebugDecoder.Event(Frame("frames.debug_output")));
@@ -88,9 +88,9 @@ public sealed class DebugFixtureTests
     {
         var unknown = DebugDecoder.Event(new JsonObject { ["type"] = "DEBUG_ATTACH", ["isEvent"] = true, ["sessionId"] = "s", ["event"] = "coverage" });
         Assert.Equal(typeof(DebugEvent), unknown.GetType());
-        Assert.Equal(("s", "coverage", null), (unknown.SessionId, unknown.Name, unknown.RunId));
+        Assert.Equal(("s", "coverage", null), (unknown.SessionId, unknown.Event, unknown.RunId));
         Assert.Equal("coverage", unknown.Raw.GetString("event"));
-        Assert.Equal(string.Empty, DebugDecoder.Event(new JsonObject { ["isEvent"] = true }).Name);
+        Assert.Equal(string.Empty, DebugDecoder.Event(new JsonObject { ["isEvent"] = true }).Event);
     }
 
     [Fact]
@@ -99,6 +99,6 @@ public sealed class DebugFixtureTests
         var placed = DebugDecoder.Breakpoints(new JsonObject { ["procedureName"] = "nope" });
         Assert.Equal((-1L, null), (placed.Version, placed.SourceHash));
         Assert.Empty(placed.Breakpoints);
-        Assert.Empty(placed.Nodes);
+        Assert.Empty(placed.NodeIds);
     }
 }

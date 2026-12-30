@@ -71,12 +71,12 @@ public final class SharedModuleDefinition {
             this.source = Objects.requireNonNull(source, "source");
         }
 
-        public Builder sharedWith(String... projects) {
+        public Builder projects(String... projects) {
             this.projects = List.copyOf(Arrays.asList(Objects.requireNonNull(projects, "projects")));
             return this;
         }
 
-        public Builder sharedWithAllProjects() {
+        public Builder allProjects() {
             this.allProjects = true;
             return this;
         }

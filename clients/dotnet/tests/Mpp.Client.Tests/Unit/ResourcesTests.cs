@@ -143,7 +143,7 @@ public sealed class ResourcesTests
                     ["exports"] = new JsonArray("query", "close"),
                     ["definer"] = "alice",
                     ["source"] = "export function query() {}",
-                    ["instance"] = new JsonObject { ["state"] = "FAILED", ["startedAt"] = 3000, ["pendingCalls"] = 2, ["lastError"] = "boom" },
+                    ["instance"] = new JsonObject { ["state"] = "FAILED", ["startedAt"] = 3000, ["pendingCallCount"] = 2, ["lastError"] = "boom" },
                 }),
         });
         var listed = await Resources.ListAsync(["flags", "pg"], includeValues: true);

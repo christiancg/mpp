@@ -92,14 +92,16 @@ public final class DebugRequestValidator {
         }
         for (final var kind : kinds) {
             if (!isRunKind(kind)) {
-                return ValidationResult.fail("kinds must name script run kinds, not '" + kind + "'");
+                return ValidationResult
+                        .fail("kinds must name script run kinds a session can pause, not '" + kind + "'");
             }
         }
         return ValidationResult.ok();
     }
 
     private static boolean isRunKind(String kind) {
-        return kind != null && Arrays.stream(ScriptRunKind.values()).anyMatch(known -> known.name().equals(kind));
+        return kind != null && Arrays.stream(ScriptRunKind.values()).filter(known -> known != ScriptRunKind.SERVICE)
+                .anyMatch(known -> known.name().equals(kind));
     }
 
     private static boolean isResumeCommand(String action) {

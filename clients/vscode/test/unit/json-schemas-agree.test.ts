@@ -35,7 +35,14 @@ const VALID: readonly Fixture[] = [
     {
         kind: "entrypoint",
         label: "an entrypoint",
-        value: { name: NAME, method: "GET", path: "/orders/{id}", procedureName: "p", timeoutMs: 5000, live: false },
+        value: {
+            name: NAME,
+            method: "GET",
+            path: "/orders/{id}",
+            procedureName: "quote",
+            timeoutMs: 5000,
+            live: false,
+        },
     },
     {
         kind: "middleware",
@@ -44,7 +51,7 @@ const VALID: readonly Fixture[] = [
             phase: "INGRESS",
             order: 10,
             match: { pathPrefix: "/orders", targets: ["ENTRYPOINT"] },
-            procedureName: "p",
+            procedureName: "quote",
         },
     },
     {
@@ -52,12 +59,12 @@ const VALID: readonly Fixture[] = [
         label: "a static mount",
         value: { pathPrefix: "/", directory: "/public", indexFile: "", serveHidden: false },
     },
-    { kind: "schedule", label: "a schedule", value: { procedureName: "p", cron: "0 3 * * *", args: { days: 1 } } },
+    { kind: "schedule", label: "a schedule", value: { procedureName: "quote", cron: "0 3 * * *", args: { days: 1 } } },
     {
         kind: "trigger",
         label: "a trigger",
         value: {
-            procedureName: "p",
+            procedureName: "quote",
             events: ["CREATED", "DELETED"],
             timing: "BEFORE",
             mode: "DOCUMENT",
@@ -92,33 +99,37 @@ const INVALID: readonly Fixture[] = [
     {
         kind: "entrypoint",
         label: "an entrypoint with an unknown field",
-        value: { method: "GET", path: "/a", procedureName: "p", verb: "GET" },
+        value: { method: "GET", path: "/a", procedureName: "quote", verb: "GET" },
     },
-    { kind: "entrypoint", label: "an entrypoint missing its path", value: { method: "GET", procedureName: "p" } },
+    { kind: "entrypoint", label: "an entrypoint missing its path", value: { method: "GET", procedureName: "quote" } },
     {
         kind: "entrypoint",
         label: "an entrypoint whose live is a string",
-        value: { method: "GET", path: "/a", procedureName: "p", live: "yes" },
+        value: { method: "GET", path: "/a", procedureName: "quote", live: "yes" },
     },
-    { kind: "middleware", label: "a middleware missing its phase", value: { procedureName: "p" } },
+    { kind: "middleware", label: "a middleware missing its phase", value: { procedureName: "quote" } },
     {
         kind: "middleware",
         label: "a middleware whose match is a list",
-        value: { phase: "INGRESS", procedureName: "p", match: [] },
+        value: { phase: "INGRESS", procedureName: "quote", match: [] },
     },
     { kind: "staticMount", label: "a static mount missing its directory", value: { pathPrefix: "/" } },
     { kind: "schedule", label: "a schedule missing its procedure", value: { cron: "0 3 * * *" } },
     {
         kind: "schedule",
         label: "a schedule whose args is a number",
-        value: { procedureName: "p", intervalMs: 5, args: 3 },
+        value: { procedureName: "quote", intervalMs: 5, args: 3 },
     },
-    { kind: "trigger", label: "a trigger missing its events", value: { procedureName: "p" } },
-    { kind: "trigger", label: "a trigger whose events is a string", value: { procedureName: "p", events: "CREATED" } },
+    { kind: "trigger", label: "a trigger missing its events", value: { procedureName: "quote" } },
+    {
+        kind: "trigger",
+        label: "a trigger whose events is a string",
+        value: { procedureName: "quote", events: "CREATED" },
+    },
     {
         kind: "trigger",
         label: "a trigger with an unknown field",
-        value: { procedureName: "p", events: ["CREATED"], when: "now" },
+        value: { procedureName: "quote", events: ["CREATED"], when: "now" },
     },
     { kind: "resource", label: "a resource of an unknown kind", value: { kind: "cache" } },
     { kind: "resource", label: "a config without a value", value: { kind: "CONFIG" } },
@@ -129,9 +140,13 @@ const INVALID: readonly Fixture[] = [
     { kind: "indexes", label: "an index with an unknown field", value: [{ field: "a", sparse: true }] },
     { kind: "indexes", label: "an index with an empty name", value: [""] },
     { kind: "permissions", label: "an unknown permission key", value: { owner: true } },
-    { kind: "permissions", label: "an unknown global permission", value: { global: ["FLY"] } },
-    { kind: "permissions", label: "an unknown grant level", value: { projects: { shop: "ALL" } } },
-    { kind: "permissions", label: "a collection key without its project", value: { collections: { orders: "READ" } } },
+    { kind: "permissions", label: "an unknown global permission", value: { globalPermissions: ["FLY"] } },
+    { kind: "permissions", label: "an unknown grant level", value: { projectPermissions: { shop: "ALL" } } },
+    {
+        kind: "permissions",
+        label: "a collection key without its project",
+        value: { collectionPermissions: { orders: "READ" } },
+    },
     { kind: "permissions", label: "a non-boolean admin", value: { admin: "yes" } },
 ];
 

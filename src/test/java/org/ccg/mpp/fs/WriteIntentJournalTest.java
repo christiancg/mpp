@@ -34,7 +34,7 @@ public class WriteIntentJournalTest {
     @BeforeEach
     public void setUp() {
         paths = new FilePaths();
-        paths.useDbPath(tmp.getAbsolutePath());
+        paths.useDataPath(tmp.getAbsolutePath());
         assertTrue(paths.collectionFolder(PROJECT, COLL).mkdirs());
         journal = new WriteIntentJournal(paths);
     }
@@ -228,7 +228,7 @@ public class WriteIntentJournalTest {
 
     @Test
     public void aMissingDataFolderHasNoLogs() throws IOException {
-        paths.useDbPath(new File(tmp, "absent").getAbsolutePath());
+        paths.useDataPath(new File(tmp, "absent").getAbsolutePath());
 
         assertTrue(journal.findLogs().isEmpty());
         assertTrue(journal.openIntents(PROJECT, COLL).isEmpty());

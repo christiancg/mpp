@@ -203,8 +203,8 @@ internal sealed class ScriptRequestEncoder(RequestEncoder encoder)
     public static JsonObject ListTriggerRuns(TriggerRunStatus? status) =>
         Optional(Request("LIST_TRIGGER_RUNS"), "status", status is null ? null : WireNames.Upper(status.ToString()!));
 
-    public static JsonObject ResolveTriggerRun(string runId, TriggerRunDecision decision) =>
-        With(With(Request("RESOLVE_TRIGGER_RUN"), "runId", runId), "decision", WireNames.Upper(decision.ToString()));
+    public static JsonObject ResolveTriggerRun(string triggerRunId, TriggerRunDecision decision) =>
+        With(With(Request("RESOLVE_TRIGGER_RUN"), "triggerRunId", triggerRunId), "decision", WireNames.Upper(decision.ToString()));
 
     public static JsonObject ResolveTransaction(string transactionId, TransactionDecision decision) =>
         With(With(Request("RESOLVE_TRANSACTION"), "transactionId", transactionId), "decision", WireNames.Upper(decision.ToString()));
@@ -236,10 +236,10 @@ internal sealed class ScriptRequestEncoder(RequestEncoder encoder)
     private static JsonObject Grant(JsonObject frame, Permissions granted)
     {
         frame["admin"] = granted.Admin;
-        frame["globalPermissions"] = Strings(granted.Global.Select(permission => WireNames.Upper(permission.ToString())));
-        frame["projectPermissions"] = Grants(granted.Projects);
-        frame["collectionPermissions"] = Grants(granted.Collections);
-        frame["scriptPermissions"] = Grants(granted.Scripts);
+        frame["globalPermissions"] = Strings(granted.GlobalPermissions.Select(permission => WireNames.Upper(permission.ToString())));
+        frame["projectPermissions"] = Grants(granted.ProjectPermissions);
+        frame["collectionPermissions"] = Grants(granted.CollectionPermissions);
+        frame["scriptPermissions"] = Grants(granted.ScriptPermissions);
         return frame;
     }
 

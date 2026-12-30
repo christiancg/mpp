@@ -9,8 +9,8 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import org.ccg.mpp.bckg_ops.BackgroundTaskManager;
-import org.ccg.mpp.bckg_ops.events.UsageProfileCleanupEvent;
-import org.ccg.mpp.bckg_ops.events.UsageProfileFlushEvent;
+import org.ccg.mpp.bckg_ops.events.CollectionUsageCleanupEvent;
+import org.ccg.mpp.bckg_ops.events.CollectionUsageFlushEvent;
 import org.ccg.mpp.concurrency.ResourceLocking;
 import org.ccg.mpp.config.Configuration;
 import org.ccg.mpp.ioc.IocContainer;
@@ -99,7 +99,7 @@ public class MemoryManagement {
         usageFlushQueued.set(false);
         started.scheduleAtFixedRate(this::runEvictionSweepSafely, SWEEP_INTERVAL_SECONDS, SWEEP_INTERVAL_SECONDS,
                 TimeUnit.SECONDS);
-        started.scheduleAtFixedRate(this::flushUsageProfileSafely, SWEEP_INTERVAL_SECONDS, SWEEP_INTERVAL_SECONDS,
+        started.scheduleAtFixedRate(this::flushCollectionUsageSafely, SWEEP_INTERVAL_SECONDS, SWEEP_INTERVAL_SECONDS,
                 TimeUnit.SECONDS);
         started.scheduleAtFixedRate(this::submitCleanupTask, USAGE_CLEANUP_INTERVAL_SECONDS,
                 USAGE_CLEANUP_INTERVAL_SECONDS, TimeUnit.SECONDS);
@@ -137,8 +137,8 @@ public class MemoryManagement {
         runSurvivingErrors("Requested eviction sweep failed", () -> sweep(Measure.FULL), requestedSweepOutOfMemory);
     }
 
-    private void flushUsageProfileSafely() {
-        runSurvivingErrors("Usage profile flush failed", this::flushUsageProfile, flushOutOfMemory);
+    private void flushCollectionUsageSafely() {
+        runSurvivingErrors("Collection usage flush failed", this::flushCollectionUsage, flushOutOfMemory);
     }
 
     private void runSurvivingErrors(String failure, Runnable task, AtomicBoolean previousRunOutOfMemory) {
@@ -156,12 +156,12 @@ public class MemoryManagement {
         }
     }
 
-    public void flushUsageProfile() {
+    public void flushCollectionUsage() {
         if (isCachingDisabled() || !usageTracker.hasDirtyCounters()) {
             return;
         }
         if (usageFlushQueued.compareAndSet(false, true)
-                && !taskManager.submitMaintenance(new UsageProfileFlushEvent())) {
+                && !taskManager.submitMaintenance(new CollectionUsageFlushEvent())) {
             usageFlushQueued.set(false);
         }
     }
@@ -177,21 +177,21 @@ public class MemoryManagement {
 
     private void submitCleanupTask() {
         try {
-            taskManager.submitMaintenance(new UsageProfileCleanupEvent());
+            taskManager.submitMaintenance(new CollectionUsageCleanupEvent());
         } catch (Exception | Error e) {
-            logger.error("Failed to submit usage profile cleanup", e);
+            logger.error("Failed to submit the collection usage cleanup", e);
         }
     }
 
     public AdmissionDecision admissionCheck(long estimatedBytes) {
         if (isCachingDisabled()) {
-            return AdmissionDecision.REJECT;
+            return AdmissionDecision.REFUSE;
         }
         if (config.isCacheUnlimited()) {
             return AdmissionDecision.ADMIT;
         }
-        return userCache.footprintBytes() + estimatedBytes > config.getMaxMemoryBytes()
-                ? AdmissionDecision.REJECT
+        return userCache.footprintBytes() + estimatedBytes > config.getCacheMaxBytes()
+                ? AdmissionDecision.REFUSE
                 : AdmissionDecision.ADMIT;
     }
 
@@ -207,7 +207,7 @@ public class MemoryManagement {
             return;
         }
         try {
-            final var maxBytes = config.getMaxMemoryBytes();
+            final var maxBytes = config.getCacheMaxBytes();
             final var remembered = userCache.footprintBytes();
             if (remembered > maxBytes) {
                 evictDownTo(maxBytes, overBudgetMeasure, OVER_CAP_LOCK_WAIT_MILLIS);
@@ -223,7 +223,7 @@ public class MemoryManagement {
         if (isCachingDisabled() || isCacheUnlimited()) {
             return;
         }
-        final var maxBytes = config.getMaxMemoryBytes();
+        final var maxBytes = config.getCacheMaxBytes();
         if (userCache.footprintBytes() + nextPageEstimateBytes <= maxBytes) {
             return;
         }
@@ -231,7 +231,7 @@ public class MemoryManagement {
     }
 
     private void evictDownTo(long targetBytes, Measure measure, long lockWaitMillis) {
-        final var resources = userCache.listCacheableResources(measure);
+        final var resources = userCache.listCachedItems(measure);
         var remaining = sumBytes(resources);
         if (remaining <= targetBytes) {
             return;
@@ -267,7 +267,7 @@ public class MemoryManagement {
         }
     }
 
-    private boolean lockForEviction(CacheableResource resource, long lockWaitMillis) {
+    private boolean lockForEviction(CachedItem resource, long lockWaitMillis) {
         if (lockWaitMillis == NO_LOCK_WAIT) {
             return locks.tryLockWrite(resource.projectName(), resource.collName());
         }
@@ -279,18 +279,18 @@ public class MemoryManagement {
         }
     }
 
-    private static String lockedFieldOf(CacheableResource resource) {
+    private static String lockedFieldOf(CachedItem resource) {
         if (resource.kind() != AccessKind.FIELD_INDEX || resource.indexKey() == null) {
             return null;
         }
-        return CacheableResource.indexedFieldOf(resource.indexKey());
+        return CachedItem.indexedFieldOf(resource.indexKey());
     }
 
     public long userCacheBytes() {
-        return sumBytes(userCache.listCacheableResources(Measure.FULL));
+        return sumBytes(userCache.listCachedItems(Measure.FULL));
     }
 
-    private long sumBytes(List<CacheableResource> resources) {
+    private long sumBytes(List<CachedItem> resources) {
         long total = 0L;
         for (var r : resources) {
             total += r.estimatedSizeBytes();

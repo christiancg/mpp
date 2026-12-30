@@ -1,10 +1,14 @@
 import { describe, expect, test } from "vitest";
 import {
     companionOf,
+    IDENTIFIER_RULE,
+    identifierProblem,
     ItemKind,
     itemOf,
     kindLabel,
     MIRRORED_FOLDERS,
+    NAME_RULE,
+    nameProblem,
     normalizePath,
     pathOf,
     remoteFilePath,
@@ -26,6 +30,21 @@ const ITEMS: readonly [MirrorItem, string][] = [
     [{ kind: ItemKind.FILE, name: "/public/index.html" }, "files/public/index.html"],
     [{ kind: ItemKind.DOCUMENT, name: "o-1", collection: "orders" }, "data/orders/o-1.json"],
 ];
+
+describe("the name rules", () => {
+    test.each([
+        ["abc", undefined, undefined],
+        ["stripe-key_2", undefined, undefined],
+        ["a".repeat(64), undefined, undefined],
+        ["ab", NAME_RULE, undefined],
+        ["", NAME_RULE, IDENTIFIER_RULE],
+        ["a".repeat(65), NAME_RULE, IDENTIFIER_RULE],
+        ["bad name", NAME_RULE, IDENTIFIER_RULE],
+    ])("%j as a name and as an _id", (text, asName, asId) => {
+        expect(nameProblem(text)).toBe(asName);
+        expect(identifierProblem(text)).toBe(asId);
+    });
+});
 
 describe("layout", () => {
     test.each(ITEMS)("%o round-trips through %s", (item, path) => {

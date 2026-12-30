@@ -29,14 +29,14 @@ export function bytesToText(bytes: Uint8Array): string {
 }
 
 export function written(frame: JsonObject): FileWritten {
-    return { path: text(frame, "path"), version: text(frame, "version"), size: whole(frame, "size") };
+    return { path: text(frame, "path"), version: text(frame, "version"), sizeBytes: whole(frame, "sizeBytes") };
 }
 
 export function range<C>(frame: JsonObject, content: C): FileRange<C> {
     return {
         path: text(frame, "path"),
         version: text(frame, "version"),
-        size: whole(frame, "size"),
+        sizeBytes: whole(frame, "sizeBytes"),
         offset: whole(frame, "offset"),
         content,
         eof: booleanOf(frame.eof, true),
@@ -47,7 +47,7 @@ export function stat(frame: JsonObject): FileInfo {
     return {
         path: text(frame, "path"),
         kind: frame.kind === FileKind.DIRECTORY ? FileKind.DIRECTORY : FileKind.FILE,
-        size: whole(frame, "size"),
+        sizeBytes: whole(frame, "sizeBytes"),
         version: text(frame, "version"),
         updatedAt: whole(frame, "updatedAt"),
     };

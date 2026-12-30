@@ -67,7 +67,7 @@ public class TestUtils {
         final var config = Configuration.getInstance();
         setPrivateField(config, "dataPath", TestGlobals.PATH);
         final var fs = IocContainer.get(FileSystem.class);
-        fs.createBaseDbPath();
+        fs.createDataFolder();
         fs.createAdminProject();
         final var cache = IocContainer.get(Cache.class);
         cache.loadAdminData();
@@ -210,11 +210,7 @@ public class TestUtils {
     }
 
     private static ConfigKey configKey(String fieldName) {
-        final var name = switch (fieldName) {
-            case "maxMemoryBytes" -> "maxMemory";
-            case "scriptFetchAllowlistRaw" -> "scriptFetchAllowlist";
-            default -> fieldName;
-        };
+        final var name = "scriptFetchAllowlistRaw".equals(fieldName) ? "scriptFetchAllowlist" : fieldName;
         return ConfigKey.all().stream().filter(candidate -> candidate.key().equals(name)).findFirst().orElse(null);
     }
 
@@ -301,19 +297,19 @@ public class TestUtils {
         }
     }
 
-    public static void setDbPath(Object fileSystem, String path) throws NoSuchFieldException, IllegalAccessException {
+    public static void setDataPath(Object fileSystem, String path) throws NoSuchFieldException, IllegalAccessException {
         final var paths = getPrivateField(fileSystem, "paths", Object.class);
         try {
-            final var useDbPath = paths.getClass().getDeclaredMethod("useDbPath", String.class);
-            useDbPath.setAccessible(true);
-            useDbPath.invoke(paths, path);
+            final var useDataPath = paths.getClass().getDeclaredMethod("useDataPath", String.class);
+            useDataPath.setAccessible(true);
+            useDataPath.invoke(paths, path);
         } catch (NoSuchMethodException | java.lang.reflect.InvocationTargetException e) {
             throw new IllegalStateException(e);
         }
     }
 
-    public static String getDbPath(Object fileSystem) throws NoSuchFieldException, IllegalAccessException {
-        return getPrivateField(getPrivateField(fileSystem, "paths", Object.class), "dbPath", String.class);
+    public static String getDataPath(Object fileSystem) throws NoSuchFieldException, IllegalAccessException {
+        return getPrivateField(getPrivateField(fileSystem, "paths", Object.class), "dataPath", String.class);
     }
 
     public static Object pageCacheOf(Object adminCache) throws NoSuchFieldException, IllegalAccessException {

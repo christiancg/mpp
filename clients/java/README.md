@@ -80,6 +80,8 @@ A collection has to exist before you write to it. Besides `save` and `findById`,
 `bulkInsert`, `delete`, `updateWhere`, `update`, `updateById` and `deleteWhere`. `MppClient` is thread-safe, and the
 pool size is how many requests run at once.
 
+## Updating single fields
+
 `updateWhere` merges plain fields into every match. `update` and `updateById` change single fields and can compute them
 from the document, in one step on the server, so concurrent increments never lose each other:
 
@@ -140,7 +142,7 @@ The server's date-time has no zone, so an `Instant` or a zoned date-time is refu
 |---|---|
 | `FILTER` | `filter(Filter)` with `field(...).eq/ne/gt/gte/lt/lte/in/notIn/contains/regex/text`, `and/or/nor/xor/nand`, `distance`, `within`, `nearest`, `script` |
 | `MAP` | `map(MapOps.set(field, MidOps...), MapOps.remove(field))`, each optionally `.when(filter)` |
-| `GROUP_BY`, `DISTINCT`, `JOIN` | `groupBy(field)`, `distinct()`, `distinct(field)`, `join(collection, localField, remoteField, asField)` |
+| `GROUP_BY`, `DISTINCT`, `JOIN` | `groupBy(field)`, `distinct()`, `distinct(field)`, `join(collection, localField, remoteField, resultField)` |
 | `SORT`, `SKIP`, `LIMIT` | `sort(field, Order)`, `skip(n)`, `limit(n)` |
 | `REDUCE` | `reduce(script)`, `reduce(script, initialValue, resultField)` |
 | `COUNT` | `count()` |
@@ -155,7 +157,7 @@ orders.query().filter(field("status").eq("active"))
 `raw(Document...)` appends one step per document, in order. A raw step is sent exactly as written and checked only by
 the server.
 
-### Regex and text search
+### Pattern and word search
 
 ```java
 orders.query().filter(field("email").regex("^ann\\.", "i")).toList();
@@ -259,7 +261,7 @@ with all of them. Their procedures, triggers and other scripts import it as `sha
 
 ```java
 client.sharedModules().save(SharedModuleDefinition.builder("money", "export const cents = n => Math.round(n * 100);")
-        .sharedWith("shop", "billing").build());
+        .projects("shop", "billing").build());
 shop.procedures().save(ProcedureDefinition.builder("total",
         "import args from \"args\";\nimport { cents } from \"shared/money\";\nreturn cents(args.total);").build());
 for (SharedModuleInfo module : client.sharedModules().list("shop")) {
@@ -281,7 +283,7 @@ other scripts call. `Project.resources()` saves, lists and deletes them:
 shop.resources().save(ResourceDefinition.config("featureFlags", Map.of("beta", true)).build());
 shop.resources().save(ResourceDefinition.secret("stripeKey", "sk_live_123").build());
 shop.resources().save(ResourceDefinition.service("pgPool", "export async function query(sql) { return [sql]; }")
-        .callTimeout(Duration.ofSeconds(5)).maxPendingCalls(64).build());
+        .options(ServiceOptions.builder().callTimeoutMs(5_000).maxPendingCalls(64).build()).build());
 shop.resources().save(ResourceDefinition.secret("stripeKey").description("rotated").build());
 for (ResourceInfo resource : shop.resources().list()) {
     System.out.println(resource.name() + " " + resource.kind() + " " + resource.version());
@@ -331,13 +333,13 @@ try (InputStream in = Files.newInputStream(build)) {
 DirectoryUploadResult site = files.uploadDirectory(Path.of("dist"), "/public",
         DirectoryUploadOptions.builder().deleteExtra(true).build());
 for (FileInfo entry : files.list("/public", FileListOptions.builder().recursive(true).build())) {
-    System.out.println(entry.path() + " " + entry.size());
+    System.out.println(entry.path() + " " + entry.sizeBytes());
 }
 files.move("/public", "/www");
 files.delete("/www", true);
 ```
 
-`write` and `writeText` send the content in one request. `upload` streams any size in 4 MB chunks to a hidden sibling
+`write` and `writeText` send the content in one request. `upload` streams any size in 4 MiB chunks to a hidden sibling
 and then moves it over the target, so readers see the old file or the whole new one. `uploadDirectory` creates every
 directory of a local tree, empty ones included, and uploads its files one at a time in path order the same way; with
 `deleteExtra` it then deletes the remote files and directories the local tree doesn't have. `read` pages through the
@@ -398,7 +400,7 @@ mpp.project=shop
 ```
 
 An entity that names no project uses the one in `mpp.project`. The client's other settings have properties of the same
-name in kebab case (`mpp.pool-size`, `mpp.tls.*`, `mpp.retry.*`). With the actuator on the classpath, `/actuator/health`
+name in kebab case (`mpp.pool-size`, `mpp.tls.*`, `mpp.retry-policy.*`). With the actuator on the classpath, `/actuator/health`
 includes `mpp`.
 
 ### Entities

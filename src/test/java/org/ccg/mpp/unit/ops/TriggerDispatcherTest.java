@@ -307,7 +307,7 @@ public class TriggerDispatcherTest {
     }
 
     @Test
-    public void test_args_carry_writer_as_acting_user_and_installer_as_definer() throws Exception {
+    public void test_args_carry_writer_as_acting_user_and_the_definer_as_definer() throws Exception {
         storeAuditProcedure();
         installTrigger(OWNER, true, false);
         TriggerDispatcher.dispatch(event("identities", WRITER, 0));

@@ -81,7 +81,7 @@ public class MembershipServiceIntegrationTest {
         TestUtils.setPrivateField(config, "clusterPort", origClusterPort);
         TestUtils.setPrivateField(config, "gossipIntervalMs", origGossip);
         TestUtils.setPrivateField(config, "dataPath", origDataPath);
-        fs.createBaseDbPath();
+        fs.createDataFolder();
     }
 
     @Test
@@ -134,7 +134,7 @@ public class MembershipServiceIntegrationTest {
         TestUtils.setPrivateField(config, "clusterSeeds", "");
         TestUtils.setPrivateField(config, "nodeId", "");
         TestUtils.setPrivateField(config, "dataPath", tempDir.toString());
-        fs.createBaseDbPath();
+        fs.createDataFolder();
         client = new MembershipService();
         client.start();
         final var generatedId = client.getSelf().getNodeId();

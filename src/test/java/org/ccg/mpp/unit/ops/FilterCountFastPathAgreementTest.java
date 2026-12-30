@@ -29,7 +29,7 @@ import org.ccg.mpp.ops.req.agg.ConjunctionOperatorType;
 import org.ccg.mpp.ops.req.agg.FieldOperatorType;
 import org.ccg.mpp.ops.req.agg.mid_operators.ArrayParamMidOperator;
 import org.ccg.mpp.ops.req.agg.mid_operators.BaseMidOperator;
-import org.ccg.mpp.ops.req.agg.mid_operators.MidOperationType;
+import org.ccg.mpp.ops.req.agg.mid_operators.MidOperatorType;
 import org.ccg.mpp.ops.req.agg.mid_operators.ScriptMidOperator;
 import org.ccg.mpp.ops.req.agg.operators.ConjunctionOperator;
 import org.ccg.mpp.ops.req.agg.operators.FieldOperator;
@@ -221,7 +221,7 @@ public class FilterCountFastPathAgreementTest extends FilterResolutionSupport {
     }
 
     private static ArrayParamMidOperator sumOfScore() {
-        return new ArrayParamMidOperator(MidOperationType.SUM, arrayOf(new JsonString(FIELD)));
+        return new ArrayParamMidOperator(MidOperatorType.SUM, arrayOf(new JsonString(FIELD)));
     }
 
     @Test

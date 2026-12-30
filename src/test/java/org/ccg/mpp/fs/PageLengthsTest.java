@@ -78,7 +78,7 @@ public class PageLengthsTest {
         rf.replacer.delete(rf.fx.indexed("b"));
         final var before = PageLengths.lengthOf(page(0));
 
-        rf.vacuum.vacuum(PROJECT, COLL, 0, PageRows.of(rf.fx.store, null, PROJECT, COLL, 0));
+        rf.vacuum.vacuum(PROJECT, COLL, 0, PagePkRows.of(rf.fx.store, null, PROJECT, COLL, 0));
 
         assertTrue(page(0).length() < before);
         assertEquals(page(0).length(), PageLengths.knownLength(page(0)));
@@ -90,7 +90,7 @@ public class PageLengthsTest {
             rf.replacer.delete(rf.fx.indexed(id));
         }
 
-        rf.vacuum.vacuum(PROJECT, COLL, 0, PageRows.of(rf.fx.store, null, PROJECT, COLL, 0));
+        rf.vacuum.vacuum(PROJECT, COLL, 0, PagePkRows.of(rf.fx.store, null, PROJECT, COLL, 0));
 
         assertEquals(0L, page(0).length());
         assertEquals(0L, PageLengths.knownLength(page(0)));

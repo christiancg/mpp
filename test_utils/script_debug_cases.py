@@ -156,9 +156,13 @@ def setup(admin) -> None:
 def test_breakpoints_and_inspection() -> None:
     section("Debugging — a breakpoint pauses CALL_PROCEDURE and every inspection answers")
     with debug_conn() as debugger:
-        session = attached(debugger)
+        attachment = debugger.attach()
+        check_status("DEBUG_ATTACH succeeds", attachment, "OK")
+        check_field("the session's nodeIds name the standalone node", attachment, "nodeIds", ["local"])
+        session = attachment.get("sessionId", "")
         placed = debugger.breakpoints(session, "dbgmain", [{"line": 4}, {"line": 99}])
         check_status("DEBUG_SET_BREAKPOINTS succeeds", placed, "OK")
+        check_field("so do the breakpoints'", placed, "nodeIds", ["local"])
         verified = [b.get("verified") for b in placed.get("breakpoints") or []]
         check("line 4 is verified and line 99 is not", verified == [True, False], f"got {placed!r}")
         listing = debugger.send({"type": "LIST_PROCEDURES", "project": PROJECT})
@@ -173,6 +177,7 @@ def test_breakpoints_and_inspection() -> None:
               stopped.get("module") == "procedures/dbgmain" and stopped.get("line") == 4
               and stopped.get("kind") == "CALL_PROCEDURE" and stopped.get("reason") == "breakpoint",
               f"got {stopped!r}")
+        check("the event names the node running it", stopped.get("nodeId") == "local", f"got {stopped!r}")
         trace = debugger.run_op("DEBUG_STACK_TRACE", session, run, startFrame=0, levels=0)
         check("the stack has the procedure's frame", (trace.get("frames") or [{}])[0].get("line") == 4,
               f"got {trace!r}")
@@ -365,8 +370,8 @@ def test_statements_conditions_logpoints_and_throws() -> None:
         thrown = call_in_background("dbgthrow", 0)
         exception = debugger.event("stopped") or {}
         check("pauseOnThrow stops at the throw", exception.get("reason") == "exception"
-              and exception.get("exceptionName") == "TypeError"
-              and exception.get("exceptionMessage") == "bad value 1", f"got {exception!r}")
+              and exception.get("errorName") == "TypeError"
+              and exception.get("errorMessage") == "bad value 1", f"got {exception!r}")
         debugger.control(session, exception.get("runId"), "CONTINUE")
         check_code("the call still fails with the error", thrown.join() or {}, "ERROR", "400-9")
         debugger.detach(session)
@@ -438,6 +443,13 @@ def test_errors() -> None:
                    "NOT_FOUND", "404-4")
         check_code("a malformed runId answers 400-1",
                    first.run_op("DEBUG_SCOPES", session, "not-a-uuid", frameId=0), "ERROR", "400-1")
+        check_code("attaching to kind SERVICE, which never pauses, answers 400-1",
+                   other.attach(kinds=["SERVICE"]), "ERROR", "400-1")
+        check_code("and so does naming it beside another kind",
+                   other.attach(kinds=["CALL_PROCEDURE", "SERVICE"]), "ERROR", "400-1")
+        check_code("DEBUG_CONFIGURE refuses it too",
+                   first.send({"type": "DEBUG_CONFIGURE", "sessionId": session, "kinds": ["SERVICE"]}),
+                   "ERROR", "400-1")
         extra = [debug_conn() for _ in range(MAX_SESSIONS)]
         try:
             answers = [conn.attach() for conn in extra]

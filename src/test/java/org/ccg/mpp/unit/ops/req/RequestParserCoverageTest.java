@@ -35,7 +35,7 @@ public class RequestParserCoverageTest {
         final var json = """
                 {"type":"AGGREGATE","project":"testProject","collection":"testColl",
                  "pipeline":[{"type":"MAP","operators":[{"field":"casted","condition":null,
-                 "operator":{"type":"CAST","field":"loc","toType":"JSON_CUSTOM","customTypeName":"Geo"}}]}]}""";
+                 "operator":{"type":"CAST","field":"loc","toType":"CUSTOM","customTypeName":"Geo"}}]}]}""";
         final var result = RequestParser.parseRequest(json);
         assertInstanceOf(AggregateRequest.class, result);
     }

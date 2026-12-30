@@ -13,7 +13,7 @@ import org.ccg.mpp.ejson.elements.JsonObject;
 import org.ccg.mpp.ejson.elements.JsonString;
 import org.ccg.mpp.ops.req.agg.mid_operators.ArrayParamMidOperator;
 import org.ccg.mpp.ops.req.agg.mid_operators.BaseMidOperator;
-import org.ccg.mpp.ops.req.agg.mid_operators.MidOperationType;
+import org.ccg.mpp.ops.req.agg.mid_operators.MidOperatorType;
 import org.ccg.mpp.ops.req.agg.mid_operators.ScriptMidOperator;
 import org.ccg.mpp.ops.req.agg.step.CountAggregationStep;
 import org.ccg.mpp.ops.req.agg.step.GroupByAggregationStep;
@@ -113,7 +113,7 @@ public class CountAfterSizedScriptMapTest extends FilterResolutionSupport {
     @Test
     public void test_count_after_a_non_script_map_is_unchanged() throws Exception {
         seed();
-        final var sumOfScore = new ArrayParamMidOperator(MidOperationType.SUM, scoreField());
+        final var sumOfScore = new ArrayParamMidOperator(MidOperatorType.SUM, scoreField());
 
         assertEquals(3, countOf(sortByScore(), map(sumOfScore)));
     }

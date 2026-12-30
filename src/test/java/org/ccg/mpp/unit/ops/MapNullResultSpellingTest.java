@@ -14,7 +14,7 @@ import org.ccg.mpp.ejson.elements.JsonObject;
 import org.ccg.mpp.ejson.elements.JsonString;
 import org.ccg.mpp.ops.req.agg.FieldOperatorType;
 import org.ccg.mpp.ops.req.agg.mid_operators.ArrayParamMidOperator;
-import org.ccg.mpp.ops.req.agg.mid_operators.MidOperationType;
+import org.ccg.mpp.ops.req.agg.mid_operators.MidOperatorType;
 import org.ccg.mpp.ops.req.agg.operators.FieldOperator;
 import org.ccg.mpp.ops.req.agg.step.FilterAggregationStep;
 import org.ccg.mpp.ops.req.agg.step.GroupByAggregationStep;
@@ -39,7 +39,7 @@ public class MapNullResultSpellingTest extends FilterResolutionSupport {
         final var operands = new JsonArray();
         operands.add(new JsonString(SOURCE_FIELD));
         final MapOperator operator = new AddFieldMapOperator(DERIVED_FIELD, null,
-                new ArrayParamMidOperator(MidOperationType.AVG, operands));
+                new ArrayParamMidOperator(MidOperatorType.AVG, operands));
         return new MapAggregationStep(List.of(operator));
     }
 
@@ -48,7 +48,7 @@ public class MapNullResultSpellingTest extends FilterResolutionSupport {
         operands.add(new JsonString(DERIVED_FIELD));
         operands.add(new JsonNumber(1));
         final MapOperator operator = new AddFieldMapOperator("plusOne", null,
-                new ArrayParamMidOperator(MidOperationType.SUM, operands));
+                new ArrayParamMidOperator(MidOperatorType.SUM, operands));
         return new MapAggregationStep(List.of(operator));
     }
 

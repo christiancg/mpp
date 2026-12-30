@@ -52,14 +52,14 @@ public class PkIndexPointWriteTest {
     public void setUp() throws Exception {
         TestUtils.standardInitialSetup();
         TestUtils.createTestProjectAndCollection();
-        originalMaxMemory = String.valueOf(configuration.getMaxMemoryBytes());
+        originalMaxMemory = String.valueOf(configuration.getCacheMaxBytes());
         SCANS.clear();
     }
 
     @AfterEach
     public void tearDown() throws Exception {
         TestUtils.setPrivateField(configuration, "maxPageBytes", SHIPPED_PAGE);
-        TestUtils.setPrivateField(configuration, "maxMemory", originalMaxMemory);
+        TestUtils.setPrivateField(configuration, "cacheMaxBytes", originalMaxMemory);
         TestUtils.releaseAllLocks();
         TestUtils.standardTearDown();
     }
@@ -277,7 +277,7 @@ public class PkIndexPointWriteTest {
 
     @Test
     public void deleteWorksOnAPkIndexThatIsNeverCached() throws Exception {
-        TestUtils.setPrivateField(configuration, "maxMemory", "-1");
+        TestUtils.setPrivateField(configuration, "cacheMaxBytes", "-1");
         seed(20, 20);
 
         assertEquals(OperationStatus.OK, delete(idOf(5)).getStatus());

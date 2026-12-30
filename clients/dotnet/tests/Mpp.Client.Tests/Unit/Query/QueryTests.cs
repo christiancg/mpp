@@ -84,7 +84,7 @@ public sealed class QueryTests
         Assert.Throws<ArgumentOutOfRangeException>(() => Nearest("f", Vector.Of(1), 0));
         Assert.Throws<ArgumentException>(() => Script(""));
         Assert.Throws<ArgumentException>(() => MidOps.Sum());
-        Assert.Throws<ArgumentException>(() => MidOps.Cast("f", CastType.JsonCustom));
+        Assert.Throws<ArgumentException>(() => MidOps.Cast("f", CastType.Custom));
         Assert.Throws<ArgumentException>(() => MidOps.Cast("f", (CustomType)9));
         Assert.Throws<ArgumentNullException>(() => MapOps.Set("f", null!));
         Assert.True(MapOps.Remove("f").Removes);

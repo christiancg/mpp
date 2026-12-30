@@ -46,12 +46,12 @@ Adds a `GROUP_BY` step. Each output row holds the group's key and its rows in a 
 @returns the new query
 
 ## Join(string, string, string, string)
-Adds a `JOIN` step against another collection of the same project. Each row gets the matching remote documents as an array under `asField`.
+Adds a `JOIN` step against another collection of the same project. Each row gets the matching remote documents as an array under `resultField`.
 
 @param collection the remote collection
 @param localField the field of this collection
 @param remoteField the field of the remote collection that must equal it
-@param asField the field that receives the list of matches
+@param resultField the field that receives the list of matches
 @returns the new query
 
 ## Limit(int)

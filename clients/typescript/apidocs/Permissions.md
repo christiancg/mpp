@@ -6,18 +6,18 @@ The grants of a user. Every field is optional.
 
 Whether the user is an admin.
 
-## global
+## globalPermissions
 
 Server-wide grants.
 
-## projects
+## projectPermissions
 
 Grants by project name.
 
-## collections
+## collectionPermissions
 
 Grants by `project|collection` key; build one with `collectionKey`.
 
-## scripts
+## scriptPermissions
 
 Script grants by project name.

@@ -28,7 +28,7 @@ export function stopped(overrides: Partial<DebugStoppedEvent> = {}): DebugStoppe
         event: "stopped",
         sessionId: "s",
         runId: RUN,
-        node: "local",
+        nodeId: "local",
         kind: "CALL_PROCEDURE",
         procedureName: "quote",
         reason: "breakpoint",
@@ -37,8 +37,8 @@ export function stopped(overrides: Partial<DebugStoppedEvent> = {}): DebugStoppe
         line: 4,
         column: 1,
         holdsLocks: false,
-        exceptionName: undefined,
-        exceptionMessage: undefined,
+        errorName: undefined,
+        errorMessage: undefined,
         conditionError: undefined,
         ...overrides,
     };
@@ -60,7 +60,7 @@ export class FakeGateway implements DebugGateway {
             verified: true,
             message: undefined,
         })),
-        nodes: ["local"],
+        nodeIds: ["local"],
     });
     trace: StackTrace = {
         frames: [{ id: 0, name: "main", module: "procedures/quote", line: 4, column: 1, sourceHash: "h" }],
@@ -119,7 +119,7 @@ export class FakeGateway implements DebugGateway {
             verified: true,
             message: undefined,
         })),
-        nodes: ["local"],
+        nodeIds: ["local"],
     });
 
     setScriptBreakpoints(script: string, breakpoints: readonly Breakpoint[]): Promise<ScriptBreakpointsSet> {

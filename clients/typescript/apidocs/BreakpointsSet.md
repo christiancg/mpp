@@ -18,6 +18,6 @@ The sha-256 hex of the procedure's source, to compare with a local copy.
 
 Where each breakpoint landed, in the order they were sent.
 
-## nodes
+## nodeIds
 
-The nodes the session is installed on.
+The ids of the nodes the session is installed on.

@@ -15,7 +15,7 @@ PORT = int(os.environ.get("DISK_FULL_TEST_PORT", "9455"))
 NAME = os.environ.get("DISK_FULL_CONTAINER", "mpp-disk-full")
 LOCK_TIMEOUT_MS = 5000
 SETTLE_TIMEOUT_S = 10.0
-SETTINGS = {"maxMemory": "1mb", "maxPageBytes": "8kb", "maxDocumentBytes": "4kb", "walCheckpointBytes": "64kb",
+SETTINGS = {"cacheMaxBytes": "1mb", "maxPageBytes": "8kb", "maxDocumentBytes": "4kb", "walCheckpointBytes": "64kb",
             "walIdleCheckpointMs": 200, "faultInjectionEnabled": True, "syncWrites": True,
             "transactionLockTimeoutMs": LOCK_TIMEOUT_MS}
 LOG_ENTRY = re.compile(r"^\d{2}:\d{2}:\d{2}(?:\.\d+)?-(FATAL|ERROR|WARNING|INFO)-")

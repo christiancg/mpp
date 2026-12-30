@@ -79,14 +79,14 @@ const conditionRows = el("div");
 const match = select(["all", "any"] as const, state.form.match, (option) => `match ${option}`);
 const sortField = el("input", { list: "columns", placeholder: "sort field", value: state.form.sort?.field ?? "" });
 const sortOrder = select(["ASC", "DESC"] as const, state.form.sort?.order ?? "ASC", (option) => option);
-const limit = el("input", { type: "number", min: "1", max: "1000", value: String(state.form.limit) });
-const patch = el("input", { placeholder: '{"status": "shipped"}', size: "30" });
+const pageSize = el("input", { type: "number", min: "1", max: "1000", value: String(state.form.pageSize) });
+const fields = el("input", { placeholder: '{"status": "shipped"}', size: "30" });
 const pipelineText = el("textarea", { rows: "8", placeholder: '[{"type": "GROUP_BY", "field": "status"}]' });
 const status = el("div", { class: "status" });
 const errorLine = el("div", { class: "error" });
 const results = el("div", { class: "results" });
-const previous = button("Previous", () => void browse(Math.max(0, skip - currentLimit())), "secondary");
-const next = button("Next", () => void browse(skip + currentLimit()), "secondary");
+const previous = button("Previous", () => void browse(Math.max(0, skip - currentPageSize())), "secondary");
+const next = button("Next", () => void browse(skip + currentPageSize()), "secondary");
 const viewToggle = button("JSON", toggleView, "secondary");
 const explanation = el("pre", { class: "explanation hidden" });
 const live = el("input", { type: "checkbox", id: "live" });
@@ -95,8 +95,8 @@ let skip = 0;
 let view: "table" | "json" = "table";
 let shown: { table: Table | undefined; json: string; rowActions: boolean } | undefined;
 
-function currentLimit(): number {
-    return Number(limit.value);
+function currentPageSize(): number {
+    return Number(pageSize.value);
 }
 
 function conditionRow(condition: Condition): HTMLElement {
@@ -143,7 +143,7 @@ function readForm(): BrowseForm {
         conditions,
         match: match.value === "any" ? "any" : "all",
         sort: sortName === "" ? undefined : { field: sortName, order: sortOrder.value === "DESC" ? "DESC" : "ASC" },
-        limit: currentLimit(),
+        pageSize: currentPageSize(),
     };
 }
 
@@ -249,7 +249,7 @@ function explain(pipeline: string | undefined): Promise<void> {
 }
 
 function bulk(kind: "deleteMatching" | "updateMatching"): Promise<void> {
-    return act({ kind, ...readForm(), patch: patch.value });
+    return act({ kind, ...readForm(), fields: fields.value });
 }
 
 function filterPanel(): HTMLElement {
@@ -277,8 +277,8 @@ function filterPanel(): HTMLElement {
             el("span", {}, "sort"),
             sortField,
             sortOrder,
-            el("span", {}, "limit"),
-            limit,
+            el("span", {}, "page size"),
+            pageSize,
             button("Run", () => void browse(0)),
             button("Explain", () => void explain(undefined), "secondary"),
         ),
@@ -286,7 +286,7 @@ function filterPanel(): HTMLElement {
             "div",
             { class: "row" },
             button("Delete Matching", () => void bulk("deleteMatching"), "secondary"),
-            patch,
+            fields,
             button("Update Matching", () => void bulk("updateMatching"), "secondary"),
         ),
         el(

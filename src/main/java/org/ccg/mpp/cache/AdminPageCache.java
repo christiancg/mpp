@@ -29,18 +29,18 @@ final class AdminPageCache {
 
     void loadAdminPagesForCollection(String projectName, String collName) throws IOException {
         final var pagesCollName = AdminPageEntry.pagesCollectionName(projectName, collName);
-        final var collId = Cache.getCollectionIdentifier(projectName, collName);
+        final var collIdentifier = Cache.getCollectionIdentifier(projectName, collName);
         final var pkIdx = readPagesPkIndexOrEmpty(pagesCollName);
         pagesPkIndexes.put(pagesCollectionKey(pagesCollName), new ArrayList<>(pkIdx));
         final var pageEntries = new ArrayList<AdminPageEntry>();
-        final var idPrefix = collId + Globals.COLL_IDENTIFIER_SEPARATOR;
+        final var idPrefix = collIdentifier + Globals.COLL_IDENTIFIER_SEPARATOR;
         try (var pagesStream = fs.streamPages(Globals.ADMIN_PAGES_PROJECT_NAME, pagesCollName)) {
             pagesStream.forEach(
                     map -> map.values().stream().filter(e -> e.get_id() != null && e.get_id().startsWith(idPrefix))
                             .map(e -> AdminPageEntry.fromJsonObject(projectName, collName, e.getData()))
                             .forEach(pageEntries::add));
         }
-        pages.put(collId, new CopyOnWriteArrayList<>(pageEntries));
+        pages.put(collIdentifier, new CopyOnWriteArrayList<>(pageEntries));
         rebuildInMemoryPagesFromPkIndex(pagesCollName, pkIdx);
     }
 
@@ -189,9 +189,9 @@ final class AdminPageCache {
     }
 
     void removeAdminPageEntries(String projectName, String collName) {
-        final var collId = Cache.getCollectionIdentifier(projectName, collName);
-        pages.remove(collId);
-        pagesPkIndexes.remove(collId);
+        final var collIdentifier = Cache.getCollectionIdentifier(projectName, collName);
+        pages.remove(collIdentifier);
+        pagesPkIndexes.remove(collIdentifier);
     }
 
     long selectPageForInsert(String projectName, String collName, int entryByteSize) {

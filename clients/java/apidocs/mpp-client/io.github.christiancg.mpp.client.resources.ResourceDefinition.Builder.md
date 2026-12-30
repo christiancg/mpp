@@ -1,25 +1,10 @@
 Builds a `ResourceDefinition`.
 
-## idleTimeout(Duration)
+## options(ServiceOptions)
 
 Service only.
 
-@param idleTimeout how long an instance with no call runs before it is stopped; the next call starts it again
-@return this builder
-
-## callTimeout(Duration)
-
-Service only.
-
-@param callTimeout the deadline of one call into the service, at most the server's `serviceMaxCallTimeoutMs`
-@return this builder
-
-## maxPendingCalls(int)
-
-Service only.
-
-@param maxPendingCalls how many calls may wait for the service at once, at most the server's
-`serviceMaxPendingCalls`
+@param options the service's options; each one left unset takes the server's default
 @return this builder
 
 ## description(String)
@@ -40,4 +25,4 @@ Service only.
 ## build()
 
 @return the definition
-@throws IllegalArgumentException when a service option was set on a config or a secret
+@throws IllegalArgumentException when options were given to a config or a secret

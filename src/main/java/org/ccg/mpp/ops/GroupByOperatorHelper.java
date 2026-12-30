@@ -18,14 +18,14 @@ import org.ccg.mpp.ejson.elements.JsonObject;
 import org.ccg.mpp.ejson.elements.JsonString;
 import org.ccg.mpp.ioc.IocContainer;
 import org.ccg.mpp.ops.req.agg.BaseAggregationStep;
-import org.ccg.mpp.ops.req.agg.mid_operators.MidOperationType;
+import org.ccg.mpp.ops.req.agg.mid_operators.MidOperatorType;
 import org.ccg.mpp.ops.req.agg.mid_operators.OneParamMidOperator;
 import org.ccg.mpp.ops.req.agg.step.CountAggregationStep;
 import org.ccg.mpp.ops.req.agg.step.GroupByAggregationStep;
 import org.ccg.mpp.ops.req.agg.step.MapAggregationStep;
 import org.ccg.mpp.ops.req.agg.step.map.AddFieldMapOperator;
-import org.ccg.mpp.ops.req.agg.step.map.MapOperationType;
 import org.ccg.mpp.ops.req.agg.step.map.MapOperator;
+import org.ccg.mpp.ops.req.agg.step.map.MapOperatorType;
 import org.ccg.mpp.utils.FieldPath;
 import org.ccg.mpp.utils.SaltedKey;
 
@@ -66,13 +66,13 @@ final class GroupByOperatorHelper {
     }
 
     private static boolean keepsGroup(MapOperator operator) {
-        return operator == null || operator.getType() != MapOperationType.REMOVE_FIELD
-                || operator.getCondition() != null || !GROUP_FIELD_NAME.equals(operator.getField());
+        return operator == null || operator.getType() != MapOperatorType.REMOVE_FIELD || operator.getCondition() != null
+                || !GROUP_FIELD_NAME.equals(operator.getField());
     }
 
     private static boolean sizesGroup(MapOperator operator) {
         return operator instanceof AddFieldMapOperator add && add.getCondition() == null
-                && add.getOperator() instanceof OneParamMidOperator size && size.getType() == MidOperationType.SIZE
+                && add.getOperator() instanceof OneParamMidOperator size && size.getType() == MidOperatorType.SIZE
                 && GROUP_FIELD_NAME.equals(size.getOperand()) && writesOutsideGroup(add.getField());
     }
 

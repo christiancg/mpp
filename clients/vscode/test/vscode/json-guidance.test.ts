@@ -174,7 +174,7 @@ suite("JSON guidance", () => {
         await world.client
             .admin()
             .users()
-            .changePermissions(DANA, { scripts: { [world.project]: "RUN" } });
+            .changePermissions(DANA, { scriptPermissions: { [world.project]: "RUN" } });
         await world.api.schemas.update();
     });
 

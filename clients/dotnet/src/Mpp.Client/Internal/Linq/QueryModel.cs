@@ -29,7 +29,7 @@ internal sealed record GroupingShape(Type KeyType, MemberTarget Key, EntityShape
 
 internal sealed record ValueShape(MemberTarget Value) : RowShape(Value.ValueType);
 
-internal sealed record GroupJoinShape(EntityShape Outer, string AsField, EntityShape Inner, LambdaExpression ResultSelector)
+internal sealed record GroupJoinShape(EntityShape Outer, string ResultField, EntityShape Inner, LambdaExpression ResultSelector)
     : RowShape(ResultSelector.ReturnType);
 
 internal sealed record QueryModel(

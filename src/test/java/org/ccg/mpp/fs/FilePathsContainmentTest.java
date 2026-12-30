@@ -18,7 +18,7 @@ public class FilePathsContainmentTest {
 
     @BeforeEach
     public void setUp() {
-        paths.useDbPath(ROOT);
+        paths.useDataPath(ROOT);
     }
 
     private List<Function<String, File>> everyBuilder() {

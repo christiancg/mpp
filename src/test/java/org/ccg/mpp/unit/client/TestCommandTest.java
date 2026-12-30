@@ -135,7 +135,7 @@ public class TestCommandTest {
                 """), out);
         assertFalse(out.contains("| one"), out);
         assertTrue(out.contains("  SKIP later (not yet)\n  TODO someday\n"), out);
-        assertTrue(out.contains("  CANCEL db > after hook (0 ms)\n    Error: before hook failed\n"), out);
+        assertTrue(out.contains("  CANCELLED db > after hook (0 ms)\n    Error: before hook failed\n"), out);
         assertTrue(out.matches("(?s).*tests 5, passed 1, failed 1, skipped 1, todo 1, cancelled 1, files 1, \\d+ ms\n"),
                 out);
         assertFalse(out.contains("::error"), out);

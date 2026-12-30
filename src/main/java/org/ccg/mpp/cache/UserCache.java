@@ -84,8 +84,8 @@ public class UserCache {
         return admission;
     }
 
-    long maxMemoryBytes() {
-        return configuration.getMaxMemoryBytes();
+    long cacheMaxBytes() {
+        return configuration.getCacheMaxBytes();
     }
 
     public List<PkIndexEntry> getPkIndexAndLoadIfNecessary(String projectName, String collName) throws IOException {
@@ -135,8 +135,7 @@ public class UserCache {
         if (configuration.isCacheUnlimited()) {
             return true;
         }
-        final var maxBytes = configuration.getMaxMemoryBytes();
-        return footprintBytes() + request.bytes() <= maxBytes || admission.makeRoom(request, maxBytes);
+        return footprintBytes() + request.bytes() <= cacheMaxBytes() || admission.makeRoom(request, cacheMaxBytes());
     }
 
     public boolean wouldAdmit(AdmissionRequest request) {
@@ -146,8 +145,7 @@ public class UserCache {
         if (configuration.isCacheUnlimited()) {
             return true;
         }
-        final var maxBytes = configuration.getMaxMemoryBytes();
-        return footprintBytes() + request.bytes() <= maxBytes || admission.mayMakeRoom(request, maxBytes);
+        return footprintBytes() + request.bytes() <= cacheMaxBytes() || admission.mayMakeRoom(request, cacheMaxBytes());
     }
 
     boolean admits(String projectName, AccessKind tier, String collName, String fieldName, LongSupplier bytes) {
@@ -156,7 +154,7 @@ public class UserCache {
     }
 
     boolean admissionFeasible(AccessKind tier, long bytes) {
-        return configuration.isCacheUnlimited() || admission.feasible(tier, bytes, configuration.getMaxMemoryBytes());
+        return configuration.isCacheUnlimited() || admission.feasible(tier, bytes, configuration.getCacheMaxBytes());
     }
 
     boolean loadsAdmitted(String projectName, String collName, AccessKind tier, long estimatedBytes) {
@@ -258,7 +256,7 @@ public class UserCache {
         final var lowerBound = CacheSizeEstimator.minimumFieldIndexBytes(entries);
         final var request = AdmissionRequest.forFieldIndex(projectName, collName, indexIdentifier, lowerBound);
         if (admissionFeasible(AccessKind.FIELD_INDEX, lowerBound)
-                || !isCachingDisabled(projectName) && admission.makeRoomInTier(request, maxMemoryBytes())) {
+                || !isCachingDisabled(projectName) && admission.makeRoomInTier(request, cacheMaxBytes())) {
             return true;
         }
         if (!isCachingDisabled(projectName)) {
@@ -269,7 +267,7 @@ public class UserCache {
 
     private void refuseFieldIndex(AdmissionRequest request, String indexIdentifier) {
         fitWarnings.fieldIndexRefused(request.projectName(), request.collName(), indexIdentifier, request.bytes(),
-                maxMemoryBytes(), footprintBytes());
+                cacheMaxBytes(), footprintBytes());
         sizes.refuseFieldIndex(Cache.getCollectionIdentifier(request.projectName(), request.collName()),
                 indexIdentifier, request.bytes());
         admission.recordRefusal(request);
@@ -280,21 +278,21 @@ public class UserCache {
         if (isCachingDisabled(projectName)) {
             return;
         }
-        final var collectionIdentifier = Cache.getCollectionIdentifier(projectName, collName);
-        SharedIdLists.share(pkIndexMap.get(collectionIdentifier), copy);
+        final var collIdentifier = Cache.getCollectionIdentifier(projectName, collName);
+        SharedIdLists.share(pkIndexMap.get(collIdentifier), copy);
         final var request = AdmissionRequest.forFieldIndex(projectName, collName, indexIdentifier,
                 CacheSizeEstimator.estimateFieldIndexSize(copy));
         if (!shouldCache(projectName, request)
-                && !(admission.makeRoomInTier(request, maxMemoryBytes()) && shouldCache(projectName, request))) {
+                && !(admission.makeRoomInTier(request, cacheMaxBytes()) && shouldCache(projectName, request))) {
             refuseFieldIndex(request, indexIdentifier);
             return;
         }
         final var measured = request.bytes();
-        sizes.clearRefusedFieldIndex(collectionIdentifier, indexIdentifier);
-        fieldIndexMap.compute(collectionIdentifier, (_, existing) -> {
+        sizes.clearRefusedFieldIndex(collIdentifier, indexIdentifier);
+        fieldIndexMap.compute(collIdentifier, (_, existing) -> {
             final var indexes = existing != null ? existing : new ConcurrentHashMap<String, List<FieldIndexEntry<?>>>();
             if (indexes.putIfAbsent(indexIdentifier, copy) == null) {
-                sizes.rememberMeasuredFieldIndex(collectionIdentifier, indexIdentifier, measured, copy);
+                sizes.rememberMeasuredFieldIndex(collIdentifier, indexIdentifier, measured, copy);
             }
             return indexes;
         });
@@ -369,14 +367,14 @@ public class UserCache {
 
     public void evictProject(String projectName) {
         final var prefix = projectName + Globals.COLL_IDENTIFIER_SEPARATOR;
-        for (final var collectionIdentifier : List.copyOf(pkIndexMap.keySet())) {
-            if (collectionIdentifier.startsWith(prefix)) {
-                pkTier.evict(collectionIdentifier);
+        for (final var collIdentifier : List.copyOf(pkIndexMap.keySet())) {
+            if (collIdentifier.startsWith(prefix)) {
+                pkTier.evict(collIdentifier);
             }
         }
-        for (final var collectionIdentifier : List.copyOf(collectionMap.keySet())) {
-            if (collectionIdentifier.startsWith(prefix)) {
-                documentTier.evictCollectionDocuments(collectionIdentifier);
+        for (final var collIdentifier : List.copyOf(collectionMap.keySet())) {
+            if (collIdentifier.startsWith(prefix)) {
+                documentTier.evictCollectionDocuments(collIdentifier);
             }
         }
         fieldIndexMap.keySet().removeIf(key -> key.startsWith(prefix));
@@ -410,7 +408,7 @@ public class UserCache {
         return SharedIdLists.canonicalId(pkIndexMap.get(Cache.getCollectionIdentifier(projectName, collName)), id);
     }
 
-    public void evict(CacheableResource resource) {
+    public void evict(CachedItem resource) {
         switch (resource.kind()) {
             case PK_INDEX -> evictPkIndex(resource.projectName(), resource.collName());
             case FIELD_INDEX -> evictFieldIndex(resource.projectName(), resource.collName(), resource.indexKey());
@@ -419,7 +417,7 @@ public class UserCache {
     }
 
     public void evictFieldIndex(String projectName, String collName, String indexKey) {
-        evictFieldIndexLookup(projectName, collName, CacheableResource.indexedFieldOf(indexKey));
+        evictFieldIndexLookup(projectName, collName, CachedItem.indexedFieldOf(indexKey));
         if (Cache.isFieldLookupIdentifier(indexKey)) {
             return;
         }
@@ -444,17 +442,19 @@ public class UserCache {
         });
     }
 
-    public List<CacheableResource> listCacheableResources() {
-        return listCacheableResources(Measure.FULL);
+    public List<CachedItem> listCachedItems() {
+        return listCachedItems(Measure.FULL);
     }
 
-    public List<CacheableResource> listCacheableResources(Measure measure) {
-        final var result = new ArrayList<CacheableResource>();
-        pkIndexMap.forEach((collId, rows) -> addResource(result, AccessKind.PK_INDEX, collId, null, pkBytes(rows)));
-        collectionMap.forEach(
-                (collId, documents) -> addResource(result, AccessKind.COLLECTION, collId, null, documents.bytes()));
-        fieldIndexMap.forEach((collId, indexes) -> indexes.forEach((indexKey, entries) -> addResource(result,
-                AccessKind.FIELD_INDEX, collId, indexKey, fieldIndexBytes(measure, collId, indexKey, entries))));
+    public List<CachedItem> listCachedItems(Measure measure) {
+        final var result = new ArrayList<CachedItem>();
+        pkIndexMap.forEach((collIdentifier, rows) -> addResource(result, AccessKind.PK_INDEX, collIdentifier, null,
+                pkBytes(rows)));
+        collectionMap.forEach((collIdentifier, documents) -> addResource(result, AccessKind.COLLECTION, collIdentifier,
+                null, documents.bytes()));
+        fieldIndexMap.forEach((collIdentifier, indexes) -> indexes
+                .forEach((indexKey, entries) -> addResource(result, AccessKind.FIELD_INDEX, collIdentifier, indexKey,
+                        fieldIndexBytes(measure, collIdentifier, indexKey, entries))));
         fieldLookups.addResources(result);
         return result;
     }
@@ -464,27 +464,28 @@ public class UserCache {
         return charged >= 0 ? charged : rows.size() * CacheSizeEstimator.pkIndexBytesPerEntry(List.of());
     }
 
-    private static void addResource(List<CacheableResource> result, AccessKind kind, String collId, String indexKey,
+    private static void addResource(List<CachedItem> result, AccessKind kind, String collIdentifier, String indexKey,
             long bytes) {
-        final var parts = collId.split(Globals.COLL_IDENTIFIER_SEPARATOR_REGEX, 2);
+        final var parts = collIdentifier.split(Globals.COLL_IDENTIFIER_SEPARATOR_REGEX, 2);
         if (parts.length == 2) {
-            result.add(new CacheableResource(kind, parts[0], parts[1], indexKey, bytes));
+            result.add(new CachedItem(kind, parts[0], parts[1], indexKey, bytes));
         }
     }
 
-    private long fieldIndexBytes(Measure measure, String collId, String indexKey, List<FieldIndexEntry<?>> entries) {
-        if (measure == Measure.FULL_FORCED || measure == Measure.FULL && sizes.needsMeasure(collId, indexKey)) {
-            final var parts = collId.split(Globals.COLL_IDENTIFIER_SEPARATOR_REGEX, 2);
-            final var fieldName = CacheableResource.indexedFieldOf(indexKey);
+    private long fieldIndexBytes(Measure measure, String collIdentifier, String indexKey,
+            List<FieldIndexEntry<?>> entries) {
+        if (measure == Measure.FULL_FORCED || measure == Measure.FULL && sizes.needsMeasure(collIdentifier, indexKey)) {
+            final var parts = collIdentifier.split(Globals.COLL_IDENTIFIER_SEPARATOR_REGEX, 2);
+            final var fieldName = CachedItem.indexedFieldOf(indexKey);
             if (parts.length == 2 && rl.tryLockIndexRead(parts[0], parts[1], fieldName)) {
                 try {
-                    return sizes.measureFieldIndex(collId, indexKey, entries);
+                    return sizes.measureFieldIndex(collIdentifier, indexKey, entries);
                 } finally {
                     rl.releaseIndexRead(parts[0], parts[1], fieldName);
                 }
             }
         }
-        return sizes.rememberedFieldIndexBytes(collId, indexKey, entries.size());
+        return sizes.rememberedFieldIndexBytes(collIdentifier, indexKey, entries.size());
     }
 
     public boolean hasLoadedIndex(String projectName, String collName, String fieldName) {

@@ -88,6 +88,7 @@ LONG_RETRY_BACKOFF_MS = 60_000
 SHUTDOWN_CEILING_SECONDS = 7.0
 DEFAULTS_COLL = "defaults_on"
 SLOW_COLL = "slow_triggers"
+WRITER_ROWS_COLL = "writer_rows"
 SHORT_TRIGGER_TIMEOUT_MS = 200
 TRIGGER_CEILING_MS = 10_000
 
@@ -188,7 +189,7 @@ def write_config(work_dir: str, scripts_enabled: bool, triggers_enabled: bool | 
                     triggerMaxAttempts=max_attempts,
                     triggerRetryBackoffMs=retry_backoff_ms,
                     triggerRetryMaxBackoffMs=retry_max_backoff_ms,
-                    triggerDeadLetterRetentionMs=604800000,
+                    triggerDeadLetteredRunRetentionMs=604800000,
                     shutdownTimeoutMs=shutdown_timeout_ms,
                     **switch, **cluster, **extra)
 
@@ -364,14 +365,14 @@ def test_permissions():
 
 def test_storage_placement(work_dir: str):
     section("Storage placement")
-    db_root = os.path.join(work_dir, "db")
-    procedures = os.path.join(db_root, PROJECT, ".procedures")
+    data_folder = os.path.join(work_dir, "db")
+    procedures = os.path.join(data_folder, PROJECT, ".procedures")
     check("procedures live in a directory beside the collections", os.path.isdir(procedures), procedures)
     check("one file per procedure", os.path.isfile(os.path.join(procedures, "greet.json")),
           str(os.listdir(procedures)) if os.path.isdir(procedures) else "no directory")
-    triggers = os.path.join(db_root, PROJECT, COLL, f"{COLL}-triggers.json")
+    triggers = os.path.join(data_folder, PROJECT, COLL, f"{COLL}-triggers.json")
     check("triggers live in the collection directory beside its schema", os.path.isfile(triggers), triggers)
-    admin_children = sorted(os.listdir(os.path.join(db_root, "admin")))
+    admin_children = sorted(os.listdir(os.path.join(data_folder, "admin")))
     check("nothing new under admin/",
           "procedures" not in admin_children and "triggers" not in admin_children,
           f"admin/ contains {admin_children}")
@@ -530,7 +531,7 @@ def test_definer_rights():
               f"definer rights must let the trigger write where the writer cannot: {row}")
         if row.get("status") == "OK":
             check("it records the writer as the actor", row["document"].get("by") == WRITER, f"got {row['document']}")
-            check("and the installer as the definer",
+            check("and the user who saved it as the definer",
                   row["document"].get("definer") == ADMIN_USERNAME, f"got {row['document']}")
 
 
@@ -819,6 +820,10 @@ def test_trigger_failure_logs_a_stack(conn: Conn, log_path: str):
                  if "TRIGGER name=audit_writes" in entry and "trigger blew up" in entry), "")
     check("the trigger's failure line carries a stack", "stack=[" in line, f"line={line!r}")
     check("the stack names the throwing function", "inner (" in line, f"line={line!r}")
+    check("the line names the procedure the trigger ran", "procedure=audit_explodes" in line, f"line={line!r}")
+    fields = {name: value for name, _, value in (part.partition("=") for part in line.split())}
+    check("and tells the script run's id from the recorded trigger run's",
+          bool(fields.get("runId")) and fields["runId"] != fields.get("triggerRunId"), f"line={line!r}")
 
     check_status("restore the original audit trigger",
                  conn.save_trigger("audit_writes", ["CREATED", "UPDATED"], "auditor"), "OK")
@@ -1442,8 +1447,8 @@ def test_before_trigger_no_db(conn: Conn):
                               "import db from 'db'; export default (doc) => doc;", ["CREATED", "UPDATED"]), "OK")
     refused = conn.save_doc({"_id": "nd1", "qty": 1})
     check_code("a before trigger with no db binding refuses the write", refused, "ERROR", "400-21")
-    check("the message says project access is unavailable",
-          "Project access is not available" in (refused.get("message") or ""), f"got {refused}")
+    check("the message says db is unavailable there",
+          "db is not available here" in (refused.get("message") or ""), f"got {refused}")
     drop_before(conn, "needs_project")
 
     check_status("install a shared library procedure",
@@ -1541,26 +1546,45 @@ def test_before_trigger_validation(conn: Conn):
 
 def test_before_trigger_definer_is_not_enforced(conn: Conn):
     section("Before triggers - the definer divergence")
-    check_status("create a throwaway installer", conn.send({
-        "type": "CREATE_USER", "username": "trigger_installer", "password": USER_PASSWORD, "admin": False,
+    check_status("create a throwaway definer", conn.send({
+        "type": "CREATE_USER", "username": "throwaway_definer", "password": USER_PASSWORD, "admin": False,
         "projectPermissions": {PROJECT: "READ_WRITE"}, "scriptPermissions": {PROJECT: "MANAGE"}}), "OK")
-    with user_conn("trigger_installer") as installer:
+    with user_conn("throwaway_definer") as definer:
         check_status("they install a before trigger",
-                     install_before(installer, "by_installer", "byinstaller",
+                     install_before(definer, "throwaway", "throwawayproc",
                                   "export default (doc) => ({ ...doc, stamped: true });",
                                   ["CREATED", "UPDATED"]), "OK")
-    check_status("delete the installer",
-                 conn.send({"type": "DELETE_USER", "username": "trigger_installer"}), "OK")
+    check_status("delete the definer",
+                 conn.send({"type": "DELETE_USER", "username": "throwaway_definer"}), "OK")
     check_status("a write still succeeds", conn.save_doc({"_id": "df1", "qty": 1}), "OK")
     check("the before trigger still ran despite the definer being gone",
           (conn.find("df1").get("document") or {}).get("stamped") is True, f"got {conn.find('df1')}")
-    drop_before(conn, "by_installer")
+    drop_before(conn, "throwaway")
 
     check_status("leave a vetoing before trigger installed for phase 2",
                  install_before(conn, "off_trigger", "offtrigger",
                               "export default (doc) => { throw new Error('always refuses'); };",
                               ["CREATED", "UPDATED"]), "OK")
     check_code("it refuses while the switches are on", conn.save_doc({"_id": "off0", "qty": 1}), "ERROR", "400-21")
+
+
+def test_a_before_triggers_row_names_the_writer(conn: Conn):
+    section("A refusing before trigger's history row names the writer, whose permissions it ran with")
+    check_status(f"create {WRITER_ROWS_COLL}", conn.send(
+        {"type": "CREATE_COLLECTION", "project": PROJECT, "collection": WRITER_ROWS_COLL}), "OK")
+    check_status("the admin installs a before trigger that refuses", install_before(
+        conn, "refuses_writer", "refuseswriter", "export default (doc) => { throw new Error('not today'); };",
+        ["CREATED"], coll=WRITER_ROWS_COLL), "OK")
+    with user_conn(MANAGER) as writer:
+        check_code("another user's write is refused",
+                   writer.save_doc({"_id": "wr1", "n": 1}, coll=WRITER_ROWS_COLL), "ERROR", "400-21")
+    rows = await_history(conn, kind="BEFORE_TRIGGER", name="refuses_writer")
+    check("the refusal is recorded", len(rows) == 1, f"rows={rows!r}")
+    row = rows[0] if rows else {}
+    check("its username is the writer, not the definer", row.get("username") == MANAGER, f"row={row!r}")
+    check("it names the procedure and the node",
+          row.get("procedureName") == "refuseswriter" and row.get("nodeId") == "local", f"row={row!r}")
+    drop_before(conn, "refuses_writer", coll=WRITER_ROWS_COLL)
 
 
 def test_dry_run(conn: Conn):
@@ -1656,6 +1680,7 @@ def test_run_history(conn: Conn):
         check("the row carries metrics",
               (row.get("metrics") or {}).get("instructions", 0) > 0, f"row={row!r}")
         check("the row records a duration", row.get("durationMs") is not None, f"row={row!r}")
+        check("the row names the node that ran it", row.get("nodeId") == "local", f"row={row!r}")
         check("logs are omitted by default", row.get("logs") == [], f"row={row!r}")
 
     check_status("install an auditing trigger",
@@ -1829,7 +1854,7 @@ def test_a_corrupt_trigger_file_is_not_an_empty_one(conn: Conn, work_dir: str):
         check_code("a write is refused rather than quietly firing no triggers", refused, "ERROR", "500-7")
         check("and nothing was written", conn.find("co1", coll=CORRUPT_COLL).get("status") != "OK")
         check_code("listing the triggers answers an error instead of dropping the connection", conn.send(
-            {"type": "LIST_TRIGGERS", "project": PROJECT, "collection": CORRUPT_COLL}), "ERROR", "500-8")
+            {"type": "LIST_TRIGGERS", "project": PROJECT, "collection": CORRUPT_COLL}), "ERROR", "500-52")
         check_code("saving a trigger is refused",
                    conn.save_trigger("audit_second", ["CREATED"], "auditor", coll=CORRUPT_COLL), "ERROR", "500-29")
         check_code("deleting one is refused", conn.send(
@@ -1859,8 +1884,8 @@ def test_an_unparseable_definition_is_answered_not_dropped(conn: Conn, work_dir:
         fp.write(b'{"name":"torn_definition","source"')
     try:
         check_code("LIST_PROCEDURES answers", conn.send({"type": "LIST_PROCEDURES", "project": PROJECT}),
-                   "ERROR", "500-8")
-        check_code("CALL_PROCEDURE answers", conn.call("torn_definition"), "ERROR", "500-8")
+                   "ERROR", "500-51")
+        check_code("CALL_PROCEDURE answers", conn.call("torn_definition"), "ERROR", "500-60")
         check_status("and the same connection still serves the next request", conn.send(
             {"type": "LIST_PROJECTS"}), "OK")
     finally:
@@ -2045,7 +2070,7 @@ def test_retry_and_dead_letters(conn: Conn):
         check("the dead letter names the trigger", entry.get("triggerName") == "retrying", f"entry={entry!r}")
         check("it carries the last error", "retry boom" in (entry.get("lastError") or ""), f"entry={entry!r}")
         check("it counts its attempts", entry.get("attempts") == 2, f"entry={entry!r}")
-        check("it names the node holding it", bool(entry.get("node")), f"entry={entry!r}")
+        check("it names the node holding it", entry.get("nodeId") == "local", f"entry={entry!r}")
 
         check_status("fix the procedure",
                      conn.save_procedure("retry_boom",
@@ -2053,7 +2078,7 @@ def test_retry_and_dead_letters(conn: Conn):
                                          "db.save(db.name, '" + AUDIT + "', { _id: 'replayed', ok: true });\n"
                                          "return 'fixed';"), "OK")
         check_status("replay the dead letter",
-                     conn.send({"type": "RESOLVE_TRIGGER_RUN", "runId": entry.get("runId"),
+                     conn.send({"type": "RESOLVE_TRIGGER_RUN", "triggerRunId": entry.get("triggerRunId"),
                                 "decision": "REPLAY"}), "OK")
         check("the replayed run applied its effects",
               await_doc(conn, "replayed") is not None, "the replay never wrote its document")
@@ -2107,7 +2132,7 @@ def test_a_host_call_with_too_few_arguments_dead_letters(conn: Conn):
               f"entry={entry!r}")
         check("it counts its attempts", (entry.get("attempts") or 0) >= 1, f"entry={entry!r}")
         check_status("and it can be discarded like any other dead letter",
-                     conn.send({"type": "RESOLVE_TRIGGER_RUN", "runId": entry.get("runId"),
+                     conn.send({"type": "RESOLVE_TRIGGER_RUN", "triggerRunId": entry.get("triggerRunId"),
                                 "decision": "DISCARD"}), "OK")
     check("no pending run is left behind",
           not [run for run in trigger_runs(conn, "PENDING") if run.get("triggerName") == "arity"],
@@ -2130,7 +2155,7 @@ def test_a_retried_trigger_sees_its_original_fired_at(conn: Conn):
           f"messages={messages!r}; a retry used to be stamped with the time it was retried")
 
     for entry in dead_letters_for(conn, "fired_at"):
-        conn.send({"type": "RESOLVE_TRIGGER_RUN", "runId": entry.get("runId"), "decision": "DISCARD"})
+        conn.send({"type": "RESOLVE_TRIGGER_RUN", "triggerRunId": entry.get("triggerRunId"), "decision": "DISCARD"})
     remove_failing_trigger(conn, "fired_at", "remove the fired_at trigger")
 
 
@@ -2151,7 +2176,7 @@ def test_a_dead_letter_with_a_custom_shaped_error_stays_readable(conn: Conn):
         check_status("listing pending runs still works",
                      conn.send({"type": "LIST_TRIGGER_RUNS", "status": "PENDING"}), "OK")
         check_status("and it can be discarded like any other dead letter",
-                     conn.send({"type": "RESOLVE_TRIGGER_RUN", "runId": entry.get("runId"),
+                     conn.send({"type": "RESOLVE_TRIGGER_RUN", "triggerRunId": entry.get("triggerRunId"),
                                 "decision": "DISCARD"}), "OK")
     check("its dead letter is gone", not dead_letters_for(conn, "shaped"),
           f"runs={dead_letters_for(conn, 'shaped')!r}")
@@ -2191,7 +2216,7 @@ def test_a_replayed_dead_letter_gets_a_full_budget(conn: Conn):
     if dead:
         before = len(history_rows(conn, kind="TRIGGER", name="replaying"))
         check_status("replay it without repairing the procedure",
-                     conn.send({"type": "RESOLVE_TRIGGER_RUN", "runId": dead[0].get("runId"),
+                     conn.send({"type": "RESOLVE_TRIGGER_RUN", "triggerRunId": dead[0].get("triggerRunId"),
                                 "decision": "REPLAY"}), "OK")
 
         rows = await_history_rows(conn, "replaying", before + 2)
@@ -2208,21 +2233,25 @@ def test_trigger_run_operations(conn: Conn):
                  conn.send({"type": "LIST_TRIGGER_RUNS", "status": "PENDING"}), "OK")
     check_code("an unknown status is rejected",
                conn.send({"type": "LIST_TRIGGER_RUNS", "status": "sideways"}), "ERROR", "400-1")
+    check_code("and so is STAGED, which is never reported",
+               conn.send({"type": "LIST_TRIGGER_RUNS", "status": "STAGED"}), "ERROR", "400-1")
 
-    unknown = conn.send({"type": "RESOLVE_TRIGGER_RUN", "runId": "no-such-run", "decision": "DISCARD"})
-    check_status("an unknown runId answers OK", unknown, "OK")
+    unknown = conn.send({"type": "RESOLVE_TRIGGER_RUN", "triggerRunId": "no-such-run", "decision": "DISCARD"})
+    check_status("an unknown triggerRunId answers OK", unknown, "OK")
     check("… and reports it was not resolved", unknown.get("resolved") is False, f"got {unknown}")
 
-    check_code("a blank runId is rejected",
-               conn.send({"type": "RESOLVE_TRIGGER_RUN", "runId": "  ", "decision": "DISCARD"}), "ERROR", "400-1")
+    check_code("a blank triggerRunId is rejected", conn.send(
+        {"type": "RESOLVE_TRIGGER_RUN", "triggerRunId": "  ", "decision": "DISCARD"}), "ERROR", "400-1")
+    check_code("a script execution's runId is not one", conn.send(
+        {"type": "RESOLVE_TRIGGER_RUN", "runId": "abc", "decision": "DISCARD"}), "ERROR", "400-1")
     check_code("an unknown decision is rejected",
-               conn.send({"type": "RESOLVE_TRIGGER_RUN", "runId": "abc", "decision": "maybe"}), "ERROR", "400-1")
+               conn.send({"type": "RESOLVE_TRIGGER_RUN", "triggerRunId": "abc", "decision": "maybe"}), "ERROR", "400-1")
 
     with user_conn(MANAGER) as manager:
         check_code("a script manager may not list trigger runs",
                    manager.send({"type": "LIST_TRIGGER_RUNS"}), "FORBIDDEN", "403-1")
         check_code("nor resolve one",
-                   manager.send({"type": "RESOLVE_TRIGGER_RUN", "runId": "abc", "decision": "DISCARD"}),
+                   manager.send({"type": "RESOLVE_TRIGGER_RUN", "triggerRunId": "abc", "decision": "DISCARD"}),
                    "FORBIDDEN", "403-1")
 
 
@@ -2386,13 +2415,13 @@ def test_a_read_only_trigger_consumes_its_run(conn: Conn):
 
 
 def test_pending_runs_count_the_dead_letters(conn: Conn):
-    section("pendingRuns counts the trigger-run records without reading them")
+    section("pendingRuns counts the recorded trigger runs without reading them")
     listed = len(trigger_runs(conn))
     pending = node_stats(conn).get("triggers", {}).get("pendingRuns")
     check("pendingRuns equals the listed runs", pending == listed, f"pendingRuns={pending} listed={listed}")
     background = node_stats(conn).get("background", {})
     check("the background block reports pending and maintenance",
-          "pending" in background and "maintenance" in background, f"background={background}")
+          "indexQueued" in background and "maintenanceQueued" in background, f"background={background}")
 
 
 def test_the_history_size_cap_keeps_the_newest_rows(conn: Conn):
@@ -2561,12 +2590,12 @@ def test_dropping_a_collection_discards_its_dead_letters(conn: Conn):
 
 def test_cascade_deletes(conn: Conn, work_dir: str):
     section("Cascade deletes")
-    db_root = os.path.join(work_dir, "db")
+    data_folder = os.path.join(work_dir, "db")
     check_status("create a throwaway collection",
                  conn.send({"type": "CREATE_COLLECTION", "project": PROJECT, "collection": "throwaway"}), "OK")
     check_status("install a trigger on it",
                  conn.save_trigger("temp", ["CREATED"], "auditor", coll="throwaway"), "OK")
-    trigger_file = os.path.join(db_root, PROJECT, "throwaway", "throwaway-triggers.json")
+    trigger_file = os.path.join(data_folder, PROJECT, "throwaway", "throwaway-triggers.json")
     check("the trigger file exists", os.path.isfile(trigger_file), trigger_file)
     check_status("drop the collection",
                  conn.send({"type": "DROP_COLLECTION", "project": PROJECT, "collection": "throwaway"}), "OK")
@@ -2576,7 +2605,7 @@ def test_cascade_deletes(conn: Conn, work_dir: str):
                  conn.send({"type": "CREATE_PROJECT", "project": "proc_drop_project"}), "OK")
     check_status("install a procedure in it",
                  conn.save_procedure("doomed", "return 1;", project="proc_drop_project"), "OK")
-    procedures = os.path.join(db_root, "proc_drop_project", ".procedures")
+    procedures = os.path.join(data_folder, "proc_drop_project", ".procedures")
     check("its procedures directory exists", os.path.isdir(procedures), procedures)
     check_status("drop the project",
                  conn.send({"type": "DROP_PROJECT", "project": "proc_drop_project"}), "OK")
@@ -2616,12 +2645,14 @@ def test_dead_letter_cap_drops_oldest(conn: Conn, log_path: str):
         check_status(f"write {index} fires the failing trigger", conn.save_doc({"_id": f"cap{index}"},
                                                                                coll=CAP_RUNS_COLL, project=CAP_PROJECT),
                      "OK")
-        fresh = await_latest(lambda: [run.get("runId") for run in dead_runs_of(conn, "capping", CAP_PROJECT)
-                                      if run.get("runId") not in died], bool, 30.0, 0.2)
+        fresh = await_latest(lambda: [run.get("triggerRunId") for run in dead_runs_of(conn, "capping", CAP_PROJECT)
+                                      if run.get("triggerRunId") not in died], bool, 30.0, 0.2)
         check(f"write {index} is dead-lettered", len(fresh) == 1, f"new dead letters {fresh!r}")
         died.extend(fresh)
+    named = bu.wait_until(lambda: all(f"triggerRunId={run_id}" in bu.read_log(log_path) for run_id in died), 15.0, 0.2)
+    check("the log names every dead-lettered run by its triggerRunId", bool(named), f"died={died!r}")
     newest = sorted(died[-DEAD_LETTER_CAP:])
-    kept = await_latest(lambda: sorted(run.get("runId") for run in dead_runs_of(conn, "capping", CAP_PROJECT)),
+    kept = await_latest(lambda: sorted(run.get("triggerRunId") for run in dead_runs_of(conn, "capping", CAP_PROJECT)),
                         lambda runs: runs == newest, 10.0, 0.2)
     check(f"only the newest {DEAD_LETTER_CAP} dead letters are kept", kept == newest,
           f"kept={kept!r} died in order={died!r}")
@@ -2629,7 +2660,7 @@ def test_dead_letter_cap_drops_oldest(conn: Conn, log_path: str):
           f"{cap_log_lines(log_path)} cap lines in the log")
     listed = len(trigger_runs(conn))
     pending = node_stats(conn).get("triggers", {}).get("pendingRuns")
-    check("pendingRuns still counts every kept record", pending == listed, f"pendingRuns={pending} listed={listed}")
+    check("pendingRuns still counts every kept run", pending == listed, f"pendingRuns={pending} listed={listed}")
     check_status("drop the capped project", conn.send({"type": "DROP_PROJECT", "project": CAP_PROJECT}), "OK")
 
 
@@ -2747,7 +2778,7 @@ def test_a_trigger_timeout_outlives_trigger_timeout_ms(conn: Conn):
     check("it wrote nothing", conn.find("slow-s2", coll=AUDIT).get("status") != "OK")
     for run in dead:
         check_status("discard the dead letter", conn.send(
-            {"type": "RESOLVE_TRIGGER_RUN", "runId": run.get("runId"), "decision": "DISCARD"}), "OK")
+            {"type": "RESOLVE_TRIGGER_RUN", "triggerRunId": run.get("triggerRunId"), "decision": "DISCARD"}), "OK")
     drop_trigger(conn, "slow_short", SLOW_COLL)
 
 
@@ -2994,11 +3025,12 @@ def main():
 
         echo = resources.EchoServer()
         write_config(work_dir, scripts_enabled=True, triggers_enabled=True, history_include_logs=True,
-                     history_kinds=resources.SERVICE_HISTORY_KINDS, maxResourcesPerProject=resources.CAP,
+                     history_kinds=f"{resources.SERVICE_HISTORY_KINDS},BEFORE_TRIGGER", maxResourcesPerProject=resources.CAP,
                      httpPort=HTTP_PORT, **resources.service_config(echo))
         proc = bu.start_server(work_dir, log_path)
         with admin_conn() as conn:
             test_resources(conn, echo)
+            test_a_before_triggers_row_names_the_writer(conn)
         bu.stop_server(proc)
         proc = None
         echo.close()

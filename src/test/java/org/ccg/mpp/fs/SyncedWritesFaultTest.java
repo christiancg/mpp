@@ -124,7 +124,7 @@ public class SyncedWritesFaultTest {
         final var data = Files.createDirectories(tmp.resolve("db"));
         Files.writeString(data.resolve("present.dat"), "baseline");
         final var fileSystem = new FileSystem();
-        TestUtils.getPrivateField(fileSystem, "paths", FilePaths.class).useDbPath(data.toString());
+        TestUtils.getPrivateField(fileSystem, "paths", FilePaths.class).useDataPath(data.toString());
 
         fileSystem.installDurableShadow(tmp.resolve("shadow"));
 

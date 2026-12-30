@@ -11,15 +11,15 @@ final class FieldIndexLookups {
 
     private final Map<String, Map<String, Resident>> byCollection = new ConcurrentHashMap<>();
 
-    FieldIndexLookup get(String collectionIdentifier, String fieldName) {
-        final var lookups = byCollection.get(collectionIdentifier);
+    FieldIndexLookup get(String collIdentifier, String fieldName) {
+        final var lookups = byCollection.get(collIdentifier);
         final var resident = lookups == null ? null : lookups.get(fieldName);
         return resident == null ? null : resident.lookup();
     }
 
-    void put(String collectionIdentifier, String fieldName, FieldIndexLookup lookup, Footprint footprint) {
+    void put(String collIdentifier, String fieldName, FieldIndexLookup lookup, Footprint footprint) {
         final var bytes = CacheSizeEstimator.estimateFieldIndexLookupSize(lookup.size());
-        byCollection.compute(collectionIdentifier, (_, existing) -> {
+        byCollection.compute(collIdentifier, (_, existing) -> {
             final var lookups = existing != null ? existing : new ConcurrentHashMap<String, Resident>();
             final var resident = lookups.get(fieldName);
             final var cell = resident != null ? resident.cell() : footprint.newCell(AccessKind.FIELD_INDEX);
@@ -29,15 +29,15 @@ final class FieldIndexLookups {
         });
     }
 
-    void evict(String collectionIdentifier, String fieldName) {
-        byCollection.computeIfPresent(collectionIdentifier, (_, lookups) -> {
+    void evict(String collIdentifier, String fieldName) {
+        byCollection.computeIfPresent(collIdentifier, (_, lookups) -> {
             retire(lookups.remove(fieldName));
             return lookups.isEmpty() ? null : lookups;
         });
     }
 
-    void evictCollection(String collectionIdentifier) {
-        retireAll(byCollection.remove(collectionIdentifier));
+    void evictCollection(String collIdentifier) {
+        retireAll(byCollection.remove(collIdentifier));
     }
 
     void evictByPrefix(String prefix) {
@@ -60,14 +60,14 @@ final class FieldIndexLookups {
         }
     }
 
-    void addResources(List<CacheableResource> resources) {
+    void addResources(List<CachedItem> resources) {
         for (var entry : byCollection.entrySet()) {
             final var parts = entry.getKey().split(Globals.COLL_IDENTIFIER_SEPARATOR_REGEX, 2);
             if (parts.length < 2) {
                 continue;
             }
             for (var inner : entry.getValue().entrySet()) {
-                resources.add(new CacheableResource(AccessKind.FIELD_INDEX, parts[0], parts[1],
+                resources.add(new CachedItem(AccessKind.FIELD_INDEX, parts[0], parts[1],
                         Cache.getFieldLookupIdentifier(inner.getKey()), inner.getValue().cell().bytes()));
             }
         }

@@ -5,7 +5,7 @@ import java.util.List;
 public interface DebugSession extends AutoCloseable {
     String id();
 
-    List<String> nodes();
+    List<String> nodeIds();
 
     boolean isActive();
 

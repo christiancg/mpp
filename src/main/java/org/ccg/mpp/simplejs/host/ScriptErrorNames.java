@@ -8,8 +8,8 @@ public final class ScriptErrorNames {
     public static final String RESULT_TOO_LARGE = "ScriptResultTooLargeError";
     public static final String RESULT_PENDING = "ScriptResultPendingError";
     public static final String ARRAY_TOO_LARGE = "ScriptArrayTooLargeError";
-    public static final String SERVICE_CAPACITY = "ServiceCapacityError";
-    public static final String PROJECT_SERVICE_CAPACITY = "ProjectServiceCapacityError";
+    public static final String TOO_MANY_SERVICES = "TooManyServicesError";
+    public static final String PROJECT_SERVICE_QUOTA = "ProjectServiceQuotaError";
 
     public static final String EXHAUSTED_MEMORY_MESSAGE = "Script exhausted available memory";
     public static final String TIMED_OUT_MESSAGE = "Script exceeded its time limit";

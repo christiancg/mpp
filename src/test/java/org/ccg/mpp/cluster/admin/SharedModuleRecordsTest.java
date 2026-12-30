@@ -114,10 +114,10 @@ public class SharedModuleRecordsTest extends AdminRecordTestBase {
 
         AdminRecords.stampUnversioned();
 
-        assertTrue(AdminStamp.versionOf(StoredDefinitions.mount(TestGlobals.PROJECT, "site")) > 0);
+        assertTrue(AdminStamp.versionOf(StoredDefinitions.staticMount(TestGlobals.PROJECT, "site")) > 0);
         assertTrue(AdminStamp.versionOf(StoredDefinitions.sharedModule("postgres")) > 0);
         assertNull(fs.metadataFiles().readMiddleware(TestGlobals.PROJECT, "site"));
         fs.metadataFiles().deleteStaticMount(TestGlobals.PROJECT, "site");
-        cache.removeMount(TestGlobals.PROJECT, "site");
+        cache.removeStaticMount(TestGlobals.PROJECT, "site");
     }
 }

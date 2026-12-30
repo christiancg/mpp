@@ -7,19 +7,19 @@ import org.ccg.mpp.ops.OperationStatus;
 import org.ccg.mpp.ops.OperationType;
 
 public class ReadSnapshotResponse extends OperationResponse {
-    private final List<JsonObject> results;
+    private final List<JsonObject> documents;
     private final String next;
     private final boolean done;
 
-    public ReadSnapshotResponse(String message, List<JsonObject> results, String next, boolean done) {
+    public ReadSnapshotResponse(String message, List<JsonObject> documents, String next, boolean done) {
         super(OperationType.READ_SNAPSHOT, OperationStatus.OK, message);
-        this.results = results;
+        this.documents = documents;
         this.next = next;
         this.done = done;
     }
 
-    public List<JsonObject> getResults() {
-        return results;
+    public List<JsonObject> getDocuments() {
+        return documents;
     }
 
     public String getNext() {
@@ -32,6 +32,6 @@ public class ReadSnapshotResponse extends OperationResponse {
 
     @Override
     public int estimatedJsonChars() {
-        return withPayloadChars(JsonSizeEstimator.estimate(results));
+        return withPayloadChars(JsonSizeEstimator.estimate(documents));
     }
 }

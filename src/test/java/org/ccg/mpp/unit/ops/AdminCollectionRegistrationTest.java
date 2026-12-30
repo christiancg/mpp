@@ -30,7 +30,7 @@ public class AdminCollectionRegistrationTest {
         TestUtils.createTestProjectAndCollection();
         cache = IocContainer.get(Cache.class);
         final var fs = IocContainer.get(FileSystem.class);
-        final var folder = new File(TestUtils.getDbPath(fs),
+        final var folder = new File(TestUtils.getDataPath(fs),
                 Globals.ADMIN_PROJECT_NAME + File.separator + Globals.ADMIN_PROJECTS_COLLECTION_NAME);
         projectPages = folder.listFiles((_, name) -> name.endsWith(".dat"));
         Assumptions.assumeTrue(projectPages != null && projectPages.length > 0);

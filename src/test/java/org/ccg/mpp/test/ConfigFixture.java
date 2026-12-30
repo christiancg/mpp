@@ -19,14 +19,14 @@ public final class ConfigFixture {
         map.put("port", "8989");
         map.put("maxConnections", "100");
         map.put("dataPath", "db");
-        map.put("backgroundProcessingThreads", "10");
+        map.put("backgroundThreads", "10");
         map.put("logPath", "logs");
         map.put("maxLogFiles", "7");
         map.put("maxPageBytes", "2Mb");
         map.put("maxDocumentBytes", "1Mb");
         map.put("defaultAdminUsername", "admin");
         map.put("defaultAdminPassword", TestGlobals.ADMIN_PASSWORD);
-        map.put("maxMemory", "512Mb");
+        map.put("cacheMaxBytes", "512Mb");
         map.put("transactionLockTimeoutMs", "5000");
         map.put("tlsEnabled", "false");
         map.put("clusterEnabled", "false");

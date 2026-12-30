@@ -12,7 +12,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
 import org.ccg.mpp.data.PkIndexEntry;
-import org.ccg.mpp.ex.PkRebuildRefusedException;
+import org.ccg.mpp.ex.PkIndexRebuildRefusedException;
 import org.ccg.mpp.log.Logger;
 
 final class PkIndexRebuild {
@@ -25,7 +25,7 @@ final class PkIndexRebuild {
     private record IdLine(String id, long position, int length) {
     }
 
-    static PkRebuild plan(FilePaths paths, PkIndexStore store, String projectName, String collName,
+    static PkIndexRebuildPlan plan(FilePaths paths, PkIndexStore store, String projectName, String collName,
             Collection<Long> pages) throws IOException {
         final var previous = store.readRecognisedPkIndex(projectName, collName);
         final var known = previous.map(PkIndexRebuild::sortedById).orElseGet(List::of);
@@ -58,8 +58,8 @@ final class PkIndexRebuild {
         for (var at = matched.nextClearBit(0); at < known.size(); at = matched.nextClearBit(at + 1)) {
             vanished.add(known.get(at));
         }
-        return new PkRebuild(rebuilt, fresh.size(), previous.isPresent(), previous.isPresent() ? fresh : List.of(),
-                vanished);
+        return new PkIndexRebuildPlan(rebuilt, fresh.size(), previous.isPresent(),
+                previous.isPresent() ? fresh : List.of(), vanished);
     }
 
     private static List<PkIndexEntry> sortedById(List<PkIndexEntry> rows) {
@@ -68,7 +68,7 @@ final class PkIndexRebuild {
     }
 
     private static void refuseRepeatedIds(String projectName, String collName, List<PkIndexEntry> fresh)
-            throws PkRebuildRefusedException {
+            throws PkIndexRebuildRefusedException {
         fresh.sort(Comparator.comparing(PkIndexEntry::getValue));
         for (var at = 1; at < fresh.size(); at++) {
             final var before = fresh.get(at - 1);
@@ -79,12 +79,13 @@ final class PkIndexRebuild {
         }
     }
 
-    private static PkRebuildRefusedException onTwoPages(String projectName, String collName, String id, long first,
+    private static PkIndexRebuildRefusedException onTwoPages(String projectName, String collName, String id, long first,
             long second) {
         return refused(projectName, collName, "_id '" + id + "' is on pages " + first + " and " + second);
     }
 
-    static void apply(PkIndexStore store, String projectName, String collName, PkRebuild rebuild) throws IOException {
+    static void apply(PkIndexStore store, String projectName, String collName, PkIndexRebuildPlan rebuild)
+            throws IOException {
         store.replaceAll(projectName, collName, rebuild.rows());
         logRebuild(projectName, collName, rebuild);
     }
@@ -117,7 +118,7 @@ final class PkIndexRebuild {
     }
 
     private static IdLine idLine(File page, String projectName, String collName, byte[] bytes, int start, int end,
-            int next, Set<String> seen) throws PkRebuildRefusedException {
+            int next, Set<String> seen) throws PkIndexRebuildRefusedException {
         final var id = PageLines.idOf(bytes, start, end);
         if (id == null) {
             throw refused(projectName, collName,
@@ -140,12 +141,12 @@ final class PkIndexRebuild {
         }
     }
 
-    static PkRebuildRefusedException refused(String projectName, String collName, String reason) {
-        return new PkRebuildRefusedException("The primary-key index of " + projectName + "|" + collName
+    static PkIndexRebuildRefusedException refused(String projectName, String collName, String reason) {
+        return new PkIndexRebuildRefusedException("The primary-key index of " + projectName + "|" + collName
                 + " was not rebuilt and is left untouched: " + reason);
     }
 
-    private static void logRebuild(String projectName, String collName, PkRebuild rebuild) {
+    private static void logRebuild(String projectName, String collName, PkIndexRebuildPlan rebuild) {
         final var summary = "Rebuilt the primary-key index of " + projectName + "|" + collName
                 + " from its page files: " + rebuild.entries() + " entr" + (rebuild.entries() == 1 ? "y" : "ies");
         if (!rebuild.previousReadable()) {

@@ -7,7 +7,7 @@ public class AddFieldMapOperator extends MapOperator {
     private final BaseMidOperator operator;
 
     public AddFieldMapOperator(String fieldName, BaseOperator condition, BaseMidOperator operator) {
-        super(MapOperationType.ADD_FIELD, fieldName, condition);
+        super(MapOperatorType.ADD_FIELD, fieldName, condition);
         this.operator = operator;
     }
 

@@ -55,18 +55,18 @@ public sealed partial class FileTransferTests
     {
         var content = new byte[] { 10, 11, 12, 13, 14, 15 };
         ServeWindows(content, call => call < 1 ? "v1" : "v2");
-        using var destination = new MemoryStream();
-        destination.Write([1, 2, 3]);
-        Assert.Equal(6, await Files.DownloadAsync("/d.bin", destination));
-        Assert.Equal(new byte[] { 1, 2, 3, 10, 11, 12, 13, 14, 15 }, destination.ToArray());
+        using var target = new MemoryStream();
+        target.Write([1, 2, 3]);
+        Assert.Equal(6, await Files.DownloadAsync("/d.bin", target));
+        Assert.Equal(new byte[] { 1, 2, 3, 10, 11, 12, 13, 14, 15 }, target.ToArray());
     }
 
     [Fact]
     public async Task ADownloadIntoAStreamThatCannotSeekFailsOnTheFirstChange()
     {
         ServeWindows(new byte[9], call => $"v{call}");
-        await using var destination = new ForwardOnlyStream();
-        var error = await Assert.ThrowsAsync<FileChangedException>(() => Files.DownloadAsync("/d.bin", destination));
+        await using var target = new ForwardOnlyStream();
+        var error = await Assert.ThrowsAsync<FileChangedException>(() => Files.DownloadAsync("/d.bin", target));
         Assert.Contains("cannot seek", error.Message, StringComparison.Ordinal);
         Assert.Equal(2, _recorder.Channel.Requests.Count);
         await Assert.ThrowsAsync<ArgumentNullException>(() => Files.DownloadAsync("/d.bin", null!));
@@ -118,7 +118,7 @@ public sealed partial class FileTransferTests
         _recorder.Channel.Requests.Clear();
         using (var empty = new MemoryStream())
         {
-            Assert.Equal(0, (await Files.UploadAsync("/e.bin", empty)).Size);
+            Assert.Equal(0, (await Files.UploadAsync("/e.bin", empty)).SizeBytes);
         }
         Assert.Equal(("CREATE", string.Empty), (_recorder.Channel.Requests[0]["mode"]!.GetValue<string>(), _recorder.Channel.Requests[0]["content"]!.GetValue<string>()));
         Assert.Equal(2, _recorder.Channel.Requests.Count);
@@ -135,7 +135,7 @@ public sealed partial class FileTransferTests
         };
         using var source = new MemoryStream(new byte[ProjectFiles.UploadChunkBytes + 1]);
         var error = await Assert.ThrowsAsync<MppException>(() => Files.UploadAsync("/q/f.bin", source));
-        Assert.Equal(ErrorCode.FileQuotaExceeded, error.Code);
+        Assert.Equal(ErrorCode.ProjectFileQuotaExceeded, error.Code);
         var delete = _recorder.Channel.Last;
         Assert.Equal("DELETE_FILE", delete["type"]!.GetValue<string>());
         Assert.Equal(_recorder.Channel.Requests[0]["path"]!.GetValue<string>(), delete["path"]!.GetValue<string>());
@@ -185,7 +185,7 @@ public sealed partial class FileTransferTests
             {
                 ["path"] = request["path"]!.GetValue<string>(),
                 ["version"] = versionOfCall(calls++),
-                ["size"] = content.Length,
+                ["sizeBytes"] = content.Length,
                 ["offset"] = offset,
                 ["content"] = Convert.ToBase64String(window),
                 ["encoding"] = "base64",

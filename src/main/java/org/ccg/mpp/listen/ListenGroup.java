@@ -14,15 +14,15 @@ final class ListenGroup {
     private final String key;
     private final UUID id = UUID.randomUUID();
     private final AggregateRequest request;
-    private final Set<String> collectionKeys;
+    private final Set<String> collIdentifiers;
     private final boolean ordered;
     private final Set<UUID> members = ConcurrentHashMap.newKeySet();
     private final AtomicInteger state = new AtomicInteger(IDLE);
 
-    ListenGroup(String key, AggregateRequest request, Set<String> collectionKeys, boolean ordered) {
+    ListenGroup(String key, AggregateRequest request, Set<String> collIdentifiers, boolean ordered) {
         this.key = key;
         this.request = request;
-        this.collectionKeys = collectionKeys;
+        this.collIdentifiers = collIdentifiers;
         this.ordered = ordered;
     }
 
@@ -38,8 +38,8 @@ final class ListenGroup {
         return request;
     }
 
-    Set<String> collectionKeys() {
-        return collectionKeys;
+    Set<String> collIdentifiers() {
+        return collIdentifiers;
     }
 
     boolean ordered() {

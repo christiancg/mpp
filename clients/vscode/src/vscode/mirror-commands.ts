@@ -5,11 +5,19 @@ import { ClientGateway } from "../core/catalogue.js";
 import { encodeDocument } from "../core/codecs.js";
 import { ResourceFileKind } from "../core/codecs.js";
 import { resourceTemplates, type CreatableResourceKind } from "../core/creation.js";
-import { FILES_FOLDER, isName, ItemKind, itemOf, kindLabel, pathOf, type MirrorItem } from "../core/layout.js";
+import {
+    FILES_FOLDER,
+    identifierProblem,
+    ItemKind,
+    itemOf,
+    kindLabel,
+    nameProblem,
+    pathOf,
+    type MirrorItem,
+} from "../core/layout.js";
 import { writeLocal } from "../core/local.js";
 import { contentVersion } from "../core/gateway.js";
 import { deletionsOf } from "../core/indexes.js";
-import { isResourceName } from "../core/resources.js";
 import { templateFor } from "../core/templates.js";
 import { ConnectionStore } from "./connection-store.js";
 import type { Feedback } from "./feedback.js";
@@ -199,8 +207,7 @@ export class MirrorCommands implements vscode.Disposable {
                 ? undefined
                 : await vscode.window.showInputBox({
                       prompt: `Name of the new ${kind.toLowerCase()}`,
-                      validateInput: (value) =>
-                          isResourceName(value) ? undefined : "3 to 64 letters, digits, _ and -",
+                      validateInput: nameProblem,
                   });
         if (mirror === undefined || name === undefined) {
             return false;
@@ -218,16 +225,17 @@ export class MirrorCommands implements vscode.Disposable {
         }
         const name = await vscode.window.showInputBox({
             prompt: `Name of the new ${kindLabel(kind)}`,
-            validateInput: (value) => (isName(value) ? undefined : "letters, digits, _ and - only, at most 64"),
+            validateInput: nameProblem,
         });
         if (name === undefined) {
             return;
         }
         const collection =
             kind === ItemKind.TRIGGER
-                ? (node?.collection ?? (await vscode.window.showInputBox({ prompt: "Collection" })))
+                ? (node?.collection ??
+                  (await vscode.window.showInputBox({ prompt: "Collection", validateInput: nameProblem })))
                 : undefined;
-        if (kind === ItemKind.TRIGGER && (collection === undefined || !isName(collection))) {
+        if (kind === ItemKind.TRIGGER && collection === undefined) {
             return;
         }
         const item: MirrorItem = collection === undefined ? { kind, name } : { kind, name, collection };
@@ -251,7 +259,7 @@ export class MirrorCommands implements vscode.Disposable {
                 ? undefined
                 : await vscode.window.showInputBox({
                       prompt: `_id of the new document in ${collection}`,
-                      validateInput: (value) => (isName(value) ? undefined : "1 to 64 letters, digits, _ and -"),
+                      validateInput: identifierProblem,
                   });
         if (collection === undefined || id === undefined) {
             return;

@@ -2,9 +2,9 @@ package io.github.christiancg.mpp.client.debug;
 
 import java.util.List;
 
-public record ScriptBreakpointsSet(String sourceHash, List<PlacedBreakpoint> breakpoints, List<String> nodes) {
+public record ScriptBreakpointsSet(String sourceHash, List<PlacedBreakpoint> breakpoints, List<String> nodeIds) {
     public ScriptBreakpointsSet {
         breakpoints = List.copyOf(breakpoints);
-        nodes = List.copyOf(nodes);
+        nodeIds = List.copyOf(nodeIds);
     }
 }

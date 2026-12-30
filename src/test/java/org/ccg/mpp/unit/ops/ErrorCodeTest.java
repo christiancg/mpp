@@ -158,8 +158,8 @@ public class ErrorCodeTest {
 
     @Test
     public void test_schema_budget_codes_resolve_with_error_status() {
-        assertEquals(ErrorCode.SCHEMA_VALIDATION_BUDGET_EXCEEDED, ErrorCode.byCode("400-23"));
-        assertEquals(OperationStatus.ERROR, ErrorCode.SCHEMA_VALIDATION_BUDGET_EXCEEDED.getStatus());
+        assertEquals(ErrorCode.SCHEMA_VALIDATION_STEP_BUDGET_EXCEEDED, ErrorCode.byCode("400-23"));
+        assertEquals(OperationStatus.ERROR, ErrorCode.SCHEMA_VALIDATION_STEP_BUDGET_EXCEEDED.getStatus());
         assertEquals(ErrorCode.SCHEMA_TOO_COMPLEX, ErrorCode.byCode("400-24"));
         assertEquals(OperationStatus.ERROR, ErrorCode.SCHEMA_TOO_COMPLEX.getStatus());
     }

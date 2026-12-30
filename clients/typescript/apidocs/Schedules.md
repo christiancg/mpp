@@ -15,5 +15,5 @@ Creates or replaces a schedule.
 
 ## list
 
-@param includeArgs whether to include each schedule's arguments
+@param options optional: `includeArgs`, whether to include each schedule's arguments
 @returns the schedules

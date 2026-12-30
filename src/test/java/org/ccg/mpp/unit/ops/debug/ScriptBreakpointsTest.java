@@ -118,7 +118,7 @@ public class ScriptBreakpointsTest {
                 placed.getBreakpoints().stream().map(DebugPlacedBreakpoint::isVerified).toList());
         assertEquals(List.of(3, 5, 99), placed.getBreakpoints().stream().map(DebugPlacedBreakpoint::getLine).toList());
         assertEquals("No statement at or after line 99", placed.getBreakpoints().get(2).getMessage());
-        assertEquals(List.of("local"), placed.getNodes());
+        assertEquals(List.of("local"), placed.getNodeIds());
     }
 
     @Test

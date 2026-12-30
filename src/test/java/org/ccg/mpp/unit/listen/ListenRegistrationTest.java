@@ -30,7 +30,7 @@ public class ListenRegistrationTest {
         assertEquals(listenId, reg.listenId());
         assertEquals(clientId, reg.clientId());
         assertSame(request, reg.request());
-        assertEquals(keys, reg.collectionKeys());
+        assertEquals(keys, reg.collIdentifiers());
         assertEquals("initialHash", reg.lastHash().get());
         assertTrue(reg.delivered().get());
         assertEquals("listener", reg.username());
@@ -73,6 +73,6 @@ public class ListenRegistrationTest {
 
         assertEquals(a.groupId(), b.groupId());
         assertSame(a.request(), b.request());
-        assertSame(a.collectionKeys(), b.collectionKeys());
+        assertSame(a.collIdentifiers(), b.collIdentifiers());
     }
 }

@@ -111,7 +111,7 @@ export class ClientGateway implements ProjectGateway {
             this.#listDefinitions(entries, ItemKind.STATIC_MOUNT, this.#remote.staticMounts().list()),
         );
         await guard([ItemKind.SCHEDULE], () =>
-            this.#listDefinitions(entries, ItemKind.SCHEDULE, this.#remote.schedules().list(true)),
+            this.#listDefinitions(entries, ItemKind.SCHEDULE, this.#remote.schedules().list({ includeArgs: true })),
         );
         await guard([ItemKind.TRIGGER], () =>
             this.#listDefinitions(entries, ItemKind.TRIGGER, this.#remote.listTriggers()),
@@ -145,7 +145,7 @@ export class ClientGateway implements ProjectGateway {
                 await this.#listDefinitions(entries, item.kind, this.#remote.staticMounts().list());
                 break;
             case ItemKind.SCHEDULE:
-                await this.#listDefinitions(entries, item.kind, this.#remote.schedules().list(true));
+                await this.#listDefinitions(entries, item.kind, this.#remote.schedules().list({ includeArgs: true }));
                 break;
             case ItemKind.TRIGGER:
                 await this.#listDefinitions(
@@ -263,7 +263,7 @@ export class ClientGateway implements ProjectGateway {
     }
 
     async #listProcedures(entries: Map<string, RemoteEntry>): Promise<void> {
-        for (const procedure of await this.#remote.procedures().list(true)) {
+        for (const procedure of await this.#remote.procedures().list({ includeSource: true })) {
             const path = pathOf({ kind: ItemKind.PROCEDURE, name: procedure.name });
             entries.set(path, entryOf(bytesOf(procedure.source ?? ""), procedure.version, procedure.raw));
         }
@@ -392,7 +392,7 @@ export class ClientGateway implements ProjectGateway {
         base: BaseEntry | undefined,
         info: Document | undefined,
     ): Promise<Version> {
-        const current = info ?? (await this.#remote.procedures().list(false)).find((p) => p.name === item.name)?.raw;
+        const current = info ?? (await this.#remote.procedures().list()).find((p) => p.name === item.name)?.raw;
         const definition: Record<string, unknown> = { name: item.name, source, ifVersion: Number(base?.version ?? 0) };
         if (typeof current?.description === "string") {
             definition.description = current.description;

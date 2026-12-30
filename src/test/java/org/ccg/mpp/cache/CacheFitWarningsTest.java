@@ -38,8 +38,8 @@ public class CacheFitWarningsTest {
     @BeforeEach
     public void setUp() throws Exception {
         TestUtils.standardInitialSetup();
-        savedMaxMemory = TestUtils.getPrivateField(configuration, "maxMemoryBytes", Long.class);
-        TestUtils.setPrivateField(configuration, "maxMemoryBytes", 1024L);
+        savedMaxMemory = TestUtils.getPrivateField(configuration, "cacheMaxBytes", Long.class);
+        TestUtils.setPrivateField(configuration, "cacheMaxBytes", 1024L);
         cache = new UserCache();
         final var fs = mock(FileSystem.class);
         final var rows = new ArrayList<PkIndexEntry>();
@@ -52,7 +52,7 @@ public class CacheFitWarningsTest {
 
     @AfterEach
     public void tearDown() throws Exception {
-        TestUtils.setPrivateField(configuration, "maxMemoryBytes", savedMaxMemory);
+        TestUtils.setPrivateField(configuration, "cacheMaxBytes", savedMaxMemory);
         TestUtils.releaseAllLocks();
         TestUtils.standardTearDown();
     }
@@ -111,8 +111,8 @@ public class CacheFitWarningsTest {
     public void aTypeCrowdedOutByOtherResidentsIsWarnedAboutOncePerHour() {
         final var clock = new AtomicLong();
         final var warnings = new CacheFitWarnings(clock::get);
-        final var crowded = "No room in maxMemory for the field index status|String of " + PROJECT + "|" + COLL;
-        final var crowdedPk = "No room in maxMemory for the primary-key index of " + PROJECT + "|" + COLL;
+        final var crowded = "No room in cacheMaxBytes for the field index status|String of " + PROJECT + "|" + COLL;
+        final var crowdedPk = "No room in cacheMaxBytes for the primary-key index of " + PROJECT + "|" + COLL;
         try (var logWriter = mockStatic(LogWriter.class)) {
             warnings.fieldIndexRefused(PROJECT, COLL, "status|String", 150L, 200L, 120L);
             warnings.fieldIndexRefused(PROJECT, COLL, "status|String", 150L, 200L, 120L);

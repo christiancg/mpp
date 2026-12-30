@@ -7,8 +7,8 @@ The filter functions and helpers exported at the package's top level.
 Starts a condition on a field; the dotted path reaches nested fields.
 
 ```python
-field("status").eq("active")
-field("total") > 100
+query.filter(field("status").eq("active"))
+query.filter(field("total") > 100)
 ```
 
 ## and_
@@ -37,7 +37,7 @@ Matches documents that do not match every operand.
 Compares the distance in metres between a geo field and a point.
 
 Args:
-    name: the geo field
+    field: the geo field
     target: the point
     comparator: how the distance compares with `metres`
     metres: a finite, non-negative distance
@@ -51,7 +51,7 @@ Matches documents whose geo field lies inside a polygon of at least three points
 Ranks documents by vector similarity and keeps the `k` nearest. Approximate unless `.exact()` is called.
 
 Args:
-    name: the vector field
+    field: the vector field
     query: the vector to compare with
     k: how many to keep, at least 1
 

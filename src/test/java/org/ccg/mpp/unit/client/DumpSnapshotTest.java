@@ -145,7 +145,7 @@ public class DumpSnapshotTest {
         final var calls = new AtomicInteger();
         server.respond("READ_SNAPSHOT",
                 request -> calls.incrementAndGet() == 1
-                        ? FakeLineServer.ok("READ_SNAPSHOT", "\"results\":[],\"next\":\"orders-0\",\"done\":false")
+                        ? FakeLineServer.ok("READ_SNAPSHOT", "\"documents\":[],\"next\":\"orders-0\",\"done\":false")
                         : source.page(request));
 
         assertEquals(ClientException.OK, dump());
@@ -158,7 +158,7 @@ public class DumpSnapshotTest {
     @Test
     public void test_a_page_that_is_not_done_without_a_last_id_is_an_unexpected_reply() {
         server.respond("READ_SNAPSHOT",
-                ignored -> FakeLineServer.ok("READ_SNAPSHOT", "\"results\":[],\"next\":null,\"done\":false"));
+                ignored -> FakeLineServer.ok("READ_SNAPSHOT", "\"documents\":[],\"next\":null,\"done\":false"));
 
         final var failure = assertThrows(ClientException.class, this::dump);
 

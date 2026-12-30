@@ -46,7 +46,7 @@ public final class StaticMountOperationHelper {
             case DeleteStaticMountRequest delete -> OperationResponse.respondOrError(OperationType.DELETE_STATIC_MOUNT,
                     ErrorCode.ERROR_DELETING_STATIC_MOUNT, () -> executeDelete(delete, actingUser));
             case ListStaticMountsRequest list -> OperationResponse.respondOrError(OperationType.LIST_STATIC_MOUNTS,
-                    ErrorCode.ERROR_FINDING_DOCUMENT, () -> executeList(list));
+                    ErrorCode.ERROR_LISTING_STATIC_MOUNTS, () -> executeList(list));
             default -> throw new IllegalArgumentException("Not a static mount operation: " + request.getType());
         };
     }
@@ -87,14 +87,14 @@ public final class StaticMountOperationHelper {
         }
         locks.lock(projectName, Globals.STATIC_MOUNTS_FOLDER);
         try {
-            final var existing = cache.getMount(projectName, request.getName());
+            final var existing = cache.getStaticMount(projectName, request.getName());
             final var refusal = refusalUnderLock(request, serving, existing, actingUser);
             if (refusal != null) {
                 return refusal;
             }
             final var definition = newDefinition(request, serving, existing, actingUser);
             StoredDefinitions.writeStaticMount(projectName, definition.getName(), definition.toJsonObject());
-            cache.putMount(projectName, definition);
+            cache.putStaticMount(projectName, definition);
             mountTable.reload(projectName);
             return new SaveStaticMountResponse("Static mount saved successfully", definition.getVersion());
         } finally {
@@ -135,7 +135,7 @@ public final class StaticMountOperationHelper {
     private static OperationResponse prefixTaken(String projectName, List<String> names, String savedName,
             String pathPrefix) {
         for (final var name : names) {
-            final var other = name.equals(savedName) ? null : cache.getMount(projectName, name);
+            final var other = name.equals(savedName) ? null : cache.getStaticMount(projectName, name);
             if (other != null && pathPrefix.equals(other.getPathPrefix())) {
                 return new OperationResponse(OperationType.SAVE_STATIC_MOUNT,
                         ErrorCode.STATIC_MOUNT_PREFIX_CONFLICT.getDefaultMessage() + ": '" + other.getName() + "'",
@@ -171,7 +171,7 @@ public final class StaticMountOperationHelper {
         }
         locks.lock(projectName, Globals.STATIC_MOUNTS_FOLDER);
         try {
-            final var existing = cache.getMount(projectName, request.getName());
+            final var existing = cache.getStaticMount(projectName, request.getName());
             final var foreign = existing == null
                     ? null
                     : ProcedureBindingGuard.foreignDefinitionRefusal(OperationType.DELETE_STATIC_MOUNT, projectName,
@@ -180,9 +180,9 @@ public final class StaticMountOperationHelper {
                 return foreign;
             }
             if (fs.metadataFiles().deleteStaticMount(projectName, request.getName())) {
-                AdminStamp.tombstone(AdminRecordKey.mount(projectName, request.getName()));
+                AdminStamp.tombstone(AdminRecordKey.staticMount(projectName, request.getName()));
             }
-            cache.removeMount(projectName, request.getName());
+            cache.removeStaticMount(projectName, request.getName());
             mountTable.reload(projectName);
             return OperationResponse.ok(OperationType.DELETE_STATIC_MOUNT, "Static mount deleted successfully");
         } finally {
@@ -207,7 +207,7 @@ public final class StaticMountOperationHelper {
     public static List<StaticMountDefinition> mountsIn(String projectName) throws IOException {
         final var result = new ArrayList<StaticMountDefinition>();
         for (final var name : fs.metadataFiles().listStaticMountNames(projectName)) {
-            final var definition = cache.getMount(projectName, name);
+            final var definition = cache.getStaticMount(projectName, name);
             if (definition != null) {
                 result.add(definition);
             }
@@ -226,13 +226,13 @@ public final class StaticMountOperationHelper {
                 return false;
             }
             try {
-                final var existing = cache.getMount(projectName, served.getName());
+                final var existing = cache.getStaticMount(projectName, served.getName());
                 if (existing == null || !existing.isEnabled() || existing.getVersion() != served.getVersion()) {
                     return false;
                 }
                 final var disabled = existing.disabledCopy(reason, System.currentTimeMillis());
                 StoredDefinitions.writeStaticMount(projectName, disabled.getName(), disabled.toJsonObject());
-                cache.putMount(projectName, disabled);
+                cache.putStaticMount(projectName, disabled);
                 mountTable.reload(projectName);
                 return true;
             } finally {

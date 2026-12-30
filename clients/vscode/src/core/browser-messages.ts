@@ -26,7 +26,7 @@ export interface BrowseForm {
     readonly conditions: readonly Condition[];
     readonly match: "all" | "any";
     readonly sort: { readonly field: string; readonly order: SortOrder } | undefined;
-    readonly limit: number;
+    readonly pageSize: number;
 }
 
 export interface BrowseRequest extends BrowseForm {
@@ -46,7 +46,7 @@ export interface RowAction {
 
 export interface BulkRequest extends BrowseForm {
     readonly kind: "deleteMatching" | "updateMatching";
-    readonly patch: string;
+    readonly fields: string;
 }
 
 export interface FormAction extends BrowseForm {
@@ -77,7 +77,7 @@ export interface PageReply {
     readonly table: Table;
     readonly json: string;
     readonly skip: number;
-    readonly limit: number;
+    readonly pageSize: number;
     readonly hasMore: boolean;
     readonly matching: number;
     readonly durationMs: number;

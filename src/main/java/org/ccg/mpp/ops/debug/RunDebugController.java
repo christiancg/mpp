@@ -7,6 +7,7 @@ import java.util.concurrent.locks.ReentrantLock;
 import org.ccg.mpp.config.Globals;
 import org.ccg.mpp.ioc.IocContainer;
 import org.ccg.mpp.ops.ScriptRun;
+import org.ccg.mpp.ops.ScriptRunRecord;
 import org.ccg.mpp.ops.resp.DebugConditionStoppedEvent;
 import org.ccg.mpp.ops.resp.DebugEndedEvent;
 import org.ccg.mpp.ops.resp.DebugEventResponse;
@@ -123,7 +124,9 @@ final class RunDebugController implements DebugController {
 
     void ended() {
         if (stopped) {
-            final var outcome = run.isCancelled() ? "CANCELLED" : run.failed() ? "ERROR" : "OK";
+            final var outcome = run.isCancelled()
+                    ? ScriptRunRecord.OUTCOME_CANCELLED
+                    : run.failed() ? ScriptRunRecord.OUTCOME_ERROR : ScriptRunRecord.OUTCOME_OK;
             session.publish(new DebugEndedEvent(session.id(), run.runId(), outcome));
         }
         session.forget(this);

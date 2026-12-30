@@ -23,7 +23,7 @@ const ORDERS: Document[] = [
 ];
 
 function form(conditions: Condition[], overrides: Partial<BrowseForm> = {}): BrowseForm {
-    return { conditions, match: "all", sort: { field: "_id", order: "ASC" }, limit: 50, ...overrides };
+    return { conditions, match: "all", sort: { field: "_id", order: "ASC" }, pageSize: 50, ...overrides };
 }
 
 function where(field: string, operator: ConditionOperator, value: string): Condition {
@@ -32,7 +32,7 @@ function where(field: string, operator: ConditionOperator, value: string): Condi
 
 async function ids(browse: BrowseForm, skip = 0, client: MppClient = it.client): Promise<string[]> {
     const rows = await queryOf(client.project(PROJECT).collection("orders").query(), browse, skip).toDocuments();
-    return pageOf(rows, browse.limit).rows.map((row) => idOf(row));
+    return pageOf(rows, browse.pageSize).rows.map((row) => idOf(row));
 }
 
 beforeAll(async () => {
@@ -49,7 +49,7 @@ beforeAll(async () => {
     await it.client
         .admin()
         .users()
-        .create(READER, READER_PASSWORD, { projects: { [PROJECT]: "READ" } });
+        .create(READER, READER_PASSWORD, { projectPermissions: { [PROJECT]: "READ" } });
     reader = await MppClient.connect(it.settings({ credentials: { username: READER, password: READER_PASSWORD } }));
 });
 
@@ -83,17 +83,17 @@ describe("the document browser's filter form", () => {
     });
 
     test("pages of three walk the whole collection in order, and a descending sort reverses it", async () => {
-        const paged = form([], { limit: 3 });
+        const paged = form([], { pageSize: 3 });
         expect(await ids(paged, 0)).toEqual(["o1", "o2", "o3"]);
         expect(await ids(paged, 3)).toEqual(["o4", "o5", "o6"]);
         expect(await ids(paged, 6)).toEqual(["o7"]);
         const rows = await queryOf(it.client.project(PROJECT).collection("orders").query(), paged, 3).toDocuments();
         expect(pageOf(rows, 3).hasMore).toBe(true);
-        expect(await ids(form([], { sort: { field: "_id", order: "DESC" }, limit: 2 }))).toEqual(["o7", "o6"]);
+        expect(await ids(form([], { sort: { field: "_id", order: "DESC" }, pageSize: 2 }))).toEqual(["o7", "o6"]);
     });
 
     test("the count is the filtered total, not the page", async () => {
-        const open = form([where("status", "=", "open")], { limit: 1 });
+        const open = form([where("status", "=", "open")], { pageSize: 1 });
         expect(await filtered(it.client.project(PROJECT).collection("orders").query(), open).count()).toBe(3);
         expect(await filtered(it.client.project(PROJECT).collection("orders").query(), form([])).count()).toBe(7);
     });

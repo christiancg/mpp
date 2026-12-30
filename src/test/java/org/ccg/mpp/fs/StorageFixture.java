@@ -23,7 +23,7 @@ final class StorageFixture {
         this.projectName = projectName;
         this.collName = collName;
         paths = new FilePaths();
-        paths.useDbPath(root.getAbsolutePath());
+        paths.useDataPath(root.getAbsolutePath());
         Files.createDirectories(paths.collectionFolder(projectName, collName).toPath());
         store = new PkIndexStore(paths);
         journal = new WriteIntentJournal(paths);

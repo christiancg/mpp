@@ -48,7 +48,7 @@ public class DebugFacadeTest {
     @Test
     public void test_attach_and_configure_decode_the_session_and_its_nodes() {
         assertEquals(WireFixtureDebugCases.SESSION_ID, session.id());
-        assertEquals(List.of("10.0.0.1:9989", "10.0.0.2:9989"), session.nodes());
+        assertEquals(List.of("n1", "n2"), session.nodeIds());
         assertTrue(session.isActive());
         assertEquals(List.of("local"), session.configure(DebugOptions.defaults()));
         assertFalse(recorder.channel.last().has("kinds"));
@@ -62,7 +62,7 @@ public class DebugFacadeTest {
         assertEquals(3, placed.version());
         assertTrue(placed.procedureExists());
         assertEquals(Optional.of(HASH), placed.sourceHash());
-        assertEquals(List.of("local"), placed.nodes());
+        assertEquals(List.of("local"), placed.nodeIds());
         assertEquals(2, placed.breakpoints().size());
         final var first = placed.breakpoints().get(0);
         assertEquals(1, first.id());
@@ -87,7 +87,7 @@ public class DebugFacadeTest {
         assertEquals("return 1;", recorder.channel.last().get("script").asString());
         assertFalse(recorder.channel.last().has("procedureName"));
         assertTrue(placed.sourceHash().startsWith("c41d0f2b"));
-        assertEquals(List.of("local"), placed.nodes());
+        assertEquals(List.of("local"), placed.nodeIds());
         assertEquals(List.of(2, 3), placed.breakpoints().stream().map(PlacedBreakpoint::line).toList());
     }
 

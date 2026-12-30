@@ -70,7 +70,7 @@ public final class FetchBuiltins {
         final var intrinsics = settlement.intrinsics();
         final var promise = new JsPromise(eventLoop);
         if (network == null || !limits.fetchEnabled()) {
-            promise.reject(error("fetch is not available", intrinsics));
+            promise.reject(error("fetch is not available here", intrinsics));
             return promise;
         }
         final var input = args.isEmpty() ? JsUndefined.getInstance() : args.getFirst();

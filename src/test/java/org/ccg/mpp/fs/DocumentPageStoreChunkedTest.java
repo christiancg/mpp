@@ -32,7 +32,7 @@ public class DocumentPageStoreChunkedTest {
     @BeforeEach
     public void setUp() throws IOException {
         paths = new FilePaths();
-        paths.useDbPath(tmp.getAbsolutePath());
+        paths.useDataPath(tmp.getAbsolutePath());
         Files.createDirectories(paths.collectionFolder(PROJECT, COLL).toPath());
     }
 

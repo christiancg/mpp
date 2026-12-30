@@ -68,8 +68,8 @@ final class ReplacerFixture {
     }
 
     PageOccupancy occupancyOf(long page) throws IOException {
-        final var rows = PageRows.of(fx.store, null, fx.projectName, fx.collName, page);
-        return new PageOccupancy(PageRows.liveBytes(rows), rows.size());
+        final var rows = PagePkRows.of(fx.store, null, fx.projectName, fx.collName, page);
+        return new PageOccupancy(PagePkRows.liveBytes(rows), rows.size());
     }
 
     String valueOf(PkIndexEntry row) throws IOException {

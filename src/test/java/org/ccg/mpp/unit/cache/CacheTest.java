@@ -98,7 +98,7 @@ public class CacheTest extends CacheFixtureSupport {
         Cache cache = new Cache();
         String projectName = "testProject";
         String collName = "testColl";
-        String collectionIdentifier = Cache.getCollectionIdentifier(projectName, collName);
+        String collIdentifier = Cache.getCollectionIdentifier(projectName, collName);
 
         final var pageEntry = new org.ccg.mpp.data.admin.AdminPageEntry(projectName, collName, 0);
         pageEntry.setDocumentCount(2);
@@ -109,7 +109,7 @@ public class CacheTest extends CacheFixtureSupport {
         };
         final var adminCache = IocContainer.get(org.ccg.mpp.cache.AdminCache.class);
         final var pagesMap = TestUtils.getPrivateField(TestUtils.pageCacheOf(adminCache), "pages", typePages);
-        pagesMap.put(collectionIdentifier, pageList);
+        pagesMap.put(collIdentifier, pageList);
 
         DbEntry entry1 = new DbEntry();
         entry1.set_id("1");
@@ -122,7 +122,7 @@ public class CacheTest extends CacheFixtureSupport {
 
         final var userCache = IocContainer.get(org.ccg.mpp.cache.UserCache.class);
         final var collectionMap = CacheResidents.documentsByCollection(userCache);
-        collectionMap.put(collectionIdentifier, wholeCollection);
+        collectionMap.put(collIdentifier, wholeCollection);
         final var locks = IocContainer.get(org.ccg.mpp.concurrency.ResourceLocking.class);
         locks.lock(projectName, collName);
         try {

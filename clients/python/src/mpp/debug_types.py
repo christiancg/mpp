@@ -51,14 +51,14 @@ class BreakpointsSet:
     version: int
     source_hash: str | None
     breakpoints: tuple[PlacedBreakpoint, ...]
-    nodes: tuple[str, ...]
+    node_ids: tuple[str, ...]
 
 
 @dataclass(frozen=True, slots=True)
 class ScriptBreakpointsSet:
     source_hash: str
     breakpoints: tuple[PlacedBreakpoint, ...]
-    nodes: tuple[str, ...]
+    node_ids: tuple[str, ...]
 
 
 @dataclass(frozen=True, slots=True)
@@ -113,7 +113,7 @@ class DebugSource:
 class DebugStoppedEvent:
     session_id: str
     run_id: str
-    node: str
+    node_id: str
     kind: str
     procedure_name: str
     reason: str
@@ -122,8 +122,8 @@ class DebugStoppedEvent:
     line: int
     column: int
     holds_locks: bool
-    exception_name: str | None
-    exception_message: str | None
+    error_name: str | None
+    error_message: str | None
     condition_error: str | None
 
 

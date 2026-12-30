@@ -52,7 +52,7 @@ public final class ScheduleOperationHelper {
     public static OperationResponse executeSave(SaveScheduleRequest request, String actingUser)
             throws IOException, InterruptedException {
         if (!configuration.isSchedulesEnabled()) {
-            return new OperationResponse(OperationType.SAVE_SCHEDULE, ErrorCode.SCRIPTS_DISABLED);
+            return new OperationResponse(OperationType.SAVE_SCHEDULE, ErrorCode.SCHEDULES_DISABLED);
         }
         final var projectName = request.getProjectName();
         if (cache.getAdminProjectEntry(projectName) == null) {
@@ -207,7 +207,7 @@ public final class ScheduleOperationHelper {
     public static OperationResponse executeDelete(DeleteScheduleRequest request, String actingUser)
             throws IOException, InterruptedException {
         if (!configuration.isSchedulesEnabled()) {
-            return new OperationResponse(OperationType.DELETE_SCHEDULE, ErrorCode.SCRIPTS_DISABLED);
+            return new OperationResponse(OperationType.DELETE_SCHEDULE, ErrorCode.SCHEDULES_DISABLED);
         }
         final var projectName = request.getProjectName();
         if (cache.getAdminProjectEntry(projectName) == null) {
@@ -236,13 +236,13 @@ public final class ScheduleOperationHelper {
     }
 
     public static OperationResponse executeList(ListSchedulesRequest request) {
-        return OperationResponse.respondOrError(OperationType.LIST_SCHEDULES, ErrorCode.ERROR_FINDING_DOCUMENT,
+        return OperationResponse.respondOrError(OperationType.LIST_SCHEDULES, ErrorCode.ERROR_LISTING_SCHEDULES,
                 () -> listSchedules(request));
     }
 
     private static OperationResponse listSchedules(ListSchedulesRequest request) throws IOException {
         if (!configuration.isSchedulesEnabled()) {
-            return new OperationResponse(OperationType.LIST_SCHEDULES, ErrorCode.SCRIPTS_DISABLED);
+            return new OperationResponse(OperationType.LIST_SCHEDULES, ErrorCode.SCHEDULES_DISABLED);
         }
         final var projectName = request.getProjectName();
         if (cache.getAdminProjectEntry(projectName) == null) {

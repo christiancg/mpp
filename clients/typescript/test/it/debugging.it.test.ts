@@ -85,7 +85,7 @@ describe("debugging", () => {
             },
         });
         expect(session.id).toMatch(/^[0-9a-f-]{36}$/);
-        expect(session.nodes.length).toBeGreaterThan(0);
+        expect(session.nodeIds.length).toBeGreaterThan(0);
 
         const placed = await session.setBreakpoints("quote", [{ line: 4 }, { line: 99 }]);
         expect(placed.version).toBeGreaterThan(0);

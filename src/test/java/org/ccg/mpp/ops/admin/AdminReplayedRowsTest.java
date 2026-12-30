@@ -122,10 +122,10 @@ public class AdminReplayedRowsTest {
     @Test
     public void replayedProjectAndCollectionDeletesLeaveTheCache() throws Exception {
         TestUtils.createTestProjectAndCollection();
-        final var collId = Cache.getCollectionIdentifier(TestGlobals.PROJECT, TestGlobals.COLL);
+        final var collIdentifier = Cache.getCollectionIdentifier(TestGlobals.PROJECT, TestGlobals.COLL);
 
         AdminReplayedRows.publish(Globals.ADMIN_PROJECT_NAME, Globals.ADMIN_COLLECTIONS_COLLECTION_NAME,
-                List.of(deleted(Globals.ADMIN_COLLECTIONS_COLLECTION_NAME, collId)));
+                List.of(deleted(Globals.ADMIN_COLLECTIONS_COLLECTION_NAME, collIdentifier)));
         AdminReplayedRows.publish(Globals.ADMIN_PROJECT_NAME, Globals.ADMIN_PROJECTS_COLLECTION_NAME,
                 List.of(deleted(Globals.ADMIN_PROJECTS_COLLECTION_NAME, TestGlobals.PROJECT)));
 

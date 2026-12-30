@@ -4,5 +4,4 @@ public enum TriggerRunStatus
 {
     Pending,
     DeadLettered,
-    Staged,
 }

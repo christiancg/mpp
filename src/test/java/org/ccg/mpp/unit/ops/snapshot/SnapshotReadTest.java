@@ -106,7 +106,7 @@ public class SnapshotReadTest {
         var round = 0;
         while (true) {
             final var page = support.page(snapshotId, SnapshotTestSupport.COLL, afterId, 3);
-            seen.addAll(support.summaries(page.getResults()));
+            seen.addAll(support.summaries(page.getDocuments()));
             support.delete(SnapshotTestSupport.COLL, "d" + round);
             support.save("d" + (19 - round), "late " + round);
             support.save("c" + round, "inserted");
@@ -129,7 +129,7 @@ public class SnapshotReadTest {
 
         assertFalse(first.isDone());
         final var second = support.page(snapshotId, SnapshotTestSupport.COLL, first.getNext(), 2);
-        assertEquals(List.of("d2=2"), support.summaries(second.getResults()));
+        assertEquals(List.of("d2=2"), support.summaries(second.getDocuments()));
         assertTrue(second.isDone());
     }
 
@@ -142,11 +142,11 @@ public class SnapshotReadTest {
 
         final var first = support.page(snapshotId, SnapshotTestSupport.COLL, null, 2);
 
-        assertTrue(first.getResults().isEmpty());
+        assertTrue(first.getDocuments().isEmpty());
         assertFalse(first.isDone());
         assertEquals("a2", first.getNext());
         final var second = support.page(snapshotId, SnapshotTestSupport.COLL, first.getNext(), 2);
-        assertEquals(List.of("d0=0"), support.summaries(second.getResults()));
+        assertEquals(List.of("d0=0"), support.summaries(second.getDocuments()));
         assertTrue(second.isDone());
     }
 
@@ -156,7 +156,7 @@ public class SnapshotReadTest {
 
         final var page = support.page(snapshotId, SnapshotTestSupport.OTHER, null, 5);
 
-        assertTrue(page.getResults().isEmpty());
+        assertTrue(page.getDocuments().isEmpty());
         assertTrue(page.isDone());
     }
 

@@ -59,7 +59,7 @@ public class DocumentPageStoreIdGuardTest {
         final var config = Configuration.getInstance();
         TestUtils.setPrivateField(config, "dataPath", TestGlobals.PATH);
         final var fileSystem = new FileSystem();
-        TestUtils.setDbPath(fileSystem, TestGlobals.PATH);
+        TestUtils.setDataPath(fileSystem, TestGlobals.PATH);
         final var first = fileSystem.insertIntoCollection(entry("aaa"));
         final var second = fileSystem.insertIntoCollection(entry("bbb"));
         final var stale = new PkIndexEntry(first.getProjectName(), first.getCollectionName(), first.getValue(),

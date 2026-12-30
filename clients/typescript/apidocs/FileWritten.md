@@ -10,6 +10,6 @@ The file's path.
 
 The file's new version.
 
-## size
+## sizeBytes
 
 The file's size in bytes.

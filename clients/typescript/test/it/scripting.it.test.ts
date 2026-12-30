@@ -52,8 +52,8 @@ describe("scripting", () => {
         });
         expect(version).toBeGreaterThan(0);
         expect((await shop.procedures().list()).some((procedure) => procedure.name === "double_it")).toBe(true);
-        const withSource = (await shop.procedures().list(true)).find((procedure) => procedure.name === "double_it");
-        expect(withSource?.source).toBeDefined();
+        const sources = await shop.procedures().list({ includeSource: true });
+        expect(sources.find((procedure) => procedure.name === "double_it")?.source).toBeDefined();
         expect((await shop.procedures().call("double_it", { n: 21 })).value).toBe(42);
         await expect(
             shop.procedures().save({ name: "double_it", source: "return 0;", ifVersion: version + 10 }),
@@ -120,20 +120,7 @@ describe("scripting", () => {
         );
         expect(dead.length).toBeGreaterThan(0);
         expect((await runs.list()).length).toBeGreaterThanOrEqual(dead.length);
-        expect(await runs.resolve(dead[0]?.runId ?? "", TriggerRunDecision.DISCARD)).toBe(true);
-    });
-
-    test("schedules are saved, listed and deleted", async () => {
-        await shop.procedures().save({ name: "noop", source: "return 0;" });
-        expect(
-            await shop.schedules().save({ name: "hourly", procedureName: "noop", cron: "0 * * * *", args: { a: 1 } }),
-        ).toBeGreaterThan(0);
-        await shop.schedules().save({ name: "poll", procedureName: "noop", intervalMs: 300_000 });
-        expect(await shop.schedules().list()).toHaveLength(2);
-        expect((await shop.schedules().list(true)).some((schedule) => "args" in schedule.raw)).toBe(true);
-        await shop.schedules().delete("hourly");
-        await shop.schedules().delete("poll");
-        expect(await shop.schedules().list()).toEqual([]);
+        expect(await runs.resolve(dead[0]?.triggerRunId ?? "", TriggerRunDecision.DISCARD)).toBe(true);
     });
 
     test("entrypoints are saved by name and inline, listed, refused on a route conflict and deleted", async () => {
@@ -231,6 +218,22 @@ describe("scripting", () => {
                 .cancel(scripts[0]?.runId ?? ""),
         ).toBe(true);
         await running;
+    });
+});
+
+describe("schedules", () => {
+    test("schedules are saved, listed and deleted", async () => {
+        await shop.procedures().save({ name: "noop", source: "return 0;" });
+        expect(
+            await shop.schedules().save({ name: "hourly", procedureName: "noop", cron: "0 * * * *", args: { a: 1 } }),
+        ).toBeGreaterThan(0);
+        await shop.schedules().save({ name: "poll", procedureName: "noop", intervalMs: 300_000 });
+        expect(await shop.schedules().list()).toHaveLength(2);
+        const scheduled = await shop.schedules().list({ includeArgs: true });
+        expect(scheduled.map(({ raw }) => raw.args)).toContainEqual({ a: 1 });
+        await shop.schedules().delete("hourly");
+        await shop.schedules().delete("poll");
+        expect(await shop.schedules().list()).toEqual([]);
     });
 });
 

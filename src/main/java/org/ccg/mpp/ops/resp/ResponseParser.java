@@ -19,7 +19,7 @@ public final class ResponseParser {
     private static final EJson eJson = IocContainer.get(EJson.class);
     private static final String PATH = "path";
     private static final String VERSION = "version";
-    private static final String SIZE = "size";
+    private static final String SIZE_BYTES = "sizeBytes";
 
     public static OperationResponse parseResponse(final String json) {
         final var object = eJson.fromJson(json, JsonObject.class);
@@ -42,9 +42,9 @@ public final class ResponseParser {
             case LIST_COLLECTIONS -> new ListCollectionsResponse(message, strings(object, "collections"));
             case LIST_PROJECTS -> new ListProjectsResponse(message, strings(object, "projects"));
             case START_TRANSACTION -> new StartTransactionResponse(message, text(object, "transactionId"));
-            case READ_FILE -> new ReadFileResponse(text(object, PATH), text(object, VERSION), number(object, SIZE),
-                    number(object, "offset"), text(object, "content"), FileEncoding.parse(text(object, "encoding")),
-                    reachesEnd(object));
+            case READ_FILE -> new ReadFileResponse(text(object, PATH), text(object, VERSION),
+                    number(object, SIZE_BYTES), number(object, "offset"), text(object, "content"),
+                    FileEncoding.parse(text(object, "encoding")), reachesEnd(object));
             case STAT_FILE -> new StatFileResponse(fileInfo(object));
             case LIST_FILES -> new ListFilesResponse(fileInfos(object), text(object, "next"));
             case MAKE_DIRECTORY -> new MakeDirectoryResponse(text(object, PATH), text(object, VERSION),
@@ -54,7 +54,7 @@ public final class ResponseParser {
     }
 
     private static FileInfo fileInfo(final JsonObject object) {
-        return new FileInfo(text(object, PATH), text(object, "kind"), number(object, SIZE), text(object, VERSION),
+        return new FileInfo(text(object, PATH), text(object, "kind"), number(object, SIZE_BYTES), text(object, VERSION),
                 number(object, "updatedAt"));
     }
 

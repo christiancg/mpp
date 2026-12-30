@@ -78,32 +78,32 @@ public final class OperationLocks {
         }
     }
 
-    public static OperationResponse withReadLocks(boolean dirtyRead, List<String> collectionIds, OperationType type,
+    public static OperationResponse withReadLocks(boolean dirtyRead, List<String> collIdentifiers, OperationType type,
             ErrorCode errorCode, OperationResponse.Attempt attempt) {
-        return withReadLocks(dirtyRead, collectionIds, type, errorCode, false, attempt);
+        return withReadLocks(dirtyRead, collIdentifiers, type, errorCode, false, attempt);
     }
 
-    public static OperationResponse withReadLocks(boolean dirtyRead, List<String> collectionIds, OperationType type,
+    public static OperationResponse withReadLocks(boolean dirtyRead, List<String> collIdentifiers, OperationType type,
             ErrorCode errorCode, boolean bounded, OperationResponse.Attempt attempt) {
-        return withAcquiredReadLocks(timeout -> locks.acquireReadLocks(dirtyRead, collectionIds, timeout),
-                locks::releaseReadLocks, type, errorCode, bounded, collectionIds, attempt);
+        return withAcquiredReadLocks(timeout -> locks.acquireReadLocks(dirtyRead, collIdentifiers, timeout),
+                locks::releaseReadLocks, type, errorCode, bounded, collIdentifiers, attempt);
     }
 
-    public static OperationResponse withPointReadLock(boolean dirtyRead, String collectionId, OperationType type,
+    public static OperationResponse withPointReadLock(boolean dirtyRead, String collIdentifier, OperationType type,
             ErrorCode errorCode, boolean bounded, OperationResponse.Attempt attempt) {
-        return withAcquiredReadLocks(timeout -> locks.acquirePointReadLock(dirtyRead, collectionId, timeout),
-                locks::releasePointReadLocks, type, errorCode, bounded, List.of(collectionId), attempt);
+        return withAcquiredReadLocks(timeout -> locks.acquirePointReadLock(dirtyRead, collIdentifier, timeout),
+                locks::releasePointReadLocks, type, errorCode, bounded, List.of(collIdentifier), attempt);
     }
 
-    public static boolean waitsBounded(boolean bounded, List<String> collectionIds) {
-        return bounded || locks.fences(collectionIds);
+    public static boolean waitsBounded(boolean bounded, List<String> collIdentifiers) {
+        return bounded || locks.fences(collIdentifiers);
     }
 
-    public static ErrorCode readRefusalOf(boolean bounded, List<String> collectionIds) {
-        if (locks.deferredWritesPending(collectionIds)) {
+    public static ErrorCode readRefusalOf(boolean bounded, List<String> collIdentifiers) {
+        if (locks.deferredWritesPending(collIdentifiers)) {
             return ErrorCode.WRITES_NOT_APPLIED;
         }
-        if (!bounded && locks.fences(collectionIds)) {
+        if (!bounded && locks.fences(collIdentifiers)) {
             return ErrorCode.COLLECTION_FENCED;
         }
         return ErrorCode.TRANSACTION_LOCK_TIMEOUT;
@@ -115,14 +115,14 @@ public final class OperationLocks {
 
     private static OperationResponse withAcquiredReadLocks(ReadLockAcquisition acquisition,
             Consumer<List<String>> release, OperationType type, ErrorCode errorCode, boolean bounded,
-            List<String> collectionIds, OperationResponse.Attempt attempt) {
+            List<String> collIdentifiers, OperationResponse.Attempt attempt) {
         final var readLocks = new ArrayList<String>();
         try {
             return OperationResponse.respondOrError(type, errorCode, () -> {
                 final var acquired = acquisition.acquire(
-                        waitsBounded(bounded, collectionIds) ? configuration.getTransactionLockTimeoutMs() : 0L);
+                        waitsBounded(bounded, collIdentifiers) ? configuration.getTransactionLockTimeoutMs() : 0L);
                 if (acquired == null) {
-                    return new OperationResponse(type, readRefusalOf(bounded, collectionIds));
+                    return new OperationResponse(type, readRefusalOf(bounded, collIdentifiers));
                 }
                 readLocks.addAll(acquired);
                 return attempt.run();

@@ -9,7 +9,7 @@ import weakref
 from typing import Optional
 
 import base_utils as bu
-import connection_budgets
+import connection_budgets_cases
 import metrics_cases
 from base_utils import Conn, check, check_code, check_field, check_status, section
 
@@ -18,7 +18,7 @@ PORT = int(os.environ.get("CONNLIMIT_TEST_PORT", "9444"))
 AUTH_TIMEOUT_S = 1.5
 IDLE_TIMEOUT_S = 1.5
 MAX_CONNECTIONS = 6
-TRANSACTION_MAX_OPS = 20
+TRANSACTION_MAX_OPERATIONS = 20
 DELETE_MAX_MATCHES = 5
 UPDATE_MAX_MATCHES = 4
 PURGE_COLL = "purge_items"
@@ -50,7 +50,7 @@ _unread: "weakref.WeakKeyDictionary[socket.socket, bytes]" = weakref.WeakKeyDict
 def write_config(work_dir: str):
     bu.write_config(work_dir, PORT, maxRequestBytes="128Kb", maxDocumentBytes="64Kb", maxPageBytes="256Kb",
                     authTimeoutMs=int(AUTH_TIMEOUT_S * 1000), transactionIdleTimeoutMs=int(IDLE_TIMEOUT_S * 1000),
-                    maxConnections=MAX_CONNECTIONS, transactionMaxOps=TRANSACTION_MAX_OPS,
+                    maxConnections=MAX_CONNECTIONS, transactionMaxOperations=TRANSACTION_MAX_OPERATIONS,
                     transactionMaxAgeMs=int(TRANSACTION_MAX_AGE_S * 1000),
                     listenMaxRetainedBytes=f"{LISTEN_RETAINED_BYTES}", deleteMaxMatches=DELETE_MAX_MATCHES,
                     updateMaxMatches=UPDATE_MAX_MATCHES)
@@ -272,7 +272,7 @@ def padded_listen(tag: str) -> dict:
 
 
 def test_listen_retained_budget_503_15():
-    section("LISTEN: the node-wide retained-bytes budget answers 503-15 and is given back on disconnect")
+    section("LISTEN: the node-wide listen budget answers 503-15 and is given back on disconnect")
     holder = Conn.authenticated()
     responses = []
     for i in range(LISTEN_RETAINED_BYTES // LISTEN_PAD_CHARS + 10):
@@ -392,11 +392,11 @@ def test_server_info_after_a_reap_leaves_the_notice_for_the_next_request():
 
 
 def test_a_transaction_past_its_operation_limit_is_refused():
-    section("A transaction refuses the write that would take it past transactionMaxOps")
+    section("A transaction refuses the write that would take it past transactionMaxOperations")
     with Conn.authenticated() as holder:
         check_status("START_TRANSACTION", holder.send({"type": "START_TRANSACTION"}), "OK")
-        objects = [{"_id": f"many-{i}", "n": i} for i in range(TRANSACTION_MAX_OPS)]
-        check_status(f"BULK_SAVE of {TRANSACTION_MAX_OPS} documents fits",
+        objects = [{"_id": f"many-{i}", "n": i} for i in range(TRANSACTION_MAX_OPERATIONS)]
+        check_status(f"BULK_SAVE of {TRANSACTION_MAX_OPERATIONS} documents fits",
                      holder.send({"type": "BULK_SAVE", "project": PROJECT, "collection": COLL,
                                   "documents": objects}), "OK")
         check_code("One more SAVE -> 400-26", holder.send(save("many-overflow")), "ERROR", "400-26")
@@ -568,7 +568,7 @@ def write_budget_config(work_dir: str):
     bu.write_config(work_dir, PORT, maxRequestBytes="128Kb", maxDocumentBytes="64Kb",
                     maxUnsentResponseBytes=f"{UNSENT_RESPONSE_BYTES}",
                     clientWriteStallTimeoutMs=int(WRITE_STALL_TIMEOUT_S * 1000),
-                    transactionTotalMaxBytes=connection_budgets.TRANSACTION_POOL)
+                    transactionTotalMaxBytes=connection_budgets_cases.TRANSACTION_POOL)
 
 
 def budget_aggregate() -> dict:
@@ -601,7 +601,7 @@ def test_unread_large_reads_exhaust_the_response_budget(log_path: str):
             bu.send_without_reading(conn, budget_aggregate())
         time.sleep(0.5)
         refused = reader.send(budget_aggregate())
-        check_code(f"A fourth ~3 MB AGGREGATE behind {BUDGET_NON_READERS} unread ones", refused, "ERROR", "503-17")
+        check_code(f"A fourth ~3 MiB AGGREGATE behind {BUDGET_NON_READERS} unread ones", refused, "ERROR", "503-17")
         check("The refusal names the read it refused", refused.get("type") == "AGGREGATE", f"got={refused}")
         check_status("A small FIND_BY_ID is still answered",
                      reader.send({"type": "FIND_BY_ID", "project": PROJECT, "collection": BUDGET_COLL,
@@ -649,9 +649,9 @@ def run_budget_phase():
         setup_budget_collection()
         test_unread_large_reads_exhaust_the_response_budget(log_path)
         test_pipelined_small_requests_answer_in_order()
-        connection_budgets.test_a_drip_reader_is_closed_and_frees_the_response_budget(
+        connection_budgets_cases.test_a_drip_reader_is_closed_and_frees_the_response_budget(
             log_path, budget_aggregate(), WRITE_STALL_TIMEOUT_S, STALL_LOG)
-        connection_budgets.test_buffered_transactions_share_one_budget(PROJECT, BUDGET_COLL)
+        connection_budgets_cases.test_buffered_transactions_share_one_budget(PROJECT, BUDGET_COLL)
     finally:
         bu.stop_server(proc, port=PORT, wait_for_port=True)
     return log_path
@@ -734,10 +734,11 @@ def main():
     finally:
         bu.stop_server(proc, port=PORT, wait_for_port=True)
     budget_log_path = run_budget_phase()
+    auto_log_path = connection_budgets_cases.test_derived_limits_are_written_auto_and_refuse_zero(PORT)
     metrics_log_path = metrics_cases.run_all(bu.write_config, PORT)
 
     def dump_logs():
-        for path in (log_path, budget_log_path, metrics_log_path):
+        for path in (log_path, budget_log_path, auto_log_path, metrics_log_path):
             bu.dump_log(path)
 
     bu.summary(on_failure=dump_logs)

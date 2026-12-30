@@ -207,7 +207,7 @@ def test_refusals():
     with socket.create_connection(("127.0.0.1", METRICS_PORT), timeout=10) as raw:
         raw.sendall(b"GET /metrics HTTP/1.1\r\nX-Pad: " + b"a" * 9000 + b"\r\n\r\n")
         head = raw.recv(64)
-    check("A head over 8 KB answers 431", head.startswith(b"HTTP/1.1 431"), repr(head))
+    check("A head over 8 KiB answers 431", head.startswith(b"HTTP/1.1 431"), repr(head))
 
 
 def test_a_metrics_port_equal_to_the_client_port_refuses_to_start(write_config, port: int):

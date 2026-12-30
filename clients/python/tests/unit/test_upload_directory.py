@@ -49,7 +49,7 @@ async def test_directories_go_first_then_every_file_in_path_order(tmp_path: Path
     local = _tree(tmp_path, {"b/c.txt": b"c", "a.txt": b"a", "z/e.bin": b"\x00\x01"}, ("b/d/empty",))
     channel, fake, files = _faked()
     result = await files.upload_directory(local, "/site")
-    assert result == DirectoryUploadResult(uploaded=3, deleted=0)
+    assert result == DirectoryUploadResult(uploaded_count=3, deleted_count=0)
     assert _summary(channel) == [
         ("MAKE_DIRECTORY", "/site"),
         ("MAKE_DIRECTORY", "/site/b"),
@@ -128,7 +128,7 @@ async def test_delete_extra_deletes_only_the_top_most_extras_and_sums_the_counts
     for name in ("/site/a.txt", "/site/b/stale.txt", "/site/old/x", "/site/old/y/z", "/site/a-c/q", "/other/q"):
         fake.put(name, b"old")
     result = await files.upload_directory(local, "/site", delete_extra=True)
-    assert result == DirectoryUploadResult(uploaded=2, deleted=7)
+    assert result == DirectoryUploadResult(uploaded_count=2, deleted_count=7)
     assert _summary(channel)[-4:] == [
         ("LIST_FILES", "/site"),
         ("DELETE_FILE", "/site/a-c recursive=True"),
@@ -144,7 +144,7 @@ async def test_delete_extra_matches_the_listing_after_a_parent_segment(tmp_path:
     channel, fake, files = _faked()
     fake.put("/site/extra.txt", b"x")
     result = await files.upload_directory(local, "/site/./old/../", delete_extra=True)
-    assert result == DirectoryUploadResult(uploaded=1, deleted=1)
+    assert result == DirectoryUploadResult(uploaded_count=1, deleted_count=1)
     assert _summary(channel)[-2:] == [("LIST_FILES", "/site"), ("DELETE_FILE", "/site/extra.txt recursive=False")]
     assert fake.files == {"/site/keep.txt": b"k"}
 
@@ -161,7 +161,7 @@ async def test_delete_extra_pages_through_the_listing(tmp_path: Path) -> None:
     fake.put("/site/x", b"1")
     fake.put("/site/y", b"2")
     result = await files.upload_directory(local, "/site", delete_extra=True)
-    assert result.deleted == 2
+    assert result.deleted_count == 2
     assert [request.get("after") for request in channel.requests if request["type"] == "LIST_FILES"] == [
         None,
         "/site/keep.txt",
@@ -179,7 +179,7 @@ async def test_a_link_to_a_file_is_uploaded_and_a_link_to_a_directory_is_skipped
     (local / "dangling").symlink_to(tmp_path / "nowhere")
     _, fake, files = _faked()
     result = await files.upload_directory(local, "/site")
-    assert result.uploaded == 2
+    assert result.uploaded_count == 2
     assert fake.files == {"/site/file-link.txt": b"shared", "/site/own.txt": b"own"}
     assert fake.directories == {"/site"}
 

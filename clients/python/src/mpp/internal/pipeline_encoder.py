@@ -149,7 +149,7 @@ class PipelineEncoder:
                     "joinCollection": step.collection,
                     "localField": step.local_field,
                     "remoteField": step.remote_field,
-                    "asField": step.as_field,
+                    "resultField": step.result_field,
                 }
             case CountStep():
                 return {"type": "COUNT"}

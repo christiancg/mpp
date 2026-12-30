@@ -110,7 +110,7 @@ public class QueryTest {
                 () -> Filters.distance("f", GeoPoint.of(0, 0), GeoDistanceComparator.EQUALS, Double.NaN));
         assertThrows(IllegalArgumentException.class, Filters::and);
         assertThrows(IllegalArgumentException.class, MidOps::sum);
-        assertThrows(IllegalArgumentException.class, () -> new CastOperation("f", CastType.JSON_CUSTOM, null));
+        assertThrows(IllegalArgumentException.class, () -> new CastOperation("f", CastType.CUSTOM, null));
         assertThrows(IllegalArgumentException.class, () -> new CastOperation("f", CastType.NUMBER, CustomType.GEO));
         assertInstanceOf(WithinFilter.class,
                 Filters.within("f", List.of(GeoPoint.of(0, 0), GeoPoint.of(1, 0), GeoPoint.of(0, 1))));

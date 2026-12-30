@@ -106,7 +106,7 @@ public class QueueDrainTest {
         backgroundTaskManager.startBackgroundWorkers();
         backgroundTaskManager.drain(2_000L);
 
-        backgroundTaskManager.submitBackgroundTask(new org.ccg.mpp.bckg_ops.events.UsageProfileCleanupEvent());
+        backgroundTaskManager.submitBackgroundTask(new org.ccg.mpp.bckg_ops.events.CollectionUsageCleanupEvent());
 
         assertEquals(0, backgroundTaskManager.pending());
     }
@@ -200,7 +200,7 @@ public class QueueDrainTest {
     @Test
     public void test_a_queue_with_no_live_worker_does_not_burn_the_budget() {
         final var manager = new BackgroundTaskManager();
-        manager.submitBackgroundTask(new org.ccg.mpp.bckg_ops.events.UsageProfileCleanupEvent());
+        manager.submitBackgroundTask(new org.ccg.mpp.bckg_ops.events.CollectionUsageCleanupEvent());
 
         final var start = System.nanoTime();
         final var drained = manager.drain(5_000L);

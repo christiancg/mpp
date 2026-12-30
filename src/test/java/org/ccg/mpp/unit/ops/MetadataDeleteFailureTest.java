@@ -113,7 +113,7 @@ public class MetadataDeleteFailureTest {
 
     private void lock(String relativeFolder) throws Exception {
         assumeTrue(OwnerOnlyFiles.supported(), "only a POSIX file system has permission bits that deny its owner");
-        lockedFolder = new File(TestUtils.getDbPath(fs), TestGlobals.PROJECT + File.separator + relativeFolder);
+        lockedFolder = new File(TestUtils.getDataPath(fs), TestGlobals.PROJECT + File.separator + relativeFolder);
         Files.setPosixFilePermissions(lockedFolder.toPath(), PosixFilePermissions.fromString("r-xr-xr-x"));
         assumeFalse(Files.isWritable(lockedFolder.toPath()), "a superuser ignores the permission bits");
     }
@@ -177,7 +177,7 @@ public class MetadataDeleteFailureTest {
 
         final var response = ProcedureOperationHelper.executeList(new ListProceduresRequest(TestGlobals.PROJECT), null);
 
-        assertEquals(ErrorCode.ERROR_FINDING_DOCUMENT.getCode(), response.getErrorCode());
+        assertEquals(ErrorCode.ERROR_LISTING_PROCEDURES.getCode(), response.getErrorCode());
     }
 
     @Test
@@ -188,7 +188,7 @@ public class MetadataDeleteFailureTest {
         final var response = TriggerOperationHelper
                 .executeList(new ListTriggersRequest(TestGlobals.PROJECT, TestGlobals.COLL));
 
-        assertEquals(ErrorCode.ERROR_FINDING_DOCUMENT.getCode(), response.getErrorCode());
+        assertEquals(ErrorCode.ERROR_LISTING_TRIGGERS.getCode(), response.getErrorCode());
     }
 
     @Test
@@ -197,7 +197,7 @@ public class MetadataDeleteFailureTest {
 
         final var response = ScheduleOperationHelper.executeList(new ListSchedulesRequest(TestGlobals.PROJECT));
 
-        assertEquals(ErrorCode.ERROR_FINDING_DOCUMENT.getCode(), response.getErrorCode());
+        assertEquals(ErrorCode.ERROR_LISTING_SCHEDULES.getCode(), response.getErrorCode());
     }
 
     @Test
@@ -207,6 +207,6 @@ public class MetadataDeleteFailureTest {
 
         final var response = ProcedureCallHelper.execute(request, ADMIN, null);
 
-        assertEquals(ErrorCode.ERROR_FINDING_DOCUMENT.getCode(), response.getErrorCode());
+        assertEquals(ErrorCode.ERROR_CALLING_PROCEDURE.getCode(), response.getErrorCode());
     }
 }

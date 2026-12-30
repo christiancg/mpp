@@ -55,7 +55,7 @@ public class ProjectFilesTransferTest {
             final var end = Math.min(CONTENT.length, offset + WINDOW);
             final var window = Arrays.copyOfRange(CONTENT, offset, end);
             return FakeServer.ok(request).put("version", versionOfCall.apply(calls.getAndIncrement()))
-                    .put("size", CONTENT.length).put("offset", offset)
+                    .put("sizeBytes", CONTENT.length).put("offset", offset)
                     .put("content", Base64.getEncoder().encodeToString(window)).put("encoding", "base64")
                     .put("eof", end == CONTENT.length);
         });
@@ -272,7 +272,7 @@ public class ProjectFilesTransferTest {
         final var entries = page.putArray("entries");
         entries.add(1);
         for (final var path : paths) {
-            entries.addObject().put("path", path).put("kind", "FILE").put("size", 1).put("version", "1")
+            entries.addObject().put("path", path).put("kind", "FILE").put("sizeBytes", 1).put("version", "1")
                     .put("updatedAt", 1);
         }
         return page;

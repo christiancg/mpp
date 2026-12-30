@@ -9,9 +9,9 @@ The sync class `DebugSession` has the same members; its methods block and return
 
 The server's id of the session.
 
-## nodes
+## node_ids
 
-The cluster nodes the session reached when it was last attached or configured.
+The ids of the cluster nodes the session reached when it was last attached or configured.
 
 ## is_active
 
@@ -19,7 +19,7 @@ Whether the session can still be used: not detached, not ended and its connectio
 
 ## configure
 
-Changes the run kinds that can pause and whether a run pauses where it throws; returns the nodes reached.
+Changes the run kinds that can pause and whether a run pauses where it throws; returns the ids of the nodes reached.
 
 ## set_breakpoints
 

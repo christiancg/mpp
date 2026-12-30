@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
-import org.ccg.mpp.bckg_ops.events.EntityRef;
+import org.ccg.mpp.bckg_ops.events.DocumentRef;
 import org.ccg.mpp.bckg_ops.events.EventType;
 import org.ccg.mpp.cache.Cache;
 import org.ccg.mpp.concurrency.ResourceLocking;
@@ -126,10 +126,10 @@ final class AdminBatchWrite {
         return resolved;
     }
 
-    private static List<EntityRef> refsOf(List<PkIndexEntry> rows) {
-        final var refs = new ArrayList<EntityRef>(rows.size());
+    private static List<DocumentRef> refsOf(List<PkIndexEntry> rows) {
+        final var refs = new ArrayList<DocumentRef>(rows.size());
         for (final var row : rows) {
-            refs.add(new EntityRef(row.getValue(), row.getPage(), row.getLength(), 0L));
+            refs.add(new DocumentRef(row.getValue(), row.getPage(), row.getLength(), 0L));
         }
         return refs;
     }

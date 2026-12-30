@@ -1,6 +1,6 @@
 # AsyncEntrypoints
 
-The HTTP entrypoints of a project: routes that run a procedure for an HTTP request.
+The HTTP entrypoints of a project: methods and paths that run a procedure for an HTTP request.
 
 The sync class `Entrypoints` has the same members; its methods block and return the value directly.
 
@@ -28,7 +28,7 @@ Lists the project's entrypoints.
 
 ## close_live_streams
 
-Closes the open streams of the project's live entrypoints, or only those of the entrypoint named, across the cluster.
+Closes the open streams of the project's live entrypoints, or only those of `entrypoint_name`, across the cluster.
 Needs admin, project ownership or script `MANAGE` on the project.
 
 Returns:

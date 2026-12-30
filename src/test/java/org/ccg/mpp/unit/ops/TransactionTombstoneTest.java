@@ -201,9 +201,9 @@ public class TransactionTombstoneTest {
     public void test_a_replay_reserves_the_same_tombstone_again() throws Exception {
         save("twice-reserved", "before");
         final var transaction = new Transaction(UUID.randomUUID(), UUID.randomUUID());
-        final var collId = Cache.getCollectionIdentifier(TestGlobals.PROJECT, TestGlobals.COLL);
+        final var collIdentifier = Cache.getCollectionIdentifier(TestGlobals.PROJECT, TestGlobals.COLL);
         final var version = IocContainer.get(org.ccg.mpp.cluster.HybridClock.class).next();
-        transaction.recordDelete(collId, "twice-reserved", version);
+        transaction.recordDelete(collIdentifier, "twice-reserved", version);
 
         coordinator.reserveTransactionTombstones(transaction);
         coordinator.reserveTransactionTombstones(transaction);

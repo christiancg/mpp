@@ -24,7 +24,7 @@ class ErrorCode(StrEnum):
     SCRIPT_RESULT_PENDING = '400-20'
     BEFORE_TRIGGER_REJECTED = '400-21'
     REQUEST_TOO_LARGE = '400-22'
-    SCHEMA_VALIDATION_BUDGET_EXCEEDED = '400-23'
+    SCHEMA_VALIDATION_STEP_BUDGET_EXCEEDED = '400-23'
     SCHEMA_TOO_COMPLEX = '400-24'
     TOO_MANY_LISTENS = '400-25'
     TRANSACTION_TOO_LARGE = '400-26'
@@ -71,6 +71,7 @@ class ErrorCode(StrEnum):
     TOO_MANY_FAILED_ATTEMPTS = '401-4'
     NO_PERMISSIONS = '403-1'
     SCRIPTS_DISABLED = '403-2'
+    SCHEDULES_DISABLED = '403-9'
     FAULT_INJECTION_DISABLED = '403-3'
     PROCEDURE_BOUND_BY_OTHER_DEFINER = '403-4'
     DEFINITION_OWNED_BY_OTHER_DEFINER = '403-5'
@@ -128,7 +129,7 @@ class ErrorCode(StrEnum):
     DEBUG_SESSION_ENDED = '410-2'
     OUTBOUND_BACKLOG = '413-1'
     FILE_TOO_LARGE = '413-2'
-    FILE_QUOTA_EXCEEDED = '413-3'
+    PROJECT_FILE_QUOTA_EXCEEDED = '413-3'
     PROJECT_DATA_QUOTA_EXCEEDED = '413-4'
     NOT_COLLECTION_OWNER = '421-1'
     TRANSACTION_READ_SPANS_NODES = '421-3'
@@ -153,7 +154,7 @@ class ErrorCode(StrEnum):
     ERROR_LISTING_USERS = '500-19'
     ERROR_DROPPING_INDEX = '500-20'
     ERROR_REINDEXING = '500-21'
-    ERROR_GATHERING_STATS = '500-22'
+    ERROR_GATHERING_PROJECT_STATS = '500-22'
     ERROR_LISTENING = '500-23'
     ERROR_PROCESSING_TRANSACTION = '500-24'
     ERROR_SAVING_SCHEMA = '500-25'
@@ -182,6 +183,17 @@ class ErrorCode(StrEnum):
     ERROR_SAVING_RESOURCE = '500-48'
     ERROR_DELETING_RESOURCE = '500-49'
     ERROR_SETTING_PROJECT_QUOTAS = '500-50'
+    ERROR_LISTING_PROCEDURES = '500-51'
+    ERROR_LISTING_TRIGGERS = '500-52'
+    ERROR_LISTING_SCHEDULES = '500-53'
+    ERROR_LISTING_ENTRYPOINTS = '500-54'
+    ERROR_LISTING_MIDDLEWARES = '500-55'
+    ERROR_LISTING_STATIC_MOUNTS = '500-56'
+    ERROR_LISTING_SHARED_MODULES = '500-57'
+    ERROR_LISTING_RESOURCES = '500-58'
+    ERROR_GETTING_SCHEMA = '500-59'
+    ERROR_CALLING_PROCEDURE = '500-60'
+    INTERNAL_ERROR = '500-61'
     TOO_MANY_CONNECTIONS = '503-1'
     NO_QUORUM = '503-2'
     REPLICATION_TIMEOUT = '503-3'
@@ -195,7 +207,7 @@ class ErrorCode(StrEnum):
     COLLECTION_NOT_READY = '503-10'
     SERVER_SHUTTING_DOWN = '503-13'
     TOO_MANY_UNAUTHENTICATED_CONNECTIONS = '503-14'
-    LISTEN_RETAINED_BYTES_EXHAUSTED = '503-15'
+    LISTEN_BUDGET_EXHAUSTED = '503-15'
     BACKGROUND_BACKLOG = '503-16'
     RESPONSE_BUDGET_EXHAUSTED = '503-17'
     COLLECTION_FENCED = '503-18'
@@ -225,13 +237,13 @@ ERROR_CODES = (
     ('INVALID_TRIGGER', '400-14', 'ERROR', False, 'The trigger definition is not valid'),
     ('SCRIPT_RESULT_TOO_LARGE', '400-15', 'ERROR', False, 'Script result exceeds the maximum allowed size'),
     ('INVALID_SCHEDULE', '400-16', 'ERROR', False, 'The schedule definition is not valid'),
-    ('TOO_MANY_SCHEDULES', '400-17', 'ERROR', False, 'The project already has the maximum number of schedules'),
+    ('TOO_MANY_SCHEDULES', '400-17', 'ERROR', False, 'The project has the maximum number of schedules'),
     ('IMPORT_NOT_FOUND', '400-18', 'ERROR', False, 'The source imports a procedure or shared module that does not exist'),
     ('SCRIPT_NOT_ALLOWED_IN_LISTEN', '400-19', 'ERROR', False, 'A SCRIPT operator is not allowed in a LISTEN pipeline'),
     ('SCRIPT_RESULT_PENDING', '400-20', 'ERROR', False, "The script's result promise never settled"),
     ('BEFORE_TRIGGER_REJECTED', '400-21', 'ERROR', False, 'A before trigger rejected this write'),
     ('REQUEST_TOO_LARGE', '400-22', 'ERROR', False, 'The request exceeds the maximum allowed size'),
-    ('SCHEMA_VALIDATION_BUDGET_EXCEEDED', '400-23', 'ERROR', False, 'Schema validation exceeded its evaluation budget'),
+    ('SCHEMA_VALIDATION_STEP_BUDGET_EXCEEDED', '400-23', 'ERROR', False, 'Schema validation exceeded its step budget'),
     ('SCHEMA_TOO_COMPLEX', '400-24', 'ERROR', False, 'The schema expands past the complexity limit'),
     ('TOO_MANY_LISTENS', '400-25', 'ERROR', False, 'Too many listen registrations'),
     ('TRANSACTION_TOO_LARGE', '400-26', 'ERROR', False, 'The transaction would exceed its size limit'),
@@ -278,6 +290,7 @@ ERROR_CODES = (
     ('TOO_MANY_FAILED_ATTEMPTS', '401-4', 'UNAUTHENTICATED', False, 'Too many failed authentication attempts on this connection'),
     ('NO_PERMISSIONS', '403-1', 'FORBIDDEN', False, 'Action is forbidden, no permissions'),
     ('SCRIPTS_DISABLED', '403-2', 'FORBIDDEN', False, 'Script execution is disabled on this server'),
+    ('SCHEDULES_DISABLED', '403-9', 'FORBIDDEN', False, 'Schedules are disabled on this server'),
     ('FAULT_INJECTION_DISABLED', '403-3', 'FORBIDDEN', False, 'Fault injection is disabled on this server'),
     ('PROCEDURE_BOUND_BY_OTHER_DEFINER', '403-4', 'FORBIDDEN', False, 'Procedure is bound by a trigger, schedule, entrypoint, middleware or service that runs as another user'),
     ('DEFINITION_OWNED_BY_OTHER_DEFINER', '403-5', 'FORBIDDEN', False, 'The trigger, schedule, entrypoint, middleware, static mount or service belongs to another user; only that user, a project owner or an admin may change it'),
@@ -335,7 +348,7 @@ ERROR_CODES = (
     ('DEBUG_SESSION_ENDED', '410-2', 'NOT_FOUND', False, 'The debug session ended'),
     ('OUTBOUND_BACKLOG', '413-1', 'ERROR', False, "The connection's outbound buffer overflowed"),
     ('FILE_TOO_LARGE', '413-2', 'ERROR', False, 'The file would exceed the maximum file size'),
-    ('FILE_QUOTA_EXCEEDED', '413-3', 'ERROR', False, "The project's files would exceed their quota"),
+    ('PROJECT_FILE_QUOTA_EXCEEDED', '413-3', 'ERROR', False, "The project's files would exceed their quota"),
     ('PROJECT_DATA_QUOTA_EXCEEDED', '413-4', 'ERROR', False, "The project's documents are at their data quota"),
     ('NOT_COLLECTION_OWNER', '421-1', 'ERROR', False, 'This node is not the owner of the target collection'),
     ('TRANSACTION_READ_SPANS_NODES', '421-3', 'ERROR', False, 'This read joins collections the transaction wrote on different nodes'),
@@ -360,7 +373,7 @@ ERROR_CODES = (
     ('ERROR_LISTING_USERS', '500-19', 'ERROR', False, 'Error listing the users'),
     ('ERROR_DROPPING_INDEX', '500-20', 'ERROR', False, 'Error dropping the index'),
     ('ERROR_REINDEXING', '500-21', 'ERROR', False, 'Error reindexing the collection'),
-    ('ERROR_GATHERING_STATS', '500-22', 'ERROR', False, 'Error gathering the project stats'),
+    ('ERROR_GATHERING_PROJECT_STATS', '500-22', 'ERROR', False, 'Error gathering the project stats'),
     ('ERROR_LISTENING', '500-23', 'ERROR', False, 'Error processing the listen operation'),
     ('ERROR_PROCESSING_TRANSACTION', '500-24', 'ERROR', False, 'Error processing the transaction operation'),
     ('ERROR_SAVING_SCHEMA', '500-25', 'ERROR', False, 'Error saving the schema'),
@@ -389,6 +402,17 @@ ERROR_CODES = (
     ('ERROR_SAVING_RESOURCE', '500-48', 'ERROR', False, 'Error saving the resource'),
     ('ERROR_DELETING_RESOURCE', '500-49', 'ERROR', False, 'Error deleting the resource'),
     ('ERROR_SETTING_PROJECT_QUOTAS', '500-50', 'ERROR', False, 'Error setting the project quotas'),
+    ('ERROR_LISTING_PROCEDURES', '500-51', 'ERROR', False, 'Error listing the procedures'),
+    ('ERROR_LISTING_TRIGGERS', '500-52', 'ERROR', False, 'Error listing the triggers'),
+    ('ERROR_LISTING_SCHEDULES', '500-53', 'ERROR', False, 'Error listing the schedules'),
+    ('ERROR_LISTING_ENTRYPOINTS', '500-54', 'ERROR', False, 'Error listing the entrypoints'),
+    ('ERROR_LISTING_MIDDLEWARES', '500-55', 'ERROR', False, 'Error listing the middlewares'),
+    ('ERROR_LISTING_STATIC_MOUNTS', '500-56', 'ERROR', False, 'Error listing the static mounts'),
+    ('ERROR_LISTING_SHARED_MODULES', '500-57', 'ERROR', False, 'Error listing the shared modules'),
+    ('ERROR_LISTING_RESOURCES', '500-58', 'ERROR', False, 'Error listing the resources'),
+    ('ERROR_GETTING_SCHEMA', '500-59', 'ERROR', False, 'Error getting the schema'),
+    ('ERROR_CALLING_PROCEDURE', '500-60', 'ERROR', False, 'Error calling the procedure'),
+    ('INTERNAL_ERROR', '500-61', 'ERROR', False, 'The server failed unexpectedly while handling the request'),
     ('TOO_MANY_CONNECTIONS', '503-1', 'ERROR', False, 'Max number of connections reached'),
     ('NO_QUORUM', '503-2', 'ERROR', True, 'Cluster does not have a write quorum'),
     ('REPLICATION_TIMEOUT', '503-3', 'ERROR', False, 'Timed out waiting for the replication quorum'),
@@ -402,7 +426,7 @@ ERROR_CODES = (
     ('COLLECTION_NOT_READY', '503-10', 'ERROR', True, 'The collection has not reached this node yet, retry shortly'),
     ('SERVER_SHUTTING_DOWN', '503-13', 'ERROR', False, 'The server is shutting down, retry against another node or later'),
     ('TOO_MANY_UNAUTHENTICATED_CONNECTIONS', '503-14', 'ERROR', False, 'Too many unauthenticated connections from this address'),
-    ('LISTEN_RETAINED_BYTES_EXHAUSTED', '503-15', 'ERROR', False, 'The server holds the maximum bytes of listen registrations, retry later'),
+    ('LISTEN_BUDGET_EXHAUSTED', '503-15', 'ERROR', False, 'The server holds the maximum bytes of listen registrations, retry later'),
     ('BACKGROUND_BACKLOG', '503-16', 'ERROR', True, 'The background index queue is full and nothing was written; retry shortly'),
     ('RESPONSE_BUDGET_EXHAUSTED', '503-17', 'ERROR', True, 'The server holds the maximum bytes of unsent responses; retry shortly'),
     ('COLLECTION_FENCED', '503-18', 'ERROR', True, 'The collection is held by a committed transaction that has not finished applying; retry shortly'),

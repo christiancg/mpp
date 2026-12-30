@@ -23,7 +23,7 @@ same compose network as the engine, so no traffic goes through the Docker Deskto
 | `--cpus` | `2` | CPUs per engine container, pinned to cpuset `0..cpus-1`; the client gets the rest |
 | `--memory` | `4g` | memory per engine container, swap disabled |
 | `--durability` | `relaxed` | `relaxed` or `synced`, applied to every engine (see below) |
-| `--heap-percent` | `35` | `-XX:MaxRAMPercentage` of the mpp container; `maxMemory` is set to half the heap |
+| `--heap-percent` | `35` | `-XX:MaxRAMPercentage` of the mpp container; `cacheMaxBytes` is set to half the heap |
 | `--java-opts=...` | none | extra JVM flags for mpp; use the equals sign, since a value starting with a dash reads as a flag |
 | `--keep` | off | leave the last engine running afterwards |
 | `--no-build` | off | reuse the built `mpp-bench-server` and `mpp-bench-client` images |
@@ -33,7 +33,7 @@ Every other flag goes to `bench_client.py`: `--docs` (100000), `--batch` (500), 
 `--phases` (a comma-separated subset; `bulk_insert` always runs, since it loads the data).
 
 The mpp server runs G1, like the Docker image, and logs its collections to `/tmp/gc.log`. The G1 pause and full GC
-rows of `summary.md` come from that log. Results from before the bench moved from a 70% heap with a 2 GiB `maxMemory`
+rows of `summary.md` come from that log. Results from before the bench moved from a 70% heap with a 2 GiB `cacheMaxBytes`
 to the current defaults have a memory column that isn't comparable with later runs.
 
 ## What makes it fair
@@ -44,7 +44,7 @@ to the current defaults have a memory column that isn't comparable with later ru
 
   | Engine | Setting | Share of `--memory` |
   |---|---|---|
-  | mpp | `-XX:MaxRAMPercentage` / `maxMemory` | `--heap-percent` heap / half of it as cache |
+  | mpp | `-XX:MaxRAMPercentage` / `cacheMaxBytes` | `--heap-percent` heap / half of it as cache |
   | MySQL | `innodb_buffer_pool_size` | 50% |
   | PostgreSQL | `shared_buffers` / `effective_cache_size` | 25% / 75% |
   | MongoDB | `wiredTigerCacheSizeGB` | 50% of (memory - 1 GiB), its default formula |

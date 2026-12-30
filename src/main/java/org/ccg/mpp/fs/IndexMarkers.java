@@ -139,20 +139,20 @@ public final class IndexMarkers {
     }
 
     private void ensureLoaded() {
-        final var dbPath = paths.dbPath();
-        if (dbPath == null || dbPath.equals(loadedFor)) {
+        final var dataPath = paths.dataPath();
+        if (dataPath == null || dataPath.equals(loadedFor)) {
             return;
         }
         loadLock.lock();
         try {
-            if (dbPath.equals(loadedFor)) {
+            if (dataPath.equals(loadedFor)) {
                 return;
             }
             marked.clear();
             for (final var collection : liveCollections()) {
                 loadCollection(collection.getParentFile().getName(), collection);
             }
-            loadedFor = dbPath;
+            loadedFor = dataPath;
         } finally {
             loadLock.unlock();
         }
@@ -176,7 +176,7 @@ public final class IndexMarkers {
 
     private List<File> liveCollections() {
         final var result = new ArrayList<File>();
-        final var projects = new File(paths.dbPath()).listFiles(FolderQuarantine::isLiveFolder);
+        final var projects = new File(paths.dataPath()).listFiles(FolderQuarantine::isLiveFolder);
         if (projects == null) {
             return result;
         }

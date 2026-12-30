@@ -100,7 +100,7 @@ public class FileOperationHelperTest {
         }
         final var written = assertInstanceOf(WriteFileResponse.class,
                 write("/bin/all.bytes", Base64.getEncoder().encodeToString(binary), null, null));
-        assertEquals(256, written.getSize());
+        assertEquals(256, written.getSizeBytes());
         final var back = assertInstanceOf(ReadFileResponse.class, read("/bin/all.bytes", null, 0, null));
         assertEquals(Base64.getEncoder().encodeToString(binary), back.getContent());
         assertEquals(FileEncoding.BASE64, back.getEncoding());
@@ -120,7 +120,7 @@ public class FileOperationHelperTest {
         final var first = assertInstanceOf(ReadFileResponse.class, read("/log", "utf8", 0, 100L));
         assertEquals("abcd", first.getContent());
         assertFalse(first.isEof());
-        assertEquals(6, first.getSize());
+        assertEquals(6, first.getSizeBytes());
         final var rest = assertInstanceOf(ReadFileResponse.class, read("/log", "utf8", 4, 2L));
         assertEquals("ef", rest.getContent());
         assertTrue(rest.isEof());
@@ -185,7 +185,7 @@ public class FileOperationHelperTest {
         Configuration.getInstance().override(ConfigKey.FILES_MAX_FILE_BYTES, "2b");
         assertCode(ErrorCode.FILE_TOO_LARGE, writeText("/big", "xyz"));
         Configuration.getInstance().override(ConfigKey.MAX_FILE_ENTRIES_PER_PROJECT, "1");
-        assertCode(ErrorCode.FILE_QUOTA_EXCEEDED, writeText("/second", ""));
+        assertCode(ErrorCode.PROJECT_FILE_QUOTA_EXCEEDED, writeText("/second", ""));
         final var unknown = new StatFileRequest("nosuchproject");
         unknown.setPath("/x");
         assertCode(ErrorCode.PROJECT_NOT_FOUND, FileOperationHelper.process(unknown));
@@ -197,7 +197,7 @@ public class FileOperationHelperTest {
         request.setPath("/raw");
         request.setRawContent("raw bytes".getBytes(StandardCharsets.UTF_8));
         final var response = assertInstanceOf(WriteFileResponse.class, FileOperationHelper.process(request));
-        assertEquals(9, response.getSize());
+        assertEquals(9, response.getSizeBytes());
         assertEquals(OperationStatus.OK, response.getStatus());
         assertNull(response.getErrorCode());
     }

@@ -36,17 +36,17 @@ public class StaticMountRecordsTest extends AdminRecordTestBase {
         final var body = new StaticMountDefinition("site", serving, true, "alice", null, 1L, 0L, 0L, "alice")
                 .toJsonObject();
         body.addProperty("writeVersion", Long.toString(version));
-        return new AdminRecord(AdminRecordKey.mount(TestGlobals.PROJECT, "site"), version, body);
+        return new AdminRecord(AdminRecordKey.staticMount(TestGlobals.PROJECT, "site"), version, body);
     }
 
     @Test
     public void test_a_replicated_mount_is_stored_cached_and_served() throws Exception {
         AdminRecordMerge.apply(List.of(mount("/shop", clock.next())), true);
 
-        assertNotNull(cache.getMount(TestGlobals.PROJECT, "site"));
+        assertNotNull(cache.getStaticMount(TestGlobals.PROJECT, "site"));
         assertNotNull(fs.metadataFiles().readStaticMount(TestGlobals.PROJECT, "site"));
         assertEquals("site", mountTable.match(TestGlobals.PROJECT, List.of("shop", "a.css")).mount().getName());
-        final var key = AdminRecordKey.mount(TestGlobals.PROJECT, "site");
+        final var key = AdminRecordKey.staticMount(TestGlobals.PROJECT, "site");
         assertTrue(AdminRecords.all().stream().anyMatch(record -> record.key().equals(key)));
         assertEquals("/shop",
                 Objects.requireNonNull(AdminRecords.live(key)).body().get("pathPrefix").asJsonString().getValue());
@@ -57,7 +57,7 @@ public class StaticMountRecordsTest extends AdminRecordTestBase {
         AdminRecordMerge.apply(List.of(mount("/shop", clock.next())), true);
         AdminRecordMerge.apply(List.of(mount("/store", clock.next())), true);
 
-        assertEquals("/store", cache.getMount(TestGlobals.PROJECT, "site").getPathPrefix());
+        assertEquals("/store", cache.getStaticMount(TestGlobals.PROJECT, "site").getPathPrefix());
         assertNull(mountTable.match(TestGlobals.PROJECT, List.of("shop", "a.css")));
         assertNotNull(mountTable.match(TestGlobals.PROJECT, List.of("store", "a.css")));
     }
@@ -65,11 +65,11 @@ public class StaticMountRecordsTest extends AdminRecordTestBase {
     @Test
     public void test_a_replicated_tombstone_removes_the_mount() throws Exception {
         AdminRecordMerge.apply(List.of(mount("/shop", clock.next())), true);
-        final var key = AdminRecordKey.mount(TestGlobals.PROJECT, "site");
+        final var key = AdminRecordKey.staticMount(TestGlobals.PROJECT, "site");
 
         AdminRecordMerge.apply(List.of(tombstone(key, clock.next())), true);
 
-        assertNull(cache.getMount(TestGlobals.PROJECT, "site"));
+        assertNull(cache.getStaticMount(TestGlobals.PROJECT, "site"));
         assertNull(fs.metadataFiles().readStaticMount(TestGlobals.PROJECT, "site"));
         assertNull(mountTable.match(TestGlobals.PROJECT, List.of("shop", "a.css")));
     }
@@ -78,7 +78,7 @@ public class StaticMountRecordsTest extends AdminRecordTestBase {
     public void test_an_invalid_replicated_definition_is_stored_but_never_served() {
         AdminRecordMerge.apply(List.of(mount("/shop", "no-cache\r\nSet-Cookie: x=1", clock.next())), true);
 
-        assertNotNull(cache.getMount(TestGlobals.PROJECT, "site"));
+        assertNotNull(cache.getStaticMount(TestGlobals.PROJECT, "site"));
         assertNull(mountTable.match(TestGlobals.PROJECT, List.of("shop", "a.css")));
 
         AdminRecordMerge.apply(List.of(mount("/shop/..", clock.next())), true);
@@ -97,7 +97,7 @@ public class StaticMountRecordsTest extends AdminRecordTestBase {
 
     @Test
     public void test_saving_and_deleting_name_the_record_they_touch() {
-        final var key = AdminRecordKey.mount(TestGlobals.PROJECT, "site");
+        final var key = AdminRecordKey.staticMount(TestGlobals.PROJECT, "site");
 
         assertEquals(List.of(key),
                 AdminRecordKey.touchedBy(new SaveStaticMountRequest(TestGlobals.PROJECT, "site", "/", "/public")));

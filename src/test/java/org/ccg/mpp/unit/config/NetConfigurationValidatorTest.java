@@ -14,7 +14,8 @@ import org.junit.jupiter.api.io.TempDir;
 
 public class NetConfigurationValidatorTest {
     private static List<String> netErrors(Map<String, String> config) {
-        return ConfigurationValidator.validate(config).stream().filter(error -> error.startsWith("scriptNet")).toList();
+        return ConfigurationValidator.validate(config).stream()
+                .filter(error -> (error.startsWith("scriptNet") || error.startsWith("maxSocketsPer"))).toList();
     }
 
     private static List<String> netErrors(Path folder, String key, String value) {
@@ -29,7 +30,7 @@ public class NetConfigurationValidatorTest {
         assertEquals("*", ConfigKey.SCRIPT_NET_ALLOWLIST.defaultValue());
         assertEquals("5000", ConfigKey.SCRIPT_NET_CONNECT_TIMEOUT_MS.defaultValue());
         assertEquals("5000", ConfigKey.SCRIPT_NET_READ_TIMEOUT_MS.defaultValue());
-        assertEquals("8", ConfigKey.SCRIPT_NET_MAX_SOCKETS.defaultValue());
+        assertEquals("8", ConfigKey.MAX_SOCKETS_PER_RUN.defaultValue());
         assertEquals("64Mb", ConfigKey.SCRIPT_NET_MAX_BYTES.defaultValue());
     }
 
@@ -55,7 +56,7 @@ public class NetConfigurationValidatorTest {
     public void test_the_numeric_keys_are_bounded(@TempDir Path folder) {
         assertEquals(1, netErrors(folder, "scriptNetConnectTimeoutMs", "0").size());
         assertEquals(1, netErrors(folder, "scriptNetReadTimeoutMs", "0").size());
-        assertEquals(1, netErrors(folder, "scriptNetMaxSockets", "0").size());
+        assertEquals(1, netErrors(folder, "maxSocketsPerRun", "0").size());
         assertEquals(1, netErrors(folder, "scriptNetMaxBytes", "0").size());
         assertEquals(1, netErrors(folder, "scriptNetEnabled", "maybe").size());
     }

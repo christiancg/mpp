@@ -1,7 +1,7 @@
 package org.ccg.mpp.cluster.msg;
 
 public class TriggerRunRow {
-    private String runId;
+    private String triggerRunId;
     private String status;
     private String project;
     private String collection;
@@ -17,9 +17,9 @@ public class TriggerRunRow {
     public TriggerRunRow() {
     }
 
-    public TriggerRunRow(String runId, String status, String project, String collection, String triggerName,
+    public TriggerRunRow(String triggerRunId, String status, String project, String collection, String triggerName,
             String procedureName, String event, int attempts, String lastError, long firedAt, long nextAttemptAt) {
-        this.runId = runId;
+        this.triggerRunId = triggerRunId;
         this.status = status;
         this.project = project;
         this.collection = collection;
@@ -32,8 +32,8 @@ public class TriggerRunRow {
         this.nextAttemptAt = nextAttemptAt;
     }
 
-    public String getRunId() {
-        return runId;
+    public String getTriggerRunId() {
+        return triggerRunId;
     }
 
     public String getStatus() {

@@ -28,7 +28,7 @@ Appends to a file, creating it and its parents when missing.
 
 ## upload
 
-Writes a file of any size from a stream. The source is cut into 4 MB chunks written to a hidden sibling,
+Writes a file of any size from a stream. The source is cut into 4 MiB chunks written to a hidden sibling,
 `.{name}.upload-{8 random characters}` in the target's directory (the first chunk creates it, the rest append), which a
 final move then puts in place of the target, so readers see either the old file or the whole new one. When any step
 fails the sibling is deleted, on a best-effort basis, and the failure is rethrown.

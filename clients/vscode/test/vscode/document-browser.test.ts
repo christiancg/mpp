@@ -20,7 +20,7 @@ function target(connection = world.options.connection): BrowserTarget {
 }
 
 function form(overrides: Partial<BrowseForm> = {}): BrowseForm {
-    return { conditions: [], match: "all", sort: { field: "_id", order: "ASC" }, limit: 2, ...overrides };
+    return { conditions: [], match: "all", sort: { field: "_id", order: "ASC" }, pageSize: 2, ...overrides };
 }
 
 function page(reply: BrowserReply): PageReply {
@@ -51,7 +51,7 @@ suite("document browser", () => {
         await world.client
             .admin()
             .users()
-            .create(READER, READER_PASSWORD, { projects: { [world.project]: "READ" } });
+            .create(READER, READER_PASSWORD, { projectPermissions: { [world.project]: "READ" } });
         await world.addConnection(
             { name: READER, host: "localhost", port: world.server.port, username: READER },
             READER_PASSWORD,
@@ -75,7 +75,7 @@ suite("document browser", () => {
         const third = page(await browse({}, 4));
         assert.deepEqual(third.table.ids, ["o5"]);
         assert.equal(third.hasMore, false);
-        const shipped = form({ conditions: [{ field: "status", operator: "=", value: "shipped" }], limit: 10 });
+        const shipped = form({ conditions: [{ field: "status", operator: "=", value: "shipped" }], pageSize: 10 });
         const filtered = page(await browse(shipped));
         assert.deepEqual(filtered.table.ids, ["o2", "o4"]);
         assert.equal(filtered.matching, 2);
@@ -117,15 +117,19 @@ suite("document browser", () => {
     });
 
     test("bulk changes need a condition and are confirmed with the count", async () => {
-        const shipped = form({ conditions: [{ field: "status", operator: "=", value: "shipped" }], limit: 10 });
-        const unfiltered = await world.api.documents.handle(target(), { kind: "deleteMatching", ...form(), patch: "" });
+        const shipped = form({ conditions: [{ field: "status", operator: "=", value: "shipped" }], pageSize: 10 });
+        const unfiltered = await world.api.documents.handle(target(), {
+            kind: "deleteMatching",
+            ...form(),
+            fields: "",
+        });
         assert.deepEqual(unfiltered, { kind: "failure", message: "Delete Matching needs at least one condition" });
         let updated: BrowserReply | undefined;
         const update = await withAnswers(["Update"], async () => {
             updated = await world.api.documents.handle(target(), {
                 kind: "updateMatching",
                 ...shipped,
-                patch: '{"archived": true}',
+                fields: '{"archived": true}',
             });
         });
         assert.deepEqual(update.warnings, ['Update 2 documents of orders with "{\\"archived\\": true}"?']);
@@ -133,11 +137,11 @@ suite("document browser", () => {
         assert.equal((await world.client.project(world.project).collection("orders").findById("o2"))?.archived, true);
         let deleted: BrowserReply | undefined;
         const removal = await withAnswers(["Delete"], async () => {
-            deleted = await world.api.documents.handle(target(), { kind: "deleteMatching", ...shipped, patch: "" });
+            deleted = await world.api.documents.handle(target(), { kind: "deleteMatching", ...shipped, fields: "" });
         });
         assert.deepEqual(removal.warnings, ["Delete 2 documents from orders?"]);
         assert.equal(page(deleted ?? { kind: "done" }).matching, 0);
-        assert.equal(page(await browse({ limit: 10 })).matching, 3);
+        assert.equal(page(await browse({ pageSize: 10 })).matching, 3);
         await seed();
     });
 
@@ -149,7 +153,7 @@ suite("document browser", () => {
         const read = await world.api.documents.handle(target(READER), { kind: "pipeline", text });
         assert.ok(read.kind === "pipeline");
         assert.deepEqual(read.table?.cells, [["5"]]);
-        assert.deepEqual(page(await browse({ limit: 10 }, 0, READER)).table.ids, ["o1", "o2", "o3", "o4", "o5"]);
+        assert.deepEqual(page(await browse({ pageSize: 10 }, 0, READER)).table.ids, ["o1", "o2", "o3", "o4", "o5"]);
     });
 
     test("Explain shows the analysis in both modes", explainBothModes);
@@ -244,7 +248,7 @@ async function followLive(): Promise<void> {
     const on = await world.api.documents.handle(target(), { kind: "live", ...form(), on: true });
     assert.deepEqual(on, { kind: "live", on: true, notice: undefined });
     await following();
-    await world.api.documents.handle(target(), { kind: "browse", ...form({ limit: 3 }), skip: 0 });
+    await world.api.documents.handle(target(), { kind: "browse", ...form({ pageSize: 3 }), skip: 0 });
     await following();
     const off = await world.api.documents.handle(target(), { kind: "live", ...form(), on: false });
     assert.deepEqual(off, { kind: "live", on: false, notice: undefined });

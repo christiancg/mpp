@@ -47,7 +47,7 @@ public class PageVacuumTest {
     }
 
     private List<PkIndexEntry> pageRows() throws IOException {
-        return PageRows.of(rf.fx.store, null, PROJECT, COLL, 0);
+        return PagePkRows.of(rf.fx.store, null, PROJECT, COLL, 0);
     }
 
     @Test
@@ -172,7 +172,7 @@ public class PageVacuumTest {
     }
 
     private static PageOccupancy occupancyOf(List<PkIndexEntry> pageRows) {
-        return new PageOccupancy(PageRows.liveBytes(pageRows), pageRows.size());
+        return new PageOccupancy(PagePkRows.liveBytes(pageRows), pageRows.size());
     }
 
     private static Set<String> entriesOf(List<PkIndexEntry> rows) {
@@ -203,7 +203,7 @@ public class PageVacuumTest {
             }
             final var rows = fixture.fx.indexedRows();
             for (final var page : List.of(0L, 1L)) {
-                final var walk = PageRows.of(fixture.fx.store, rows, PROJECT, COLL, page);
+                final var walk = PagePkRows.of(fixture.fx.store, rows, PROJECT, COLL, page);
                 final var lines = PageLines.recordsOf(fixture.fx.page(page), 0L);
 
                 final var found = PageVacuum.rowsOfLines(lines, rows, page, occupancyOf(walk));

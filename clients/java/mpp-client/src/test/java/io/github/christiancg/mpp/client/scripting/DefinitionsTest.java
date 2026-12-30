@@ -115,7 +115,7 @@ public class DefinitionsTest {
     @Test
     public void test_a_middleware_definition_exposes_its_fields() {
         final var inline = ProcedureDefinition.builder("p", "return 1;").build();
-        final var match = MiddlewareMatch.of(MiddlewareCriteria.builder().pathPrefix("/orders").build());
+        final var match = MiddlewareMatch.builder().pathPrefix("/orders").build();
         final var middleware = MiddlewareDefinition.builder("m", MiddlewarePhase.EGRESS).order(5).match(match)
                 .procedure(inline).timeout(Duration.ofSeconds(2)).description("d").enabled(false).ifVersion(3).build();
         assertEquals("m", middleware.name());
@@ -147,8 +147,11 @@ public class DefinitionsTest {
         assertEquals(List.of(EntrypointMethod.PUT), criteria.methods());
         assertEquals(List.of("a", "b"), criteria.entrypoints());
         assertEquals(List.of(MiddlewareTarget.ENTRYPOINT, MiddlewareTarget.UNROUTED), criteria.targets());
-        final var match = MiddlewareMatch.of(empty, criteria);
-        assertEquals(empty, match.include());
+        final var match = MiddlewareMatch.builder().exclude(criteria).build();
+        assertTrue(match.methods().isEmpty());
+        assertTrue(match.pathPrefix().isEmpty());
+        assertTrue(match.entrypoints().isEmpty());
+        assertTrue(match.targets().isEmpty());
         assertEquals(List.of(criteria), match.exclude());
     }
 
@@ -170,11 +173,11 @@ public class DefinitionsTest {
                 .project("shop", DataPermission.READ).collection("shop", "orders", DataPermission.READ_WRITE)
                 .script("shop", ScriptPermission.NONE).build();
         assertTrue(permissions.admin());
-        assertEquals(Set.of(GlobalPermission.DROP_PROJECT), permissions.global());
-        assertEquals(Map.of("shop", DataPermission.READ), permissions.projects());
-        assertEquals(Map.of("shop|orders", DataPermission.READ_WRITE), permissions.collections());
-        assertEquals(Map.of("shop", ScriptPermission.NONE), permissions.scripts());
-        assertUnmodifiable(permissions.projects());
+        assertEquals(Set.of(GlobalPermission.DROP_PROJECT), permissions.globalPermissions());
+        assertEquals(Map.of("shop", DataPermission.READ), permissions.projectPermissions());
+        assertEquals(Map.of("shop|orders", DataPermission.READ_WRITE), permissions.collectionPermissions());
+        assertEquals(Map.of("shop", ScriptPermission.NONE), permissions.scriptPermissions());
+        assertUnmodifiable(permissions.projectPermissions());
     }
 
     private static void assertUnmodifiable(Map<?, ?> map) {

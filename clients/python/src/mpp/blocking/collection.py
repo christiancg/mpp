@@ -52,23 +52,23 @@ class Collection(Generic[T, R]):
     def bulk_insert(self, values: Sequence[T]) -> BulkSaveResult:
         return self._runtime.run(self._inner.bulk_insert(values))
 
-    def find_by_id(self, document_id: str, *, dirty_read: bool = False) -> R | None:
-        return self._runtime.run(self._inner.find_by_id(document_id, dirty_read=dirty_read))
+    def find_by_id(self, id_: str, *, dirty_read: bool = False) -> R | None:
+        return self._runtime.run(self._inner.find_by_id(id_, dirty_read=dirty_read))
 
-    def update_where(self, filter_: Filter, fields: Document) -> int:
-        return self._runtime.run(self._inner.update_where(filter_, fields))
+    def update_where(self, condition: Filter, fields: Document) -> int:
+        return self._runtime.run(self._inner.update_where(condition, fields))
 
-    def update(self, filter_: Filter, changes: Update) -> int:
-        return self._runtime.run(self._inner.update(filter_, changes))
+    def update(self, condition: Filter, changes: Update) -> int:
+        return self._runtime.run(self._inner.update(condition, changes))
 
-    def update_by_id(self, document_id: str, changes: Update) -> None:
-        self._runtime.run(self._inner.update_by_id(document_id, changes))
+    def update_by_id(self, id_: str, changes: Update) -> None:
+        self._runtime.run(self._inner.update_by_id(id_, changes))
 
-    def delete(self, document_id: str) -> None:
-        self._runtime.run(self._inner.delete(document_id))
+    def delete(self, id_: str) -> None:
+        self._runtime.run(self._inner.delete(id_))
 
-    def delete_where(self, filter_: Filter) -> int:
-        return self._runtime.run(self._inner.delete_where(filter_))
+    def delete_where(self, condition: Filter) -> int:
+        return self._runtime.run(self._inner.delete_where(condition))
 
     def query(self) -> Query[R]:
         return Query(SyncTarget(self._runtime, self._ops))

@@ -15,7 +15,7 @@ Creates or replaces a procedure.
 
 ## list
 
-@param includeSource whether to include each source
+@param options optional: `includeSource`, whether to include each source
 @returns the procedures
 
 ## call

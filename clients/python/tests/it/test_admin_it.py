@@ -32,7 +32,7 @@ async def test_users_permissions_owners_and_passwords(server: ServerProcess, cli
     await client.project("admin_it").create()
     await client.project("admin_it").collection("orders").create()
     users = client.admin().users()
-    await users.create("bob", BOB_PASSWORD, Permissions(projects={"admin_it": DataPermission.READ}))
+    await users.create("bob", BOB_PASSWORD, Permissions(project_permissions={"admin_it": DataPermission.READ}))
     async with await _as_bob(server) as bob:
         orders = bob.project("admin_it").collection("orders")
         assert await orders.query().to_list() == []
@@ -44,7 +44,7 @@ async def test_users_permissions_owners_and_passwords(server: ServerProcess, cli
         await bob.change_password(BOB_PASSWORD, "Bob-Secret-5678")
     with pytest.raises(AuthenticationError):
         await _as_bob(server)
-    await users.change_permissions("bob", Permissions(projects={"admin_it": DataPermission.READ_WRITE}))
+    await users.change_permissions("bob", Permissions(project_permissions={"admin_it": DataPermission.READ_WRITE}))
     await users.set_password("bob", BOB_PASSWORD)
     async with await _as_bob(server) as writer:
         await writer.project("admin_it").collection("orders").save({"_id": "y"})

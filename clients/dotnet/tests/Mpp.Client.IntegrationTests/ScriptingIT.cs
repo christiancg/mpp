@@ -81,7 +81,7 @@ public sealed class ScriptingIT(ScriptingIT.Server fixture) : IClassFixture<Scri
         var runs = fixture.Client.Admin().TriggerRuns();
         var deadLettered = await Eventually.Until(() => runs.ListAsync(TriggerRunStatus.DeadLettered), list => list.Count > 0);
         Assert.True((await runs.ListAsync()).Count >= deadLettered.Count);
-        Assert.True(await runs.ResolveAsync(deadLettered[0].RunId, TriggerRunDecision.Discard));
+        Assert.True(await runs.ResolveAsync(deadLettered[0].TriggerRunId, TriggerRunDecision.Discard));
     }
 
     [Fact]
@@ -161,7 +161,7 @@ public sealed class ScriptingIT(ScriptingIT.Server fixture) : IClassFixture<Scri
         Assert.Equal(["auth", "cors"], listed.Select(middleware => middleware.Name));
         var authInfo = listed[0];
         Assert.Equal(("INGRESS", 10, "pass_through", true), (authInfo.Phase, authInfo.Order, authInfo.ProcedureName, authInfo.Enabled));
-        Assert.Equal("/orders", authInfo.Match!.GetString("pathPrefix"));
+        Assert.Equal("/orders", authInfo.Match!.PathPrefix);
         Assert.Null(listed[1].Match);
         var stale = await Assert.ThrowsAsync<ConflictException>(() => middlewares.SaveAsync(
             new MiddlewareDefinition("auth", MiddlewarePhase.Ingress) { ProcedureName = "pass_through", IfVersion = 5 }));
@@ -206,9 +206,8 @@ public sealed class ScriptingIT(ScriptingIT.Server fixture) : IClassFixture<Scri
         try
         {
             var match = (await middlewares.ListAsync()).Single(middleware => middleware.Name == "admin_only").Match!;
-            Assert.Equal(["FILE"], match.GetList("targets")!.Select(target => target!.ToString()));
-            var rule = Assert.IsType<Document>(match.GetList("exclude")!.Single());
-            Assert.Equal(["FILE"], rule.GetList("targets")!.Select(target => target!.ToString()));
+            Assert.Equal([MiddlewareTarget.File], match.Targets!);
+            Assert.Equal([MiddlewareTarget.File], match.Exclude!.Single().Targets!);
         }
         finally
         {

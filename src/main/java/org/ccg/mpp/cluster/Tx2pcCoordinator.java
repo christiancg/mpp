@@ -97,7 +97,7 @@ public class Tx2pcCoordinator {
             deleteCoordinatorMarkerQuietly(transactionId);
         } else {
             logger.warning("Not every participant acknowledged the commit of " + transactionId
-                    + "; keeping the coordinator marker so recovery can re-drive it");
+                    + "; keeping the commit marker so recovery can re-drive it");
         }
         finishEdge(clientId, local);
         return localApplied
@@ -146,7 +146,7 @@ public class Tx2pcCoordinator {
         }
         if (commit && !allAcked) {
             logger.warning("Not every participant acknowledged the forced commit of " + transactionId
-                    + "; keeping the coordinator marker so recovery can re-drive it");
+                    + "; keeping the commit marker so recovery can re-drive it");
         }
         return OperationResponse.ok(OperationType.RESOLVE_TRANSACTION,
                 "Transaction " + (commit ? "committed" : "aborted"));

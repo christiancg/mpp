@@ -87,6 +87,12 @@ public class MppAutoConfigurationTest {
     }
 
     @Test
+    public void test_the_retry_policy_properties_are_named_after_the_setting() {
+        runner.withPropertyValues("mpp.retry-policy.max-attempts=7")
+                .run(context -> assertEquals(7, context.getBean(ClientSettings.class).retryPolicy().maxAttempts()));
+    }
+
+    @Test
     public void test_user_beans_and_customizers_win() {
         runner.withUserConfiguration(UserSettings.class)
                 .run(context -> assertEquals(2, context.getBean(ClientSettings.class).poolSize()));

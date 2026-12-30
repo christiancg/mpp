@@ -18,7 +18,7 @@ public sealed record MapStep(ImmutableArray<MapOperation> Operations) : Pipeline
 
 public sealed record GroupByStep(string Field) : PipelineStep;
 
-public sealed record JoinStep(string Collection, string LocalField, string RemoteField, string AsField) : PipelineStep;
+public sealed record JoinStep(string Collection, string LocalField, string RemoteField, string ResultField) : PipelineStep;
 
 public sealed record CountStep : PipelineStep;
 

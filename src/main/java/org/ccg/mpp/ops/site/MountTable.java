@@ -68,7 +68,7 @@ public class MountTable {
 
     private StaticMountDefinition readOrPrevious(String projectName, String name, List<Entry> previous) {
         try {
-            return cache.getMount(projectName, name);
+            return cache.getStaticMount(projectName, name);
         } catch (RuntimeException unreadable) {
             logger.warning("Kept the previous definition of static mount '" + name + "' in project '" + projectName
                     + "': it could not be read: " + unreadable.getMessage());

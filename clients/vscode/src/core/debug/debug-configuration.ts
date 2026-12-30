@@ -128,7 +128,7 @@ export function completeConfiguration(
         } else if (active?.procedureName !== undefined) {
             filled.procedureName = active.procedureName;
         } else {
-            return "a launch configuration needs the procedure to call or the testFile to run";
+            return "a launch configuration needs a procedureName to call or a testFile to run";
         }
     }
     if (filled.testNamePatterns !== undefined && !isTextList(filled.testNamePatterns)) {

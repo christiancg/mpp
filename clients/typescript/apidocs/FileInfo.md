@@ -10,7 +10,7 @@ Its path.
 
 `FILE` or `DIRECTORY`.
 
-## size
+## sizeBytes
 
 Its size in bytes; 0 for a directory.
 

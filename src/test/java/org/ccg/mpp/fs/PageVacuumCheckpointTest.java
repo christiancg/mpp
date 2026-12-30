@@ -85,7 +85,7 @@ public class PageVacuumCheckpointTest {
                 PROJECT + Globals.COLL_IDENTIFIER_SEPARATOR + COLL);
         final var vacuum = CompletableFuture.runAsync(() -> {
             try {
-                rf.vacuum.vacuum(PROJECT, COLL, 0, PageRows.of(rf.fx.store, null, PROJECT, COLL, 0));
+                rf.vacuum.vacuum(PROJECT, COLL, 0, PagePkRows.of(rf.fx.store, null, PROJECT, COLL, 0));
             } catch (IOException e) {
                 throw new IllegalStateException(e);
             }

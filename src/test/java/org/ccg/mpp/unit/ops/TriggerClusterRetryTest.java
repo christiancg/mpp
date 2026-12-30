@@ -255,7 +255,7 @@ public class TriggerClusterRetryTest {
         saveDocumentWithValue("unreadable");
         final var runId = pendingRunFor("unreadable");
         cache.putTriggers(TestGlobals.PROJECT, TestGlobals.COLL, List.of(trigger()));
-        final var folder = new File(TestUtils.getDbPath(fs), TestGlobals.PROJECT + File.separator + ".procedures");
+        final var folder = new File(TestUtils.getDataPath(fs), TestGlobals.PROJECT + File.separator + ".procedures");
         assertTrue(folder.mkdirs() || folder.isDirectory());
         Files.writeString(new File(folder, "audit.json").toPath(), "{not json");
         cache.removeProceduresForProject(TestGlobals.PROJECT);

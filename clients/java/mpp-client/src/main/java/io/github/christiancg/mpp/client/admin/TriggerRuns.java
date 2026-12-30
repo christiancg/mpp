@@ -22,9 +22,9 @@ public final class TriggerRuns {
         return runs(context.scripts().listTriggerRuns(status));
     }
 
-    public boolean resolve(String runId, TriggerRunDecision decision) {
+    public boolean resolve(String triggerRunId, TriggerRunDecision decision) {
         return context.channel()
-                .send(Operation.RESOLVE_TRIGGER_RUN, context.scripts().resolveTriggerRun(runId, decision))
+                .send(Operation.RESOLVE_TRIGGER_RUN, context.scripts().resolveTriggerRun(triggerRunId, decision))
                 .path("resolved").asBoolean(false);
     }
 

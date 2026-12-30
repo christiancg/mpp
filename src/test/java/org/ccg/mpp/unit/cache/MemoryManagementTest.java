@@ -9,7 +9,7 @@ import org.ccg.mpp.cache.AccessKind;
 import org.ccg.mpp.cache.AdmissionDecision;
 import org.ccg.mpp.cache.Cache;
 import org.ccg.mpp.cache.CacheResidents;
-import org.ccg.mpp.cache.CacheableResource;
+import org.ccg.mpp.cache.CachedItem;
 import org.ccg.mpp.cache.MemoryManagement;
 import org.ccg.mpp.cache.UsageCounter;
 import org.ccg.mpp.config.Configuration;
@@ -31,13 +31,13 @@ public class MemoryManagementTest {
     @BeforeEach
     public void setUp() throws NoSuchFieldException, IllegalAccessException, IOException {
         TestUtils.standardInitialSetup();
-        savedMaxMemoryBytes = Configuration.getInstance().getMaxMemoryBytes();
+        savedMaxMemoryBytes = Configuration.getInstance().getCacheMaxBytes();
     }
 
     @AfterEach
     public void tearDown() throws NoSuchFieldException, IllegalAccessException {
         final var config = Configuration.getInstance();
-        TestUtils.setPrivateField(config, "maxMemoryBytes", savedMaxMemoryBytes);
+        TestUtils.setPrivateField(config, "cacheMaxBytes", savedMaxMemoryBytes);
         final var mm = IocContainer.get(MemoryManagement.class);
         mm.stopSweepThread();
         TestUtils.resetUsageCounters(TestUtils.usageTrackerOf(mm));
@@ -45,7 +45,7 @@ public class MemoryManagementTest {
     }
 
     private void setMaxMemory(long bytes) throws NoSuchFieldException, IllegalAccessException {
-        TestUtils.setPrivateField(Configuration.getInstance(), "maxMemoryBytes", bytes);
+        TestUtils.setPrivateField(Configuration.getInstance(), "cacheMaxBytes", bytes);
     }
 
     @Test
@@ -97,7 +97,7 @@ public class MemoryManagementTest {
         seedCollectionCache("userColl", 10);
         final var mm = IocContainer.get(MemoryManagement.class);
         mm.runEvictionSweep();
-        assertEquals(1, cache.listCacheableResources().size());
+        assertEquals(1, cache.listCachedItems().size());
     }
 
     @Test
@@ -107,7 +107,7 @@ public class MemoryManagementTest {
         seedCollectionCache("userColl", 10);
         final var mm = IocContainer.get(MemoryManagement.class);
         mm.runEvictionSweep();
-        assertEquals(1, cache.listCacheableResources().size());
+        assertEquals(1, cache.listCachedItems().size());
     }
 
     @Test
@@ -117,7 +117,7 @@ public class MemoryManagementTest {
         seedCollectionCache("userColl", 10);
         final var mm = IocContainer.get(MemoryManagement.class);
         mm.runEvictionSweep();
-        assertEquals(1, cache.listCacheableResources().size());
+        assertEquals(1, cache.listCachedItems().size());
     }
 
     @Test
@@ -132,7 +132,7 @@ public class MemoryManagementTest {
         }
         mm.recordAccess(AccessKind.COLLECTION, "userProject", "cold", null);
         mm.runEvictionSweep();
-        final var remaining = cache.listCacheableResources();
+        final var remaining = cache.listCachedItems();
         assertTrue(remaining.stream().noneMatch(r -> r.collName().equals("cold")), "cold should be evicted first");
     }
 
@@ -147,7 +147,7 @@ public class MemoryManagementTest {
         locks.lockRead("userProject", "lockedColl");
         try {
             mm.runEvictionSweep();
-            final var remaining = cache.listCacheableResources();
+            final var remaining = cache.listCachedItems();
             assertTrue(remaining.stream().anyMatch(r -> r.collName().equals("lockedColl")),
                     "a resource held by a reader must not be evicted");
         } finally {
@@ -165,11 +165,11 @@ public class MemoryManagementTest {
         final var mm = IocContainer.get(MemoryManagement.class);
         mm.recordAccess(AccessKind.COLLECTION, "userProject", "coll", null);
         mm.recordAccess(AccessKind.PK_INDEX, "userProject", "coll", null);
-        final var pkBytes = cache.listCacheableResources().stream().filter(r -> r.kind() == AccessKind.PK_INDEX)
-                .mapToLong(CacheableResource::estimatedSizeBytes).sum();
+        final var pkBytes = cache.listCachedItems().stream().filter(r -> r.kind() == AccessKind.PK_INDEX)
+                .mapToLong(CachedItem::estimatedSizeBytes).sum();
         setMaxMemory(pkBytes);
         mm.runEvictionSweep();
-        final var remaining = cache.listCacheableResources();
+        final var remaining = cache.listCachedItems();
         assertTrue(remaining.stream().anyMatch(r -> r.kind() == AccessKind.PK_INDEX),
                 "PK_INDEX should survive eviction");
         assertTrue(remaining.stream().noneMatch(r -> r.kind() == AccessKind.COLLECTION),
@@ -278,7 +278,7 @@ public class MemoryManagementTest {
         final var mm = IocContainer.get(MemoryManagement.class);
         mm.recordAccess(AccessKind.FIELD_INDEX, "userProject", "coll", "f|String");
         mm.runEvictionSweep();
-        final var remaining = cache.listCacheableResources();
+        final var remaining = cache.listCachedItems();
         assertTrue(remaining.stream().noneMatch(r -> r.kind() == AccessKind.FIELD_INDEX),
                 "FIELD_INDEX should be evicted under tight cap");
     }
@@ -294,7 +294,7 @@ public class MemoryManagementTest {
         sweepRunning.set(true);
         try {
             mm.runEvictionSweep();
-            assertEquals(1, cache.listCacheableResources().size());
+            assertEquals(1, cache.listCachedItems().size());
         } finally {
             sweepRunning.set(false);
         }
@@ -347,19 +347,18 @@ public class MemoryManagementTest {
     public void test_admission_check_rejects_when_caching_disabled() throws Exception {
         setMaxMemory(-1L);
         final var mm = IocContainer.get(MemoryManagement.class);
-        assertEquals(AdmissionDecision.REJECT, mm.admissionCheck(1L));
+        assertEquals(AdmissionDecision.REFUSE, mm.admissionCheck(1L));
     }
 
     @Test
     public void test_admission_check_rejects_when_admission_would_exceed_cap() throws Exception {
         final var cache = IocContainer.get(Cache.class);
         seedCollectionCache("coll", 10);
-        final var existing = cache.listCacheableResources().stream().mapToLong(CacheableResource::estimatedSizeBytes)
-                .sum();
+        final var existing = cache.listCachedItems().stream().mapToLong(CachedItem::estimatedSizeBytes).sum();
         setMaxMemory(existing + 100L);
         final var mm = IocContainer.get(MemoryManagement.class);
         assertEquals(AdmissionDecision.ADMIT, mm.admissionCheck(50L));
-        assertEquals(AdmissionDecision.REJECT, mm.admissionCheck(200L));
+        assertEquals(AdmissionDecision.REFUSE, mm.admissionCheck(200L));
     }
 
     @Test
@@ -383,7 +382,7 @@ public class MemoryManagementTest {
         seedCollectionCache("userColl", 10);
         final var mm = IocContainer.get(MemoryManagement.class);
         mm.ensureHeadroomForBytes(100L);
-        assertEquals(1, cache.listCacheableResources().size());
+        assertEquals(1, cache.listCachedItems().size());
     }
 
     @Test
@@ -393,7 +392,7 @@ public class MemoryManagementTest {
         seedCollectionCache("userColl", 10);
         final var mm = IocContainer.get(MemoryManagement.class);
         mm.ensureHeadroomForBytes(1_000_000L);
-        assertEquals(1, cache.listCacheableResources().size());
+        assertEquals(1, cache.listCachedItems().size());
     }
 
     @Test
@@ -403,7 +402,7 @@ public class MemoryManagementTest {
         seedCollectionCache("userColl", 10);
         final var mm = IocContainer.get(MemoryManagement.class);
         mm.ensureHeadroomForBytes(1_000_000L);
-        assertEquals(1, cache.listCacheableResources().size());
+        assertEquals(1, cache.listCachedItems().size());
     }
 
     @Test
@@ -418,7 +417,7 @@ public class MemoryManagementTest {
         mm.recordAccess(AccessKind.COLLECTION, "userProject", "cold", null);
         setMaxMemory(1L);
         mm.ensureHeadroomForBytes(1L);
-        final var remaining = cache.listCacheableResources();
+        final var remaining = cache.listCachedItems();
         assertTrue(remaining.stream().noneMatch(r -> r.collName().equals("cold")),
                 "cold should be evicted first to make headroom");
     }

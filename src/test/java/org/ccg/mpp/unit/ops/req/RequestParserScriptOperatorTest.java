@@ -6,7 +6,7 @@ import org.ccg.mpp.ops.req.AggregateRequest;
 import org.ccg.mpp.ops.req.RequestParser;
 import org.ccg.mpp.ops.req.agg.AggregationStepType;
 import org.ccg.mpp.ops.req.agg.OperatorType;
-import org.ccg.mpp.ops.req.agg.mid_operators.MidOperationType;
+import org.ccg.mpp.ops.req.agg.mid_operators.MidOperatorType;
 import org.ccg.mpp.ops.req.agg.mid_operators.ScriptMidOperator;
 import org.ccg.mpp.ops.req.agg.operators.ConjunctionOperator;
 import org.ccg.mpp.ops.req.agg.operators.ScriptOperator;
@@ -39,7 +39,7 @@ public class RequestParserScriptOperatorTest {
                 + "\"operator\":{\"type\":\"SCRIPT\",\"script\":\"export default (doc) => doc.price;\"}}]}");
         final var step = (MapAggregationStep) request.getPipeline().getFirst();
         final var operator = ((AddFieldMapOperator) step.getOperators().getFirst()).getOperator();
-        assertEquals(MidOperationType.SCRIPT, operator.getType());
+        assertEquals(MidOperatorType.SCRIPT, operator.getType());
         assertEquals("export default (doc) => doc.price;", ((ScriptMidOperator) operator).getSource());
     }
 

@@ -125,7 +125,7 @@ public sealed record MiddlewareInfo(
     string Name,
     string Phase,
     int Order,
-    Document? Match,
+    MiddlewareMatch? Match,
     string ProcedureName,
     long TimeoutMs,
     bool Enabled,

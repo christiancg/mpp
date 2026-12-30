@@ -10,7 +10,7 @@ import org.ccg.mpp.ejson.elements.JsonString;
 import org.ccg.mpp.ops.req.FieldAssignment;
 import org.ccg.mpp.ops.req.SaveRequest;
 import org.ccg.mpp.ops.req.agg.mid_operators.ArrayParamMidOperator;
-import org.ccg.mpp.ops.req.agg.mid_operators.MidOperationType;
+import org.ccg.mpp.ops.req.agg.mid_operators.MidOperatorType;
 import org.ccg.mpp.ops.req.agg.mid_operators.ScriptMidOperator;
 import org.ccg.mpp.ops.req.agg.step.FilterAggregationStep;
 import org.ccg.mpp.utils.JsonUtils;
@@ -153,7 +153,7 @@ public final class FieldChangeValidator {
     private static ValidationResult validateOperator(FieldAssignment.Computed computed) {
         final var operator = AggregationStepValidator.validateMidOperator(computed.operator());
         if (!operator.isValid() || !(computed.operator() instanceof ArrayParamMidOperator arithmetic)
-                || arithmetic.getType() == MidOperationType.CONCAT) {
+                || arithmetic.getType() == MidOperatorType.CONCAT) {
             return operator;
         }
         for (final var operand : arithmetic.getOperands()) {

@@ -12,6 +12,6 @@ as their `sourceHash`.
 Where each breakpoint landed, in the order they were sent; a script that does not parse leaves every one unverified,
 with the syntax error as its message.
 
-## nodes
+## nodeIds
 
-The nodes the session is installed on.
+The ids of the nodes the session is installed on.

@@ -28,9 +28,9 @@ public class LiveStreamDirectory {
         final var self = membershipService.getSelf();
         for (final var member : membershipService.membershipView().peers(self)) {
             for (final var count : requestCounts(member.address())) {
-                if (NameValidations.isName(count.getProject()) && NameValidations.isName(count.getEntrypoint())
+                if (NameValidations.isName(count.getProject()) && NameValidations.isName(count.getEntrypointName())
                         && count.getOpen() > 0) {
-                    counts.computeIfAbsent(count.getProject(), _ -> new TreeMap<>()).merge(count.getEntrypoint(),
+                    counts.computeIfAbsent(count.getProject(), _ -> new TreeMap<>()).merge(count.getEntrypointName(),
                             count.getOpen(), Integer::sum);
                 }
             }
@@ -59,11 +59,11 @@ public class LiveStreamDirectory {
 
     public int localClose(LiveStreamsPayload request) {
         if (request == null || request.getProject() != null && !NameValidations.isName(request.getProject())
-                || request.getEntrypoint() != null && !NameValidations.isName(request.getEntrypoint())) {
+                || request.getEntrypointName() != null && !NameValidations.isName(request.getEntrypointName())) {
             logger.warning("Refused a live stream close request from a peer: invalid project or entrypoint name");
             return 0;
         }
-        return liveStreams.closeMatching(request.getProject(), request.getEntrypoint());
+        return liveStreams.closeMatching(request.getProject(), request.getEntrypointName());
     }
 
     private List<LiveStreamCount> requestCounts(NodeAddress address) {

@@ -21,8 +21,8 @@ import org.ccg.mpp.ops.req.DeleteResourceRequest;
 import org.ccg.mpp.ops.req.SaveResourceRequest;
 import org.ccg.mpp.ops.resource.ResourceKey;
 import org.ccg.mpp.ops.resource.SealingKey;
-import org.ccg.mpp.ops.resource.ServiceHooks;
 import org.ccg.mpp.ops.resource.ServiceLifecycle;
+import org.ccg.mpp.ops.resource.ServiceLifecycleHolder;
 import org.ccg.mpp.test.TestGlobals;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -31,7 +31,7 @@ import org.junit.jupiter.api.Test;
 public class ResourceRecordsTest extends AdminRecordTestBase {
     private static final String NAME = "pgPool";
     private final ResourceCache resources = IocContainer.get(ResourceCache.class);
-    private final ServiceHooks serviceHooks = IocContainer.get(ServiceHooks.class);
+    private final ServiceLifecycleHolder serviceHooks = IocContainer.get(ServiceLifecycleHolder.class);
     private final ResourceKey resourceKey = IocContainer.get(ResourceKey.class);
     private final EJson eJson = IocContainer.get(EJson.class);
     private final List<String> retired = new ArrayList<>();

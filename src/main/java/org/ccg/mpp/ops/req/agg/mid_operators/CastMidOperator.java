@@ -6,15 +6,15 @@ public class CastMidOperator extends BaseMidOperator {
     private String customTypeName;
 
     public CastMidOperator(String field, CastToType toType) {
-        super(MidOperationType.CAST);
+        super(MidOperatorType.CAST);
         this.field = field;
         this.toType = toType;
     }
 
     public CastMidOperator(String field, String customTypeName) {
-        super(MidOperationType.CAST);
+        super(MidOperatorType.CAST);
         this.field = field;
-        this.toType = CastToType.JSON_CUSTOM;
+        this.toType = CastToType.CUSTOM;
         this.customTypeName = customTypeName;
     }
 

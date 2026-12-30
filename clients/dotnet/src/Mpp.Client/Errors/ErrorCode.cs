@@ -24,13 +24,13 @@ public sealed class ErrorCode
     public static readonly ErrorCode InvalidTrigger = new("400-14", "INVALID_TRIGGER", Status.Error, false, "The trigger definition is not valid");
     public static readonly ErrorCode ScriptResultTooLarge = new("400-15", "SCRIPT_RESULT_TOO_LARGE", Status.Error, false, "Script result exceeds the maximum allowed size");
     public static readonly ErrorCode InvalidSchedule = new("400-16", "INVALID_SCHEDULE", Status.Error, false, "The schedule definition is not valid");
-    public static readonly ErrorCode TooManySchedules = new("400-17", "TOO_MANY_SCHEDULES", Status.Error, false, "The project already has the maximum number of schedules");
+    public static readonly ErrorCode TooManySchedules = new("400-17", "TOO_MANY_SCHEDULES", Status.Error, false, "The project has the maximum number of schedules");
     public static readonly ErrorCode ImportNotFound = new("400-18", "IMPORT_NOT_FOUND", Status.Error, false, "The source imports a procedure or shared module that does not exist");
     public static readonly ErrorCode ScriptNotAllowedInListen = new("400-19", "SCRIPT_NOT_ALLOWED_IN_LISTEN", Status.Error, false, "A SCRIPT operator is not allowed in a LISTEN pipeline");
     public static readonly ErrorCode ScriptResultPending = new("400-20", "SCRIPT_RESULT_PENDING", Status.Error, false, "The script's result promise never settled");
     public static readonly ErrorCode BeforeTriggerRejected = new("400-21", "BEFORE_TRIGGER_REJECTED", Status.Error, false, "A before trigger rejected this write");
     public static readonly ErrorCode RequestTooLarge = new("400-22", "REQUEST_TOO_LARGE", Status.Error, false, "The request exceeds the maximum allowed size");
-    public static readonly ErrorCode SchemaValidationBudgetExceeded = new("400-23", "SCHEMA_VALIDATION_BUDGET_EXCEEDED", Status.Error, false, "Schema validation exceeded its evaluation budget");
+    public static readonly ErrorCode SchemaValidationStepBudgetExceeded = new("400-23", "SCHEMA_VALIDATION_STEP_BUDGET_EXCEEDED", Status.Error, false, "Schema validation exceeded its step budget");
     public static readonly ErrorCode SchemaTooComplex = new("400-24", "SCHEMA_TOO_COMPLEX", Status.Error, false, "The schema expands past the complexity limit");
     public static readonly ErrorCode TooManyListens = new("400-25", "TOO_MANY_LISTENS", Status.Error, false, "Too many listen registrations");
     public static readonly ErrorCode TransactionTooLarge = new("400-26", "TRANSACTION_TOO_LARGE", Status.Error, false, "The transaction would exceed its size limit");
@@ -69,7 +69,7 @@ public sealed class ErrorCode
     public static readonly ErrorCode TooManyResources = new("400-59", "TOO_MANY_RESOURCES", Status.Error, false, "The project has the maximum number of resources");
     public static readonly ErrorCode UpdateNotApplicable = new("400-60", "UPDATE_NOT_APPLICABLE", Status.Error, false, "The update can't be applied to a matching document");
     public static readonly ErrorCode InvalidTextSearch = new("400-61", "INVALID_TEXT_SEARCH", Status.Error, false, "The REGEX pattern, its flags or the TEXT query is invalid");
-    public static readonly ErrorCode RegexStepBudget = new("400-62", "REGEX_STEP_BUDGET_EXCEEDED", Status.Error, false, "A REGEX filter ran out of steps or stack depth on one value");
+    public static readonly ErrorCode RegexStepBudgetExceeded = new("400-62", "REGEX_STEP_BUDGET_EXCEEDED", Status.Error, false, "A REGEX filter ran out of steps or stack depth on one value");
     public static readonly ErrorCode InvalidProjectQuota = new("400-63", "INVALID_PROJECT_QUOTA", Status.Error, false, "A project quota is unknown, not a whole number or negative");
     public static readonly ErrorCode MustAuthenticateFirst = new("401-1", "MUST_AUTHENTICATE_FIRST", Status.Unauthenticated, false, "Must authenticate first");
     public static readonly ErrorCode UserNoLongerExists = new("401-2", "USER_NO_LONGER_EXISTS", Status.Unauthenticated, false, "User no longer exists");
@@ -77,6 +77,7 @@ public sealed class ErrorCode
     public static readonly ErrorCode TooManyFailedAttempts = new("401-4", "TOO_MANY_FAILED_ATTEMPTS", Status.Unauthenticated, false, "Too many failed authentication attempts on this connection");
     public static readonly ErrorCode NoPermissions = new("403-1", "NO_PERMISSIONS", Status.Forbidden, false, "Action is forbidden, no permissions");
     public static readonly ErrorCode ScriptsDisabled = new("403-2", "SCRIPTS_DISABLED", Status.Forbidden, false, "Script execution is disabled on this server");
+    public static readonly ErrorCode SchedulesDisabled = new("403-9", "SCHEDULES_DISABLED", Status.Forbidden, false, "Schedules are disabled on this server");
     public static readonly ErrorCode FaultInjectionDisabled = new("403-3", "FAULT_INJECTION_DISABLED", Status.Forbidden, false, "Fault injection is disabled on this server");
     public static readonly ErrorCode ProcedureBoundByOtherDefiner = new("403-4", "PROCEDURE_BOUND_BY_OTHER_DEFINER", Status.Forbidden, false, "Procedure is bound by a trigger, schedule, entrypoint, middleware or service that runs as another user");
     public static readonly ErrorCode DefinitionOwnedByOtherDefiner = new("403-5", "DEFINITION_OWNED_BY_OTHER_DEFINER", Status.Forbidden, false, "The trigger, schedule, entrypoint, middleware, static mount or service belongs to another user; only that user, a project owner or an admin may change it");
@@ -134,7 +135,7 @@ public sealed class ErrorCode
     public static readonly ErrorCode DebugSessionEnded = new("410-2", "DEBUG_SESSION_ENDED", Status.NotFound, false, "The debug session ended");
     public static readonly ErrorCode OutboundBacklog = new("413-1", "OUTBOUND_BACKLOG", Status.Error, false, "The connection's outbound buffer overflowed");
     public static readonly ErrorCode FileTooLarge = new("413-2", "FILE_TOO_LARGE", Status.Error, false, "The file would exceed the maximum file size");
-    public static readonly ErrorCode FileQuotaExceeded = new("413-3", "FILE_QUOTA_EXCEEDED", Status.Error, false, "The project's files would exceed their quota");
+    public static readonly ErrorCode ProjectFileQuotaExceeded = new("413-3", "PROJECT_FILE_QUOTA_EXCEEDED", Status.Error, false, "The project's files would exceed their quota");
     public static readonly ErrorCode ProjectDataQuotaExceeded = new("413-4", "PROJECT_DATA_QUOTA_EXCEEDED", Status.Error, false, "The project's documents are at their data quota");
     public static readonly ErrorCode NotCollectionOwner = new("421-1", "NOT_COLLECTION_OWNER", Status.Error, false, "This node is not the owner of the target collection");
     public static readonly ErrorCode TransactionReadSpansNodes = new("421-3", "TRANSACTION_READ_SPANS_NODES", Status.Error, false, "This read joins collections the transaction wrote on different nodes");
@@ -159,7 +160,7 @@ public sealed class ErrorCode
     public static readonly ErrorCode ErrorListingUsers = new("500-19", "ERROR_LISTING_USERS", Status.Error, false, "Error listing the users");
     public static readonly ErrorCode ErrorDroppingIndex = new("500-20", "ERROR_DROPPING_INDEX", Status.Error, false, "Error dropping the index");
     public static readonly ErrorCode ErrorReindexing = new("500-21", "ERROR_REINDEXING", Status.Error, false, "Error reindexing the collection");
-    public static readonly ErrorCode ErrorGatheringStats = new("500-22", "ERROR_GATHERING_STATS", Status.Error, false, "Error gathering the project stats");
+    public static readonly ErrorCode ErrorGatheringProjectStats = new("500-22", "ERROR_GATHERING_PROJECT_STATS", Status.Error, false, "Error gathering the project stats");
     public static readonly ErrorCode ErrorListening = new("500-23", "ERROR_LISTENING", Status.Error, false, "Error processing the listen operation");
     public static readonly ErrorCode ErrorProcessingTransaction = new("500-24", "ERROR_PROCESSING_TRANSACTION", Status.Error, false, "Error processing the transaction operation");
     public static readonly ErrorCode ErrorSavingSchema = new("500-25", "ERROR_SAVING_SCHEMA", Status.Error, false, "Error saving the schema");
@@ -188,6 +189,17 @@ public sealed class ErrorCode
     public static readonly ErrorCode ErrorSavingResource = new("500-48", "ERROR_SAVING_RESOURCE", Status.Error, false, "Error saving the resource");
     public static readonly ErrorCode ErrorDeletingResource = new("500-49", "ERROR_DELETING_RESOURCE", Status.Error, false, "Error deleting the resource");
     public static readonly ErrorCode ErrorSettingProjectQuotas = new("500-50", "ERROR_SETTING_PROJECT_QUOTAS", Status.Error, false, "Error setting the project quotas");
+    public static readonly ErrorCode ErrorListingProcedures = new("500-51", "ERROR_LISTING_PROCEDURES", Status.Error, false, "Error listing the procedures");
+    public static readonly ErrorCode ErrorListingTriggers = new("500-52", "ERROR_LISTING_TRIGGERS", Status.Error, false, "Error listing the triggers");
+    public static readonly ErrorCode ErrorListingSchedules = new("500-53", "ERROR_LISTING_SCHEDULES", Status.Error, false, "Error listing the schedules");
+    public static readonly ErrorCode ErrorListingEntrypoints = new("500-54", "ERROR_LISTING_ENTRYPOINTS", Status.Error, false, "Error listing the entrypoints");
+    public static readonly ErrorCode ErrorListingMiddlewares = new("500-55", "ERROR_LISTING_MIDDLEWARES", Status.Error, false, "Error listing the middlewares");
+    public static readonly ErrorCode ErrorListingStaticMounts = new("500-56", "ERROR_LISTING_STATIC_MOUNTS", Status.Error, false, "Error listing the static mounts");
+    public static readonly ErrorCode ErrorListingSharedModules = new("500-57", "ERROR_LISTING_SHARED_MODULES", Status.Error, false, "Error listing the shared modules");
+    public static readonly ErrorCode ErrorListingResources = new("500-58", "ERROR_LISTING_RESOURCES", Status.Error, false, "Error listing the resources");
+    public static readonly ErrorCode ErrorGettingSchema = new("500-59", "ERROR_GETTING_SCHEMA", Status.Error, false, "Error getting the schema");
+    public static readonly ErrorCode ErrorCallingProcedure = new("500-60", "ERROR_CALLING_PROCEDURE", Status.Error, false, "Error calling the procedure");
+    public static readonly ErrorCode InternalError = new("500-61", "INTERNAL_ERROR", Status.Error, false, "The server failed unexpectedly while handling the request");
     public static readonly ErrorCode TooManyConnections = new("503-1", "TOO_MANY_CONNECTIONS", Status.Error, false, "Max number of connections reached");
     public static readonly ErrorCode NoQuorum = new("503-2", "NO_QUORUM", Status.Error, true, "Cluster does not have a write quorum");
     public static readonly ErrorCode ReplicationTimeout = new("503-3", "REPLICATION_TIMEOUT", Status.Error, false, "Timed out waiting for the replication quorum");
@@ -201,7 +213,7 @@ public sealed class ErrorCode
     public static readonly ErrorCode CollectionNotReady = new("503-10", "COLLECTION_NOT_READY", Status.Error, true, "The collection has not reached this node yet, retry shortly");
     public static readonly ErrorCode ServerShuttingDown = new("503-13", "SERVER_SHUTTING_DOWN", Status.Error, false, "The server is shutting down, retry against another node or later");
     public static readonly ErrorCode TooManyUnauthenticatedConnections = new("503-14", "TOO_MANY_UNAUTHENTICATED_CONNECTIONS", Status.Error, false, "Too many unauthenticated connections from this address");
-    public static readonly ErrorCode ListenRetainedBytesExhausted = new("503-15", "LISTEN_RETAINED_BYTES_EXHAUSTED", Status.Error, false, "The server holds the maximum bytes of listen registrations, retry later");
+    public static readonly ErrorCode ListenBudgetExhausted = new("503-15", "LISTEN_BUDGET_EXHAUSTED", Status.Error, false, "The server holds the maximum bytes of listen registrations, retry later");
     public static readonly ErrorCode BackgroundBacklog = new("503-16", "BACKGROUND_BACKLOG", Status.Error, true, "The background index queue is full and nothing was written; retry shortly");
     public static readonly ErrorCode ResponseBudgetExhausted = new("503-17", "RESPONSE_BUDGET_EXHAUSTED", Status.Error, true, "The server holds the maximum bytes of unsent responses; retry shortly");
     public static readonly ErrorCode CollectionFenced = new("503-18", "COLLECTION_FENCED", Status.Error, true, "The collection is held by a committed transaction that has not finished applying; retry shortly");

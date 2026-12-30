@@ -21,8 +21,8 @@ function requirePoint(point: unknown, name: string): GeoPoint {
     return point;
 }
 
-export function field(name: string): FieldCondition {
-    return new FieldCondition(name);
+export function field(field: string): FieldCondition {
+    return new FieldCondition(field);
 }
 
 export function and(...operands: Filter[]): Filter {
@@ -45,32 +45,32 @@ export function nand(...operands: Filter[]): Filter {
     return conjunction(Conjunction.NAND, operands);
 }
 
-export function distance(name: string, target: GeoPoint, comparator: GeoDistanceComparator, metres: number): Filter {
+export function distance(field: string, target: GeoPoint, comparator: GeoDistanceComparator, metres: number): Filter {
     if (!Number.isFinite(metres) || metres < 0) {
         throw new RangeError(`distance must be a finite, non-negative number of metres: ${metres}`);
     }
     return Object.freeze({
         kind: "distance",
-        field: requireText(name, "field"),
+        field: requireText(field, "field"),
         target: requirePoint(target, "target"),
         comparator,
         metres,
     });
 }
 
-export function within(name: string, ...polygon: GeoPoint[]): Filter {
+export function within(field: string, ...polygon: GeoPoint[]): Filter {
     if (polygon.length < MIN_POLYGON_POINTS) {
         throw new RangeError(`a within polygon needs at least 3 points, got ${polygon.length}`);
     }
     return Object.freeze({
         kind: "within",
-        field: requireText(name, "field"),
+        field: requireText(field, "field"),
         polygon: Object.freeze(polygon.map((point) => requirePoint(point, "a polygon point"))),
     });
 }
 
-export function nearest(name: string, query: Vector, k: number): NearestFilter {
-    return new NearestFilter(name, query, k);
+export function nearest(field: string, query: Vector, k: number): NearestFilter {
+    return new NearestFilter(field, query, k);
 }
 
 export function script(source: string): Filter {

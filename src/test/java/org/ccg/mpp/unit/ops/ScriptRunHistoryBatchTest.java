@@ -57,8 +57,8 @@ public class ScriptRunHistoryBatchTest {
         TestUtils.setPrivateStaticField(ScriptRunHistory.class, "taskManager", sharedManager);
         TestUtils.setPrivateField(configuration, "scriptRunHistoryEnabled", false);
         TestUtils.setPrivateField(configuration, "scriptRunHistoryIncludeLogs", false);
-        TestUtils.setPrivateField(configuration, "scriptRunHistoryMaxQueued",
-                ConfigKey.SCRIPT_RUN_HISTORY_MAX_QUEUED.defaultValue());
+        TestUtils.setPrivateField(configuration, "scriptRunHistoryQueueMaxRuns",
+                ConfigKey.SCRIPT_RUN_HISTORY_QUEUE_MAX_RUNS.defaultValue());
         ScriptRunHistory.reset();
         TestUtils.releaseAllLocks();
         TestUtils.standardTearDown();
@@ -132,7 +132,7 @@ public class ScriptRunHistoryBatchTest {
     public void test_a_full_queue_drops_runs_instead_of_queueing_them() throws Exception {
         final var manager = new BackgroundTaskManager();
         TestUtils.setPrivateStaticField(ScriptRunHistory.class, "taskManager", manager);
-        TestUtils.setPrivateField(configuration, "scriptRunHistoryMaxQueued", 5);
+        TestUtils.setPrivateField(configuration, "scriptRunHistoryQueueMaxRuns", 5);
 
         for (var i = 0; i < 10; i++) {
             ScriptRunHistory.record(row("capped-" + i, TestGlobals.PROJECT, null));

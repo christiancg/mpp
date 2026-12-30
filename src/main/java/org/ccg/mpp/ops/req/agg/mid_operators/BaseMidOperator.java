@@ -1,13 +1,13 @@
 package org.ccg.mpp.ops.req.agg.mid_operators;
 
 public class BaseMidOperator {
-    private final MidOperationType type;
+    private final MidOperatorType type;
 
-    public BaseMidOperator(MidOperationType type) {
+    public BaseMidOperator(MidOperatorType type) {
         this.type = type;
     }
 
-    public MidOperationType getType() {
+    public MidOperatorType getType() {
         return type;
     }
 }

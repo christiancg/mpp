@@ -48,7 +48,7 @@ function nodeLines(node: unknown): string[] {
     const cluster =
         node.clusterEnabled === true
             ? [
-                  `Cluster: node ${shown(node.nodeId) ?? "?"}, ${shown(node.aliveMembers) ?? "?"} of ${shown(node.expectedSize) ?? "?"} members alive`,
+                  `Cluster: node ${shown(node.nodeId) ?? "?"}, ${shown(node.aliveMemberCount) ?? "?"} of ${shown(node.expectedSize) ?? "?"} members alive`,
               ]
             : ["Cluster: off"];
     return [...cluster, ...line("Synced writes", node.syncWrites), ...line("TLS", node.tlsEnabled)];

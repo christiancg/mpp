@@ -792,7 +792,7 @@ def test_an_indexed_join_inside_a_transaction_reads_your_writes(c):
                                                   coll=right), "OK")
     check_status("CREATE_INDEX k on the right side", c.send({"type": "CREATE_INDEX", "project": PROJECT,
                                                              "collection": right, "field": "k"}), "OK")
-    steps = [{"type": "JOIN", "joinCollection": right, "localField": "k", "remoteField": "k", "asField": "m"}]
+    steps = [{"type": "JOIN", "joinCollection": right, "localField": "k", "remoteField": "k", "resultField": "m"}]
     check_status("START_TRANSACTION", start_txn(c), "OK")
     save(c, {"_id": "r-new", "k": "k1"}, coll=right)
     save(c, {"_id": "r-b", "k": "k3"}, coll=right)
@@ -882,7 +882,7 @@ def test_join_reads_your_own_writes(c):
     save(c, {"_id": "jrw_committed", "k": "shared"}, coll=JOIN_COLL)
 
     join_steps = [{"type": "JOIN", "joinCollection": JOIN_COLL, "localField": "k",
-                   "remoteField": "k", "asField": "cfg"}]
+                   "remoteField": "k", "resultField": "cfg"}]
 
     check_status("START_TRANSACTION", start_txn(c), "OK")
     save(c, {"_id": "jrw_buffered", "k": "shared"}, coll=JOIN_COLL)
@@ -948,14 +948,14 @@ def test_custom_typed_writes_are_readable_inside_the_transaction(c):
 
 
 def test_a_transaction_over_four_megabytes_commits_whole(c):
-    section("A transaction whose buffered ops pass 4 MB goes out as several op records and commits whole")
+    section("A transaction whose buffered ops pass 4 MiB goes out as several op records and commits whole")
     padding = "y" * 600_000
     singles = [f"big_single_{i}" for i in range(8)]
     bulk = [{"_id": f"big_bulk_{i}", "p": padding} for i in range(8)]
     check_status("start a transaction", start_txn(c), "OK")
     for doc_id in singles:
         check_status(f"buffer {doc_id}", save(c, {"_id": doc_id, "p": padding}), "OK")
-    check_status("buffer one BULK_SAVE op that alone passes 4 MB", bulk_save(c, bulk), "OK")
+    check_status("buffer one BULK_SAVE op that alone passes 4 MiB", bulk_save(c, bulk), "OK")
     check_status("commit it", commit_txn(c), "OK")
     found = [doc_id for doc_id in singles + [d["_id"] for d in bulk]
              if find_by_id(c, doc_id).get("status") == "OK"]
@@ -978,7 +978,7 @@ def test_transactional_deletes_count_deleted_document_bytes():
     work_dir = tempfile.mkdtemp(prefix="mpp-txn-triggers-")
     log_path = os.path.join(work_dir, "server.log")
     bu.write_config(work_dir, TRIGGER_SERVER_PORT, transactionMaxBytes="64Kb", scriptsEnabled=True,
-                    triggersEnabled=True, maxMemory="512mb")
+                    triggersEnabled=True, cacheMaxBytes="512mb")
     proc = bu.start_server(work_dir, log_path, port=TRIGGER_SERVER_PORT)
     padding = "x" * 40_000
     try:
@@ -1017,7 +1017,7 @@ def test_an_aggregate_inside_a_transaction_obeys_the_deadline():
     bu.require_jar()
     work_dir = tempfile.mkdtemp(prefix="mpp-txn-deadline-")
     log_path = os.path.join(work_dir, "server.log")
-    bu.write_config(work_dir, TRIGGER_SERVER_PORT, aggregateTimeoutMs=1, maxMemory="512mb")
+    bu.write_config(work_dir, TRIGGER_SERVER_PORT, aggregateTimeoutMs=1, cacheMaxBytes="512mb")
     proc = bu.start_server(work_dir, log_path, port=TRIGGER_SERVER_PORT)
     try:
         with Conn(port=TRIGGER_SERVER_PORT) as c:

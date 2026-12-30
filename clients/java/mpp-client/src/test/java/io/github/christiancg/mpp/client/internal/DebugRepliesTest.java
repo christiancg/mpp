@@ -30,7 +30,7 @@ public class DebugRepliesTest {
                 DebugReplies.event(frame("frames.debug_stopped")));
         assertEquals("9b2f6c1e-7d3a-4c55-8e21-0f4b8a6d2c11", stopped.sessionId());
         assertEquals("3c9e2a41-58b7-4f0d-9a62-1e7d4b8c0f35", stopped.runId());
-        assertEquals("local", stopped.node());
+        assertEquals("n1", stopped.nodeId());
         assertEquals("ENTRYPOINT", stopped.kind());
         assertEquals("getOrder", stopped.procedureName());
         assertEquals("breakpoint", stopped.reason());
@@ -38,13 +38,13 @@ public class DebugRepliesTest {
         assertEquals("procedures/getOrder", stopped.module());
         assertEquals(12, stopped.line());
         assertEquals(5, stopped.column());
-        assertTrue(stopped.exceptionName().isEmpty());
+        assertTrue(stopped.errorName().isEmpty());
         assertTrue(stopped.conditionError().isEmpty());
         final var thrown = assertInstanceOf(DebugStoppedEvent.class,
                 DebugReplies.event(frame("frames.debug_stopped_exception")));
         assertTrue(thrown.holdsLocks());
-        assertEquals("TypeError", thrown.exceptionName().orElseThrow());
-        assertTrue(thrown.exceptionMessage().orElseThrow().startsWith("Cannot read"));
+        assertEquals("TypeError", thrown.errorName().orElseThrow());
+        assertTrue(thrown.errorMessage().orElseThrow().startsWith("Cannot read"));
     }
 
     @Test
@@ -67,7 +67,7 @@ public class DebugRepliesTest {
         final var unknown = assertInstanceOf(DebugUnknownEvent.class, DebugReplies.event(frame));
         assertEquals("rewound", unknown.event());
         assertEquals("", unknown.runId());
-        assertEquals(3, unknown.frame().getLong("depth").orElseThrow());
+        assertEquals(3, unknown.raw().getLong("depth").orElseThrow());
         final var bare = FakeServer.MAPPER.createObjectNode().put("event", "stopped");
         final var stopped = assertInstanceOf(DebugStoppedEvent.class, DebugReplies.event(bare));
         assertTrue(stopped.breakpointIds().isEmpty());

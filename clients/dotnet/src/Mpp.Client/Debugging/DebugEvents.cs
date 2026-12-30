@@ -2,12 +2,12 @@ using System.Collections.Generic;
 
 namespace Mpp.Client.Debugging;
 
-public record DebugEvent(string SessionId, string Name, string? RunId, Document Raw);
+public record DebugEvent(string SessionId, string Event, string? RunId, Document Raw);
 
 public sealed record DebugStoppedEvent(
     string SessionId,
     string? RunId,
-    string? Node,
+    string? NodeId,
     string? Kind,
     string? ProcedureName,
     string Reason,
@@ -16,8 +16,8 @@ public sealed record DebugStoppedEvent(
     int Line,
     int Column,
     bool HoldsLocks,
-    string? ExceptionName,
-    string? ExceptionMessage,
+    string? ErrorName,
+    string? ErrorMessage,
     string? ConditionError,
     Document Raw) : DebugEvent(SessionId, "stopped", RunId, Raw);
 

@@ -314,17 +314,17 @@ internal static class WireFixtureAdminCases
         cases["users.create"] = r => r.Admin.Users().CreateAsync("bob", "Secret-1234", new Permissions
         {
             Admin = false,
-            Global = [GlobalPermission.CreateProject],
-            Projects = new Dictionary<string, DataPermission> { ["shop"] = DataPermission.ReadWrite },
-            Collections = new Dictionary<string, DataPermission> { [Permissions.CollectionKey("shop", "orders")] = DataPermission.Read },
-            Scripts = new Dictionary<string, ScriptPermission> { ["shop"] = ScriptPermission.Manage },
+            GlobalPermissions = [GlobalPermission.CreateProject],
+            ProjectPermissions = new Dictionary<string, DataPermission> { ["shop"] = DataPermission.ReadWrite },
+            CollectionPermissions = new Dictionary<string, DataPermission> { [Permissions.CollectionKey("shop", "orders")] = DataPermission.Read },
+            ScriptPermissions = new Dictionary<string, ScriptPermission> { ["shop"] = ScriptPermission.Manage },
         });
         cases["users.create_minimal"] = r => r.Admin.Users().CreateAsync("bob", "Secret-1234");
         cases["users.delete"] = r => r.Admin.Users().DeleteAsync("bob");
         cases["users.change_permissions"] = r => r.Admin.Users().ChangePermissionsAsync("bob", new Permissions
         {
-            Projects = new Dictionary<string, DataPermission> { ["shop"] = DataPermission.Read },
-            Scripts = new Dictionary<string, ScriptPermission> { ["shop"] = ScriptPermission.Run },
+            ProjectPermissions = new Dictionary<string, DataPermission> { ["shop"] = DataPermission.Read },
+            ScriptPermissions = new Dictionary<string, ScriptPermission> { ["shop"] = ScriptPermission.Run },
         });
         cases["users.set_password_own"] = r => r.Raw(ScriptRequestEncoder.SetPassword("alice", "Secret-1234", "Secret-5678"));
         cases["users.set_password_admin"] = r => r.Admin.Users().SetPasswordAsync("bob", "Secret-5678");

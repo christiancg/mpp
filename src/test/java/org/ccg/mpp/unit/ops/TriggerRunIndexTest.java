@@ -81,8 +81,8 @@ public class TriggerRunIndexTest {
     }
 
     private static List<String> describe(AdminTriggerRunEntry entry) {
-        return List.of(entry.get_id(), entry.getRunId(), String.valueOf(entry.getNodeId()), entry.getStatus().name(),
-                String.valueOf(entry.getFiredAt()), String.valueOf(entry.getLastErrorAt()),
+        return List.of(entry.get_id(), entry.getTriggerRunId(), String.valueOf(entry.getNodeId()),
+                entry.getStatus().name(), String.valueOf(entry.getFiredAt()), String.valueOf(entry.getLastErrorAt()),
                 String.valueOf(entry.getTargetProject()), String.valueOf(entry.getCollName()),
                 String.valueOf(entry.getTransactionId()));
     }

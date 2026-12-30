@@ -76,8 +76,8 @@ public class PasswordCheckGateTest {
     }
 
     @Test
-    public void zero_config_sizes_to_available_processors() {
-        assertEquals(Math.max(1, Runtime.getRuntime().availableProcessors()), new PasswordCheckGate(0).size());
+    public void auto_sizes_to_available_processors() {
+        assertEquals(Math.max(1, Runtime.getRuntime().availableProcessors()), new PasswordCheckGate().size());
         assertEquals(7, new PasswordCheckGate(7).size());
     }
 

@@ -11,7 +11,7 @@ import java.util.Map;
 import org.ccg.mpp.cache.AccessKind;
 import org.ccg.mpp.cache.Cache;
 import org.ccg.mpp.cache.CacheSizeEstimator;
-import org.ccg.mpp.cache.CacheableResource;
+import org.ccg.mpp.cache.CachedItem;
 import org.ccg.mpp.cache.FieldIndexList;
 import org.ccg.mpp.cache.FieldIndexLookup;
 import org.ccg.mpp.cache.Measure;
@@ -78,10 +78,10 @@ public class SharedIdListsTest {
     }
 
     private long rememberedBytes(Measure measure) {
-        return cache.userCache().listCacheableResources(measure).stream()
+        return cache.userCache().listCachedItems(measure).stream()
                 .filter(resource -> resource.kind() == AccessKind.FIELD_INDEX
                         && Cache.getIndexIdentifier(FIELD, String.class).equals(resource.indexKey()))
-                .mapToLong(CacheableResource::estimatedSizeBytes).sum();
+                .mapToLong(CachedItem::estimatedSizeBytes).sum();
     }
 
     @Test

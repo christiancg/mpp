@@ -9,7 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import org.ccg.mpp.bckg_ops.BackgroundTaskManager;
-import org.ccg.mpp.bckg_ops.events.EntityEvent;
+import org.ccg.mpp.bckg_ops.events.DocumentEvent;
 import org.ccg.mpp.bckg_ops.events.Event;
 import org.ccg.mpp.bckg_ops.events.EventType;
 import org.ccg.mpp.cache.Cache;
@@ -45,7 +45,7 @@ public class ListenRelocationDeferralTest {
     private final class RecordingTaskManager extends BackgroundTaskManager {
         @Override
         public void submitBackgroundTask(Event op) {
-            if (op instanceof EntityEvent entityEvent && entityEvent.getCollName().equals(COLL)) {
+            if (op instanceof DocumentEvent entityEvent && entityEvent.getCollName().equals(COLL)) {
                 heldBackAtEachEvent.add(listenManager.applySnapshot(Set.of(KEY)) == null);
                 if (entityEvent.getType() == failOn) {
                     throw new IllegalStateException("simulated failure mid-relocation");

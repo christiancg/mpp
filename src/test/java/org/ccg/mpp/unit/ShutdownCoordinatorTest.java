@@ -26,7 +26,7 @@ import org.ccg.mpp.bckg_ops.BackgroundTaskManager;
 import org.ccg.mpp.bckg_ops.EventProcessorHelper;
 import org.ccg.mpp.bckg_ops.ScheduleExecutor;
 import org.ccg.mpp.bckg_ops.TriggerExecutor;
-import org.ccg.mpp.bckg_ops.events.EntityEvent;
+import org.ccg.mpp.bckg_ops.events.DocumentEvent;
 import org.ccg.mpp.bckg_ops.events.EventType;
 import org.ccg.mpp.cache.Cache;
 import org.ccg.mpp.cluster.ClusterServer;
@@ -463,7 +463,7 @@ public class ShutdownCoordinatorTest {
     public void test_shutdown_writes_back_the_dirty_page_rows() throws Exception {
         final var entry = DbEntry.fromJsonObject(TestGlobals.PROJECT, TestGlobals.COLL, document("rowed"));
         entry.setPage(9);
-        EventProcessorHelper.processEvent(new EntityEvent(EventType.CREATED, TestGlobals.PROJECT, TestGlobals.COLL,
+        EventProcessorHelper.processEvent(new DocumentEvent(EventType.CREATED, TestGlobals.PROJECT, TestGlobals.COLL,
                 entry, CollectionIncarnation.current(TestGlobals.PROJECT, TestGlobals.COLL)));
         final var pagesCollection = AdminPageEntry.pagesCollectionName(TestGlobals.PROJECT, TestGlobals.COLL);
         final var row = AdminPageEntry.buildId(TestGlobals.PROJECT, TestGlobals.COLL, 9);

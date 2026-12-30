@@ -56,23 +56,23 @@ class AsyncCollection(Generic[T, R]):
     async def bulk_insert(self, values: Sequence[T]) -> BulkSaveResult:
         return await self._ops.bulk_insert(values)
 
-    async def find_by_id(self, document_id: str, *, dirty_read: bool = False) -> R | None:
-        return await self._ops.find_by_id(document_id, dirty_read)
+    async def find_by_id(self, id_: str, *, dirty_read: bool = False) -> R | None:
+        return await self._ops.find_by_id(id_, dirty_read)
 
-    async def update_where(self, filter_: Filter, fields: Document) -> int:
-        return await self._ops.update_where(filter_, fields)
+    async def update_where(self, condition: Filter, fields: Document) -> int:
+        return await self._ops.update_where(condition, fields)
 
-    async def update(self, filter_: Filter, changes: Update) -> int:
-        return await self._ops.update(filter_, changes)
+    async def update(self, condition: Filter, changes: Update) -> int:
+        return await self._ops.update(condition, changes)
 
-    async def update_by_id(self, document_id: str, changes: Update) -> None:
-        await self._ops.update_by_id(document_id, changes)
+    async def update_by_id(self, id_: str, changes: Update) -> None:
+        await self._ops.update_by_id(id_, changes)
 
-    async def delete(self, document_id: str) -> None:
-        await self._ops.delete(document_id)
+    async def delete(self, id_: str) -> None:
+        await self._ops.delete(id_)
 
-    async def delete_where(self, filter_: Filter) -> int:
-        return await self._ops.delete_where(filter_)
+    async def delete_where(self, condition: Filter) -> int:
+        return await self._ops.delete_where(condition)
 
     def query(self) -> AsyncQuery[R]:
         return AsyncQuery(self._ops)

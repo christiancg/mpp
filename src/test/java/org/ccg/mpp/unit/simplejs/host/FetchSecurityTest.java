@@ -65,7 +65,7 @@ public class FetchSecurityTest {
                 + " catch (e) { return e.message; }";
         final var result = engine.run(source, SimpleHostBindings.empty());
         assertFalse(result.isError());
-        assertEquals("fetch is not available", result.getValue().asJsonString().getValue());
+        assertEquals("fetch is not available here", result.getValue().asJsonString().getValue());
     }
 
     @Test

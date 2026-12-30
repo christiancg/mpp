@@ -16,7 +16,7 @@ import org.ccg.mpp.bckg_ops.BackgroundLanes;
 import org.ccg.mpp.bckg_ops.BackgroundTaskManager;
 import org.ccg.mpp.bckg_ops.EventProcessorHelper;
 import org.ccg.mpp.bckg_ops.PendingIndexWrites;
-import org.ccg.mpp.bckg_ops.events.EntityEvent;
+import org.ccg.mpp.bckg_ops.events.DocumentEvent;
 import org.ccg.mpp.bckg_ops.events.Event;
 import org.ccg.mpp.bckg_ops.events.EventType;
 import org.ccg.mpp.bckg_ops.events.IndexRepairEvent;
@@ -83,7 +83,7 @@ public class FieldMaintenanceTest {
             final var entry = DbEntry.fromJsonObject(TestGlobals.PROJECT, TestGlobals.COLL, data);
             entry.set_id(id);
             cache.addEntryToCache(TestGlobals.PROJECT, TestGlobals.COLL, entry);
-            events.add(new EntityEvent(EventType.CREATED, TestGlobals.PROJECT, TestGlobals.COLL, entry));
+            events.add(new DocumentEvent(EventType.CREATED, TestGlobals.PROJECT, TestGlobals.COLL, entry));
         }
         return events;
     }

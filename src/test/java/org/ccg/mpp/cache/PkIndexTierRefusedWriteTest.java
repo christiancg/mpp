@@ -65,7 +65,7 @@ public class PkIndexTierRefusedWriteTest {
         TestUtils.createTestProjectAndCollection();
         AdminOperationHelper.saveCollectionEntry(new AdminCollectionEntry(PROJECT, REFUSED));
         fs.createCollectionFile(PROJECT, REFUSED);
-        savedMaxMemory = TestUtils.getPrivateField(configuration, "maxMemoryBytes", Long.class);
+        savedMaxMemory = TestUtils.getPrivateField(configuration, "cacheMaxBytes", Long.class);
         realWholeLoads = userCache.wholeLoads();
         saveTaskManager = TestUtils.getPrivateStaticField(SaveOperationHelper.class, "taskManager",
                 BackgroundTaskManager.class);
@@ -78,7 +78,7 @@ public class PkIndexTierRefusedWriteTest {
     @AfterEach
     public void tearDown() throws Exception {
         TestUtils.setPrivateField(userCache, "wholeLoads", realWholeLoads);
-        TestUtils.setPrivateField(configuration, "maxMemoryBytes", savedMaxMemory);
+        TestUtils.setPrivateField(configuration, "cacheMaxBytes", savedMaxMemory);
         TestUtils.setPrivateStaticField(SaveOperationHelper.class, "taskManager", saveTaskManager);
         TestUtils.setPrivateStaticField(DeleteOperationHelper.class, "taskManager", deleteTaskManager);
         TestUtils.releaseAllLocks();
@@ -151,7 +151,7 @@ public class PkIndexTierRefusedWriteTest {
     }
 
     private void refuseThePk() throws Exception {
-        TestUtils.setPrivateField(configuration, "maxMemoryBytes", REFUSE_EVERYTHING);
+        TestUtils.setPrivateField(configuration, "cacheMaxBytes", REFUSE_EVERYTHING);
         locks.lock(PROJECT, REFUSED);
         try {
             assertNotNull(userCache.getPkIndexAndLoadIfNecessary(PROJECT, REFUSED));

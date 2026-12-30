@@ -219,7 +219,7 @@ public class StaticSiteServingTest {
         StaticSiteFixture.grantReader(null);
         try {
             assertEquals(404, call("GET " + BASE + "/reader/page.txt").status());
-            assertFalse(IocContainer.get(Cache.class).getMount(PROJECT, "readers").isEnabled());
+            assertFalse(IocContainer.get(Cache.class).getStaticMount(PROJECT, "readers").isEnabled());
         } finally {
             StaticSiteFixture.grantReader(PermissionLevel.READ);
         }

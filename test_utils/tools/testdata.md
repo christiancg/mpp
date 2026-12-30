@@ -69,7 +69,7 @@ and is closed before it can send anything. There is no command for it: set `maxC
 `mpp.cfg` and open a third connection.
 
 A request line longer than the limit → `400-22`, sent as a `CLOSE_CONNECTION` frame, and the connection is
-closed. The limit is 64Kb until the connection authenticates and `maxRequestBytes` (`64Mb` by default) after.
+closed. The limit is 64 KiB until the connection authenticates and `maxRequestBytes` (`64Mb` by default) after.
 The server answers as soon as the limit is passed, without waiting for the newline. To try it by hand,
 before authenticating, send any line of more than 65 536 bytes, for example
 `printf 'x%.0s' $(seq 1 70000) | nc 127.0.0.1 8989`. The answer:
@@ -124,7 +124,7 @@ successful `AUTHENTICATE` close the connection after the fifth answer: unparseab
 `401-1` and failed attempts all count. Send `garbage` (or `{"type": "LIST_PROJECTS"}`) five times on a
 fresh connection.
 
-A connection that stops reading while its responses pile up past `clientOutboundQueueMaxBytes` (16Mb by
+A connection that stops reading while its responses pile up past `clientOutboundQueueMaxBytes` (`16Mb` by
 default) → its backlog is dropped, its listens end, and a single `CLOSE_CONNECTION` frame carrying `413-1`
 is queued before the connection is closed. Authenticate, then pipeline a few hundred large `AGGREGATE`
 requests without reading; a client that catches up within a second reads this as its last frame:
@@ -133,10 +133,10 @@ requests without reading; a client that catches up within a second reads this as
 {"type": "CLOSE_CONNECTION", "status": "ERROR", "message": "The connection's outbound buffer overflowed", "errorCode": "413-1"}
 ```
 
-Responses waiting to be written across every connection past `maxUnsentResponseBytes` (a quarter of the heap
-by default; start a server with `maxUnsentResponseBytes=10Mb`) → `503-17` for the read whose response would
-cross it; a response under 64Kb and the response to a write are always delivered. Open three connections, each sending an `AGGREGATE` whose
-result is ~3 MB without reading it, then send the same `AGGREGATE` from a fourth connection that reads:
+Responses waiting to be written across every connection past `maxUnsentResponseBytes` (`auto` by default, a quarter
+of the heap; `0` is refused at startup; start a server with `maxUnsentResponseBytes=10Mb`) → `503-17` for the read whose response would
+cross it; a response under 64 KiB and the response to a write are always delivered. Open three connections, each sending an `AGGREGATE` whose
+result is ~3 MiB without reading it, then send the same `AGGREGATE` from a fourth connection that reads:
 
 ```json
 {"type": "AGGREGATE", "status": "ERROR", "message": "The server holds the maximum bytes of unsent responses; retry shortly", "errorCode": "503-17"}
@@ -176,7 +176,7 @@ pipeline that would cross it. Run the same `GROUP_BY` from two connections at on
 and the same request answers once it runs alone.
 
 Open transactions together past `transactionTotalMaxBytes` (a quarter of the heap by default; start a server with
-`transactionTotalMaxBytes=200kb`) → `503-21` for the buffered write that would cross it. Buffer three 60 KB documents
+`transactionTotalMaxBytes=200kb`) → `503-21` for the buffered write that would cross it. Buffer three 60 KiB documents
 in one transaction, then save one in a second transaction on another collection:
 
 ```json
@@ -185,9 +185,9 @@ in one transaction, then save one in a second transaction on another collection:
 
 The second transaction stays usable: commit the first and the retried `SAVE` buffers.
 
-A connection whose response write moves less than 64 KB in `clientWriteStallTimeoutMs` (30000 by default, at
+A connection whose response write moves less than 64 KiB in `clientWriteStallTimeoutMs` (30000 by default, at
 least 1000) is closed by the server and its transaction rolled back; the three non-readers above are closed once it
-passes, which frees the budget for the fourth, and so is a connection that reads a large response 16 KB at a time with
+passes, which frees the budget for the fourth, and so is a connection that reads a large response 16 KiB at a time with
 a pause of half the timeout between reads.
 
 With `authVerifierCacheEnabled=true` (the default) a second `AUTHENTICATE` with the same password answers without
@@ -225,15 +225,15 @@ connections → `400-38`:
 {"type": "LISTEN", "status": "ERROR", "message": "The user has the maximum number of listen registrations", "errorCode": "400-38"}
 ```
 
-A `LISTEN` line longer than `listenMaxRequestBytes` (1Mb by default), e.g. a `FILTER` whose `IN` list holds
+A `LISTEN` line longer than `listenMaxRequestBytes` (`1Mb` by default), e.g. a `FILTER` whose `IN` list holds
 120 000 long strings, → `400-37`, refused before the query runs:
 
 ```json
 {"type": "LISTEN", "status": "ERROR", "message": "The listen request exceeds the maximum size a listen may retain", "errorCode": "400-37"}
 ```
 
-Once the requests every registration keeps (their serialized length) total `listenMaxRetainedBytes` (64Mb by
-default; set it to `2Mb` and register three listens of ~900Kb each) → `503-15` until some registration
+Once the requests every registration keeps (their serialized length) total `listenMaxRetainedBytes` (`64Mb` by
+default; set it to `2Mb` and register three listens of ~900 KiB each) → `503-15` until some registration
 stops, ends or its connection closes:
 
 ```json
@@ -243,8 +243,8 @@ stops, ends or its connection closes:
 A background re-run is bounded by `listenRerunTimeoutMs` (10 000 by default) instead of `aggregateTimeoutMs`; a
 re-run past it logs a warning and pushes nothing.
 
-A transaction that would buffer more than `transactionMaxOps` (100 000) operations or `transactionMaxBytes`
-(256Mb) → that write answers `400-26`; the transaction stays usable for commit or rollback. A `DELETE` on a
+A transaction that would buffer more than `transactionMaxOperations` (100 000) operations or `transactionMaxBytes`
+(`256Mb`) → that write answers `400-26`; the transaction stays usable for commit or rollback. A `DELETE` on a
 collection with a `DELETED` trigger counts the whole deleted document, not just its id:
 
 ```json
@@ -313,19 +313,19 @@ is larger than `maxDocumentBytes` (`(doc) => 'x'.repeat(2000000)`), and a `JOIN`
 larger than `maxDocumentBytes` (a key shared by a few thousand remote documents), indexed remote field or not:
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "orders", "pipeline": [{"type": "JOIN", "joinCollection": "lines", "localField": "region", "remoteField": "region", "asField": "lines"}]}
+{"type": "AGGREGATE", "project": "test", "collection": "orders", "pipeline": [{"type": "JOIN", "joinCollection": "lines", "localField": "region", "remoteField": "region", "resultField": "lines"}]}
 ```
 
 ```json
 {"type": "AGGREGATE", "status": "ERROR", "message": "The aggregation exceeded its time budget", "errorCode": "408-6"}
 ```
 
-A pipeline that builds more than `aggregateMaxResultBytes` (256 MB) in total → `400-36`: the strings and `SCRIPT`
+A pipeline that builds more than `aggregateMaxResultBytes` (`256Mb`) in total → `400-36`: the strings and `SCRIPT`
 values its `MAP`s add (a few hundred distinct script sources each returning a large string count together), each
 `JOIN` row's joined array (once per row, even when rows share one array), the modelled heap of the documents a
 `GROUP_BY`, an unbounded `SORT`, a `JOIN` (both sides) or a `DISTINCT` holds while it works, and the modelled heap of
 every result row (the first 64 rows of a step measured exactly, then every 64th, the rest charged the running
-average). For example 300 documents each given a 1 MB `CONCAT`, a `JOIN` that attaches the same 1 MB group to every
+average). For example 300 documents each given a 1 MiB `CONCAT`, a `JOIN` that attaches the same 1 MiB group to every
 row of a large collection, or a `GROUP_BY` over a collection whose documents take more than the budget (a
 `GROUP_BY` followed directly by `COUNT` holds only the distinct values and still answers):
 
@@ -393,7 +393,7 @@ collection) is skipped the next time it fires and disabled: `LIST_TRIGGERS`/`LIS
 `"enabled": false` and a `disabledReason` such as `definer 'bob' no longer holds script RUN on project 'test'`.
 Re-granting does not revive it; the owner re-saves it.
 
-A `MANAGE` user replacing or deleting a trigger or schedule installed by another user (not a project owner
+A `MANAGE` user replacing or deleting a trigger or schedule defined by another user (not a project owner
 or an admin) → `403-5`:
 
 ```json
@@ -1030,11 +1030,11 @@ Join
 ```
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "JOIN", "joinCollection": "joinMe", "localField": "aNumber", "remoteField": "joinField", "asField": "joined"}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "JOIN", "joinCollection": "joinMe", "localField": "aNumber", "remoteField": "joinField", "resultField": "joined"}]}
 ```
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "FILTER", "operator": {"fieldOperatorType": "EQUALS", "field": "aNumber", "value": 5}},{"type": "JOIN", "joinCollection": "joinMe", "localField": "aNumber", "remoteField": "joinField", "asField": "joined"}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "FILTER", "operator": {"fieldOperatorType": "EQUALS", "field": "aNumber", "value": 5}},{"type": "JOIN", "joinCollection": "joinMe", "localField": "aNumber", "remoteField": "joinField", "resultField": "joined"}]}
 ```
 
 Map
@@ -1205,6 +1205,18 @@ Remove field "aString"
 
 ```json
 {"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "MAP", "operators": [{"field": "aString", "condition": null}]}]}
+```
+
+A `MAP` item may carry a `type`, which must agree with it: `ADD_FIELD` needs an `operator`, `REMOVE_FIELD` takes none
+
+```json
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "MAP", "operators": [{"type": "ADD_FIELD", "field": "absolute", "operator": {"type": "ABS", "operand": "aNumber"}}, {"type": "REMOVE_FIELD", "field": "aString"}]}]}
+```
+
+One that contradicts it is refused → `400-1`
+
+```json
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "MAP", "operators": [{"type": "ADD_FIELD", "field": "aString"}]}]}
 ```
 
 Create project and collection to be dropped
@@ -1427,12 +1439,12 @@ A field with no registered index → `404-6`, before `pk.idx` is touched
 {"type": "REINDEX", "project": "test", "collection": "testCollection", "primaryKey": true, "fields": ["neverIndexed"]}
 ```
 
-A page holding a line that is not a record, an `_id` twice (on one page or two), or a torn last record →
+A page holding a line that is not a document, an `_id` twice (on one page or two), or a torn last line →
 `409-15`, and `pk.idx` is left byte-identical. A request alone cannot produce that state;
 `test_utils/test_storage_consistency.py` (`test_reindex_primary_key_refuses_a_duplicated_record`) does, by
-appending a copy of a record to its page while the server is stopped.
+appending a copy of a document to its page while the server is stopped.
 
-Update index with new entry
+Update index with new document
 
 ```json
 {"type": "SAVE", "project": "test", "collection": "testCollection", "document": { "aString": "new thing" }}
@@ -2127,7 +2139,7 @@ Not allowed while a transaction is open on the connection → `409-6`
 Per-project script permissions
 
 Admins may script any project and project owners the projects they own. Anybody else needs a grant
-for that specific project in `scriptPermissions`; an absent entry or an explicit `false` is a denial.
+for that specific project in `scriptPermissions`; an absent project or an explicit `false` is a denial.
 
 A second project, to show that a grant does not carry over
 
@@ -2250,7 +2262,7 @@ Unlike everything else in this playbook these need **two connections**: the run 
 flight when you look for it. Send the slow script on connection A, then the listing and the cancel on
 connection B.
 
-Nothing running yet — an empty `scripts` list
+Nothing running yet — an empty `runs` list
 
 ```json
 {"type": "LIST_SCRIPT_RUNS"}
@@ -2262,9 +2274,9 @@ On connection A, a script that runs for a minute (leave it waiting)
 {"type": "RUN_SCRIPT", "project": "test", "script": "export default new Promise(r => setTimeout(() => r('done'), 60000));"}
 ```
 
-On connection B, the run now appears — `runId`, the `node` executing it, its `kind`, the `project`, the
-`username` whose authority it runs with, and `ageMs`. On a standalone server `node` reads `local`; in a
-cluster it is the executing node's `host:clusterPort`.
+On connection B, the run now appears — `runId`, the `nodeId` executing it, its `kind`, the `project`, the
+`username` whose authority it runs with, and `ageMs`. On a standalone server `nodeId` reads `local`; in a
+cluster it is the executing node's id, the one `SERVER_INFO` reports as `node.nodeId`.
 
 ```json
 {"type": "LIST_SCRIPT_RUNS"}
@@ -2320,7 +2332,7 @@ answers `408-2`, not `"caught"`, and the `finally` block never runs.
 A `CALL_PROCEDURE`, a trigger run and a scheduled run are listed the same way, with `kind` set to
 `CALL_PROCEDURE`, `TRIGGER` or `SCHEDULE` and `name` naming the procedure, trigger or schedule (the
 sections below install those; `name` is `null` for an ad-hoc `RUN_SCRIPT`). Cancelling a **trigger** run
-drops it: its pending run record is consumed, so startup recovery will not replay it — the one place the
+drops it: its recorded run is consumed, so startup recovery will not replay it — the one place the
 exactly-once trigger guarantee is deliberately waived.
 
 Both operations are admin-only: any non-admin — even a project owner holding a `MANAGE` script grant —
@@ -2402,11 +2414,17 @@ on connection A:
 {"type": "SAVE_PROCEDURE", "project": "test", "name": "dbgmain", "source": "import { double } from \"procedures/dbglib\";\nimport args from \"args\";\nconst start = args.n;\nconst value = double(start);\nreturn value + 1;\n"}
 ```
 
-On connection D, attach — the answer carries the `sessionId` the other requests name, and `nodes`
+On connection D, attach — the answer carries the `sessionId` the other requests name, and `nodeIds`
 (`["local"]` on a standalone server)
 
 ```json
 {"type": "DEBUG_ATTACH", "project": "test"}
+```
+
+`kinds` narrows the session to those run kinds; `SERVICE` never pauses, so naming it is refused → `400-1`
+
+```json
+{"type": "DEBUG_ATTACH", "project": "test", "kinds": ["SERVICE"]}
 ```
 
 Set a breakpoint on line 4 of `dbgmain` (the `double` call). A line with no statement moves to the next one;
@@ -2423,7 +2441,7 @@ On connection A, call it (leave it waiting)
 ```
 
 Connection D receives an event frame (not a reply: `"isEvent": true`) with `event: "stopped"`, the
-`runId`, `kind: "CALL_PROCEDURE"`, `reason: "breakpoint"`, `module: "procedures/dbgmain"` and `line: 4`.
+`runId`, `nodeId: "local"`, `kind: "CALL_PROCEDURE"`, `reason: "breakpoint"`, `module: "procedures/dbgmain"` and `line: 4`.
 Inspect the paused run with that `runId`:
 
 ```json
@@ -2508,14 +2526,15 @@ every `DEBUG_*` answers `403-7`, and with `maxDebugSessions=1` a second attach o
 Recorded trigger runs: listing and resolving (admin only)
 
 A failed after trigger is retried up to `triggerMaxAttempts` with a doubling backoff, and then
-dead-lettered: its record is kept with the last error instead of being discarded. `LIST_TRIGGER_RUNS`
+dead-lettered: the run is kept with the last error instead of being discarded. `LIST_TRIGGER_RUNS`
 finds those, `RESOLVE_TRIGGER_RUN` acts on one. Both fan out to every live member, because
-`admin/trigger_runs` is not replicated and a run's record lives on exactly one node.
+`admin/trigger_runs` is not replicated and a recorded run lives on exactly one node. Each row
+carries its `triggerRunId` and the `nodeId` holding it.
 
 A run whose own transaction committed only partly (`500-33`, or `409-10` from a single remote owner) is
 dead-lettered at once rather than retried. Recovery finishes that commit, so a retry would apply the
-trigger body twice. This holds even when the script then throws from a timer or a promise. The record's
-error starts with `CommitFencedError`.
+trigger body twice. This holds even when the script then throws from a timer or a promise. The run's
+last error starts with `CommitFencedError`.
 
 Everything still recorded — pending and dead-lettered runs alike
 
@@ -2535,24 +2554,30 @@ An unrecognised status → `400-1`
 {"type": "LIST_TRIGGER_RUNS", "status": "sideways"}
 ```
 
+`STAGED` is refused the same way → `400-1`: only `PENDING` and `DEAD_LETTERED` are reported
+
+```json
+{"type": "LIST_TRIGGER_RUNS", "status": "STAGED"}
+```
+
 Replay one after fixing its procedure. The attempt count starts over, so the corrected run gets a full
 budget rather than dead-lettering again on its first failure.
 
 ```json
-{"type": "RESOLVE_TRIGGER_RUN", "runId": "00000000-0000-0000-0000-000000000000", "decision": "REPLAY"}
+{"type": "RESOLVE_TRIGGER_RUN", "triggerRunId": "00000000-0000-0000-0000-000000000000", "decision": "REPLAY"}
 ```
 
 Or give up on it for good
 
 ```json
-{"type": "RESOLVE_TRIGGER_RUN", "runId": "00000000-0000-0000-0000-000000000000", "decision": "DISCARD"}
+{"type": "RESOLVE_TRIGGER_RUN", "triggerRunId": "00000000-0000-0000-0000-000000000000", "decision": "DISCARD"}
 ```
 
-A `runId` no live node holds is not an error — `OK` with `resolved: false`, the answer `CANCEL_SCRIPT_RUN`
-gives for a run that has already finished. A missing `runId` or an unknown `decision` → `400-1`.
+A `triggerRunId` no live node holds is not an error — `OK` with `resolved: false`, the answer `CANCEL_SCRIPT_RUN`
+gives for a run that has already finished. A missing `triggerRunId` or an unknown `decision` → `400-1`.
 
 ```json
-{"type": "RESOLVE_TRIGGER_RUN", "runId": "abc", "decision": "maybe"}
+{"type": "RESOLVE_TRIGGER_RUN", "triggerRunId": "abc", "decision": "maybe"}
 ```
 
 Run history
@@ -2569,7 +2594,13 @@ What ran, newest first
 Only the failures
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "script_runs", "pipeline": [{"type": "FILTER", "operator": {"fieldOperatorType": "EQUALS", "field": "outcome", "value": "error"}}]}
+{"type": "AGGREGATE", "project": "test", "collection": "script_runs", "pipeline": [{"type": "FILTER", "operator": {"fieldOperatorType": "EQUALS", "field": "outcome", "value": "ERROR"}}]}
+```
+
+Only the runs `CANCEL_SCRIPT_RUN` stopped
+
+```json
+{"type": "AGGREGATE", "project": "test", "collection": "script_runs", "pipeline": [{"type": "FILTER", "operator": {"fieldOperatorType": "EQUALS", "field": "outcome", "value": "CANCELLED"}}]}
 ```
 
 Writing one by hand is refused — the collection is the server's → `400-1`
@@ -2578,7 +2609,7 @@ Writing one by hand is refused — the collection is the server's → `400-1`
 {"type": "SAVE", "project": "test", "collection": "script_runs", "document": {"_id": "forged", "outcome": "OK"}}
 ```
 
-Get memory & schema stats (heap usage, cache usage vs cap, OS free RAM, totals across projects/collections, plus per-collection page/index/entry breakdown) — the full report as an admin
+Get memory & schema stats (heap usage, cache usage vs cap, OS free RAM, totals across projects/collections, plus per-collection page, index and document breakdown) — the full report as an admin
 
 ```json
 {"type": "GET_PROJECT_STATS"}
@@ -2613,7 +2644,7 @@ As any authenticated user, the build too (`version` is `dev` when the server doe
 {"type": "SERVER_INFO", "status": "OK", "message": "Ok", "server": {"state": "READY", "version": "1.0-SNAPSHOT", "protocolVersion": 1, "storageFormatVersion": 1, "startedAt": 1762790400000, "uptimeMs": 5231, "http": {"port": 8990, "tlsEnabled": false}}}
 ```
 
-As an admin, the node as well (`nodeId`, `aliveMembers` and `expectedSize` only when clustering is on); an internal
+As an admin, the node as well (`nodeId`, `aliveMemberCount` and `expectedSize` only when clustering is on); an internal
 failure answers `500-35`
 
 ```json
@@ -2639,7 +2670,7 @@ connection (`after` is the previous page's `next`; leave it out for the first pa
 ```
 
 ```json
-{"type": "READ_SNAPSHOT", "status": "OK", "message": "Ok", "errorCode": null, "results": [{"_id": "a", "aNumber": 1}, {"_id": "b", "aNumber": 2}], "next": "b", "done": false}
+{"type": "READ_SNAPSHOT", "status": "OK", "message": "Ok", "errorCode": null, "documents": [{"_id": "a", "aNumber": 1}, {"_id": "b", "aNumber": 2}], "next": "b", "done": false}
 ```
 
 The updated and the deleted documents come back as they were, the new one never does, and a page can be shorter than
@@ -2811,7 +2842,7 @@ The `GROUP_BY`, `JOIN`, `SORT`, and `DISTINCT` steps use a field index when one 
 ```
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "JOIN", "joinCollection": "joinMe", "localField": "aNumber", "remoteField": "joinField", "asField": "joined"}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "JOIN", "joinCollection": "joinMe", "localField": "aNumber", "remoteField": "joinField", "resultField": "joined"}]}
 ```
 
 Schema validation
@@ -2874,8 +2905,7 @@ A cheap document that matches still saves
 {"type": "SAVE", "project": "test", "collection": "people", "document": {"_id": "p4", "name": "xxy"}}
 ```
 
-A name of 120 `x` followed by `!` exhausts the budget and is refused at once (a longer one used to run for
-minutes under the collection write lock) → `400-23`, and nothing is written. A `BULK_SAVE` holding it and the
+A name of 120 `x` followed by `!` exhausts the step budget and is refused at once → `400-23`, and nothing is written. A `BULK_SAVE` holding it and the
 same `SAVE` inside a transaction (the transaction stays open) are refused the same way; a before trigger
 returning it is refused with `400-21`, naming the budget
 
@@ -2884,7 +2914,7 @@ returning it is refused with `400-21`, naming the budget
 ```
 
 ```json
-{"type": "SAVE", "status": "ERROR", "message": "Schema validation exceeded its evaluation budget", "errorCode": "400-23"}
+{"type": "SAVE", "status": "ERROR", "message": "Schema validation exceeded its step budget", "errorCode": "400-23"}
 ```
 
 A schema whose `$ref`s expand to more than 100000 nodes is refused at save → `400-24`, and the schema in force
@@ -3349,7 +3379,7 @@ Calling one that was never installed → `404-8`
 {"type": "CALL_PROCEDURE", "project": "test", "name": "neverInstalled", "args": {}}
 ```
 
-Importing a procedure as a module — a library is a procedure that `export`s instead of
+Importing a procedure as a module — a module is a procedure that `export`s instead of
 returning, imported with `procedures/<name>` (only this project's, and only if it is enabled)
 
 ```json
@@ -3364,7 +3394,7 @@ returning, imported with `procedures/<name>` (only this project's, and only if i
 {"type": "CALL_PROCEDURE", "project": "test", "name": "totalCents", "args": {"amount": 12.345}}
 ```
 
-Installing a procedure whose import does not resolve is refused → `400-18` (so libraries go in first)
+Installing a procedure whose import does not resolve is refused → `400-18` (so save the imported ones first)
 
 ```json
 {"type": "SAVE_PROCEDURE", "project": "test", "name": "brokenImport", "source": "import { nope } from \"procedures/absent\";\nexport const x = nope;"}
@@ -3403,7 +3433,7 @@ Triggers
 
 A trigger runs a procedure after a committed write. It fires asynchronously, so it cannot
 reject or modify the write — use a collection schema for that — and it runs with the authority of
-whoever installed it (`definer`), not the writer's. Installing, deleting or testing one needs admin,
+whoever last saved it (its `definer`), not the writer's. Installing, deleting or testing one needs admin,
 ownership, or `MANAGE` together with `READ_WRITE` on the collection. Triggers fire by default; set
 `triggersEnabled=false` in `mpp.cfg` to stop them (and before triggers). The DDL below works either way.
 
@@ -3574,7 +3604,7 @@ with `READ_WRITE` on the project, one with no data grant at all
 {"type": "AUTHENTICATE", "username": "procmanager", "password": "procmanager1234"}
 ```
 
-`auditWrites` was installed by `admin`, so overwriting, disabling or deleting the procedure it runs as
+`auditWrites` was last saved by `admin`, so overwriting, disabling or deleting the procedure it runs as
 `admin` is refused for anyone but `admin`, a project owner or another admin → `403-4`. The same holds
 for any procedure `auditWrite` imports, and for a procedure a before trigger or a schedule names
 
@@ -3596,7 +3626,7 @@ for any procedure `auditWrite` imports, and for a procedure a before trigger or 
 {"type": "DELETE_PROCEDURE", "status": "FORBIDDEN", "message": "Procedure 'auditWrite' is bound by a trigger, schedule, entrypoint, middleware or service that runs as another user; only that user, a project owner or an admin may change it", "errorCode": "403-4"}
 ```
 
-`MANAGE` without `READ_WRITE` on the collection (no entry, and no project grant) cannot install a
+`MANAGE` without `READ_WRITE` on the collection (no collection grant, and no project grant) cannot install a
 trigger there → `403-1`; `DELETE_TRIGGER` and `TEST_TRIGGER` answer the same
 
 ```json
@@ -3641,7 +3671,7 @@ Delete — idempotent, so sending it twice still returns OK
 
 Scheduled procedures
 
-A schedule runs a procedure on a clock. Like a trigger it runs with its installer's authority
+A schedule runs a procedure on a clock. Like a trigger it runs with its definer's authority
 and needs `MANAGE` to install (but no data grant, since it binds no collection); unlike a trigger it
 may open its own `db.transaction`. Delivery is
 at-most-once per due instant: missed runs while the node was down are skipped, not caught up.
@@ -3685,7 +3715,7 @@ Other cron forms — every 15 minutes, weekday mornings, the first of every mont
 {"type": "SAVE_SCHEDULE", "project": "test", "name": "monthly", "procedureName": "beat", "cron": "0 0 1 * *", "args": {"label": "monthly"}}
 ```
 
-List them — `nextRunAt` and `owner` are this node's view; `args` is omitted
+List them — `nextRunAt` and `nodeId` are this node's view; `args` is omitted
 
 ```json
 {"type": "LIST_SCHEDULES", "project": "test"}
@@ -3766,12 +3796,18 @@ saves above are refused, and so is this one.
 {"type": "SAVE_SCHEDULE", "project": "test", "name": "oneTooMany", "procedureName": "beat", "intervalMs": 60000}
 ```
 
-The schedule counters appear in the stats, beside `triggers.pendingRuns` (the trigger-run records still held),
-`scripts.historyQueued` (history rows waiting to be written) and the `background` block (`pending`: index and page
-events the write backlog gate counts; `maintenance`: queued usage-profile flushes and cleanups, never more than two)
+The schedule counters appear in the stats, beside `triggers.pendingRuns` (the recorded trigger runs still held),
+`scripts.historyQueued` (history rows waiting to be written) and the `background` block (`indexQueued`: index and page
+events the write backlog gate counts; `maintenanceQueued`: queued usage-profile flushes and cleanups, never more than two)
 
 ```json
 {"type": "GET_PROJECT_STATS"}
+```
+
+With `schedulesEnabled=false` in `mpp.cfg`, `SAVE_SCHEDULE`, `DELETE_SCHEDULE` and `LIST_SCHEDULES` are refused → `403-9`
+
+```json
+{"type": "LIST_SCHEDULES", "status": "FORBIDDEN", "message": "Schedules are disabled on this server", "errorCode": "403-9"}
 ```
 
 Delete — idempotent, so sending it twice still returns OK
@@ -4088,7 +4124,7 @@ missing directories are created on the way
 ```
 
 ```json
-{"path": "/public/index.html", "version": "117673399272407040", "size": 11, "type": "WRITE_FILE", "status": "OK", "message": "File written", "errorCode": null}
+{"path": "/public/index.html", "version": "117673399272407040", "sizeBytes": 11, "type": "WRITE_FILE", "status": "OK", "message": "File written", "errorCode": null}
 ```
 
 Append to it (base64 of ` more`)
@@ -4104,7 +4140,7 @@ Read it back, stat it, list the tree
 ```
 
 ```json
-{"path": "/public/index.html", "version": "117673399274242048", "size": 16, "offset": 0, "content": "<h1>hi</h1> more", "encoding": "utf8", "eof": true, "type": "READ_FILE", "status": "OK", "message": "File read", "errorCode": null}
+{"path": "/public/index.html", "version": "117673399274242048", "sizeBytes": 16, "offset": 0, "content": "<h1>hi</h1> more", "encoding": "utf8", "eof": true, "type": "READ_FILE", "status": "OK", "message": "File read", "errorCode": null}
 ```
 
 ```json
@@ -4359,7 +4395,7 @@ starts until the first call, so its instance is `STOPPED`
 ```
 
 ```json
-{"type": "LIST_RESOURCES", "status": "OK", "message": "Ok", "resources": [{"name": "pricing_svc", "kind": "SERVICE", "description": null, "enabled": true, "version": 1, "createdAt": 1765100000000, "updatedAt": 1765100000000, "updatedBy": "admin", "disabledReason": null, "options": {"callTimeoutMs": 2000}, "exports": ["quote"], "definer": "admin", "instance": {"state": "STOPPED", "startedAt": null, "pendingCalls": 0, "lastError": null}}]}
+{"type": "LIST_RESOURCES", "status": "OK", "message": "Ok", "resources": [{"name": "pricing_svc", "kind": "SERVICE", "description": null, "enabled": true, "version": 1, "createdAt": 1765100000000, "updatedAt": 1765100000000, "updatedBy": "admin", "disabledReason": null, "options": {"callTimeoutMs": 2000}, "exports": ["quote"], "definer": "admin", "instance": {"state": "STOPPED", "startedAt": null, "pendingCallCount": 0, "lastError": null}}]}
 ```
 
 A script reads them all through `resources`. It answers `result` `{"beta": true, "quote": {"total": 19, "calls": 2}}`
@@ -4379,10 +4415,10 @@ An unknown kind, a secret created without `value`, a value over `resourceMaxValu
 doesn't exist → `400-18`. More resources than `maxResourcesPerProject` (256) → `400-59`. `500-48` and `500-49` are a
 save or delete that failed on disk; `500-48` also answers a secret saved while no resource key is loaded.
 `503-24` answers a run whose uncaught service call would start more than `maxServicesPerNode` service instances
-on one node: the call rejects with a `ServiceCapacityError`, and a run that lets it escape answers `503-24`. Lower
+on one node: the call rejects with a `TooManyServicesError`, and a run that lets it escape answers `503-24`. Lower
 `maxServicesPerNode` to 1, call one service from `RUN_SCRIPT`, then `await resources.get("other").ping()` without a
 `try`. `503-25` is the same with the project's own `services` quota (`SET_PROJECT_QUOTAS` with `"services": 1`) or its
-`serviceMemoryBytes` quota: the call rejects with a `ProjectServiceCapacityError`, and another project still starts
+`serviceMemoryBytes` quota: the call rejects with a `ProjectServiceQuotaError`, and another project still starts
 its services.
 
 Delete an unknown resource → `404-16`
@@ -4413,9 +4449,9 @@ reads are forwarded to the collection's owner, admin operations to the admin coo
   below (`WRITE_OWNERSHIP_RECHECKED`), pausing the write while the collection's previous owner rejoins.
 - `503-7` — the same for a script placed on another node.
 - `503-5` — the admin coordinator has not yet completed an admin anti-entropy round with a majority of the
-  cluster since it started or last became coordinator, so it may not hold every admin record the cluster
+  cluster since it started or last became coordinator, so it may not hold every admin document the cluster
   has (a fresh node that joined one which held data before it was clustered answers this until it has
-  merged that node's records, and a node that just took over answers it for one round). Retry shortly.
+  merged that node's documents, and a node that just took over answers it for one round). Retry shortly.
 - `503-9` — no admin coordinator could be resolved from this node's view of the cluster.
 - `503-10` — the collection exists on the cluster but has not reached this node yet.
 - `403-1` / `401-2` once, right after a grant or a `CREATE_USER` — a forwarded request is re-authorized on the
@@ -4511,8 +4547,10 @@ Every `500-*` answer is a failure inside the server — a disk that is full or u
 be read — and cannot be provoked from this playbook; the server log names the cause. That includes a
 `DELETE_PROCEDURE`, `DELETE_SCHEDULE`, `DELETE_TRIGGER`, `DELETE_ENTRYPOINT` or `DELETE_SCHEMA` whose file could not
 be removed (`500-28`, `500-32`, `500-30`, `500-39`, `500-26`), a `DELETE_STATIC_MOUNT` whose file could not be removed
-(`500-45`), and a `SAVE_ENTRYPOINT` or `SAVE_STATIC_MOUNT` whose file could not be written (`500-38`, `500-44`): the definition is still in force, where it used to answer `OK` and come
-back on the next load. One of them changes what a
+(`500-45`), and a `SAVE_ENTRYPOINT` or `SAVE_STATIC_MOUNT` whose file could not be written (`500-38`, `500-44`): the definition is still in force. A listing whose files could not be read answers
+`500-51` (procedures), `500-52` (triggers), `500-53` (schedules), `500-54` (entrypoints), `500-55` (middlewares), `500-56`
+(static mounts), `500-57` (shared modules) or `500-58` (resources), `GET_SCHEMA` answers `500-59`, `CALL_PROCEDURE`
+`500-60`, and any failure without a code of its own `500-61`. One of them changes what a
 client does next: `500-33` is a commit that failed after its commit point. The transaction stays open and keeps
 its locks, and re-sending `COMMIT_TRANSACTION` finishes it once the fault is gone. Until then a `SAVE`,
 `BULK_SAVE` or `DELETE` sent on that connection answers `500-33` too and is not buffered: an op added after the

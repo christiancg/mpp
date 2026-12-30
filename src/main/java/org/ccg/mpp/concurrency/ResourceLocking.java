@@ -160,12 +160,13 @@ public class ResourceLocking {
         gates.close(lockName, gate);
     }
 
-    public List<String> acquirePointReadLock(boolean dirtyRead, String collectionId, long timeoutMillis)
+    public List<String> acquirePointReadLock(boolean dirtyRead, String collIdentifier, long timeoutMillis)
             throws InterruptedException {
         if (dirtyRead) {
             return List.of();
         }
-        return acquireForRequest(collectionId, Mode.POINT, deadlineFor(timeoutMillis)) ? List.of(collectionId) : null;
+        final var acquired = acquireForRequest(collIdentifier, Mode.POINT, deadlineFor(timeoutMillis));
+        return acquired ? List.of(collIdentifier) : null;
     }
 
     private boolean acquireForRequest(String lockName, Mode mode, long deadlineMillis) throws InterruptedException {
@@ -229,17 +230,17 @@ public class ResourceLocking {
         return false;
     }
 
-    public void fence(Collection<String> collectionIds) {
-        for (final var collId : collectionIds) {
-            final var lock = locks.get(collId);
+    public void fence(Collection<String> collIdentifiers) {
+        for (final var collIdentifier : collIdentifiers) {
+            final var lock = locks.get(collIdentifier);
             if (lock != null && lock.isWriteLockedByCurrentThread()) {
-                CollectionFences.add(collId);
+                CollectionFences.add(collIdentifier);
             }
         }
     }
 
-    public boolean fences(Collection<String> collectionIds) {
-        return CollectionFences.any(collectionIds);
+    public boolean fences(Collection<String> collIdentifiers) {
+        return CollectionFences.any(collIdentifiers);
     }
 
     public void lockReadByName(String lockName) throws InterruptedException {
@@ -294,9 +295,9 @@ public class ResourceLocking {
 
     // Sorted order, so two callers with overlapping sets cannot deadlock. Write locks are thread-owned:
     // the action must complete on this thread, or releaseWrite silently no-ops and strands the lock.
-    public <T> T withWriteLocks(Collection<String> collectionIds, long timeoutMillis, LockedAction<T> action)
+    public <T> T withWriteLocks(Collection<String> collIdentifiers, long timeoutMillis, LockedAction<T> action)
             throws Exception {
-        final var acquired = acquireWriteLocks(collectionIds, timeoutMillis);
+        final var acquired = acquireWriteLocks(collIdentifiers, timeoutMillis);
         try {
             return action.run();
         } finally {
@@ -306,9 +307,9 @@ public class ResourceLocking {
 
     public <T> T withRetiringCollectionLocks(String projectName, Collection<String> collNames, long timeoutMillis,
             LockedAction<T> action) throws Exception {
-        final var collectionIds = collNames.stream()
+        final var collIdentifiers = collNames.stream()
                 .map(collName -> Cache.getCollectionIdentifier(projectName, collName)).toList();
-        final var acquired = acquireWriteLocks(collectionIds, Math.max(1L, timeoutMillis));
+        final var acquired = acquireWriteLocks(collIdentifiers, Math.max(1L, timeoutMillis));
         try {
             return action.run();
         } finally {
@@ -319,16 +320,16 @@ public class ResourceLocking {
         }
     }
 
-    private List<String> acquireWriteLocks(Collection<String> collectionIds, long timeoutMillis)
+    private List<String> acquireWriteLocks(Collection<String> collIdentifiers, long timeoutMillis)
             throws InterruptedException {
         final var acquired = new ArrayList<String>();
         final var deadline = deadlineFor(timeoutMillis);
         try {
-            for (final var collId : new TreeSet<>(collectionIds)) {
-                if (expired(deadline) || !tryAcquireBy(collId, Mode.WRITE, deadline)) {
-                    throw new CollectionBusyException(collId, timeoutMillis);
+            for (final var collIdentifier : new TreeSet<>(collIdentifiers)) {
+                if (expired(deadline) || !tryAcquireBy(collIdentifier, Mode.WRITE, deadline)) {
+                    throw new CollectionBusyException(collIdentifier, timeoutMillis);
                 }
-                acquired.add(collId);
+                acquired.add(collIdentifier);
             }
             return acquired;
         } catch (InterruptedException | RuntimeException | Error failure) {
@@ -337,26 +338,26 @@ public class ResourceLocking {
         }
     }
 
-    public List<String> acquireWriteLocksNotHeld(Collection<String> collectionIds, long timeoutMillis)
+    public List<String> acquireWriteLocksNotHeld(Collection<String> collIdentifiers, long timeoutMillis)
             throws InterruptedException {
-        return acquireWriteLocks(notHeldByCurrentThread(collectionIds), timeoutMillis);
+        return acquireWriteLocks(notHeldByCurrentThread(collIdentifiers), timeoutMillis);
     }
 
-    private List<String> notHeldByCurrentThread(Collection<String> collectionIds) {
-        return collectionIds.stream().filter(collId -> !isWriteLockedByCurrentThread(collId)).toList();
+    private List<String> notHeldByCurrentThread(Collection<String> collIdentifiers) {
+        return collIdentifiers.stream().filter(held -> !isWriteLockedByCurrentThread(held)).toList();
     }
 
-    public void releaseWriteLocksHeldByCurrentThread(Collection<String> collectionIds) {
-        for (final var collId : new TreeSet<>(collectionIds)) {
-            while (isWriteLockedByCurrentThread(collId)) {
-                releaseWrite(collId);
+    public void releaseWriteLocksHeldByCurrentThread(Collection<String> collIdentifiers) {
+        for (final var collIdentifier : new TreeSet<>(collIdentifiers)) {
+            while (isWriteLockedByCurrentThread(collIdentifier)) {
+                releaseWrite(collIdentifier);
             }
         }
     }
 
     private void releaseWriteLocks(List<String> acquired) {
-        for (final var collId : acquired) {
-            releaseWrite(collId);
+        for (final var collIdentifier : acquired) {
+            releaseWrite(collIdentifier);
         }
     }
 

@@ -22,7 +22,7 @@ mpp.tls.trust-store=/etc/mpp/trust.p12
 @param maxReplyBytes the largest reply read
 @param temporalZone the zone zoned date-times are converted to
 @param tls TLS settings
-@param retry retry settings
+@param retryPolicy retry settings
 
 ## toSettings(JsonMapper)
 

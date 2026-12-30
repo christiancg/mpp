@@ -206,7 +206,7 @@ describe("shared modules", () => {
         await it.client
             .admin()
             .users()
-            .create("admin_writer", FIRST, { scripts: { [PROJECT]: "MANAGE" } });
+            .create("admin_writer", FIRST, { scriptPermissions: { [PROJECT]: "MANAGE" } });
         const writer = await connectAs("admin_writer", FIRST);
         const refused = ClientGateway.of(writer, PROJECT).write(
             item,

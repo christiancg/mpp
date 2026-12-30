@@ -28,7 +28,7 @@ Appends to a file, creating it (and its parent directories) when missing. Same a
 
 ## upload
 
-Uploads a large file from a binary file object or an iterable of `bytes`, in 4 MB chunks.
+Uploads a large file from a binary file object or an iterable of `bytes`, in 4 MiB chunks.
 
 The chunks go to a hidden sibling, `.{name}.upload-{random}` in the target's directory, which is then moved onto the
 target with `overwrite`, so readers see either the old file or the whole new one. When a chunk or the move fails the
@@ -62,15 +62,12 @@ Raises:
 Reads one window of a file: `length` bytes (the server caps a window at `filesMaxReadBytes`) from `offset`. An offset
 past the end answers an empty window with `eof` set.
 
-`encoding` only changes how the bytes travel; `FileEncoding.UTF8` is smaller on the wire but refused (`400-52`) when the
-window is not valid UTF-8, including a window that splits a character.
-
 Raises:
     NotFoundError: no such file (`404-14`)
 
 ## read
 
-Reads a whole file, in 4 MB windows.
+Reads a whole file, in 4 MiB windows.
 
 When the file changes between two windows the read starts over from the beginning, at most three times.
 
@@ -84,7 +81,7 @@ Reads a whole file and decodes it, UTF-8 by default. It reads like `read`.
 
 ## download
 
-Reads a whole file into a binary file object, in 4 MB windows, the way `read` does.
+Reads a whole file into a binary file object, in 4 MiB windows, the way `read` does.
 
 A restart after a change seeks the target back to where it started and truncates it; a target that cannot seek
 raises `FileChangedError` at the first change instead.

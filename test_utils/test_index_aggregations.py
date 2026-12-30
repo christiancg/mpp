@@ -244,7 +244,7 @@ def teardown_fixtures(c):
 DISTINCT_STEPS = [{"type": "DISTINCT", "field": "category"}]
 SORT_STEPS = [{"type": "SORT", "field": "score", "ascending": True}, {"type": "LIMIT", "limit": 10}]
 JOIN_STEPS = [{"type": "JOIN", "joinCollection": JOIN_BIG, "localField": "joinKey",
-               "remoteField": "joinKey", "asField": "joined"}]
+               "remoteField": "joinKey", "resultField": "joined"}]
 JOIN_SCAN_STEPS = [dict(JOIN_STEPS[0], remoteField="joinKeyPlain")]
 JOIN_ID_STEPS = [dict(JOIN_STEPS[0], localField="bigRef", remoteField="_id")]
 JOIN_ID_SCAN_STEPS = [dict(JOIN_ID_STEPS[0], remoteField="idPlain")]
@@ -564,7 +564,7 @@ def probe_join(c):
     for i in range(CONS_REPEATS):
         save_doc(c, CONS_JOIN, {"_id": f"r_{i}", "joinKey": "shared", "label": f"lbl_{i}"})
         r = agg(c, CONS_LEFT, [{"type": "JOIN", "joinCollection": CONS_JOIN, "localField": "joinKey",
-                                   "remoteField": "joinKey", "asField": "joined"}])
+                                   "remoteField": "joinKey", "resultField": "joined"}])
         rows = r.get("results") or []
         joined = (rows[0].get("joined") if rows else None) or []
         if len(joined) != i + 1:
@@ -751,7 +751,7 @@ def probe_index_log_after_many_updates(c):
         if signature(agg(c, CONS_JOIN, steps)) != signature(agg(c, CONS_JOIN, forced_scan(steps))):
             bad.append(label)
     join_steps = [{"type": "JOIN", "joinCollection": CONS_JOIN, "localField": "joinKey", "remoteField": "joinKey",
-                   "asField": "joined"}]
+                   "resultField": "joined"}]
     joined = sorted((row.get("_id"), sorted(d.get("_id") for d in (row.get("joined") or [])))
                     for row in (agg(c, LOGGED_JOIN_LEFT, join_steps).get("results") or []))
     expected = sorted((f"left_{value}", sorted(f"logged_{i}" for i in range(LOGGED_DOCS)
@@ -1124,11 +1124,11 @@ def probe_not_in_agrees_with_scan(c):
 def probe_join_agrees_with_scan_for_non_scalar_keys(c):
     agree(c, "JOIN on an object key", AGREE_JOIN_LEFT,
           [{"type": "JOIN", "joinCollection": AGREE_JOIN_REMOTE, "localField": "key",
-            "remoteField": "key", "asField": "cfg"}],
+            "remoteField": "key", "resultField": "cfg"}],
           AGREE_JOIN_REMOTE, "key", extract=agree_joined, expected=[("row1", 1)])
     agree(c, "JOIN on a null key", AGREE_JOIN_NULL_LEFT,
           [{"type": "JOIN", "joinCollection": AGREE_JOIN_NULL_REMOTE, "localField": "key",
-            "remoteField": "key", "asField": "cfg"}],
+            "remoteField": "key", "resultField": "cfg"}],
           AGREE_JOIN_NULL_REMOTE, "key", extract=agree_joined)
 
 
@@ -2327,7 +2327,7 @@ def join_cap_suite(c):
                          "documents": shared}),
                  "OK")
     join = [{"type": "LIMIT", "limit": 1}, {"type": "JOIN", "joinCollection": JOIN_CAP_COLL, "localField": "key",
-                                             "remoteField": "key", "asField": "matched"}]
+                                             "remoteField": "key", "resultField": "matched"}]
     check_code("the scanned JOIN is refused -> 400-28", agg(c, JOIN_CAP_COLL, join), "ERROR", "400-28")
     check_status("index the join key",
                  c.send({"type": "CREATE_INDEX", "project": PROJECT, "collection": JOIN_CAP_COLL,
@@ -2339,7 +2339,7 @@ def join_cap_suite(c):
     check_status("a JOIN on a key shared by a few documents still answers",
                  agg(c, COLL, [{"type": "LIMIT", "limit": 3}, {"type": "JOIN", "joinCollection": JOIN_CAP_COLL,
                                                                 "localField": "_id", "remoteField": "_id",
-                                                                "asField": "matched"}]), "OK")
+                                                                "resultField": "matched"}]), "OK")
     c.send({"type": "DROP_COLLECTION", "project": PROJECT, "collection": JOIN_CAP_COLL})
 
 
@@ -2794,7 +2794,7 @@ def test_join_by_index_with_many_distinct_values(c: Conn):
                               for i in range(MANY_RIGHT_DOCS)))
     build_indexes(c, [(MANY_RIGHT, "key")])
     steps = [{"type": "JOIN", "joinCollection": MANY_RIGHT, "localField": "ref", "remoteField": "key",
-              "asField": "joined"}]
+              "resultField": "joined"}]
     scan_steps = [dict(steps[0], remoteField="keyPlain")]
     check("the JOIN resolves through the index", index_used(c, MANY_LEFT, steps))
     elapsed, indexed = timed_once(c, MANY_LEFT, steps)

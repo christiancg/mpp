@@ -31,7 +31,7 @@ public final class TriggerRunResolution {
                 if (filter != null && first.getStatus().reported() != filter) {
                     continue;
                 }
-                rows.add(new TriggerRunRow(first.getRunId(), first.getStatus().reported().name(),
+                rows.add(new TriggerRunRow(first.getTriggerRunId(), first.getStatus().reported().name(),
                         first.getTargetProject(), first.getCollName(), first.getTriggerName(), first.getProcedureName(),
                         first.getEventType().name(), first.getAttempts(), first.getLastError(), first.getFiredAt(),
                         first.getNextAttemptAt()));
@@ -42,50 +42,50 @@ public final class TriggerRunResolution {
         return rows;
     }
 
-    public static boolean resolveLocal(String runId, String decision) {
-        if (runId == null || !TriggerRunLog.isEnabled()) {
+    public static boolean resolveLocal(String triggerRunId, String decision) {
+        if (triggerRunId == null || !TriggerRunLog.isEnabled()) {
             return false;
         }
         RESOLUTION_LOCK.lock();
         try {
-            return resolveRun(runId, decision);
+            return resolveRun(triggerRunId, decision);
         } finally {
             RESOLUTION_LOCK.unlock();
         }
     }
 
-    private static boolean resolveRun(String runId, String decision) {
+    private static boolean resolveRun(String triggerRunId, String decision) {
         try {
-            final var chunks = AdminOperationHelper.readTriggerRuns(TriggerRunLog.recordIdsFor(runId));
+            final var chunks = AdminOperationHelper.readTriggerRuns(TriggerRunLog.recordIdsFor(triggerRunId));
             if (chunks.isEmpty()) {
                 return false;
             }
             if (ResolveTriggerRunRequest.DECISION_DISCARD.equals(decision)) {
-                TriggerDispatcher.consumeQuietly(runId, chunks.getFirst().getTriggerName());
-                logger.info("Discarded trigger run '" + runId + "' on operator request");
+                TriggerDispatcher.consumeQuietly(triggerRunId, chunks.getFirst().getTriggerName());
+                logger.info("Discarded trigger run '" + triggerRunId + "' on operator request");
                 return true;
             }
             if (!ResolveTriggerRunRequest.DECISION_REPLAY.equals(decision)) {
-                logger.warning("Ignoring trigger run '" + runId + "': unknown decision '" + decision + "'");
+                logger.warning("Ignoring trigger run '" + triggerRunId + "': unknown decision '" + decision + "'");
                 return false;
             }
             if (chunks.getFirst().getStatus() != TriggerRunStatus.DEAD_LETTERED) {
-                logger.warning("Refusing to replay trigger run '" + runId + "': it is " + chunks.getFirst().getStatus()
-                        + ", not dead-lettered");
+                logger.warning("Refusing to replay trigger run '" + triggerRunId + "': it is "
+                        + chunks.getFirst().getStatus() + ", not dead-lettered");
                 return false;
             }
             final var event = TriggerRunRecovery.toEvent(chunks, 1);
             if (event == null) {
-                TriggerDispatcher.consumeQuietly(runId, chunks.getFirst().getTriggerName());
-                logger.info("Discarded trigger run '" + runId + "': the documents it applied to are gone");
+                TriggerDispatcher.consumeQuietly(triggerRunId, chunks.getFirst().getTriggerName());
+                logger.info("Discarded trigger run '" + triggerRunId + "': the documents it applied to are gone");
                 return true;
             }
-            TriggerRunLog.markAttempt(runId, TriggerRunStatus.PENDING, 0, null, 0L);
+            TriggerRunLog.markAttempt(triggerRunId, TriggerRunStatus.PENDING, 0, null, 0L);
             triggerExecutor.submit(event);
-            logger.info("Re-queued trigger run '" + runId + "' on operator request");
+            logger.info("Re-queued trigger run '" + triggerRunId + "' on operator request");
             return true;
         } catch (Exception e) {
-            logger.warning("Failed to resolve trigger run '" + runId + "': " + e.getMessage());
+            logger.warning("Failed to resolve trigger run '" + triggerRunId + "': " + e.getMessage());
             return false;
         }
     }
@@ -93,7 +93,7 @@ public final class TriggerRunResolution {
     private static LinkedHashMap<String, List<AdminTriggerRunEntry>> byRun() throws Exception {
         final var grouped = new LinkedHashMap<String, List<AdminTriggerRunEntry>>();
         for (final var entry : TriggerRunLog.pending()) {
-            grouped.computeIfAbsent(entry.getRunId(), _ -> new ArrayList<>()).add(entry);
+            grouped.computeIfAbsent(entry.getTriggerRunId(), _ -> new ArrayList<>()).add(entry);
         }
         return grouped;
     }

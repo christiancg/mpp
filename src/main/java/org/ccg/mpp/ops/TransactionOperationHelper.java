@@ -81,8 +81,8 @@ public final class TransactionOperationHelper {
     }
 
     private static boolean holdsEveryLockOnThisThread(Transaction transaction) {
-        for (final var collId : transaction.getHeldLocks()) {
-            if (!locks.isWriteLockedByCurrentThread(collId)) {
+        for (final var collIdentifier : transaction.getHeldLocks()) {
+            if (!locks.isWriteLockedByCurrentThread(collIdentifier)) {
                 return false;
             }
         }
@@ -448,8 +448,8 @@ public final class TransactionOperationHelper {
     }
 
     static boolean ownershipMoved(Transaction transaction) {
-        for (final var collId : transaction.getHeldLocks()) {
-            final var parts = collId.split(Globals.COLL_IDENTIFIER_SEPARATOR_REGEX, 2);
+        for (final var collIdentifier : transaction.getHeldLocks()) {
+            final var parts = collIdentifier.split(Globals.COLL_IDENTIFIER_SEPARATOR_REGEX, 2);
             if (parts.length == 2 && !coordinator.stillOwns(parts[0], parts[1])) {
                 return true;
             }
@@ -467,9 +467,9 @@ public final class TransactionOperationHelper {
 
     static void releaseHeldLocks(Transaction transaction) {
         final var stranded = new ArrayList<String>();
-        for (final var collId : transaction.getHeldLocks()) {
-            if (!locks.releaseWrite(collId)) {
-                stranded.add(collId);
+        for (final var collIdentifier : transaction.getHeldLocks()) {
+            if (!locks.releaseWrite(collIdentifier)) {
+                stranded.add(collIdentifier);
             }
         }
         transaction.getHeldLocks().clear();

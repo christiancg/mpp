@@ -249,8 +249,9 @@ suite("MPP extension", () => {
     let root: string;
 
     async function source(name: string): Promise<string | undefined> {
-        return (await client.project(PROJECT).procedures().list(true)).find((procedure) => procedure.name === name)
-            ?.source;
+        return (await client.project(PROJECT).procedures().list({ includeSource: true })).find(
+            (procedure) => procedure.name === name,
+        )?.source;
     }
 
     suiteSetup(async () => {

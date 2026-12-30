@@ -24,19 +24,19 @@ public class TriggerRunDirectory {
 
     public List<JsonObject> listClusterWide(TriggerRunStatus filter) {
         final var now = System.currentTimeMillis();
-        final var selfAddress = selfAddress();
+        final var selfNodeId = selfNodeId();
         final var rows = new ArrayList<JsonObject>();
         for (final var run : localRuns(filter)) {
-            rows.add(toJson(run, selfAddress, now));
+            rows.add(toJson(run, selfNodeId, now));
         }
         if (!clusterConfig.isEnabled()) {
             return rows;
         }
         final var self = membershipService.getSelf();
         for (final var member : membershipService.membershipView().peers(self)) {
-            final var memberAddress = member.address().toString();
+            final var memberNodeId = member.getNodeId();
             for (final var run : requestList(member.address(), filter)) {
-                rows.add(toJson(run, memberAddress, now));
+                rows.add(toJson(run, memberNodeId, now));
             }
         }
         return rows;
@@ -58,16 +58,16 @@ public class TriggerRunDirectory {
         return false;
     }
 
-    private String selfAddress() {
+    private String selfNodeId() {
         return membershipService.getSelf() != null
-                ? membershipService.getSelf().address().toString()
+                ? membershipService.getSelf().getNodeId()
                 : Globals.STANDALONE_NODE_ID;
     }
 
-    private JsonObject toJson(TriggerRunRow run, String nodeAddress, long now) {
+    private JsonObject toJson(TriggerRunRow run, String nodeId, long now) {
         final var row = new JsonObject();
-        row.addProperty("runId", run.getRunId());
-        row.addProperty("node", nodeAddress);
+        row.addProperty("triggerRunId", run.getTriggerRunId());
+        row.addProperty("nodeId", nodeId);
         row.addProperty("status", run.getStatus());
         row.addProperty("project", run.getProject());
         row.addProperty("collection", run.getCollection());

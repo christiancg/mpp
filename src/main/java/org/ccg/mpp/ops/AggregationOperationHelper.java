@@ -254,7 +254,7 @@ public final class AggregationOperationHelper {
         final var joinCollectionName = joinStep.getJoinCollection();
         final var joinCollectionLocalField = joinStep.getLocalField();
         final var joinCollectionRemoteField = joinStep.getRemoteField();
-        final var as = joinStep.getAsField();
+        final var as = joinStep.getResultField();
         final List<JsonObject> leftEntries;
         final var heldLeft = new HeldRows(context);
         try (var documents = context.source(resultStream, projectName, collName)) {

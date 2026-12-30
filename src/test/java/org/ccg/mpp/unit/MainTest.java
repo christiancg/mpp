@@ -33,8 +33,8 @@ import org.ccg.mpp.ioc.IocContainer;
 import org.ccg.mpp.listen.ListenManager;
 import org.ccg.mpp.ops.ScriptRunHistory;
 import org.ccg.mpp.ops.live.LiveStreams;
-import org.ccg.mpp.ops.resource.ServiceHooks;
 import org.ccg.mpp.ops.resource.ServiceInstances;
+import org.ccg.mpp.ops.resource.ServiceLifecycleHolder;
 import org.ccg.mpp.simplejs.host.ScriptHeapGuard;
 import org.ccg.mpp.test.TestGlobals;
 import org.ccg.mpp.test.TestUtils;
@@ -76,12 +76,12 @@ public class MainTest {
         IocContainer.get(ServiceInstances.class).resume();
         IocContainer.get(LiveStreams.class).stopSweep();
         IocContainer.get(LiveStreams.class).resume();
-        IocContainer.get(ServiceHooks.class).reset();
+        IocContainer.get(ServiceLifecycleHolder.class).reset();
         IocContainer.get(WriteStallWatchdog.class).stop();
         ScriptHeapGuard.setCeilingPercent(ScriptHeapGuard.OFF);
-        final var dbPath = new File(TestGlobals.PATH);
-        if (dbPath.exists()) {
-            TestUtils.deleteFolder(dbPath);
+        final var dataPath = new File(TestGlobals.PATH);
+        if (dataPath.exists()) {
+            TestUtils.deleteFolder(dataPath);
         }
         final var logPath = new File(TestGlobals.LOG_PATH);
         if (logPath.exists()) {
@@ -257,13 +257,13 @@ public class MainTest {
         TestUtils.setPrivateField(config, "dataPath", TestGlobals.PATH);
         TestUtils.setPrivateField(config, "logPath", TestGlobals.LOG_PATH);
         TestUtils.setPrivateField(config, "defaultAdminPassword", "administrator");
-        final var dbPath = new File(TestGlobals.PATH);
-        if (dbPath.exists()) {
-            TestUtils.deleteFolder(dbPath);
+        final var dataPath = new File(TestGlobals.PATH);
+        if (dataPath.exists()) {
+            TestUtils.deleteFolder(dataPath);
         }
 
         assertThrows(InvalidConfigurationException.class, () -> Main.main(new String[]{}));
-        assertFalse(dbPath.exists(), "the refusal must come before any storage is created");
+        assertFalse(dataPath.exists(), "the refusal must come before any storage is created");
     }
 
     @Test

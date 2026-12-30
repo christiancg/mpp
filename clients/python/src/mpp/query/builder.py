@@ -70,13 +70,13 @@ class QueryBuilder(Generic[TargetT]):
     def group_by(self, field: str) -> Self:
         return self._then(GroupByStep(require_text(field, "field")))
 
-    def join(self, collection: str, local_field: str, remote_field: str, as_field: str) -> Self:
+    def join(self, collection: str, local_field: str, remote_field: str, result_field: str) -> Self:
         return self._then(
             JoinStep(
                 require_text(collection, "collection"),
                 require_text(local_field, "local_field"),
                 require_text(remote_field, "remote_field"),
-                require_text(as_field, "as_field"),
+                require_text(result_field, "result_field"),
             )
         )
 

@@ -121,7 +121,7 @@ async def test_dead_trigger_runs_are_listed_and_resolved(client: AsyncMppClient,
     assert dead
     assert (dead[0].trigger_name, dead[0].procedure_name) == ("failing", "always_fails")
     assert len(await runs.list()) >= len(dead)
-    assert await runs.resolve(dead[0].run_id, TriggerRunDecision.DISCARD)
+    assert await runs.resolve(dead[0].trigger_run_id, TriggerRunDecision.DISCARD)
 
 
 async def test_schedules_are_saved_listed_and_deleted(shop: AsyncProject) -> None:

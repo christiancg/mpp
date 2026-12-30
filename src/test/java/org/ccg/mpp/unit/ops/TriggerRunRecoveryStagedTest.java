@@ -199,7 +199,7 @@ public class TriggerRunRecoveryStagedTest {
         TestUtils.setPrivateField(configuration, "maxDocumentBytes", ONE_ID_PER_CHUNK_MAX_DOCUMENT_BYTES);
         stage(EventType.UPDATED, true, ids.stream().map(TriggerRunRecoveryStagedTest::entry).toList(), versions);
         TestUtils.setPrivateField(configuration, "maxDocumentBytes", defaultMaxDocumentBytes);
-        final var runId = TriggerRunLog.pending().getFirst().getRunId();
+        final var runId = TriggerRunLog.pending().getFirst().getTriggerRunId();
         assertEquals(ids.size(), TriggerRunLog.recordIdsFor(runId).size());
         return runId;
     }

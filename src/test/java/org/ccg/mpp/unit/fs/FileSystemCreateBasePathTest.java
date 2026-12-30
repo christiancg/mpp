@@ -38,7 +38,7 @@ public class FileSystemCreateBasePathTest {
         final var base = tmp.resolve("nested").resolve("db");
         TestUtils.setPrivateField(config, "dataPath", base.toString());
 
-        new FileSystem().createBaseDbPath();
+        new FileSystem().createDataFolder();
 
         assertTrue(Files.isDirectory(base));
         assertEquals("rwx------", PosixFilePermissions.toString(Files.getPosixFilePermissions(base)));
@@ -50,7 +50,7 @@ public class FileSystemCreateBasePathTest {
         final var base = tmp.resolve("db");
         TestUtils.setPrivateField(config, "dataPath", base.toString());
         final var fs = new FileSystem();
-        fs.createBaseDbPath();
+        fs.createDataFolder();
         fs.createAdminProject();
         assertTrue(fs.createProjectFolder("ownerdb"));
         assertTrue(fs.createCollectionFile("ownerdb", "ownercoll"));
@@ -70,6 +70,6 @@ public class FileSystemCreateBasePathTest {
         final var blocker = Files.writeString(tmp.resolve("blocker"), "x");
         TestUtils.setPrivateField(config, "dataPath", blocker.resolve("db").toString());
 
-        assertThrows(DirectoryNotFoundException.class, () -> new FileSystem().createBaseDbPath());
+        assertThrows(DirectoryNotFoundException.class, () -> new FileSystem().createDataFolder());
     }
 }

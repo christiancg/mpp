@@ -26,8 +26,8 @@ import org.ccg.mpp.ops.TriggerDeadLetterCap;
 import org.ccg.mpp.ops.req.AggregateRequest;
 import org.ccg.mpp.ops.req.DropCollectionRequest;
 import org.ccg.mpp.ops.req.DropProjectRequest;
-import org.ccg.mpp.ops.resource.ServiceHooks;
 import org.ccg.mpp.ops.resource.ServiceLifecycle;
+import org.ccg.mpp.ops.resource.ServiceLifecycleHolder;
 import org.ccg.mpp.test.TestGlobals;
 import org.ccg.mpp.test.TestUtils;
 import org.ccg.mpp.utils.ReflectionUtils;
@@ -134,7 +134,7 @@ public class DroppedCollectionsTest {
     @Test
     public void dropProjectStopsItsServicesAndForgetsItsResources() throws Exception {
         final var stopped = new ArrayList<String>();
-        final var hooks = IocContainer.get(ServiceHooks.class);
+        final var hooks = IocContainer.get(ServiceLifecycleHolder.class);
         hooks.install(new ServiceLifecycle() {
             @Override
             public void retire(String projectName, String name) {

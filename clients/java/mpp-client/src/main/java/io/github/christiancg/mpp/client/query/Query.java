@@ -43,10 +43,10 @@ public final class Query<T> {
         return then(new PipelineStep.GroupByStep(Objects.requireNonNull(field, "field")));
     }
 
-    public Query<T> join(String collection, String localField, String remoteField, String asField) {
+    public Query<T> join(String collection, String localField, String remoteField, String resultField) {
         return then(new PipelineStep.JoinStep(Objects.requireNonNull(collection, "collection"),
                 Objects.requireNonNull(localField, "localField"), Objects.requireNonNull(remoteField, "remoteField"),
-                Objects.requireNonNull(asField, "asField")));
+                Objects.requireNonNull(resultField, "resultField")));
     }
 
     public Query<T> distinct() {

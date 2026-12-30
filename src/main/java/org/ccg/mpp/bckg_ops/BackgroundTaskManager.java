@@ -15,7 +15,7 @@ public class BackgroundTaskManager {
     private final Logger logger = Logger.logFor(BackgroundTaskManager.class);
     private final Configuration configuration = Configuration.getInstance();
     private final FileSystem fs = IocContainer.get(FileSystem.class);
-    private final BackgroundLanes lanes = new BackgroundLanes(configuration.getBackgroundProcessingThreads());
+    private final BackgroundLanes lanes = new BackgroundLanes(configuration.getBackgroundThreads());
     private final AtomicInteger inFlight = new AtomicInteger();
     private final IdleSignal idleSignal = new IdleSignal();
     private final AtomicInteger parked = new AtomicInteger();
@@ -52,7 +52,7 @@ public class BackgroundTaskManager {
     public synchronized void startBackgroundWorkers() {
         draining = false;
         fs.onCheckpointRequest(() -> submitMaintenance(new WalCheckpointEvent()));
-        final var threadCount = configuration.getBackgroundProcessingThreads();
+        final var threadCount = configuration.getBackgroundThreads();
         workerCount.set(threadCount);
         parked.set(0);
         for (int i = 0; i < threadCount; i++) {

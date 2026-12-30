@@ -50,7 +50,7 @@ public final class Descriptors {
     public static ScheduleInfo schedule(Document row) {
         return new ScheduleInfo(text(row, NAME), text(row, "procedureName"), row.getString("cron"),
                 optionalWhole(row, "intervalMs"), flag(row, "enabled", true), whole(row, "version"),
-                row.getString("definer"), optionalWhole(row, "nextRunAt"), row);
+                row.getString("definer"), optionalInstant(row, "nextRunAt"), row);
     }
 
     public static EntrypointInfo entrypoint(Document row) {
@@ -103,12 +103,12 @@ public final class Descriptors {
     }
 
     public static ScriptRun scriptRun(Document row) {
-        return new ScriptRun(text(row, "runId"), row.getString("node"), text(row, "kind"), row.getString("project"),
+        return new ScriptRun(text(row, "runId"), row.getString("nodeId"), text(row, "kind"), row.getString("project"),
                 row.getString(NAME), row.getString("username"), whole(row, "ageMs"), row);
     }
 
     public static TriggerRun triggerRun(Document row) {
-        return new TriggerRun(text(row, "runId"), text(row, "status"), row.getString("project"),
+        return new TriggerRun(text(row, "triggerRunId"), text(row, "status"), row.getString("project"),
                 row.getString("collection"), row.getString("triggerName"), row.getString("procedureName"),
                 row.getString("event"), whole(row, "attempts"), row.getString("lastError"), row);
     }
@@ -124,7 +124,9 @@ public final class Descriptors {
                 exclude.add(criteria(Documents.wrap(object)));
             }
         });
-        return new MiddlewareMatch(criteria(match), exclude);
+        final var include = criteria(match);
+        return new MiddlewareMatch(include.methods(), include.pathPrefix(), include.entrypoints(), include.targets(),
+                exclude);
     }
 
     private static MiddlewareCriteria criteria(Document criteria) {
@@ -146,10 +148,8 @@ public final class Descriptors {
     }
 
     private static ServiceInstanceInfo serviceInstance(Document instance) {
-        final var startedAt = instance.getLong("startedAt");
-        return new ServiceInstanceInfo(text(instance, "state"),
-                startedAt.isPresent() ? Optional.of(Instant.ofEpochMilli(startedAt.getAsLong())) : Optional.empty(),
-                whole(instance, "pendingCalls"), instance.getString("lastError"));
+        return new ServiceInstanceInfo(text(instance, "state"), optionalInstant(instance, "startedAt"),
+                whole(instance, "pendingCallCount"), instance.getString("lastError"));
     }
 
     private static String text(Document row, String field) {
@@ -162,6 +162,11 @@ public final class Descriptors {
 
     private static Instant instant(Document row, String field) {
         return Instant.ofEpochMilli(whole(row, field));
+    }
+
+    private static Optional<Instant> optionalInstant(Document row, String field) {
+        final var millis = row.getLong(field);
+        return millis.isPresent() ? Optional.of(Instant.ofEpochMilli(millis.getAsLong())) : Optional.empty();
     }
 
     private static OptionalLong optionalWhole(Document row, String field) {

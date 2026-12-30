@@ -26,7 +26,7 @@ Text ignores case; a null or missing field is never a duplicate. A plain index o
 
 ## createText(String)
 
-Creates a word index on one field, which answers a `text` filter on it from the index instead of reading every
+Creates a text index on one field, which answers a `text` filter on it from the index instead of reading every
 document. It indexes each word of the field's text, compared without case and without diacritics. It is separate from a
 plain index on the same field, and creating it again is a no-op.
 
@@ -38,13 +38,13 @@ plain index on the same field, and creating it again is a no-op.
 
 ## dropText(String)
 
-Drops the word index on a field. A plain index on the same field is kept.
+Drops the text index on a field. A plain index on the same field is kept.
 
-@param field the field whose word index goes
+@param field the field whose text index goes
 
 ## reindex(String...)
 
-Rebuilds field indexes from the stored documents. Naming a field rebuilds every index on it, its word index too if it
+Rebuilds field indexes from the stored documents. Naming a field rebuilds every index on it, its text index too if it
 has one.
 
 @param fields the fields to rebuild; none rebuilds every index

@@ -64,8 +64,8 @@ import org.ccg.mpp.ops.middleware.MiddlewareChains;
 import org.ccg.mpp.ops.quota.ProjectQuota;
 import org.ccg.mpp.ops.quota.ProjectQuotas;
 import org.ccg.mpp.ops.resource.ResourceKey;
-import org.ccg.mpp.ops.resource.ServiceHooks;
 import org.ccg.mpp.ops.resource.ServiceInstances;
+import org.ccg.mpp.ops.resource.ServiceLifecycleHolder;
 import org.ccg.mpp.ops.site.MountTable;
 import org.ccg.mpp.ops.snapshot.SnapshotRegistry;
 import org.ccg.mpp.ops.snapshot.SnapshotSweeper;
@@ -108,7 +108,7 @@ public class ServerMain {
     private static final Tx2pcRecovery tx2pcRecovery = IocContainer.get(Tx2pcRecovery.class);
     private static final ScriptRunHistory scriptRunHistory = IocContainer.get(ScriptRunHistory.class);
     private static final ResourceKey resourceKey = IocContainer.get(ResourceKey.class);
-    private static final ServiceHooks serviceHooks = IocContainer.get(ServiceHooks.class);
+    private static final ServiceLifecycleHolder serviceHooks = IocContainer.get(ServiceLifecycleHolder.class);
     private static final ServiceInstances serviceInstances = IocContainer.get(ServiceInstances.class);
     private static final Logger logger = Logger.logFor(ServerMain.class);
     private static final int BIND_FAILURE_STATUS = 1;
@@ -164,7 +164,7 @@ public class ServerMain {
         AdminPasswordGuard.refuseWeakPassword();
         FetchPinningGuard.refuseUnpinnedFetch();
         ScriptHeapGuard.setCeilingPercent(config.intValue(ConfigKey.SCRIPT_HEAP_CEILING_PERCENT));
-        fs.createBaseDbPath();
+        fs.createDataFolder();
         StorageFormatGuard.refuseIncompatibleFolder(fs);
         clearSnapshotsOfAPreviousProcess();
         DeviceSyncGuard.fallBackWhenUnsyncable(fs);
@@ -206,7 +206,7 @@ public class ServerMain {
         writeStallWatchdog.start();
         liveStreams.startSweep();
         snapshotSweeper.start();
-        StartupWarnings.warnIfMaxMemoryClamped();
+        StartupWarnings.warnIfCacheMaxBytesClamped();
         StartupWarnings.warnIfXmxExceedsMaxMemory();
         StartupWarnings.warnIfCachesExceedHeap();
         StartupWarnings.warnIfCollectionsOutgrowMaxMemory();

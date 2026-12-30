@@ -102,6 +102,11 @@ def await_one_run(conn: Conn, timeout_s: float = 30.0) -> Optional[dict]:
     return bu.wait_until(_one, timeout_s, 0.1) or None
 
 
+def history_row(conn: Conn, run_id: Optional[str]) -> dict:
+    return conn.send({"type": "FIND_BY_ID", "project": PROJECT, "collection": "script_runs",
+                      "_id": run_id}).get("document") or {}
+
+
 def await_empty_listing(conn: Conn, timeout_s: float = 60.0) -> bool:
     return bool(bu.wait_until(lambda: not (conn.list_script_runs().get("runs") or []), timeout_s, 0.1))
 
@@ -115,12 +120,12 @@ def check_row_shape(label: str, row: Optional[dict], kind: str, name: Optional[s
     ok = (isinstance(row.get("runId"), str) and row.get("kind") == kind
           and row.get("project") == PROJECT and row.get("name") == name
           and row.get("username") == username and isinstance(age, int)
-          and age >= 0 and isinstance(row.get("node"), str))
+          and age >= 0 and row.get("nodeId") == "local")
     check(label, ok, f"got {row!r}")
 
 
 def write_config(work_dir: str, debug_enabled: bool = True):
-    bu.write_config(work_dir, PORT, **debugging.config_settings(debug_enabled), maxMemory="256mb",
+    bu.write_config(work_dir, PORT, **debugging.config_settings(debug_enabled), cacheMaxBytes="256mb",
                     scriptsEnabled=True,
                     scriptInstructionBudget=INSTRUCTION_BUDGET, scriptTimeoutMs=TIMEOUT_MS,
                     scriptMaxDepth=64, scriptMaxSourceBytes=8192, scriptMaxLogLines=50,
@@ -147,7 +152,7 @@ def test_listing_is_empty_at_rest(conn: Conn):
     response = conn.list_script_runs()
     check_status("LIST_SCRIPT_RUNS succeeds", response, "OK")
     check("no runs are reported", (response.get("runs") or []) == [],
-          f"got {response.get('scripts')!r}")
+          f"got {response.get('runs')!r}")
     check("LIST_SCRIPT_RUNS is not itself a run", conn.stats().get("running") == 0,
           f"running={conn.stats().get('running')!r}")
 
@@ -192,6 +197,9 @@ def test_cancels_a_procedure_call(conn: Conn):
           (background.response or {}).get("runId") == (row or {}).get("runId"),
           f"got {(background.response or {}).get('runId')!r}")
     check("the call leaves the listing", await_empty_listing(conn))
+    history = bu.wait_until(lambda: history_row(conn, (row or {}).get("runId")), 15.0, 0.2) or {}
+    check("its script_runs row has the outcome CANCELLED", history.get("outcome") == "CANCELLED", f"got {history!r}")
+    check("and names the node that ran it", history.get("nodeId") == "local", f"got {history!r}")
 
 
 def test_cancels_a_trigger_run(conn: Conn):
@@ -210,7 +218,7 @@ def test_cancels_a_trigger_run(conn: Conn):
           conn.cancel(row["runId"]).get("cancelled") is True if row else False)
     check("the trigger run leaves the listing", await_empty_listing(conn))
     consumed = bu.wait_until(lambda: conn.trigger_stats().get("pendingRuns") == 0, 30.0, 0.1)
-    check("the cancelled run's pending record was consumed", bool(consumed),
+    check("the cancelled run's recorded trigger run was consumed", bool(consumed),
           f"triggers={conn.trigger_stats()!r}")
 
     check_status("DELETE_TRIGGER so nothing else fires it",
@@ -327,7 +335,7 @@ def test_reports_several_concurrent_runs(conn: Conn):
         return listed if len(listed) == 2 else None
 
     rows = bu.wait_until(_two, 30.0, 0.1)
-    check("both runs are listed", bool(rows), f"got {conn.list_script_runs().get('scripts')!r}")
+    check("both runs are listed", bool(rows), f"got {conn.list_script_runs().get('runs')!r}")
     check("running counts both", conn.stats().get("running") == 2,
           f"running={conn.stats().get('running')!r}")
     if rows:
@@ -413,7 +421,7 @@ def test_the_run_id_is_logged(conn: Conn, log_path: str):
 def test_cancelled_trigger_run_is_not_replayed(conn: Conn):
     section("Phase 2 — a cancelled trigger run is not replayed after a restart")
     check("nothing is running after the restart", (conn.list_script_runs().get("runs") or []) == [],
-          f"got {conn.list_script_runs().get('scripts')!r}")
+          f"got {conn.list_script_runs().get('runs')!r}")
     stats = conn.stats()
     check("the cancellation counter starts fresh on the new process", stats.get("cancelled") == 0,
           f"cancelled={stats.get('cancelled')!r}")
@@ -421,7 +429,7 @@ def test_cancelled_trigger_run_is_not_replayed(conn: Conn):
           conn.trigger_stats().get("pendingRuns") == 0, f"triggers={conn.trigger_stats()!r}")
     still_quiet = bu.wait_until(lambda: (conn.list_script_runs().get("runs") or []) != [], 5.0, 0.1)
     check("startup recovery did not re-queue the cancelled trigger run", not still_quiet,
-          f"a run appeared after the restart: {conn.list_script_runs().get('scripts')!r}")
+          f"a run appeared after the restart: {conn.list_script_runs().get('runs')!r}")
 
 
 def cleanup(conn: Conn):

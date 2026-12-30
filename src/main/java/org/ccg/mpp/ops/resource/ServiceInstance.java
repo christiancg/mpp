@@ -218,7 +218,7 @@ final class ServiceInstance {
             final var instance = new JsonObject();
             instance.add("state", new JsonString(state.name()));
             instance.add("startedAt", startedAt == 0 ? JsonNull.INSTANCE : new JsonNumber(startedAt));
-            instance.add("pendingCalls", new JsonNumber(outstanding()));
+            instance.add("pendingCallCount", new JsonNumber(outstanding()));
             instance.add("lastError", lastError == null ? JsonNull.INSTANCE : new JsonString(lastError));
             return instance;
         } finally {
@@ -491,8 +491,8 @@ final class ServiceInstance {
             logger.warning(prefix() + " outcome=" + lastError);
         }
         final var definer = definition.getDefiner();
-        ScriptRunHistory.record(new ScriptRunRecord(runId, ScriptRunKind.SERVICE, projectName, name(), name(), null,
-                null, definer, definer, createdAt, durationMs, 1,
+        ScriptRunHistory.record(new ScriptRunRecord(runId, ScriptRunKind.SERVICE, projectName, name(), null, null, null,
+                definer, definer, createdAt, durationMs, 1,
                 clean ? ScriptRunRecord.OUTCOME_OK : ScriptRunRecord.OUTCOME_ERROR, clean ? null : lastErrorName,
                 clean ? null : lastError, null, null, null, false));
     }

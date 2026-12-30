@@ -76,7 +76,7 @@ describe("debug configurations", () => {
             /needs a connection and a project/,
         );
         expect(completeConfiguration({ type: "mpp", request: "launch" }, [SHOP], undefined)).toMatch(
-            /needs the procedure/,
+            /needs a procedureName to call or a testFile to run/,
         );
         expect(
             completeConfiguration({ type: "mpp", request: "launch" }, [SHOP], { mirror: SHOP, procedureName: "quote" }),

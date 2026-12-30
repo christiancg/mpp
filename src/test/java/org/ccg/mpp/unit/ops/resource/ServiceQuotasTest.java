@@ -49,7 +49,7 @@ public class ServiceQuotasTest extends ServiceInstancesFixture {
 
         final var refused = failureOf(call("otherPool", "ping"));
 
-        assertEquals(ScriptErrorNames.PROJECT_SERVICE_CAPACITY, refused.getErrorName());
+        assertEquals(ScriptErrorNames.PROJECT_SERVICE_QUOTA, refused.getErrorName());
         assertEquals(ErrorCode.PROJECT_SERVICE_QUOTA_EXCEEDED,
                 ScriptOperationHelper.errorCodeFor(refused.getErrorName()));
         assertFalse(ErrorCode.PROJECT_SERVICE_QUOTA_EXCEEDED.isRetryable());
@@ -69,7 +69,7 @@ public class ServiceQuotasTest extends ServiceInstancesFixture {
 
         final var refused = failureOf(call("otherPool", "ping"));
 
-        assertEquals(ScriptErrorNames.PROJECT_SERVICE_CAPACITY, refused.getErrorName());
+        assertEquals(ScriptErrorNames.PROJECT_SERVICE_QUOTA, refused.getErrorName());
         assertTrue(refused.getMessage().contains("serviceMemoryBytes"), refused.getMessage());
     }
 

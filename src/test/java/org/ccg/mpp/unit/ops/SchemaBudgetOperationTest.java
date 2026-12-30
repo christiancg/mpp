@@ -147,7 +147,7 @@ public class SchemaBudgetOperationTest {
 
             final var response = processor.processMessage(request);
 
-            assertEquals(ErrorCode.SCHEMA_VALIDATION_BUDGET_EXCEEDED.getCode(), response.getErrorCode());
+            assertEquals(ErrorCode.SCHEMA_VALIDATION_STEP_BUDGET_EXCEEDED.getCode(), response.getErrorCode());
             assertNull(find("tagged3"));
         } finally {
             TestUtils.setPrivateField(configuration, "schemaValidationStepBudget",
@@ -201,7 +201,7 @@ public class SchemaBudgetOperationTest {
 
         final var response = processor.processMessage(request);
 
-        assertEquals(ErrorCode.SCHEMA_VALIDATION_BUDGET_EXCEEDED.getCode(), response.getErrorCode());
+        assertEquals(ErrorCode.SCHEMA_VALIDATION_STEP_BUDGET_EXCEEDED.getCode(), response.getErrorCode());
         assertNull(find("bulk-ok"));
         assertNull(find("bulk-bad"));
     }
@@ -216,7 +216,7 @@ public class SchemaBudgetOperationTest {
         final var accepted = processor.processMessage(save(named("tx-ok", "xxy")), client);
         final var committed = processor.processMessage(new CommitTransactionRequest(), client);
 
-        assertEquals(ErrorCode.SCHEMA_VALIDATION_BUDGET_EXCEEDED.getCode(), refused.getErrorCode());
+        assertEquals(ErrorCode.SCHEMA_VALIDATION_STEP_BUDGET_EXCEEDED.getCode(), refused.getErrorCode());
         assertEquals(OperationStatus.OK, accepted.getStatus());
         assertEquals(OperationStatus.OK, committed.getStatus());
         assertNull(find("tx-bad"));

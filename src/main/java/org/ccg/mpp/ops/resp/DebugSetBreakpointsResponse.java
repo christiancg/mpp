@@ -8,8 +8,8 @@ public class DebugSetBreakpointsResponse extends DebugBreakpointsResponse {
     private final String sourceHash;
 
     public DebugSetBreakpointsResponse(String procedureName, long version, String sourceHash,
-            List<DebugPlacedBreakpoint> breakpoints, List<String> nodes) {
-        super(breakpoints, nodes);
+            List<DebugPlacedBreakpoint> breakpoints, List<String> nodeIds) {
+        super(breakpoints, nodeIds);
         this.procedureName = procedureName;
         this.version = version;
         this.sourceHash = sourceHash;

@@ -79,14 +79,14 @@ public class CacheCompletenessGateTest extends CacheFixtureSupport {
             fs.insertIntoCollection(e);
         }
 
-        final var collId = Cache.getCollectionIdentifier(TestGlobals.PROJECT, TestGlobals.COLL);
+        final var collIdentifier = Cache.getCollectionIdentifier(TestGlobals.PROJECT, TestGlobals.COLL);
         final var cachedObj = new JsonObject();
         cachedObj.addProperty(Globals.PK_FIELD, "id1");
-        injectCachedEntry(collId, DbEntry.fromJsonObject(TestGlobals.PROJECT, TestGlobals.COLL, cachedObj));
+        injectCachedEntry(collIdentifier, DbEntry.fromJsonObject(TestGlobals.PROJECT, TestGlobals.COLL, cachedObj));
         // A lagging page count of 1 would previously have wrongly accepted the 1-entry cache as complete.
         final var pageEntry = new org.ccg.mpp.data.admin.AdminPageEntry(TestGlobals.PROJECT, TestGlobals.COLL, 0);
         pageEntry.setDocumentCount(1);
-        injectPages(collId, new ArrayList<>(List.of(pageEntry)));
+        injectPages(collIdentifier, new ArrayList<>(List.of(pageEntry)));
 
         final var result = cache.getWholeCollection(TestGlobals.PROJECT, TestGlobals.COLL);
 
@@ -98,8 +98,8 @@ public class CacheCompletenessGateTest extends CacheFixtureSupport {
     @Test
     public void test_streamCollection_skips_cache_when_disabled() throws Exception {
         final var config = Configuration.getInstance();
-        final long original = config.getMaxMemoryBytes();
-        TestUtils.setPrivateField(config, "maxMemoryBytes", -1L);
+        final long original = config.getCacheMaxBytes();
+        TestUtils.setPrivateField(config, "cacheMaxBytes", -1L);
         try {
             Cache cache = IocContainer.get(Cache.class);
             TestUtils.createTestProjectAndCollection();
@@ -111,7 +111,7 @@ public class CacheCompletenessGateTest extends CacheFixtureSupport {
             assertFalse(
                     collectionMap.containsKey(Cache.getCollectionIdentifier(TestGlobals.PROJECT, TestGlobals.COLL)));
         } finally {
-            TestUtils.setPrivateField(config, "maxMemoryBytes", original);
+            TestUtils.setPrivateField(config, "cacheMaxBytes", original);
         }
     }
 
@@ -121,15 +121,15 @@ public class CacheCompletenessGateTest extends CacheFixtureSupport {
         FileSystem fsMock = mock(FileSystem.class);
         TestUtils.setPrivateField(cache, "fs", fsMock);
 
-        final var collId = Cache.getCollectionIdentifier("userProject", "c1");
+        final var collIdentifier = Cache.getCollectionIdentifier("userProject", "c1");
         final var obj = new JsonObject();
         obj.addProperty(Globals.PK_FIELD, "id1");
-        injectCachedEntry(collId, DbEntry.fromJsonObject("userProject", "c1", obj));
-        injectPkIndex(collId,
+        injectCachedEntry(collIdentifier, DbEntry.fromJsonObject("userProject", "c1", obj));
+        injectPkIndex(collIdentifier,
                 new ArrayList<>(List.of(new org.ccg.mpp.data.PkIndexEntry("userProject", "c1", "id1", 0, 1, 0))));
         final var pageEntry = new org.ccg.mpp.data.admin.AdminPageEntry("userProject", "c1", 0);
         pageEntry.setDocumentCount(1);
-        injectPages(collId, new ArrayList<>(List.of(pageEntry)));
+        injectPages(collIdentifier, new ArrayList<>(List.of(pageEntry)));
 
         final List<DbEntry> result;
         try (var stream = cache.streamCollection("userProject", "c1")) {
@@ -150,11 +150,11 @@ public class CacheCompletenessGateTest extends CacheFixtureSupport {
         org.ccg.mpp.cache.MemoryManagement mmMock = mock(org.ccg.mpp.cache.MemoryManagement.class);
         TestUtils.setPrivateField(cache, "memoryManagement", mmMock);
 
-        final var collId = Cache.getCollectionIdentifier("userProject", "c1");
+        final var collIdentifier = Cache.getCollectionIdentifier("userProject", "c1");
         final var pageEntry = new org.ccg.mpp.data.admin.AdminPageEntry("userProject", "c1", 0);
         pageEntry.setDocumentCount(2);
         pageEntry.setSizeBytes(1234L);
-        injectPages(collId, new ArrayList<>(List.of(pageEntry)));
+        injectPages(collIdentifier, new ArrayList<>(List.of(pageEntry)));
 
         final var page = new HashMap<String, DbEntry>();
         final var o1 = new JsonObject();
@@ -202,8 +202,8 @@ public class CacheCompletenessGateTest extends CacheFixtureSupport {
     @Test
     public void test_streamCollection_caching_disabled_uses_disk_path() throws Exception {
         final var config = Configuration.getInstance();
-        final long original = config.getMaxMemoryBytes();
-        TestUtils.setPrivateField(config, "maxMemoryBytes", -1L);
+        final long original = config.getCacheMaxBytes();
+        TestUtils.setPrivateField(config, "cacheMaxBytes", -1L);
         try {
             Cache cache = new Cache();
             FileSystem fsMock = mock(FileSystem.class);
@@ -211,13 +211,13 @@ public class CacheCompletenessGateTest extends CacheFixtureSupport {
             org.ccg.mpp.cache.MemoryManagement mmMock = mock(org.ccg.mpp.cache.MemoryManagement.class);
             TestUtils.setPrivateField(cache, "memoryManagement", mmMock);
 
-            final var collId = Cache.getCollectionIdentifier("userProject", "c1");
+            final var collIdentifier = Cache.getCollectionIdentifier("userProject", "c1");
             final var cachedObj = new JsonObject();
             cachedObj.addProperty(Globals.PK_FIELD, "stale");
-            injectCachedEntry(collId, DbEntry.fromJsonObject("userProject", "c1", cachedObj));
+            injectCachedEntry(collIdentifier, DbEntry.fromJsonObject("userProject", "c1", cachedObj));
             final var pageEntry = new org.ccg.mpp.data.admin.AdminPageEntry("userProject", "c1", 0);
             pageEntry.setDocumentCount(1);
-            injectPages(collId, new ArrayList<>(List.of(pageEntry)));
+            injectPages(collIdentifier, new ArrayList<>(List.of(pageEntry)));
             final var page = new HashMap<String, DbEntry>();
             final var o1 = new JsonObject();
             o1.addProperty(Globals.PK_FIELD, "fromDisk");
@@ -233,7 +233,7 @@ public class CacheCompletenessGateTest extends CacheFixtureSupport {
             assertEquals("fromDisk", result.getFirst().get_id());
             verify(fsMock).readWholeCollectionPage("userProject", "c1", 0L);
         } finally {
-            TestUtils.setPrivateField(config, "maxMemoryBytes", original);
+            TestUtils.setPrivateField(config, "cacheMaxBytes", original);
         }
     }
 
@@ -265,14 +265,14 @@ public class CacheCompletenessGateTest extends CacheFixtureSupport {
         TestUtils.setPrivateField(cache, "fs", fsMock);
         when(fsMock.streamEntries(anyString(), anyString())).thenReturn(java.util.stream.Stream.of());
 
-        final var collId = Cache.getCollectionIdentifier("supersetProject", "c1");
+        final var collIdentifier = Cache.getCollectionIdentifier("supersetProject", "c1");
         final var live = new JsonObject();
         live.addProperty(Globals.PK_FIELD, "live");
         final var deleted = new JsonObject();
         deleted.addProperty(Globals.PK_FIELD, "deleted");
-        injectCachedEntry(collId, DbEntry.fromJsonObject("supersetProject", "c1", live));
-        injectCachedEntry(collId, DbEntry.fromJsonObject("supersetProject", "c1", deleted));
-        injectPkIndex(collId,
+        injectCachedEntry(collIdentifier, DbEntry.fromJsonObject("supersetProject", "c1", live));
+        injectCachedEntry(collIdentifier, DbEntry.fromJsonObject("supersetProject", "c1", deleted));
+        injectPkIndex(collIdentifier,
                 new ArrayList<>(List.of(new org.ccg.mpp.data.PkIndexEntry("supersetProject", "c1", "live", 0, 1, 0))));
 
         final List<DbEntry> result;
@@ -290,14 +290,14 @@ public class CacheCompletenessGateTest extends CacheFixtureSupport {
         final var cache = new Cache();
         final var fs = IocContainer.get(FileSystem.class);
         TestUtils.createTestProjectAndCollection();
-        final var collId = Cache.getCollectionIdentifier(TestGlobals.PROJECT, TestGlobals.COLL);
+        final var collIdentifier = Cache.getCollectionIdentifier(TestGlobals.PROJECT, TestGlobals.COLL);
         for (int i = 1; i <= 2; i++) {
             final var onDisk = new JsonObject();
             onDisk.addProperty(Globals.PK_FIELD, "d" + i);
             fs.insertIntoCollection(DbEntry.fromJsonObject(TestGlobals.PROJECT, TestGlobals.COLL, onDisk));
             final var stale = new JsonObject();
             stale.addProperty(Globals.PK_FIELD, "stale" + i);
-            injectCachedEntry(collId, DbEntry.fromJsonObject(TestGlobals.PROJECT, TestGlobals.COLL, stale));
+            injectCachedEntry(collIdentifier, DbEntry.fromJsonObject(TestGlobals.PROJECT, TestGlobals.COLL, stale));
         }
         assertEquals(2, cache.pkCountForCoverage(TestGlobals.PROJECT, TestGlobals.COLL));
         final var pkIndex = java.nio.file.Path.of(TestGlobals.PATH, TestGlobals.PROJECT, TestGlobals.COLL,

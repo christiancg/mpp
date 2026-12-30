@@ -70,17 +70,18 @@ public class ResourceDecodingTest {
         final var instance = service.instance().orElseThrow();
         assertEquals("STOPPED", instance.state());
         assertTrue(instance.startedAt().isEmpty());
-        assertEquals(0, instance.pendingCalls());
+        assertEquals(0, instance.pendingCallCount());
         assertTrue(instance.lastError().isEmpty());
     }
 
     @Test
     public void test_a_resource_row_decodes_every_field_and_defaults_the_missing_ones() {
-        final var row = Document.parse("""
-                {"name":"pgPool","kind":"SERVICE","description":"pool","enabled":false,"version":4,"createdAt":1000,
-                "updatedAt":2000,"updatedBy":"bob","disabledReason":"definer deleted","source":"export const a = 1;",
-                "options":{"idleTimeoutMs":300000,"callTimeoutMs":5000,"maxPendingCalls":256},"exports":["a"],
-                "definer":"bob","instance":{"state":"FAILED","startedAt":3000,"pendingCalls":2,"lastError":"boom"}}""");
+        final var row = Document
+                .parse("""
+                        {"name":"pgPool","kind":"SERVICE","description":"pool","enabled":false,"version":4,"createdAt":1000,
+                        "updatedAt":2000,"updatedBy":"bob","disabledReason":"definer deleted","source":"export const a = 1;",
+                        "options":{"idleTimeoutMs":300000,"callTimeoutMs":5000,"maxPendingCalls":256},"exports":["a"],
+                        "definer":"bob","instance":{"state":"FAILED","startedAt":3000,"pendingCallCount":2,"lastError":"boom"}}""");
         final var service = Descriptors.resource(row);
         assertFalse(service.enabled());
         assertEquals(4, service.version());
@@ -91,7 +92,7 @@ public class ResourceDecodingTest {
         assertEquals(OptionalLong.of(256), service.options().orElseThrow().maxPendingCalls());
         final var instance = service.instance().orElseThrow();
         assertEquals(Instant.ofEpochMilli(3000), instance.startedAt().orElseThrow());
-        assertEquals(2, instance.pendingCalls());
+        assertEquals(2, instance.pendingCallCount());
         assertEquals("boom", instance.lastError().orElseThrow());
         assertEquals(row, service.raw());
         final var config = Descriptors

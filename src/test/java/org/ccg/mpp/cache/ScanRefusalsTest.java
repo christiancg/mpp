@@ -76,7 +76,7 @@ public class ScanRefusalsTest {
     private static MemoryManagement budgetOf(long freeBytes) {
         final var memory = mock(MemoryManagement.class);
         when(memory.admissionCheck(anyLong())).thenAnswer(
-                call -> call.<Long>getArgument(0) > freeBytes ? AdmissionDecision.REJECT : AdmissionDecision.ADMIT);
+                call -> call.<Long>getArgument(0) > freeBytes ? AdmissionDecision.REFUSE : AdmissionDecision.ADMIT);
         return memory;
     }
 

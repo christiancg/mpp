@@ -51,10 +51,10 @@ public class ConfigReaderTest {
         expectedConfig.put("maxFailedAuthAttempts", "5");
         expectedConfig.put("authFailureDelayBaseMs", "250");
         expectedConfig.put("authFailureDelayMaxMs", "30000");
-        expectedConfig.put("maxConcurrentPasswordChecks", "0");
+        expectedConfig.put("maxConcurrentPasswordChecks", "auto");
         expectedConfig.put("authVerifierCacheEnabled", "true");
         expectedConfig.put("dataPath", "db");
-        expectedConfig.put("backgroundProcessingThreads", "10");
+        expectedConfig.put("backgroundThreads", "10");
         expectedConfig.put("logPath", "logs");
         expectedConfig.put("filesPath", "files");
         expectedConfig.put("filesMaxFileBytes", "64Mb");
@@ -77,7 +77,7 @@ public class ConfigReaderTest {
         expectedConfig.put("filterRegexStepBudget", "1000000");
         expectedConfig.put("defaultAdminUsername", "admin");
         expectedConfig.put("defaultAdminPassword", "");
-        expectedConfig.put("maxMemory", "auto");
+        expectedConfig.put("cacheMaxBytes", "auto");
         expectedConfig.put("transactionLockTimeoutMs", "5000");
         expectedConfig.put("tlsEnabled", "false");
         expectedConfig.put("tlsKeystorePath", "certs/mpp.p12");
@@ -156,7 +156,7 @@ public class ConfigReaderTest {
         expectedConfig.put("serviceTurnInstructionBudget", "10000000");
         expectedConfig.put("serviceTurnTimeoutMs", "5000");
         expectedConfig.put("serviceTurnMaxMemoryBytes", "64Mb");
-        expectedConfig.put("serviceNetMaxSockets", "32");
+        expectedConfig.put("maxSocketsPerService", "32");
         expectedConfig.put("serviceRestartBackoffMs", "1000");
     }
 
@@ -189,7 +189,7 @@ public class ConfigReaderTest {
         expectedConfig.put("scriptRunHistoryRetentionMs", "604800000");
         expectedConfig.put("scriptRunHistoryIncludeLogs", "false");
         expectedConfig.put("scriptRunHistoryMaxErrorChars", "2000");
-        expectedConfig.put("scriptRunHistoryMaxQueued", "10000");
+        expectedConfig.put("scriptRunHistoryQueueMaxRuns", "10000");
         expectedConfig.put("scriptRunHistoryMaxRows", "100000");
         expectedConfig.put("scriptRunHistorySweepIntervalMs", "3600000");
         expectedConfig.put("scriptFetchEnabled", "true");
@@ -202,7 +202,7 @@ public class ConfigReaderTest {
         expectedConfig.put("scriptNetAllowlist", "*");
         expectedConfig.put("scriptNetConnectTimeoutMs", "5000");
         expectedConfig.put("scriptNetReadTimeoutMs", "5000");
-        expectedConfig.put("scriptNetMaxSockets", "8");
+        expectedConfig.put("maxSocketsPerRun", "8");
         expectedConfig.put("scriptNetMaxBytes", "64Mb");
         expectedConfig.put("metadataCacheMaxBytes", "72Mb");
         expectedConfig.put("metadataCacheMaxEntries", "4096");
@@ -224,7 +224,7 @@ public class ConfigReaderTest {
         expectedConfig.put("shutdownTimeoutMs", "15000");
         expectedConfig.put("maxRequestBytes", "64Mb");
         expectedConfig.put("clientOutboundQueueMaxBytes", "16Mb");
-        expectedConfig.put("maxUnsentResponseBytes", "0");
+        expectedConfig.put("maxUnsentResponseBytes", "auto");
         expectedConfig.put("clientWriteStallTimeoutMs", "30000");
         expectedConfig.put("authTimeoutMs", "10000");
         expectedConfig.put("transactionIdleTimeoutMs", "30000");
@@ -233,7 +233,7 @@ public class ConfigReaderTest {
         expectedConfig.put("triggerMaxAttempts", "3");
         expectedConfig.put("triggerRetryBackoffMs", "1000");
         expectedConfig.put("triggerRetryMaxBackoffMs", "60000");
-        expectedConfig.put("triggerDeadLetterRetentionMs", "604800000");
+        expectedConfig.put("triggerDeadLetteredRunRetentionMs", "604800000");
         expectedConfig.put("maxDeadLetteredRunsPerProject", "10000");
         expectedConfig.put("beforeTriggerInstructionBudget", "200000");
         expectedConfig.put("beforeTriggerTimeoutMs", "200");
@@ -348,7 +348,7 @@ public class ConfigReaderTest {
         expectedConfig.put("maxUnauthenticatedConnectionsPerAddress", "16");
         expectedConfig.put("maxUnauthenticatedInvalidRequests", "5");
         expectedConfig.put("maxLogFileBytes", "100Mb");
-        expectedConfig.put("transactionMaxOps", "100000");
+        expectedConfig.put("transactionMaxOperations", "100000");
         expectedConfig.put("transactionMaxBytes", "256Mb");
         expectedConfig.put("transactionTotalMaxBytes", "auto");
         expectedConfig.put("transactionMaxAgeMs", "600000");

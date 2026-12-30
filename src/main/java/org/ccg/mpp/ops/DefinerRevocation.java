@@ -134,7 +134,7 @@ public final class DefinerRevocation {
             MiddlewareOperationHelper::disable, AdminRecordKey::middleware, DefinerRevocation::runRefusal);
     private static final Revocable<StaticMountDefinition> MOUNTS = new Revocable<>("Static mount", "static mounts",
             StaticMountOperationHelper::mountsIn, StaticMountDefinition::getDefiner,
-            StaticMountOperationHelper::disable, AdminRecordKey::mount, DefinerAuthority::mountRefusal);
+            StaticMountOperationHelper::disable, AdminRecordKey::staticMount, DefinerAuthority::mountRefusal);
     private static final Revocable<ResourceDefinition> SERVICES = new Revocable<>("Service", "resources",
             ResourceOperationHelper::resourcesIn, ResourceDefinition::getDefiner, ResourceOperationHelper::disable,
             AdminRecordKey::resource, DefinerRevocation::runRefusal);

@@ -22,7 +22,7 @@ public final class ServiceKind implements ResourceKind {
     public static final String OPTIONS_FIELD = "options";
     public static final Set<String> LIFECYCLE_EXPORTS = Set.of("start", "stop");
     private static final Configuration configuration = Configuration.getInstance();
-    private static final ServiceHooks serviceHooks = IocContainer.get(ServiceHooks.class);
+    private static final ServiceLifecycleHolder serviceHooks = IocContainer.get(ServiceLifecycleHolder.class);
 
     ServiceKind() {
     }

@@ -17,10 +17,10 @@ public final class CommitAuthorization {
             return true;
         }
         final var user = cache.getAdminUserEntry(username);
-        for (final var collectionId : transaction.getHeldLocks()) {
-            final var separator = collectionId.indexOf(Globals.COLL_IDENTIFIER_SEPARATOR);
-            final var projectName = collectionId.substring(0, separator);
-            final var collName = collectionId.substring(separator + 1);
+        for (final var collIdentifier : transaction.getHeldLocks()) {
+            final var separator = collIdentifier.indexOf(Globals.COLL_IDENTIFIER_SEPARATOR);
+            final var projectName = collIdentifier.substring(0, separator);
+            final var collName = collIdentifier.substring(separator + 1);
             if (!AuthorizationChecker.mayWrite(user, projectName, collName)) {
                 return false;
             }

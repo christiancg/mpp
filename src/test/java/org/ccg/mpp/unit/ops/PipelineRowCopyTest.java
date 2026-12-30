@@ -24,7 +24,7 @@ import org.ccg.mpp.ops.AggregationOperationHelper;
 import org.ccg.mpp.ops.req.AggregateRequest;
 import org.ccg.mpp.ops.req.agg.BaseAggregationStep;
 import org.ccg.mpp.ops.req.agg.mid_operators.ArrayParamMidOperator;
-import org.ccg.mpp.ops.req.agg.mid_operators.MidOperationType;
+import org.ccg.mpp.ops.req.agg.mid_operators.MidOperatorType;
 import org.ccg.mpp.ops.req.agg.mid_operators.OneParamMidOperator;
 import org.ccg.mpp.ops.req.agg.step.DistinctAggregationStep;
 import org.ccg.mpp.ops.req.agg.step.JoinAggregationStep;
@@ -76,11 +76,11 @@ public class PipelineRowCopyTest {
         for (var operand : operands) {
             array.add(new JsonString(operand));
         }
-        return new AddFieldMapOperator(field, null, new ArrayParamMidOperator(MidOperationType.CONCAT, array));
+        return new AddFieldMapOperator(field, null, new ArrayParamMidOperator(MidOperatorType.CONCAT, array));
     }
 
     private static MapOperator sizeOfJoined(String field) {
-        return new AddFieldMapOperator(field, null, new OneParamMidOperator(MidOperationType.SIZE, "j"));
+        return new AddFieldMapOperator(field, null, new OneParamMidOperator(MidOperatorType.SIZE, "j"));
     }
 
     @Test

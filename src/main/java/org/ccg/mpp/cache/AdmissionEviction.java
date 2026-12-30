@@ -19,7 +19,7 @@ final class AdmissionEviction {
     private final AtomicLong sameTierRetryAfter = new AtomicLong(NOT_BACKING_OFF);
     private final RefusalHistory refusals;
 
-    record SameTierVictim(CacheableResource resource, long accessCount) {
+    record SameTierVictim(CachedItem resource, long accessCount) {
     }
 
     AdmissionEviction(UserCache cache) {
@@ -76,7 +76,7 @@ final class AdmissionEviction {
     }
 
     boolean makeRoomInTier(AdmissionRequest request, long maxBytes) {
-        final var requester = new CacheableResource(AccessKind.FIELD_INDEX, request.projectName(), request.collName(),
+        final var requester = new CachedItem(AccessKind.FIELD_INDEX, request.projectName(), request.collName(),
                 request.fieldName(), request.bytes());
         return makeRoomInTier(request, maxBytes, cache.usageTracker().accessCountFor(requester));
     }
@@ -113,8 +113,8 @@ final class AdmissionEviction {
     private List<SameTierVictim> sameTierVictims(AdmissionRequest request, long maxBytes, long requesterAccessCount) {
         final var footprint = cache.sizes().footprint();
         var needed = footprint.bytes() - footprint.bytesBelow(AccessKind.FIELD_INDEX) + request.bytes() - maxBytes;
-        final var candidates = new ArrayList<CacheableResource>();
-        for (final var resource : cache.listCacheableResources(Measure.REMEMBERED)) {
+        final var candidates = new ArrayList<CachedItem>();
+        for (final var resource : cache.listCachedItems(Measure.REMEMBERED)) {
             if (mayBeDisplaced(resource, request)) {
                 candidates.add(resource);
             }
@@ -133,33 +133,32 @@ final class AdmissionEviction {
         return needed <= 0 ? victims : List.of();
     }
 
-    private boolean mayBeDisplaced(CacheableResource resource, AdmissionRequest request) {
+    private boolean mayBeDisplaced(CachedItem resource, AdmissionRequest request) {
         final var locks = cache.locks();
         final var projectName = resource.projectName();
         final var collName = resource.collName();
         return switch (resource.kind()) {
             case COLLECTION -> false;
             case FIELD_INDEX -> resource.indexKey() != null
-                    && !request.isFieldOf(projectName, collName, CacheableResource.indexedFieldOf(resource.indexKey()))
-                    && !locks.holdsIndexLock(projectName, collName,
-                            CacheableResource.indexedFieldOf(resource.indexKey()));
+                    && !request.isFieldOf(projectName, collName, CachedItem.indexedFieldOf(resource.indexKey()))
+                    && !locks.holdsIndexLock(projectName, collName, CachedItem.indexedFieldOf(resource.indexKey()));
             case PK_INDEX ->
                 !UserCache.isReservedProject(projectName) && !locks.holdsCollectionLock(projectName, collName)
                         && cache.fs().trustedLiveRows(projectName, collName).isPresent();
         };
     }
 
-    private long displacedAccessCount(CacheableResource resource) {
+    private long displacedAccessCount(CachedItem resource) {
         final var usage = cache.usageTracker();
         if (resource.kind() != AccessKind.PK_INDEX) {
             return usage.accessCountFor(resource);
         }
-        final var documents = new CacheableResource(AccessKind.COLLECTION, resource.projectName(), resource.collName(),
-                null, 0L);
+        final var documents = new CachedItem(AccessKind.COLLECTION, resource.projectName(), resource.collName(), null,
+                0L);
         return usage.accessCountFor(resource) + usage.accessCountFor(documents);
     }
 
-    private void evictSameTier(CacheableResource resource, AdmissionRequest request) {
+    private void evictSameTier(CachedItem resource, AdmissionRequest request) {
         if (resource.kind() == AccessKind.PK_INDEX) {
             displacePk(resource);
         } else {
@@ -167,7 +166,7 @@ final class AdmissionEviction {
         }
     }
 
-    private void displacePk(CacheableResource resource) {
+    private void displacePk(CachedItem resource) {
         final var locks = cache.locks();
         final var projectName = resource.projectName();
         final var collName = resource.collName();
@@ -175,14 +174,14 @@ final class AdmissionEviction {
             return;
         }
         try {
-            final var collectionIdentifier = Cache.getCollectionIdentifier(projectName, collName);
-            final var resident = cache.pkIndexes().get(collectionIdentifier);
+            final var collIdentifier = Cache.getCollectionIdentifier(projectName, collName);
+            final var resident = cache.pkIndexes().get(collIdentifier);
             if (resident == null) {
                 return;
             }
             final var rows = Math.max(1L, resident.size());
             cache.evict(resource);
-            cache.sizes().displacePk(collectionIdentifier, Math.max(1L, resource.estimatedSizeBytes() / rows), rows);
+            cache.sizes().displacePk(collIdentifier, Math.max(1L, resource.estimatedSizeBytes() / rows), rows);
         } finally {
             locks.releaseWrite(projectName, collName);
         }
@@ -190,8 +189,8 @@ final class AdmissionEviction {
 
     private boolean evictBelow(AdmissionRequest request, long maxBytes) {
         final var requestedTier = EvictionRanking.tierOrdinal(request.tier());
-        final var candidates = new ArrayList<CacheableResource>();
-        for (final var resource : cache.listCacheableResources(Measure.REMEMBERED)) {
+        final var candidates = new ArrayList<CachedItem>();
+        for (final var resource : cache.listCachedItems(Measure.REMEMBERED)) {
             if (EvictionRanking.tierOrdinal(resource.kind()) < requestedTier) {
                 candidates.add(resource);
             }
@@ -209,12 +208,12 @@ final class AdmissionEviction {
         return cache.footprintBytes() + request.bytes() <= maxBytes;
     }
 
-    private void evictIfFree(CacheableResource resource, AdmissionRequest request) {
+    private void evictIfFree(CachedItem resource, AdmissionRequest request) {
         final var locks = cache.locks();
         final var projectName = resource.projectName();
         final var collName = resource.collName();
         final var field = resource.kind() == AccessKind.FIELD_INDEX && resource.indexKey() != null
-                ? CacheableResource.indexedFieldOf(resource.indexKey())
+                ? CachedItem.indexedFieldOf(resource.indexKey())
                 : null;
         if (field != null && (request.isFieldOf(projectName, collName, field)
                 || locks.holdsIndexLock(projectName, collName, field))) {

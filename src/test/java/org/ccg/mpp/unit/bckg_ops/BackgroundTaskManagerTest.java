@@ -11,7 +11,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import org.ccg.mpp.bckg_ops.BackgroundLanes;
 import org.ccg.mpp.bckg_ops.BackgroundTaskManager;
-import org.ccg.mpp.bckg_ops.events.EntityEvent;
+import org.ccg.mpp.bckg_ops.events.DocumentEvent;
 import org.ccg.mpp.bckg_ops.events.EventType;
 import org.ccg.mpp.config.ConfigKey;
 import org.ccg.mpp.config.Configuration;
@@ -23,14 +23,14 @@ import org.junit.jupiter.api.Test;
 public class BackgroundTaskManagerTest {
     @AfterEach
     void restoreThreads() throws NoSuchFieldException, IllegalAccessException {
-        TestUtils.setPrivateField(Configuration.getInstance(), "backgroundProcessingThreads",
-                ConfigKey.BACKGROUND_PROCESSING_THREADS.defaultValue());
+        TestUtils.setPrivateField(Configuration.getInstance(), "backgroundThreads",
+                ConfigKey.BACKGROUND_THREADS.defaultValue());
     }
 
     @Test
     void testSubmitBackgroundTask() throws NoSuchFieldException, IllegalAccessException {
         var manager = new BackgroundTaskManager();
-        var event = new EntityEvent(EventType.CREATED, "test", "test", new DbEntry());
+        var event = new DocumentEvent(EventType.CREATED, "test", "test", new DbEntry());
 
         manager.submitBackgroundTask(event);
 
@@ -50,7 +50,7 @@ public class BackgroundTaskManagerTest {
         poolField.set(manager, pool);
 
         final var configInstance = Configuration.getInstance();
-        TestUtils.setPrivateField(configInstance, "backgroundProcessingThreads", 3);
+        TestUtils.setPrivateField(configInstance, "backgroundThreads", 3);
 
         manager.startBackgroundWorkers();
 
@@ -67,7 +67,7 @@ public class BackgroundTaskManagerTest {
         poolField.set(manager, pool);
 
         var configInstance = Configuration.getInstance();
-        TestUtils.setPrivateField(configInstance, "backgroundProcessingThreads", 0);
+        TestUtils.setPrivateField(configInstance, "backgroundThreads", 0);
 
         manager.startBackgroundWorkers();
 
@@ -77,7 +77,7 @@ public class BackgroundTaskManagerTest {
     @Test
     void test_a_submitted_event_counts_as_pending_until_it_is_settled() {
         final var manager = new BackgroundTaskManager();
-        manager.submitBackgroundTask(new EntityEvent(EventType.CREATED, "test", "test", new DbEntry()));
+        manager.submitBackgroundTask(new DocumentEvent(EventType.CREATED, "test", "test", new DbEntry()));
 
         assertEquals(1, manager.pending(), "an event is pending from the moment it is submitted");
         assertFalse(manager.drain(0L), "a queue holding a submitted event is not idle");
@@ -89,7 +89,7 @@ public class BackgroundTaskManagerTest {
         final var manager = new BackgroundTaskManager();
         assertTrue(manager.drain(0L));
 
-        manager.submitBackgroundTask(new EntityEvent(EventType.CREATED, "test", "test", new DbEntry()));
+        manager.submitBackgroundTask(new DocumentEvent(EventType.CREATED, "test", "test", new DbEntry()));
 
         assertEquals(0, manager.pending());
     }
@@ -99,7 +99,7 @@ public class BackgroundTaskManagerTest {
         final var manager = new BackgroundTaskManager();
         assertTrue(manager.drain(0L));
 
-        manager.submitFollowOn(new EntityEvent(EventType.CREATED, "test", "test", new DbEntry()));
+        manager.submitFollowOn(new DocumentEvent(EventType.CREATED, "test", "test", new DbEntry()));
 
         assertEquals(1, manager.pending());
     }
@@ -107,7 +107,7 @@ public class BackgroundTaskManagerTest {
     @Test
     void testStopBackgroundWorkersDrainsQueueAndAllowsRestart() throws Exception {
         var manager = new BackgroundTaskManager();
-        manager.submitBackgroundTask(new EntityEvent(EventType.CREATED, "test", "test", new DbEntry()));
+        manager.submitBackgroundTask(new DocumentEvent(EventType.CREATED, "test", "test", new DbEntry()));
 
         final var oldPool = TestUtils.getPrivateField(manager, "pool", java.util.concurrent.ExecutorService.class);
 
@@ -121,8 +121,8 @@ public class BackgroundTaskManagerTest {
         assertTrue(newPool != oldPool && !newPool.isShutdown(), "a fresh, usable pool should replace the old one");
     }
 
-    private static EntityEvent anyEvent() {
-        return new EntityEvent(EventType.CREATED, "test", "test", new DbEntry());
+    private static DocumentEvent anyEvent() {
+        return new DocumentEvent(EventType.CREATED, "test", "test", new DbEntry());
     }
 
     @Test
@@ -179,15 +179,16 @@ public class BackgroundTaskManagerTest {
 
     @Test
     void test_an_event_in_a_non_zero_lane_keeps_the_queue_from_draining() throws Exception {
-        TestUtils.setPrivateField(Configuration.getInstance(), "backgroundProcessingThreads", 4);
+        TestUtils.setPrivateField(Configuration.getInstance(), "backgroundThreads", 4);
         final var manager = new BackgroundTaskManager();
         final var lanes = TestUtils.getPrivateField(manager, "lanes", BackgroundLanes.class);
         var collection = "lane";
-        for (var i = 0; lanes.laneOf(new EntityEvent(EventType.CREATED, "test", collection, new DbEntry())) != 3; i++) {
+        for (var i = 0; lanes
+                .laneOf(new DocumentEvent(EventType.CREATED, "test", collection, new DbEntry())) != 3; i++) {
             collection = "lane" + i;
         }
 
-        manager.submitBackgroundTask(new EntityEvent(EventType.CREATED, "test", collection, new DbEntry()));
+        manager.submitBackgroundTask(new DocumentEvent(EventType.CREATED, "test", collection, new DbEntry()));
 
         assertFalse(lanes.isEmpty());
         assertFalse(manager.drain(0L), "an event waiting in the last lane is not idle");

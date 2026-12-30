@@ -121,7 +121,7 @@ export class ProcedureLinks implements vscode.DocumentLinkProvider, vscode.Defin
     async #missingOnServer(place: ProjectPlace, name: string): Promise<boolean> {
         try {
             const listed = await this.#connections.use(place.connection, (client) =>
-                client.project(place.project).procedures().list(false),
+                client.project(place.project).procedures().list(),
             );
             return !listed.some((procedure) => procedure.name === name);
         } catch {

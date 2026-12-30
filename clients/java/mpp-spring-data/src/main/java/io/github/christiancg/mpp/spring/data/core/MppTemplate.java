@@ -183,14 +183,14 @@ public class MppTemplate implements MppOperations {
     @Override
     public <T> long deleteMatching(Class<T> type, MppQuerySpec spec) {
         if (!isFilterOnly(spec)) {
-            return delete(type, spec).size();
+            return findAndDelete(type, spec).size();
         }
         final long deleted;
         try {
             deleted = store(type).deleteWhere(spec.filter().orElse(EVERY_DOCUMENT));
         } catch (MppException e) {
             if (e.hasCode(ErrorCode.TOO_MANY_DELETE_MATCHES)) {
-                return delete(type, spec).size();
+                return findAndDelete(type, spec).size();
             }
             final var translated = translator.translateExceptionIfPossible(e);
             throw translated != null ? translated : e;
@@ -221,7 +221,7 @@ public class MppTemplate implements MppOperations {
     }
 
     @Override
-    public <T> List<T> delete(Class<T> type, MppQuerySpec spec) {
+    public <T> List<T> findAndDelete(Class<T> type, MppQuerySpec spec) {
         final var matching = find(type, spec);
         final var codec = codec(type);
         matching.forEach(entity -> codec.idOf(entity).ifPresent(id -> deleteById(id, type)));

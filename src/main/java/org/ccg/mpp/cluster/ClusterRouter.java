@@ -119,23 +119,23 @@ public class ClusterRouter {
             String actingUser, UUID clientId) {
         final var projectName = request.getProjectName();
         final var collName = request.getCollectionName();
-        final var collectionId = Cache.getCollectionIdentifier(projectName, collName);
+        final var collIdentifier = Cache.getCollectionIdentifier(projectName, collName);
         if (Globals.ADMIN_PROJECT_NAME.equals(projectName) || ownershipManager.isOwner(projectName, collName)) {
-            return bufferLocally(clientId, collectionId);
+            return bufferLocally(clientId, collIdentifier);
         }
         final var ownerAddress = ownershipManager.ownerAddress(projectName, collName);
         if (ownerAddress == null) {
-            return bufferLocally(clientId, collectionId);
+            return bufferLocally(clientId, collIdentifier);
         }
         final var continuation = clientTracker.transactionParticipants(clientId).contains(ownerAddress);
         clientTracker.addTransactionParticipant(clientId, ownerAddress);
-        clientTracker.recordTransactionWrite(clientId, collectionId, ownerAddress);
+        clientTracker.recordTransactionWrite(clientId, collIdentifier, ownerAddress);
         return forwardTx(rawJson, ownerAddress, type, actingUser, clientId, continuation);
     }
 
-    private String bufferLocally(UUID clientId, String collectionId) {
+    private String bufferLocally(UUID clientId, String collIdentifier) {
         clientTracker.markLocalSlice(clientId);
-        clientTracker.recordTransactionWrite(clientId, collectionId, LOCAL_HOLDER);
+        clientTracker.recordTransactionWrite(clientId, collIdentifier, LOCAL_HOLDER);
         return null;
     }
 

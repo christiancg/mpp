@@ -2,16 +2,16 @@ package org.ccg.mpp.cluster.msg;
 
 public class LiveStreamCount {
     private String project;
-    private String entrypoint;
+    private String entrypointName;
     private int open;
 
     @SuppressWarnings("unused")
     public LiveStreamCount() {
     }
 
-    public LiveStreamCount(String project, String entrypoint, int open) {
+    public LiveStreamCount(String project, String entrypointName, int open) {
         this.project = project;
-        this.entrypoint = entrypoint;
+        this.entrypointName = entrypointName;
         this.open = open;
     }
 
@@ -19,8 +19,8 @@ public class LiveStreamCount {
         return project;
     }
 
-    public String getEntrypoint() {
-        return entrypoint;
+    public String getEntrypointName() {
+        return entrypointName;
     }
 
     public int getOpen() {

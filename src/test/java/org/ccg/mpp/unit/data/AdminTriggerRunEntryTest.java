@@ -40,7 +40,7 @@ public class AdminTriggerRunEntryTest {
     public void test_id_is_the_run_id_and_chunk_sequence() {
         assertEquals("run|3", AdminTriggerRunEntry.buildId("run", 3L));
         assertEquals("run", AdminTriggerRunEntry.runIdOf("run|3"));
-        assertEquals("run", entry("run", 0L, EventType.CREATED, List.of("a"), List.of()).getRunId());
+        assertEquals("run", entry("run", 0L, EventType.CREATED, List.of("a"), List.of()).getTriggerRunId());
         assertEquals("run|0", entry("run", 0L, EventType.CREATED, List.of("a"), List.of()).get_id());
     }
 
@@ -128,7 +128,7 @@ public class AdminTriggerRunEntryTest {
     @Test
     public void test_to_string_names_the_run_and_its_size() {
         final var text = entry("run", 0L, EventType.CREATED, List.of("a", "b"), List.of()).toString();
-        assertTrue(text.contains("runId=run"));
+        assertTrue(text.contains("triggerRunId=run"));
         assertTrue(text.contains("triggerName=audit"));
         assertTrue(text.contains("ids=2"));
     }

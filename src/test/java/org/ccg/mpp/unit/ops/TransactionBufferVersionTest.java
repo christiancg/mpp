@@ -40,7 +40,7 @@ public class TransactionBufferVersionTest extends VersionedReplaySupport {
             assertTrue(op.versionAt(0) > previous, "versions must order the slice's own ops on one id");
             previous = op.versionAt(0);
         }
-        assertEquals(previous, transaction.versionOf(collId, "a"), "the overlay keeps the last op's version");
+        assertEquals(previous, transaction.versionOf(collIdentifier, "a"), "the overlay keeps the last op's version");
     }
 
     @Test
@@ -52,7 +52,7 @@ public class TransactionBufferVersionTest extends VersionedReplaySupport {
 
         assertEquals(3, op.getVersions().size());
         assertNotEquals(op.versionAt(0), op.versionAt(1));
-        assertEquals(op.versionAt(2), transaction.versionOf(collId, "b3"));
+        assertEquals(op.versionAt(2), transaction.versionOf(collIdentifier, "b3"));
     }
 
     @Test
@@ -67,7 +67,7 @@ public class TransactionBufferVersionTest extends VersionedReplaySupport {
 
             assertNotEquals(OperationStatus.OK, response.getStatus());
             assertTrue(transaction.getBufferedOpIds().isEmpty());
-            assertEquals(0L, transaction.versionOf(collId, "big"));
+            assertEquals(0L, transaction.versionOf(collIdentifier, "big"));
         } finally {
             TestUtils.setPrivateField(config, "maxDocumentBytes", original);
         }

@@ -13,9 +13,9 @@ The session's id.
 
 The project the session debugs.
 
-## nodes
+## nodeIds
 
-The cluster nodes the session is installed on, as the last reply reported them.
+The ids of the cluster nodes the session is installed on, as the last reply reported them.
 
 ## isActive
 
@@ -26,7 +26,7 @@ Whether the session is still attached.
 Changes which runs the session stops and whether a thrown error pauses a run.
 
 @param settings the run kinds and `pauseOnThrow`; an omitted field keeps the server's default
-@returns the nodes the session is installed on
+@returns the ids of the nodes the session is installed on
 
 ## setBreakpoints
 

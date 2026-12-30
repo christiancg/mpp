@@ -1,7 +1,7 @@
 package org.ccg.mpp.unit.cluster;
 
 import static org.ccg.mpp.test.Tx2pcFixtures.SELF_ADDRESS;
-import static org.ccg.mpp.test.Tx2pcFixtures.collectionId;
+import static org.ccg.mpp.test.Tx2pcFixtures.collIdentifier;
 import static org.ccg.mpp.test.Tx2pcFixtures.findStatus;
 import static org.ccg.mpp.test.Tx2pcFixtures.saveOp;
 import static org.ccg.mpp.test.Tx2pcFixtures.seedPreparedSlice;
@@ -113,7 +113,7 @@ public class DurableReplayIncompleteTest {
         final var transactionId = UUID.randomUUID().toString();
         final var unappliable = unappliableOp(transactionId);
         AdminOperationHelper.saveTransactionOp(unappliable);
-        TxCommitLog.recordLocalCommit(transactionId, List.of(unappliable.get_id()), List.of(collectionId()));
+        TxCommitLog.recordLocalCommit(transactionId, List.of(unappliable.get_id()), List.of(collIdentifier()));
 
         assertFalse(org.ccg.mpp.ops.tx.TransactionRecovery.finishLocalCommit(transactionId));
 
@@ -189,7 +189,7 @@ public class DurableReplayIncompleteTest {
             final var transactionId = transaction.getTransactionId().toString();
             transaction.addPendingOp(unappliableOp(transactionId));
             Tx2pcLog.recordParticipantPrepared(transactionId, SELF_ADDRESS, List.of(SELF_ADDRESS),
-                    List.of(collectionId()), transaction.getPendingOps());
+                    List.of(collIdentifier()), transaction.getPendingOps());
             transaction.markOpsDurable();
 
             final var thrown = assertThrows(DurableReplayIncompleteException.class,
@@ -209,7 +209,7 @@ public class DurableReplayIncompleteTest {
         final var transactionId = UUID.randomUUID().toString();
         final var unappliable = unappliableOp(transactionId);
         AdminOperationHelper.saveTransactionOp(unappliable);
-        TxCommitLog.recordLocalCommit(transactionId, List.of(unappliable.get_id()), List.of(collectionId()));
+        TxCommitLog.recordLocalCommit(transactionId, List.of(unappliable.get_id()), List.of(collIdentifier()));
         final var cleanup = ServerMain.class.getDeclaredMethod("cleanupOrphanedTransactions");
         cleanup.setAccessible(true);
         cleanup.invoke(null);

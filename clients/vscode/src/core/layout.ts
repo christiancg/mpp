@@ -27,7 +27,12 @@ export const SCHEMA_NAME = "schema";
 export const INDEXES_NAME = "indexes";
 export const SCRIPT_RUNS_COLLECTION = "script_runs";
 
-const NAME = /^[A-Za-z0-9_-]{1,64}$/;
+export const NAME_PATTERN = "^[A-Za-z0-9_-]{3,64}$";
+export const NAME_RULE = "3 to 64 letters, digits, _ and -";
+export const IDENTIFIER_RULE = "1 to 64 letters, digits, _ and -";
+
+const NAME = new RegExp(NAME_PATTERN);
+const IDENTIFIER = /^[A-Za-z0-9_-]{1,64}$/;
 const FORBIDDEN_FILE_CHARACTERS = /[\\:*?"<>|%#]|[^ -~]/;
 
 type NamedKind =
@@ -72,8 +77,16 @@ export function kindLabel(kind: ItemKind): string {
     return kind.replaceAll(/[A-Z]/g, (letter) => ` ${letter.toLowerCase()}`);
 }
 
-export function isName(name: string): boolean {
-    return NAME.test(name);
+export function isIdentifier(text: string): boolean {
+    return IDENTIFIER.test(text);
+}
+
+export function nameProblem(name: string): string | undefined {
+    return NAME.test(name) ? undefined : NAME_RULE;
+}
+
+export function identifierProblem(text: string): string | undefined {
+    return isIdentifier(text) ? undefined : IDENTIFIER_RULE;
 }
 
 export function normalizePath(relativePath: string): string {
@@ -99,12 +112,12 @@ function withExtension(fileName: string, extension: string): string | undefined 
         return undefined;
     }
     const name = fileName.slice(0, -extension.length);
-    return isName(name) ? name : undefined;
+    return isIdentifier(name) ? name : undefined;
 }
 
 function collectionItem(segments: readonly string[]): MirrorItem | undefined {
     const [collection, second, third, extra] = segments;
-    if (collection === undefined || !isName(collection) || extra !== undefined) {
+    if (collection === undefined || !isIdentifier(collection) || extra !== undefined) {
         return undefined;
     }
     if (second === `${SCHEMA_NAME}.json` && third === undefined) {
@@ -122,7 +135,7 @@ function collectionItem(segments: readonly string[]): MirrorItem | undefined {
 
 function documentItem(segments: readonly string[]): MirrorItem | undefined {
     const [collection, fileName, extra] = segments;
-    if (collection === undefined || fileName === undefined || extra !== undefined || !isName(collection)) {
+    if (collection === undefined || fileName === undefined || extra !== undefined || !isIdentifier(collection)) {
         return undefined;
     }
     const name = withExtension(fileName, ".json");

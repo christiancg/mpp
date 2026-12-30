@@ -146,9 +146,9 @@ public class UserCacheEntryTest {
 
         final var collectionMap = CacheResidents.documentsByCollection(cache);
 
-        String collId = Cache.getCollectionIdentifier(projectName, collName);
-        assertTrue(collectionMap.containsKey(collId));
-        assertTrue(collectionMap.get(collId).containsKey("123"));
+        String collIdentifier = Cache.getCollectionIdentifier(projectName, collName);
+        assertTrue(collectionMap.containsKey(collIdentifier));
+        assertTrue(collectionMap.get(collIdentifier).containsKey("123"));
     }
 
     @Test
@@ -164,10 +164,10 @@ public class UserCacheEntryTest {
 
         final var collectionMap = CacheResidents.documentsByCollection(cache);
 
-        String collId = Cache.getCollectionIdentifier(projectName, collName);
-        assertTrue(collectionMap.containsKey(collId));
+        String collIdentifier = Cache.getCollectionIdentifier(projectName, collName);
+        assertTrue(collectionMap.containsKey(collIdentifier));
         assertNotNull(entry.get_id());
-        assertTrue(collectionMap.get(collId).containsKey(entry.get_id()));
+        assertTrue(collectionMap.get(collIdentifier).containsKey(entry.get_id()));
     }
 
     @Test
@@ -186,10 +186,10 @@ public class UserCacheEntryTest {
 
         final var collectionMap = CacheResidents.documentsByCollection(cache);
 
-        String collId = Cache.getCollectionIdentifier(projectName, collName);
-        assertEquals(2, collectionMap.get(collId).size());
-        assertTrue(collectionMap.get(collId).containsKey("1"));
-        assertTrue(collectionMap.get(collId).containsKey("2"));
+        String collIdentifier = Cache.getCollectionIdentifier(projectName, collName);
+        assertEquals(2, collectionMap.get(collIdentifier).size());
+        assertTrue(collectionMap.get(collIdentifier).containsKey("1"));
+        assertTrue(collectionMap.get(collIdentifier).containsKey("2"));
     }
 
     @Test
@@ -210,9 +210,9 @@ public class UserCacheEntryTest {
 
         final var collectionMap = CacheResidents.documentsByCollection(cache);
 
-        String collId = Cache.getCollectionIdentifier(projectName, collName);
-        assertEquals(1, collectionMap.get(collId).size());
-        assertTrue(collectionMap.get(collId).containsKey("1"));
+        String collIdentifier = Cache.getCollectionIdentifier(projectName, collName);
+        assertEquals(1, collectionMap.get(collIdentifier).size());
+        assertTrue(collectionMap.get(collIdentifier).containsKey("1"));
     }
 
     @Test
@@ -226,28 +226,28 @@ public class UserCacheEntryTest {
         expectedEntry.setCollectionName(collName);
         expectedEntry.set_id("testValue");
 
-        String collectionIdentifier = Cache.getCollectionIdentifier(projectName, collName);
+        String collIdentifier = Cache.getCollectionIdentifier(projectName, collName);
 
         final var collectionMap = CacheResidents.documentsByCollection(cache);
-        collectionMap.putIfAbsent(collectionIdentifier, new ConcurrentHashMap<>());
-        collectionMap.get(collectionIdentifier).put("testValue", expectedEntry);
+        collectionMap.putIfAbsent(collIdentifier, new ConcurrentHashMap<>());
+        collectionMap.get(collIdentifier).put("testValue", expectedEntry);
 
         DbEntry result = cache.getById(projectName, collName, idxEntry);
 
         assertEquals(expectedEntry, result);
     }
 
-    private static void injectPkIndex(UserCache cache, String collId, List<PkIndexEntry> entries)
+    private static void injectPkIndex(UserCache cache, String collIdentifier, List<PkIndexEntry> entries)
             throws NoSuchFieldException, IllegalAccessException {
         final var type = new ReflectionUtils.TypeToken<Map<String, List<PkIndexEntry>>>() {
         };
         final var pkIndexMap = TestUtils.getPrivateField(cache, "pkIndexMap", type);
-        pkIndexMap.put(collId, new ArrayList<>(entries));
+        pkIndexMap.put(collIdentifier, new ArrayList<>(entries));
     }
 
-    private static void injectCachedEntry(UserCache cache, String collId, DbEntry entry) {
+    private static void injectCachedEntry(UserCache cache, String collIdentifier, DbEntry entry) {
         final var collectionMap = CacheResidents.documentsByCollection(cache);
-        final var inner = collectionMap.computeIfAbsent(collId, _ -> new ConcurrentHashMap<>());
+        final var inner = collectionMap.computeIfAbsent(collIdentifier, _ -> new ConcurrentHashMap<>());
         inner.put(entry.get_id(), entry);
     }
 
@@ -264,11 +264,11 @@ public class UserCacheEntryTest {
         FileSystem fsMock = mock(FileSystem.class);
         TestUtils.setPrivateField(cache, "fs", fsMock);
 
-        final var collId = Cache.getCollectionIdentifier("userProject", "c1");
-        injectPkIndex(cache, collId, List.of(new PkIndexEntry("userProject", "c1", "id1", 0, 50, 0)));
+        final var collIdentifier = Cache.getCollectionIdentifier("userProject", "c1");
+        injectPkIndex(cache, collIdentifier, List.of(new PkIndexEntry("userProject", "c1", "id1", 0, 50, 0)));
         final var obj = new JsonObject();
         obj.addProperty(Globals.PK_FIELD, "id1");
-        injectCachedEntry(cache, collId, DbEntry.fromJsonObject("userProject", "c1", obj));
+        injectCachedEntry(cache, collIdentifier, DbEntry.fromJsonObject("userProject", "c1", obj));
 
         final var result = cache.getEntriesByIds("userProject", "c1", Set.of("id1"));
 
@@ -283,13 +283,13 @@ public class UserCacheEntryTest {
         FileSystem fsMock = mock(FileSystem.class);
         TestUtils.setPrivateField(cache, "fs", fsMock);
 
-        final var collId = Cache.getCollectionIdentifier("userProject", "c1");
+        final var collIdentifier = Cache.getCollectionIdentifier("userProject", "c1");
         final var pk1 = new PkIndexEntry("userProject", "c1", "id1", 0, 50, 0);
         final var pk2 = new PkIndexEntry("userProject", "c1", "id2", 50, 50, 0);
-        injectPkIndex(cache, collId, List.of(pk1, pk2));
+        injectPkIndex(cache, collIdentifier, List.of(pk1, pk2));
         final var cachedObj = new JsonObject();
         cachedObj.addProperty(Globals.PK_FIELD, "id1");
-        injectCachedEntry(cache, collId, DbEntry.fromJsonObject("userProject", "c1", cachedObj));
+        injectCachedEntry(cache, collIdentifier, DbEntry.fromJsonObject("userProject", "c1", cachedObj));
 
         final var readObj = new JsonObject();
         readObj.addProperty(Globals.PK_FIELD, "id2");
@@ -315,7 +315,7 @@ public class UserCacheEntryTest {
         assertEquals("id2", requested.getFirst().getValue());
 
         final var collectionMap = CacheResidents.documentsByCollection(cache);
-        assertTrue(collectionMap.get(collId).containsKey("id2"));
+        assertTrue(collectionMap.get(collIdentifier).containsKey("id2"));
     }
 
     @Test
@@ -324,7 +324,7 @@ public class UserCacheEntryTest {
         FileSystem fsMock = mock(FileSystem.class);
         TestUtils.setPrivateField(cache, "fs", fsMock);
 
-        final var collId = Cache.getCollectionIdentifier("userProject", "c1");
+        final var collIdentifier = Cache.getCollectionIdentifier("userProject", "c1");
         final var idxEntry = new PkIndexEntry("userProject", "c1", "id1", 0, 50, 0);
         final var obj = new JsonObject();
         obj.addProperty(Globals.PK_FIELD, "id1");
@@ -334,7 +334,7 @@ public class UserCacheEntryTest {
 
         assertNotNull(result);
         final var collectionMap = CacheResidents.documentsByCollection(cache);
-        final var inner = collectionMap.get(collId);
+        final var inner = collectionMap.get(collIdentifier);
         assertTrue(inner == null || !inner.containsKey("id1"),
                 "a reader holding no collection lock must not publish into the shared map: a writer can commit a"
                         + " newer version or a delete between its disk read and the put");
@@ -346,7 +346,7 @@ public class UserCacheEntryTest {
         FileSystem fsMock = mock(FileSystem.class);
         TestUtils.setPrivateField(cache, "fs", fsMock);
 
-        final var collId = Cache.getCollectionIdentifier("userProject", "c1");
+        final var collIdentifier = Cache.getCollectionIdentifier("userProject", "c1");
         final var idxEntry = new PkIndexEntry("userProject", "c1", "id1", 0, 50, 0);
         final var obj = new JsonObject();
         obj.addProperty(Globals.PK_FIELD, "id1");
@@ -361,7 +361,7 @@ public class UserCacheEntryTest {
         }
 
         final var collectionMap = CacheResidents.documentsByCollection(cache);
-        assertTrue(collectionMap.get(collId).containsKey("id1"));
+        assertTrue(collectionMap.get(collIdentifier).containsKey("id1"));
     }
 
     @Test
@@ -370,8 +370,8 @@ public class UserCacheEntryTest {
         FileSystem fsMock = mock(FileSystem.class);
         TestUtils.setPrivateField(cache, "fs", fsMock);
 
-        final var collId = Cache.getCollectionIdentifier("userProject", "c1");
-        injectPkIndex(cache, collId, List.of(new PkIndexEntry("userProject", "c1", "id2", 0, 50, 0)));
+        final var collIdentifier = Cache.getCollectionIdentifier("userProject", "c1");
+        injectPkIndex(cache, collIdentifier, List.of(new PkIndexEntry("userProject", "c1", "id2", 0, 50, 0)));
         final var readObj = new JsonObject();
         readObj.addProperty(Globals.PK_FIELD, "id2");
         when(fsMock.getByIndexEntries(anyList()))
@@ -381,7 +381,7 @@ public class UserCacheEntryTest {
 
         assertEquals(1, result.size());
         final var collectionMap = CacheResidents.documentsByCollection(cache);
-        final var inner = collectionMap.get(collId);
+        final var inner = collectionMap.get(collIdentifier);
         assertTrue(inner == null || !inner.containsKey("id2"));
     }
 
@@ -392,7 +392,7 @@ public class UserCacheEntryTest {
         UserCache cache = new UserCache();
         FileSystem fsMock = mock(FileSystem.class);
         TestUtils.setPrivateField(cache, "fs", fsMock);
-        final var collId = Cache.getCollectionIdentifier("userProject", "c1");
+        final var collIdentifier = Cache.getCollectionIdentifier("userProject", "c1");
         final var known = new ArrayList<PkIndexEntry>();
         final var requested = new HashSet<String>();
         for (var i = 0; i < 500; i++) {
@@ -404,10 +404,10 @@ public class UserCacheEntryTest {
             if (i < 250) {
                 final var object = new JsonObject();
                 object.addProperty(Globals.PK_FIELD, id);
-                injectCachedEntry(cache, collId, DbEntry.fromJsonObject("userProject", "c1", object));
+                injectCachedEntry(cache, collIdentifier, DbEntry.fromJsonObject("userProject", "c1", object));
             }
         }
-        injectPkIndex(cache, collId, known);
+        injectPkIndex(cache, collIdentifier, known);
         when(fsMock.getByIndexEntries(anyList()))
                 .thenAnswer(invocation -> ((List<PkIndexEntry>) invocation.getArgument(0)).stream().map(pk -> {
                     final var object = new JsonObject();

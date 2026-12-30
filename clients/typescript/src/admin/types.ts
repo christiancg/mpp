@@ -12,7 +12,7 @@ export type ScriptPermission = (typeof ScriptPermission)[keyof typeof ScriptPerm
 export const TransactionDecision = { COMMIT: "COMMIT", ABORT: "ABORT" } as const;
 export type TransactionDecision = (typeof TransactionDecision)[keyof typeof TransactionDecision];
 
-export const TriggerRunStatus = { PENDING: "PENDING", DEAD_LETTERED: "DEAD_LETTERED", STAGED: "STAGED" } as const;
+export const TriggerRunStatus = { PENDING: "PENDING", DEAD_LETTERED: "DEAD_LETTERED" } as const;
 export type TriggerRunStatus = (typeof TriggerRunStatus)[keyof typeof TriggerRunStatus];
 
 export const TriggerRunDecision = { REPLAY: "REPLAY", DISCARD: "DISCARD" } as const;
@@ -20,10 +20,10 @@ export type TriggerRunDecision = (typeof TriggerRunDecision)[keyof typeof Trigge
 
 export interface Permissions {
     readonly admin?: boolean;
-    readonly global?: readonly GlobalPermission[];
-    readonly projects?: Readonly<Record<string, DataPermission>>;
-    readonly collections?: Readonly<Record<string, DataPermission>>;
-    readonly scripts?: Readonly<Record<string, ScriptPermission>>;
+    readonly globalPermissions?: readonly GlobalPermission[];
+    readonly projectPermissions?: Readonly<Record<string, DataPermission>>;
+    readonly collectionPermissions?: Readonly<Record<string, DataPermission>>;
+    readonly scriptPermissions?: Readonly<Record<string, ScriptPermission>>;
 }
 
 export function collectionKey(project: string, collection: string): string {
@@ -52,7 +52,7 @@ export interface TransactionInfo {
 
 export interface ScriptRun {
     readonly runId: string;
-    readonly node: string | undefined;
+    readonly nodeId: string | undefined;
     readonly kind: string;
     readonly project: string | undefined;
     readonly name: string | undefined;
@@ -62,7 +62,7 @@ export interface ScriptRun {
 }
 
 export interface TriggerRun {
-    readonly runId: string;
+    readonly triggerRunId: string;
     readonly status: string;
     readonly project: string | undefined;
     readonly collection: string | undefined;

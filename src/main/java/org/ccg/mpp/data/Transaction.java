@@ -80,12 +80,12 @@ public class Transaction {
         return seq++;
     }
 
-    public boolean holdsLock(String collId) {
-        return heldLocks.contains(collId);
+    public boolean holdsLock(String collIdentifier) {
+        return heldLocks.contains(collIdentifier);
     }
 
-    public void addHeldLock(String collId) {
-        heldLocks.add(collId);
+    public void addHeldLock(String collIdentifier) {
+        heldLocks.add(collIdentifier);
     }
 
     public Set<String> getHeldLocks() {
@@ -133,37 +133,37 @@ public class Transaction {
         return insertedIdsByOp.getOrDefault(seq, Set.of());
     }
 
-    public void recordSave(String collId, String id, JsonObject doc, long version) {
-        overlay.computeIfAbsent(collId, _ -> new LinkedHashMap<>()).put(id, doc);
-        recordVersion(collId, id, version);
+    public void recordSave(String collIdentifier, String id, JsonObject doc, long version) {
+        overlay.computeIfAbsent(collIdentifier, _ -> new LinkedHashMap<>()).put(id, doc);
+        recordVersion(collIdentifier, id, version);
     }
 
-    public void recordDelete(String collId, String id, long version) {
-        overlay.computeIfAbsent(collId, _ -> new LinkedHashMap<>()).put(id, TOMBSTONE);
-        recordVersion(collId, id, version);
+    public void recordDelete(String collIdentifier, String id, long version) {
+        overlay.computeIfAbsent(collIdentifier, _ -> new LinkedHashMap<>()).put(id, TOMBSTONE);
+        recordVersion(collIdentifier, id, version);
     }
 
-    private void recordVersion(String collId, String id, long version) {
-        versions.computeIfAbsent(collId, _ -> new HashMap<>()).put(id, version);
+    private void recordVersion(String collIdentifier, String id, long version) {
+        versions.computeIfAbsent(collIdentifier, _ -> new HashMap<>()).put(id, version);
     }
 
-    public long versionOf(String collId, String id) {
-        return versions.getOrDefault(collId, Map.of()).getOrDefault(id, 0L);
+    public long versionOf(String collIdentifier, String id) {
+        return versions.getOrDefault(collIdentifier, Map.of()).getOrDefault(id, 0L);
     }
 
-    public void forget(String collId, String id) {
-        final var collOverlay = overlay.get(collId);
+    public void forget(String collIdentifier, String id) {
+        final var collOverlay = overlay.get(collIdentifier);
         if (collOverlay != null) {
             collOverlay.remove(id);
         }
-        final var collVersions = versions.get(collId);
+        final var collVersions = versions.get(collIdentifier);
         if (collVersions != null) {
             collVersions.remove(id);
         }
     }
 
-    public Map<String, JsonObject> overlayFor(String collId) {
-        return overlay.get(collId);
+    public Map<String, JsonObject> overlayFor(String collIdentifier) {
+        return overlay.get(collIdentifier);
     }
 
     public Set<String> touchedCollections() {

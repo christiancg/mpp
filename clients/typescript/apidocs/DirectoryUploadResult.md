@@ -2,11 +2,11 @@
 
 What a directory upload did.
 
-## uploaded
+## uploadedCount
 
 How many files were uploaded.
 
-## deleted
+## deletedCount
 
 How many remote files and directories were deleted because the local directory does not have them; always `0` without
 `deleteExtra`.

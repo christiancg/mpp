@@ -10,7 +10,7 @@ import org.ccg.mpp.ejson.elements.JsonString;
 import org.ccg.mpp.ops.req.agg.BaseAggregationStep;
 import org.ccg.mpp.ops.req.agg.FieldOperatorType;
 import org.ccg.mpp.ops.req.agg.mid_operators.ArrayParamMidOperator;
-import org.ccg.mpp.ops.req.agg.mid_operators.MidOperationType;
+import org.ccg.mpp.ops.req.agg.mid_operators.MidOperatorType;
 import org.ccg.mpp.ops.req.agg.mid_operators.ScriptMidOperator;
 import org.ccg.mpp.ops.req.agg.operators.FieldOperator;
 import org.ccg.mpp.ops.req.agg.operators.ScriptOperator;
@@ -39,8 +39,8 @@ public class BoundAfterRowWiseTest {
         final var operands = new JsonArray();
         operands.add(new JsonString("ts"));
         operands.add(new JsonNumber(2));
-        return new MapAggregationStep(List.of(new AddFieldMapOperator("twice", null,
-                new ArrayParamMidOperator(MidOperationType.MULTIPLY, operands))));
+        return new MapAggregationStep(List.of(
+                new AddFieldMapOperator("twice", null, new ArrayParamMidOperator(MidOperatorType.MULTIPLY, operands))));
     }
 
     @Test

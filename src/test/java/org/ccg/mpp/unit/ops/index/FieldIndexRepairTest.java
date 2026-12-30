@@ -64,7 +64,7 @@ public class FieldIndexRepairTest {
     public void setUp() throws Exception {
         TestUtils.standardInitialSetup();
         TestUtils.createTestProjectAndCollection();
-        savedMaxMemory = TestUtils.getPrivateField(configuration, "maxMemoryBytes", Long.class);
+        savedMaxMemory = TestUtils.getPrivateField(configuration, "cacheMaxBytes", Long.class);
         stubTaskManager = new BackgroundTaskManager();
         TestUtils.setPrivateStaticField(IndexRepairPass.class, "taskManager", stubTaskManager);
         saveAll("before");
@@ -72,7 +72,7 @@ public class FieldIndexRepairTest {
         cache.getAdminCollectionEntry(TestGlobals.PROJECT, TestGlobals.COLL).setIndexes(Set.of(FIELD));
         saveAll("after");
         pendingIndexWrites.clearCollection(TestGlobals.PROJECT, TestGlobals.COLL);
-        TestUtils.setPrivateField(configuration, "maxMemoryBytes", Globals.CACHE_DISABLED);
+        TestUtils.setPrivateField(configuration, "cacheMaxBytes", Globals.CACHE_DISABLED);
         cache.evictFieldIndexAllTypes(TestGlobals.PROJECT, TestGlobals.COLL, FIELD);
     }
 
@@ -83,7 +83,7 @@ public class FieldIndexRepairTest {
         TestUtils.setPrivateStaticField(Class.forName(SLOT_CLASS), "fs", realFs);
         TestUtils.setPrivateStaticField(IndexRepairPass.class, "rl", realLocks);
         TestUtils.setPrivateStaticField(IndexRepairPass.class, "taskManager", realTaskManager);
-        TestUtils.setPrivateField(configuration, "maxMemoryBytes", savedMaxMemory);
+        TestUtils.setPrivateField(configuration, "cacheMaxBytes", savedMaxMemory);
         pendingIndexWrites.clearCollection(TestGlobals.PROJECT, TestGlobals.COLL);
         TestUtils.releaseAllLocks();
         TestUtils.standardTearDown();

@@ -53,13 +53,13 @@ public class PinnedPkFetchTest {
         TestUtils.standardInitialSetup();
         TestUtils.createTestProjectAndCollection();
         TestUtils.createTestJoinCollection();
-        savedMaxMemory = TestUtils.getPrivateField(configuration, "maxMemoryBytes", Long.class);
+        savedMaxMemory = TestUtils.getPrivateField(configuration, "cacheMaxBytes", Long.class);
     }
 
     @AfterEach
     void tearDown() throws Exception {
         TestUtils.setPrivateField(userCache, "fs", fs);
-        TestUtils.setPrivateField(configuration, "maxMemoryBytes", savedMaxMemory);
+        TestUtils.setPrivateField(configuration, "cacheMaxBytes", savedMaxMemory);
         TestUtils.releaseAllLocks();
         TestUtils.standardTearDown();
     }
@@ -86,7 +86,7 @@ public class PinnedPkFetchTest {
     }
 
     private void spyOnTinyCache() throws Exception {
-        TestUtils.setPrivateField(configuration, "maxMemoryBytes", 1024L);
+        TestUtils.setPrivateField(configuration, "cacheMaxBytes", 1024L);
         spied = spy(fs);
         TestUtils.setPrivateField(userCache, "fs", spied);
     }

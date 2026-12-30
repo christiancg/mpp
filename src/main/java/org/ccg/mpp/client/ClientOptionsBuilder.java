@@ -24,7 +24,7 @@ final class ClientOptionsBuilder {
     private boolean tls;
     private boolean insecure;
     private boolean compress;
-    private final List<String> commands = new ArrayList<>();
+    private final List<String> requests = new ArrayList<>();
     private final LinkedHashSet<String> projects = new LinkedHashSet<>();
     private final LinkedHashSet<ClientOptions.CollectionRef> collections = new LinkedHashSet<>();
     private boolean projectsGiven;
@@ -83,7 +83,7 @@ final class ClientOptionsBuilder {
             case "--exec" -> {
                 selectMode(ClientMode.EXEC);
                 if (index + 1 < args.length && !args[index + 1].startsWith("--")) {
-                    commands.add(args[index + 1]);
+                    requests.add(args[index + 1]);
                     return index + 2;
                 }
             }
@@ -184,7 +184,7 @@ final class ClientOptionsBuilder {
         }
         final var resolvedPassword = password != null ? password : env.get(ClientOptions.PASSWORD_ENV);
         return new ClientOptions(mode, host, port, user, resolvedPassword, tls, insecure, compress,
-                List.copyOf(commands), List.copyOf(projects), List.copyOf(collections), maxReplyBytes, transfer(),
+                List.copyOf(requests), List.copyOf(projects), List.copyOf(collections), maxReplyBytes, transfer(),
                 !noFiles, localRoot, push(), tests());
     }
 

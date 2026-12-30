@@ -68,7 +68,7 @@ export interface SecretResourceInfo extends ResourceInfoFields {
 export interface ServiceInstanceInfo {
     readonly state: string;
     readonly startedAt: number | undefined;
-    readonly pendingCalls: number;
+    readonly pendingCallCount: number;
     readonly lastError: string | undefined;
 }
 

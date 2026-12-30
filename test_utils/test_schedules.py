@@ -344,6 +344,7 @@ def test_run_history(conn: Conn):
         check("the row carries metrics",
               (row.get("metrics") or {}).get("instructions", 0) > 0, f"row={row!r}")
         check("the row names the definer", row.get("username") == ADMIN_USERNAME, f"row={row!r}")
+        check("the row names the node that ran it", row.get("nodeId") == "local", f"row={row!r}")
 
     check_status("delete the schedule", conn.delete_schedule("historied"), "OK")
 
@@ -607,9 +608,9 @@ def test_cascade_delete(conn: Conn, work_dir: str):
 def test_switch_off(conn: Conn):
     section("schedulesEnabled=false")
     check_code("SAVE_SCHEDULE is refused", conn.save_schedule("off", "counter", cron="0 3 * * *"),
-               "FORBIDDEN", "403-2")
-    check_code("DELETE_SCHEDULE is refused", conn.delete_schedule("off"), "FORBIDDEN", "403-2")
-    check_code("LIST_SCHEDULES is refused", conn.list_schedules(), "FORBIDDEN", "403-2")
+               "FORBIDDEN", "403-9")
+    check_code("DELETE_SCHEDULE is refused", conn.delete_schedule("off"), "FORBIDDEN", "403-9")
+    check_code("LIST_SCHEDULES is refused", conn.list_schedules(), "FORBIDDEN", "403-9")
     response = conn.send({"type": "GET_PROJECT_STATS"})
     check("the stats report the feature as disabled",
           response.get("stats", {}).get("schedules", {}).get("enabled") is False,

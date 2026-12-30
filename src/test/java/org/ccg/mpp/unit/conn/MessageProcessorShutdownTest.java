@@ -114,7 +114,7 @@ public class MessageProcessorShutdownTest {
         thread.join(3000);
 
         final var lines = out.toString(StandardCharsets.UTF_8).lines().toList();
-        assertTrue(lines.getFirst().contains("500-8"), lines.toString());
+        assertTrue(lines.getFirst().contains("500-61"), lines.toString());
         assertTrue(lines.size() >= 2, "the loop must keep reading after a runtime failure: " + lines);
     }
 

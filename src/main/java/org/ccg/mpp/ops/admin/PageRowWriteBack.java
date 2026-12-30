@@ -100,7 +100,7 @@ public final class PageRowWriteBack {
             Thread.currentThread().interrupt();
             retryLater(key, rows);
         } catch (IOException | RuntimeException e) {
-            logger.warning("Could not write the page-occupancy rows of " + key + "; they are retried, and the next"
+            logger.warning("Could not write the page rows of " + key + "; they are retried, and the next"
                     + " startup rebuilds them from the page files: " + e.getMessage());
             retryLater(key, rows);
         }

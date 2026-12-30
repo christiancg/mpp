@@ -6,8 +6,8 @@ public class DebugScriptBreakpointsResponse extends DebugBreakpointsResponse {
     private final String sourceHash;
 
     public DebugScriptBreakpointsResponse(String sourceHash, List<DebugPlacedBreakpoint> breakpoints,
-            List<String> nodes) {
-        super(breakpoints, nodes);
+            List<String> nodeIds) {
+        super(breakpoints, nodeIds);
         this.sourceHash = sourceHash;
     }
 

@@ -45,9 +45,9 @@ final class CommitWriteGroups {
             }
         }
         final var eligible = new HashSet<String>();
-        counts.forEach((collId, count) -> {
+        counts.forEach((collIdentifier, count) -> {
             if (count >= MIN_GROUPED_OPS) {
-                eligible.add(collId);
+                eligible.add(collIdentifier);
             }
         });
         return eligible.isEmpty() ? NONE : new CommitWriteGroups(eligible);
@@ -63,16 +63,16 @@ final class CommitWriteGroups {
     }
 
     void ensureOpen(String projectName, String collName) {
-        final var collId = Cache.getCollectionIdentifier(projectName, collName);
-        if (!eligible.contains(collId)) {
+        final var collIdentifier = Cache.getCollectionIdentifier(projectName, collName);
+        if (!eligible.contains(collIdentifier)) {
             return;
         }
         try {
             fs.openWriteGroup(projectName, collName);
-            opened.putIfAbsent(collId, new Target(projectName, collName));
+            opened.putIfAbsent(collIdentifier, new Target(projectName, collName));
         } catch (IOException e) {
-            logger.warning("Could not open a write group on " + collId + " for a commit; its writes are forced one"
-                    + " by one: " + e.getMessage());
+            logger.warning("Could not open a write group on " + collIdentifier
+                    + " for a commit; its writes are forced one" + " by one: " + e.getMessage());
         }
     }
 

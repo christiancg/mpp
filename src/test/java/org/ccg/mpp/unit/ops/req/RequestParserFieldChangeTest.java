@@ -16,7 +16,7 @@ import org.ccg.mpp.ops.req.FieldAssignment;
 import org.ccg.mpp.ops.req.RequestParser;
 import org.ccg.mpp.ops.req.SaveRequest;
 import org.ccg.mpp.ops.req.agg.FieldOperatorType;
-import org.ccg.mpp.ops.req.agg.mid_operators.MidOperationType;
+import org.ccg.mpp.ops.req.agg.mid_operators.MidOperatorType;
 import org.ccg.mpp.ops.req.agg.operators.FieldOperator;
 import org.ccg.mpp.ops.req.validations.RequestValidator;
 import org.junit.jupiter.api.Test;
@@ -61,7 +61,7 @@ public class RequestParserFieldChangeTest {
                 only("{'field':'n','operator':{'type':'SUM','operands':['n',1]}}"));
 
         assertEquals("price", copy.source());
-        assertEquals(MidOperationType.SUM, computed.operator().getType());
+        assertEquals(MidOperatorType.SUM, computed.operator().getType());
     }
 
     @ParameterizedTest

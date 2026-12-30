@@ -15,7 +15,8 @@ public sealed interface PipelineStep {
     record GroupByStep(String field) implements PipelineStep {
     }
 
-    record JoinStep(String collection, String localField, String remoteField, String asField) implements PipelineStep {
+    record JoinStep(String collection, String localField, String remoteField,
+            String resultField) implements PipelineStep {
     }
 
     record CountStep() implements PipelineStep {

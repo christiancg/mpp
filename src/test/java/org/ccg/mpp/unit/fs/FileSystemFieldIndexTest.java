@@ -27,7 +27,7 @@ import org.junit.jupiter.api.Test;
 public class FileSystemFieldIndexTest extends FileSystemTestBase {
     @Test
     public void test_getById_data_contains_id_field() throws Exception {
-        fs.createBaseDbPath();
+        fs.createDataFolder();
         fs.createAdminProject();
         fs.createProjectFolder(TestGlobals.PROJECT);
         fs.createCollectionFile(TestGlobals.PROJECT, TestGlobals.COLL);
@@ -67,7 +67,7 @@ public class FileSystemFieldIndexTest extends FileSystemTestBase {
         assertTrue(result.getPosition() >= 0);
         assertTrue(result.getLength() > 0);
 
-        final var dataPath = TestUtils.getDbPath(fs);
+        final var dataPath = TestUtils.getDataPath(fs);
         File collFile = new File(dataPath + Globals.FILE_SEPARATOR + TestGlobals.PROJECT + Globals.FILE_SEPARATOR
                 + TestGlobals.COLL + Globals.FILE_SEPARATOR + TestGlobals.COLL + Globals.FILE_PAGE_SEPARATOR + "0.dat");
         assertTrue(collFile.exists());
@@ -286,7 +286,7 @@ public class FileSystemFieldIndexTest extends FileSystemTestBase {
 
     @Test
     public void test_get_by_index_entries_reads_requested_across_pages() throws IOException {
-        fs.createBaseDbPath();
+        fs.createDataFolder();
         fs.createAdminProject();
         fs.createProjectFolder(TestGlobals.PROJECT);
         fs.createCollectionFile(TestGlobals.PROJECT, TestGlobals.COLL);
@@ -326,7 +326,7 @@ public class FileSystemFieldIndexTest extends FileSystemTestBase {
 
     @Test
     public void test_get_by_index_entries_single_page_multiple() throws IOException {
-        fs.createBaseDbPath();
+        fs.createDataFolder();
         fs.createAdminProject();
         fs.createProjectFolder(TestGlobals.PROJECT);
         fs.createCollectionFile(TestGlobals.PROJECT, TestGlobals.COLL);

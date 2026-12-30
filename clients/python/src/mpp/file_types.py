@@ -6,11 +6,6 @@ from enum import StrEnum
 from mpp.document import Document
 
 
-class FileEncoding(StrEnum):
-    BASE64 = "base64"
-    UTF8 = "utf8"
-
-
 class FileWriteMode(StrEnum):
     REPLACE = "REPLACE"
     CREATE = "CREATE"
@@ -26,14 +21,14 @@ class FileKind(StrEnum):
 class FileWritten:
     path: str
     version: str
-    size: int
+    size_bytes: int
 
 
 @dataclass(frozen=True, slots=True)
 class FileRange:
     path: str
     version: str
-    size: int
+    size_bytes: int
     offset: int
     content: bytes
     eof: bool
@@ -42,14 +37,14 @@ class FileRange:
 @dataclass(frozen=True, slots=True)
 class FileInfo:
     path: str
-    kind: str
-    size: int
+    kind: FileKind
+    size_bytes: int
     version: str
     updated_at: int
 
     @property
     def is_directory(self) -> bool:
-        return self.kind == FileKind.DIRECTORY
+        return self.kind is FileKind.DIRECTORY
 
 
 @dataclass(frozen=True, slots=True)
@@ -68,8 +63,8 @@ class DirectoryCreated:
 
 @dataclass(frozen=True, slots=True)
 class DirectoryUploadResult:
-    uploaded: int
-    deleted: int
+    uploaded_count: int
+    deleted_count: int
 
 
 @dataclass(frozen=True, slots=True)

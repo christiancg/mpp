@@ -4,7 +4,7 @@ The answer to `DebugSession.setBreakpoints`: the procedure's breakpoints as plac
 @param version the procedure's version, `-1` when it does not exist yet
 @param sourceHash the SHA-256 of the source the lines refer to
 @param breakpoints every breakpoint, in request order
-@param nodes the cluster nodes that hold the session
+@param nodeIds the ids of the cluster nodes that hold the session
 
 ## procedureExists()
 

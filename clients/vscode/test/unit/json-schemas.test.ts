@@ -103,21 +103,22 @@ describe("the definition schemas", () => {
     test("trigger events are unique and at least one", () => {
         const events = at(schemaFor("trigger"), "events");
         expect(events).toMatchObject({ uniqueItems: true, minItems: 1 });
-        expect(holds(schemaFor("trigger"), { procedureName: "p", events: [] })).toBe(false);
-        expect(holds(schemaFor("trigger"), { procedureName: "p", events: ["CREATED", "CREATED"] })).toBe(false);
+        expect(holds(schemaFor("trigger"), { procedureName: "quote", events: [] })).toBe(false);
+        expect(holds(schemaFor("trigger"), { procedureName: "quote", events: ["CREATED", "CREATED"] })).toBe(false);
     });
 
     test("a schedule needs exactly one of cron and intervalMs", () => {
         const schedule = schemaFor("schedule");
-        expect(holds(schedule, { procedureName: "p", cron: "0 3 * * *" })).toBe(true);
-        expect(holds(schedule, { procedureName: "p", intervalMs: 1000 })).toBe(true);
-        expect(holds(schedule, { procedureName: "p" })).toBe(false);
-        expect(holds(schedule, { procedureName: "p", cron: "0 3 * * *", intervalMs: 1000 })).toBe(false);
+        expect(holds(schedule, { procedureName: "quote", cron: "0 3 * * *" })).toBe(true);
+        expect(holds(schedule, { procedureName: "quote", intervalMs: 1000 })).toBe(true);
+        expect(holds(schedule, { procedureName: "quote" })).toBe(false);
+        expect(holds(schedule, { procedureName: "qu", intervalMs: 1000 })).toBe(false);
+        expect(holds(schedule, { procedureName: "quote", cron: "0 3 * * *", intervalMs: 1000 })).toBe(false);
     });
 
     test("a middleware's match takes the four criteria and up to 16 exclude rules, none of them empty", () => {
         const middleware = (match: unknown): boolean =>
-            holds(schemaFor("middleware"), { phase: "INGRESS", procedureName: "p", match });
+            holds(schemaFor("middleware"), { phase: "INGRESS", procedureName: "quote", match });
         expect(middleware({ pathPrefix: "/orders", exclude: [{ entrypoints: ["listOrders"] }] })).toBe(true);
         expect(middleware({ targets: [] })).toBe(false);
         expect(middleware({ exclude: [{}] })).toBe(false);

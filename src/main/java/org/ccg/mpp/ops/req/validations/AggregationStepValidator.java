@@ -23,7 +23,7 @@ import org.ccg.mpp.ops.req.agg.mid_operators.ArrayParamMidOperator;
 import org.ccg.mpp.ops.req.agg.mid_operators.BaseMidOperator;
 import org.ccg.mpp.ops.req.agg.mid_operators.CastMidOperator;
 import org.ccg.mpp.ops.req.agg.mid_operators.CastToType;
-import org.ccg.mpp.ops.req.agg.mid_operators.MidOperationType;
+import org.ccg.mpp.ops.req.agg.mid_operators.MidOperatorType;
 import org.ccg.mpp.ops.req.agg.mid_operators.OneParamMidOperator;
 import org.ccg.mpp.ops.req.agg.mid_operators.ScriptMidOperator;
 import org.ccg.mpp.ops.req.agg.operators.ConjunctionOperator;
@@ -39,7 +39,8 @@ import org.ccg.mpp.ops.req.agg.step.ReduceAggregationStep;
 import org.ccg.mpp.ops.req.agg.step.SkipAggregationStep;
 import org.ccg.mpp.ops.req.agg.step.SortAggregationStep;
 import org.ccg.mpp.ops.req.agg.step.map.AddFieldMapOperator;
-import org.ccg.mpp.ops.req.agg.step.map.MapOperationType;
+import org.ccg.mpp.ops.req.agg.step.map.MapOperatorType;
+import org.ccg.mpp.ops.req.agg.step.map.RemoveFieldMapOperator;
 
 public class AggregationStepValidator {
     private static final long MAX_NEAREST_K = Integer.MAX_VALUE / 10L;
@@ -105,13 +106,13 @@ public class AggregationStepValidator {
 
     private static boolean mapGrowsText(MapAggregationStep step) {
         return step.getOperators() != null && step.getOperators().stream()
-                .anyMatch(operator -> operator.getType() == MapOperationType.ADD_FIELD
+                .anyMatch(operator -> operator.getType() == MapOperatorType.ADD_FIELD
                         && ((AddFieldMapOperator) operator).getOperator() != null
                         && isTextGrowing(((AddFieldMapOperator) operator).getOperator().getType()));
     }
 
-    private static boolean isTextGrowing(MidOperationType type) {
-        return type == MidOperationType.CONCAT || type == MidOperationType.CAST;
+    private static boolean isTextGrowing(MidOperatorType type) {
+        return type == MidOperatorType.CONCAT || type == MidOperatorType.CAST;
     }
 
     private static boolean mapContainsScript(MapAggregationStep step) {
@@ -122,7 +123,7 @@ public class AggregationStepValidator {
             if (operatorContainsScript(operator.getCondition())) {
                 return true;
             }
-            if (operator.getType() == MapOperationType.ADD_FIELD
+            if (operator.getType() == MapOperatorType.ADD_FIELD
                     && ((AddFieldMapOperator) operator).getOperator() instanceof ScriptMidOperator) {
                 return true;
             }
@@ -205,8 +206,10 @@ public class AggregationStepValidator {
                     return conditionResult;
                 }
             }
-            if (op.getType() == MapOperationType.ADD_FIELD) {
-                final var addOp = (AddFieldMapOperator) op;
+            if (op instanceof RemoveFieldMapOperator removeOp && removeOp.isGivenOperator()) {
+                return ValidationResult.fail("MAP REMOVE_FIELD takes no operator");
+            }
+            if (op instanceof AddFieldMapOperator addOp) {
                 if (addOp.getOperator() == null) {
                     return ValidationResult.fail("MAP ADD_FIELD requires an operator");
                 }
@@ -240,8 +243,8 @@ public class AggregationStepValidator {
         if (step.getRemoteField() == null || step.getRemoteField().isBlank()) {
             return ValidationResult.fail("JOIN step requires a non-blank remoteField");
         }
-        if (step.getAsField() == null || step.getAsField().isBlank()) {
-            return ValidationResult.fail("JOIN step requires a non-blank asField");
+        if (step.getResultField() == null || step.getResultField().isBlank()) {
+            return ValidationResult.fail("JOIN step requires a non-blank resultField");
         }
         return ValidationResult.ok();
     }
@@ -483,9 +486,9 @@ public class AggregationStepValidator {
                 if (op.getToType() == null) {
                     yield ValidationResult.fail("CAST operator requires a toType");
                 }
-                if (op.getToType() == CastToType.JSON_CUSTOM
+                if (op.getToType() == CastToType.CUSTOM
                         && (op.getCustomTypeName() == null || op.getCustomTypeName().isBlank())) {
-                    yield ValidationResult.fail("CAST to JSON_CUSTOM requires a non-blank customTypeName");
+                    yield ValidationResult.fail("CAST to CUSTOM requires a non-blank customTypeName");
                 }
                 yield ValidationResult.ok();
             }

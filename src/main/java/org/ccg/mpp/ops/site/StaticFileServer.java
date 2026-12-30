@@ -57,7 +57,7 @@ public final class StaticFileServer {
         final var projectName = site.projectName();
         final var refusal = DefinerAuthority.mountRefusal(mount.getDefiner(), projectName);
         if (refusal != null) {
-            DefinerAuthority.disableMount(projectName, mount, refusal);
+            DefinerAuthority.disableStaticMount(projectName, mount, refusal);
             return notFound();
         }
         try {

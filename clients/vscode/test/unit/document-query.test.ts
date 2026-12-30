@@ -5,7 +5,7 @@ import {
     browserRequestOf,
     BrowseInputError,
     cellText,
-    checkedLimit,
+    checkedPageSize,
     columnsOf,
     filterOf,
     filtered,
@@ -14,7 +14,7 @@ import {
     MAX_COLUMNS,
     pageOf,
     pageReplyOf,
-    patchOf,
+    fieldsOf,
     pipelineReplyOf,
     queryOf,
     requiredFilterOf,
@@ -23,7 +23,7 @@ import {
 } from "../../src/core/document-query.js";
 
 function form(conditions: Condition[], overrides: Partial<BrowseForm> = {}): BrowseForm {
-    return { conditions, match: "all", sort: undefined, limit: 50, ...overrides };
+    return { conditions, match: "all", sort: undefined, pageSize: 50, ...overrides };
 }
 
 function condition(field: string, operator: ConditionOperator, value: string): Condition {
@@ -114,10 +114,10 @@ describe("filterOf", () => {
 });
 
 describe("queryOf", () => {
-    test("filters, sorts, skips and asks one row more than the limit", () => {
+    test("filters, sorts, skips and asks one row more than the page size", () => {
         const query = queryOf(
             base(),
-            form([condition("status", "=", "open")], { sort: { field: "total", order: "DESC" }, limit: 10 }),
+            form([condition("status", "=", "open")], { sort: { field: "total", order: "DESC" }, pageSize: 10 }),
             20,
         );
         expect(query.steps).toEqual([
@@ -143,13 +143,13 @@ describe("queryOf", () => {
         expect(filtered(base(), form([condition("a", "=", "1")])).steps).toHaveLength(1);
     });
 
-    test.each([0, -1, 1.5, 1001, Number.NaN])("a limit of %d is refused", (limit) => {
-        expect(() => checkedLimit(limit)).toThrow("the limit is a whole number from 1 to 1000");
+    test.each([0, -1, 1.5, 1001, Number.NaN])("a page size of %d is refused", (pageSize) => {
+        expect(() => checkedPageSize(pageSize)).toThrow("the page size is a whole number from 1 to 1000");
     });
 
-    test("limits from 1 to 1000 are taken", () => {
-        expect(checkedLimit(1)).toBe(1);
-        expect(checkedLimit(1000)).toBe(1000);
+    test("page sizes from 1 to 1000 are taken", () => {
+        expect(checkedPageSize(1)).toBe(1);
+        expect(checkedPageSize(1000)).toBe(1000);
     });
 });
 
@@ -202,15 +202,15 @@ describe("pages and tables", () => {
     test("pageReplyOf answers the page, its JSON and the counts", () => {
         const reply = pageReplyOf([{ _id: "a" }, { _id: "b" }, { _id: "c" }], {
             skip: 4,
-            limit: 2,
+            pageSize: 2,
             matching: 9,
             durationMs: 7,
         });
-        expect(reply).toMatchObject({ kind: "page", skip: 4, limit: 2, hasMore: true, matching: 9, durationMs: 7 });
+        expect(reply).toMatchObject({ kind: "page", skip: 4, pageSize: 2, hasMore: true, matching: 9, durationMs: 7 });
         expect(reply.table.ids).toEqual(["a", "b"]);
         expect(JSON.parse(reply.json)).toEqual([{ _id: "a" }, { _id: "b" }]);
         expect(reply.notice).toBeUndefined();
-        expect(pageReplyOf([], { skip: 0, limit: 2, matching: 0, durationMs: 1, notice: "deleted a" }).notice).toBe(
+        expect(pageReplyOf([], { skip: 0, pageSize: 2, matching: 0, durationMs: 1, notice: "deleted a" }).notice).toBe(
             "deleted a",
         );
     });
@@ -226,21 +226,21 @@ describe("pages and tables", () => {
     });
 });
 
-describe("patchOf", () => {
+describe("fieldsOf", () => {
     test("reads a JSON object of the fields to set, custom values included", () => {
-        expect(patchOf('{"status": "shipped", "at": "#geo(1,2)"}')).toEqual({
+        expect(fieldsOf('{"status": "shipped", "at": "#geo(1,2)"}')).toEqual({
             status: "shipped",
             at: GeoPoint.of(1, 2),
         });
     });
 
     test.each([
-        ["shipped", "the patch is not JSON"],
-        ["[1]", "the patch is a JSON object"],
-        ["{}", "the patch is a JSON object"],
-        ['{"_id": "x"}', "the patch can't change _id"],
+        ["shipped", "the fields are not JSON"],
+        ["[1]", "the fields to set are a JSON object"],
+        ["{}", "the fields to set are a JSON object"],
+        ['{"_id": "x"}', "the fields to set can't include _id"],
     ])("%j is refused", (text, message) => {
-        expect(() => patchOf(text)).toThrow(message);
+        expect(() => fieldsOf(text)).toThrow(message);
     });
 });
 
@@ -250,7 +250,7 @@ describe("browserRequestOf", () => {
         conditions: [{ field: "a", operator: "=", value: "1" }],
         match: "any",
         sort: { field: "_id", order: "DESC" },
-        limit: 10,
+        pageSize: 10,
         skip: -3,
     };
 
@@ -266,15 +266,15 @@ describe("browserRequestOf", () => {
         });
         expect(browserRequestOf({ kind: "pipeline", text: "[]" })).toEqual({ kind: "pipeline", text: "[]" });
         expect(browserRequestOf({ kind: "delete", id: "o1" })).toEqual({ kind: "delete", id: "o1" });
-        expect(browserRequestOf({ ...browse, kind: "updateMatching", patch: "{}" })).toMatchObject({
+        expect(browserRequestOf({ ...browse, kind: "updateMatching", fields: "{}" })).toMatchObject({
             kind: "updateMatching",
-            patch: "{}",
+            fields: "{}",
         });
-        expect(browserRequestOf({ ...browse, kind: "deleteMatching" })).toMatchObject({ patch: "" });
+        expect(browserRequestOf({ ...browse, kind: "deleteMatching" })).toMatchObject({ fields: "" });
     });
 
     test("reads the explain, live, new document and export requests", () => {
-        const form = { conditions: browse.conditions, match: "any", sort: browse.sort, limit: 10 };
+        const form = { conditions: browse.conditions, match: "any", sort: browse.sort, pageSize: 10 };
         expect(browserRequestOf({ ...browse, kind: "explain", pipeline: "[]" })).toEqual({
             kind: "explain",
             ...form,
@@ -296,7 +296,7 @@ describe("browserRequestOf", () => {
         [{ ...browse, conditions: "x" }, "the message has no conditions"],
         [{ ...browse, conditions: [1] }, "a condition is an object"],
         [{ ...browse, conditions: [{ field: "a", operator: "~", value: "" }] }, "unknown operator ~"],
-        [{ ...browse, limit: "5" }, "the message has no limit"],
+        [{ ...browse, pageSize: "5" }, "the message has no pageSize"],
     ])("%j is refused", (message, problem) => {
         expect(() => browserRequestOf(message)).toThrow(problem);
     });

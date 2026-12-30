@@ -100,7 +100,8 @@ java -jar mpp.jar \
 curl http://localhost:8990/my_project/
 ```
 
-Upload a whole directory with a client library's `upload`, and see [Static sites](docs/files.md#static-sites) for
+Upload a whole directory with [`--upload`](README.md#client-shell-exec-dumprestore-uploaddownload-mcp) or a client
+library's `uploadDirectory`, and see [Static sites](docs/files.md#static-sites) for
 caching, single-page apps and serving a project at its own host name.
 
 ## 3. Use it from your code
@@ -158,7 +159,7 @@ Authenticate first with [`AUTHENTICATE`](docs/protocol.md#authenticate).
 
 - [Configuration](docs/operations.md#configuration): memory, page size, timeouts and limits, all in `mpp.cfg`.
 - [Indexes](docs/protocol.md#create_index): queries scan the collection until the fields they filter on are indexed.
-- [Users and permissions](docs/protocol.md#users--permissions): create a user for your application instead of using `admin`.
+- [Users and permissions](docs/protocol.md#users-and-permissions): create a user for your application instead of using `admin`.
 - [TLS](docs/operations.md#tls--secure-connections): encrypt connections before exposing the server beyond your machine.
 - [Backups](README.md#client-shell-exec-dumprestore-uploaddownload-mcp): `--dump` and `--restore`. A dump reads each project from one
   consistent snapshot, so you can take it while your application keeps writing.

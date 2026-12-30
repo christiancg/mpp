@@ -79,7 +79,7 @@ public class ClusteredDeleteTest {
         if (deletedTriggerArmed) {
             triggerExecutor.stop();
             for (final var run : TriggerRunLog.pending()) {
-                TriggerDispatcher.consumeQuietly(run.getRunId(), run.getTriggerName());
+                TriggerDispatcher.consumeQuietly(run.getTriggerRunId(), run.getTriggerName());
             }
             cache.removeTriggers(TestGlobals.PROJECT, TestGlobals.COLL);
             TestUtils.setPrivateField(config, "triggersEnabled", true);
@@ -185,9 +185,10 @@ public class ClusteredDeleteTest {
         assertEquals(1, events.size());
         assertEquals(EventType.DELETED, events.getFirst().getType());
         assertEquals(ID, events.getFirst().getEntries().getFirst().get_id());
-        final var runIds = TriggerRunLog.pending().stream().map(AdminTriggerRunEntry::getRunId).distinct().toList();
+        final var runIds = TriggerRunLog.pending().stream().map(AdminTriggerRunEntry::getTriggerRunId).distinct()
+                .toList();
         assertTrue(runIds.size() <= 1, "only the retry's own run may remain recorded, got " + runIds);
-        runIds.forEach(runId -> assertEquals(events.getFirst().getRunId(), runId));
+        runIds.forEach(runId -> assertEquals(events.getFirst().getTriggerRunId(), runId));
     }
 
     @Test

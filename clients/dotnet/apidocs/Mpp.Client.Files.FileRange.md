@@ -2,7 +2,7 @@ A window of a file's bytes, as `ProjectFiles.ReadRangeAsync` read it.
 
 @param Path the file's normalized path
 @param Version the file's version when the window was read
-@param Size the whole file's size in bytes
+@param SizeBytes the whole file's size in bytes
 @param Offset where the window starts
 @param Content the window's bytes, empty when the offset is at or past the end
 @param Eof whether the window reaches the end of the file
@@ -12,7 +12,7 @@ Creates the window.
 
 @param Path the file's normalized path
 @param Version the file's version when the window was read
-@param Size the whole file's size in bytes
+@param SizeBytes the whole file's size in bytes
 @param Offset where the window starts
 @param Content the window's bytes, empty when the offset is at or past the end
 @param Eof whether the window reaches the end of the file
@@ -29,7 +29,7 @@ Where the window starts.
 ## Path
 The file's normalized path.
 
-## Size
+## SizeBytes
 The whole file's size in bytes.
 
 ## Version

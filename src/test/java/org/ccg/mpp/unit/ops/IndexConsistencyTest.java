@@ -11,7 +11,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 import org.ccg.mpp.bckg_ops.EventProcessorHelper;
 import org.ccg.mpp.bckg_ops.PendingIndexWrites;
-import org.ccg.mpp.bckg_ops.events.EntityEvent;
+import org.ccg.mpp.bckg_ops.events.DocumentEvent;
 import org.ccg.mpp.bckg_ops.events.EventType;
 import org.ccg.mpp.cache.Cache;
 import org.ccg.mpp.cache.UserCache;
@@ -90,15 +90,15 @@ public class IndexConsistencyTest {
         TestUtils.cacheEntry(cache, TestGlobals.PROJECT, TestGlobals.COLL, entry);
         pending.mark(TestGlobals.PROJECT, TestGlobals.COLL, "2");
 
-        runEntityEvent(entry);
+        runDocumentEvent(entry);
 
         assertTrue(pending.idsFor(TestGlobals.PROJECT, TestGlobals.COLL).isEmpty());
         assertEquals(Set.of("1", "2"), filterIds(new JsonString("active")));
     }
 
-    private void runEntityEvent(DbEntry entry) throws IOException, InterruptedException {
+    private void runDocumentEvent(DbEntry entry) throws IOException, InterruptedException {
         EventProcessorHelper
-                .processEvent(new EntityEvent(EventType.CREATED, TestGlobals.PROJECT, TestGlobals.COLL, entry));
+                .processEvent(new DocumentEvent(EventType.CREATED, TestGlobals.PROJECT, TestGlobals.COLL, entry));
     }
 
     private void saveViaProcessor(OperationProcessor processor, String id, String value) {
@@ -308,12 +308,12 @@ public class IndexConsistencyTest {
         final var token = new ReflectionUtils.TypeToken<Map<String, Map<String, List<FieldIndexEntry<?>>>>>() {
         };
         final var fieldIndexMap = TestUtils.getPrivateField(userCache, "fieldIndexMap", token);
-        final var collId = Cache.getCollectionIdentifier(TestGlobals.PROJECT, TestGlobals.COLL);
+        final var collIdentifier = Cache.getCollectionIdentifier(TestGlobals.PROJECT, TestGlobals.COLL);
         final Map<String, List<FieldIndexEntry<?>>> inner = new ConcurrentHashMap<>();
         inner.put("mixed" + Globals.COLL_IDENTIFIER_SEPARATOR + "Double", new ArrayList<>());
         inner.put("mixed" + Globals.COLL_IDENTIFIER_SEPARATOR + "String", new ArrayList<>());
         inner.put("other" + Globals.COLL_IDENTIFIER_SEPARATOR + "Double", new ArrayList<>());
-        fieldIndexMap.put(collId, inner);
+        fieldIndexMap.put(collIdentifier, inner);
 
         cache.evictFieldIndexAllTypes(TestGlobals.PROJECT, TestGlobals.COLL, "mixed");
 
@@ -326,14 +326,14 @@ public class IndexConsistencyTest {
         final var token = new ReflectionUtils.TypeToken<Map<String, Map<String, List<FieldIndexEntry<?>>>>>() {
         };
         final var fieldIndexMap = TestUtils.getPrivateField(userCache, "fieldIndexMap", token);
-        final var collId = Cache.getCollectionIdentifier(TestGlobals.PROJECT, TestGlobals.COLL);
+        final var collIdentifier = Cache.getCollectionIdentifier(TestGlobals.PROJECT, TestGlobals.COLL);
         final Map<String, List<FieldIndexEntry<?>>> inner = new ConcurrentHashMap<>();
         inner.put("only" + Globals.COLL_IDENTIFIER_SEPARATOR + "Double", new ArrayList<>());
-        fieldIndexMap.put(collId, inner);
+        fieldIndexMap.put(collIdentifier, inner);
 
         cache.evictFieldIndexAllTypes(TestGlobals.PROJECT, TestGlobals.COLL, "only");
 
-        assertFalse(fieldIndexMap.containsKey(collId));
+        assertFalse(fieldIndexMap.containsKey(collIdentifier));
     }
 
     @Test

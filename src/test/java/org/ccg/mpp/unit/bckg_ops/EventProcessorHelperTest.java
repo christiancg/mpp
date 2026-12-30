@@ -8,12 +8,12 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import org.ccg.mpp.bckg_ops.EventProcessorHelper;
 import org.ccg.mpp.bckg_ops.PendingIndexWrites;
-import org.ccg.mpp.bckg_ops.events.BulkEntityEvent;
-import org.ccg.mpp.bckg_ops.events.EntityEvent;
+import org.ccg.mpp.bckg_ops.events.BulkDocumentEvent;
+import org.ccg.mpp.bckg_ops.events.CollectionUsageFlushEvent;
+import org.ccg.mpp.bckg_ops.events.DocumentEvent;
 import org.ccg.mpp.bckg_ops.events.Event;
 import org.ccg.mpp.bckg_ops.events.EventType;
 import org.ccg.mpp.bckg_ops.events.ScriptRunHistoryEvent;
-import org.ccg.mpp.bckg_ops.events.UsageProfileFlushEvent;
 import org.ccg.mpp.cache.AccessKind;
 import org.ccg.mpp.cache.Cache;
 import org.ccg.mpp.cache.MemoryManagement;
@@ -83,15 +83,15 @@ public class EventProcessorHelperTest {
     }
 
     @Test
-    public void processBulkEntityEventTest() throws IOException, InterruptedException {
+    public void processBulkDocumentEventTest() throws IOException, InterruptedException {
         TestUtils.createTestProjectAndCollection();
         final var testObj = new JsonObject();
         testObj.add("myField", "myValue");
         List<DbEntry> insertedEntries = new ArrayList<>();
         insertedEntries.add(DbEntry.fromJsonObject(TestGlobals.PROJECT, TestGlobals.COLL, testObj));
-        final var bulkEntityEvent = new BulkEntityEvent(TestGlobals.PROJECT, TestGlobals.COLL, insertedEntries,
+        final var bulkDocumentEvent = new BulkDocumentEvent(TestGlobals.PROJECT, TestGlobals.COLL, insertedEntries,
                 new ArrayList<>());
-        EventProcessorHelper.processEvent(bulkEntityEvent);
+        EventProcessorHelper.processEvent(bulkDocumentEvent);
         final var cache = IocContainer.get(Cache.class);
         final var pageEntries = cache.getAdminPageEntries(TestGlobals.PROJECT, TestGlobals.COLL);
         final var totalCount = pageEntries == null
@@ -101,8 +101,8 @@ public class EventProcessorHelperTest {
     }
 
     @Test
-    public void processCreateEntityEventTest() throws IOException, InterruptedException {
-        final var entityEvent = new EntityEvent(EventType.CREATED, TestGlobals.PROJECT, TestGlobals.COLL,
+    public void processCreateDocumentEventTest() throws IOException, InterruptedException {
+        final var entityEvent = new DocumentEvent(EventType.CREATED, TestGlobals.PROJECT, TestGlobals.COLL,
                 new DbEntry());
         AdminOperationHelper.saveProjectEntry(new AdminProjectEntry(TestGlobals.PROJECT));
         AdminOperationHelper.saveCollectionEntry(new AdminCollectionEntry(TestGlobals.PROJECT, TestGlobals.COLL));
@@ -123,7 +123,7 @@ public class EventProcessorHelperTest {
         AdminOperationHelper.saveCollectionEntry(new AdminCollectionEntry(TestGlobals.PROJECT, TestGlobals.COLL));
         final var mm = IocContainer.get(MemoryManagement.class);
         mm.recordAccess(AccessKind.COLLECTION, TestGlobals.PROJECT, TestGlobals.COLL, null);
-        EventProcessorHelper.processMaintenance(new UsageProfileFlushEvent());
+        EventProcessorHelper.processMaintenance(new CollectionUsageFlushEvent());
         final var cache = IocContainer.get(Cache.class);
         final var id = org.ccg.mpp.data.admin.AdminCollectionUsageEntry.buildId(TestGlobals.PROJECT, TestGlobals.COLL,
                 "");
@@ -142,12 +142,12 @@ public class EventProcessorHelperTest {
     }
 
     @Test
-    public void processEntityEventSkipsVanishedCollection() {
+    public void processDocumentEventSkipsVanishedCollection() {
         final var pending = IocContainer.get(PendingIndexWrites.class);
         final var entry = new DbEntry();
         entry.set_id("ghost");
         pending.mark(TestGlobals.PROJECT, TestGlobals.COLL, "ghost");
-        final var entityEvent = new EntityEvent(EventType.CREATED, TestGlobals.PROJECT, TestGlobals.COLL, entry);
+        final var entityEvent = new DocumentEvent(EventType.CREATED, TestGlobals.PROJECT, TestGlobals.COLL, entry);
 
         Assertions.assertDoesNotThrow(() -> EventProcessorHelper.processEvent(entityEvent));
 
@@ -157,9 +157,9 @@ public class EventProcessorHelperTest {
     }
 
     @Test
-    public void processEntityEvent_no_orphan_pages_when_collection_dropped_mid_flight()
+    public void processDocumentEvent_no_orphan_pages_when_collection_dropped_mid_flight()
             throws IOException, InterruptedException {
-        // Register the collection so the early guard in processEntityEvent passes...
+        // Register the collection so the early guard in processDocumentEvent passes...
         AdminOperationHelper.saveProjectEntry(new AdminProjectEntry(TestGlobals.PROJECT));
         AdminOperationHelper.saveCollectionEntry(new AdminCollectionEntry(TestGlobals.PROJECT, TestGlobals.COLL));
         // ...then simulate the concurrent drop completing before baseUpdateEntryCount runs.
@@ -168,7 +168,7 @@ public class EventProcessorHelperTest {
 
         final var entry = new DbEntry();
         entry.set_id("mid-flight-entity");
-        final var entityEvent = new EntityEvent(EventType.CREATED, TestGlobals.PROJECT, TestGlobals.COLL, entry);
+        final var entityEvent = new DocumentEvent(EventType.CREATED, TestGlobals.PROJECT, TestGlobals.COLL, entry);
         Assertions.assertDoesNotThrow(() -> EventProcessorHelper.processEvent(entityEvent));
 
         final var cache = IocContainer.get(Cache.class);
@@ -177,9 +177,9 @@ public class EventProcessorHelperTest {
     }
 
     @Test
-    public void processBulkEntityEvent_no_orphan_pages_when_collection_dropped_mid_flight()
+    public void processBulkDocumentEvent_no_orphan_pages_when_collection_dropped_mid_flight()
             throws IOException, InterruptedException {
-        // Register the collection so the early guard in processBulkEntityEvent passes...
+        // Register the collection so the early guard in processBulkDocumentEvent passes...
         AdminOperationHelper.saveProjectEntry(new AdminProjectEntry(TestGlobals.PROJECT));
         AdminOperationHelper.saveCollectionEntry(new AdminCollectionEntry(TestGlobals.PROJECT, TestGlobals.COLL));
         // ...then simulate the concurrent drop completing before baseUpdateEntryCount runs.
@@ -188,7 +188,7 @@ public class EventProcessorHelperTest {
 
         final var entry = new DbEntry();
         entry.set_id("mid-flight-bulk");
-        final var bulkEvent = new BulkEntityEvent(TestGlobals.PROJECT, TestGlobals.COLL,
+        final var bulkEvent = new BulkDocumentEvent(TestGlobals.PROJECT, TestGlobals.COLL,
                 new ArrayList<>(List.of(entry)), new ArrayList<>());
         Assertions.assertDoesNotThrow(() -> EventProcessorHelper.processEvent(bulkEvent));
 
@@ -213,7 +213,7 @@ public class EventProcessorHelperTest {
         for (final var id : ids) {
             final var entry = indexedEntry(collName, id, value++);
             cache.addEntryToCache(TestGlobals.PROJECT, collName, entry);
-            events.add(new EntityEvent(EventType.CREATED, TestGlobals.PROJECT, collName, entry));
+            events.add(new DocumentEvent(EventType.CREATED, TestGlobals.PROJECT, collName, entry));
         }
         return events;
     }
@@ -233,7 +233,7 @@ public class EventProcessorHelperTest {
 
         final var fs = IocContainer.get(FileSystem.class);
         TestUtils.deleteFolder(
-                new File(TestUtils.getDbPath(fs), TestGlobals.PROJECT + File.separator + TestGlobals.COLL));
+                new File(TestUtils.getDataPath(fs), TestGlobals.PROJECT + File.separator + TestGlobals.COLL));
 
         EventProcessorHelper.processBatch(batch);
     }
@@ -263,7 +263,7 @@ public class EventProcessorHelperTest {
         pending.clearCollection(TestGlobals.PROJECT, TestGlobals.COLL);
     }
 
-    private static EntityEvent indexedEvent() throws Exception {
+    private static DocumentEvent indexedEvent() throws Exception {
         TestUtils.createTestProjectAndCollection();
         IndexHelper.createIndex(TestGlobals.PROJECT, TestGlobals.COLL, "f");
         IocContainer.get(Cache.class).getAdminCollectionEntry(TestGlobals.PROJECT, TestGlobals.COLL)
@@ -274,7 +274,7 @@ public class EventProcessorHelperTest {
         final var entry = DbEntry.fromJsonObject(TestGlobals.PROJECT, TestGlobals.COLL, data);
         entry.set_id("a1");
         IocContainer.get(Cache.class).addEntryToCache(TestGlobals.PROJECT, TestGlobals.COLL, entry);
-        return new EntityEvent(EventType.CREATED, TestGlobals.PROJECT, TestGlobals.COLL, entry);
+        return new DocumentEvent(EventType.CREATED, TestGlobals.PROJECT, TestGlobals.COLL, entry);
     }
 
     @Test

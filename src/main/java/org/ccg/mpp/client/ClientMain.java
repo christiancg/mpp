@@ -13,7 +13,7 @@ import org.ccg.mpp.config.ConfigKey;
 public final class ClientMain {
     public static final String USAGE = String.format("Usage:%n" + "  java -jar mpp.jar --shell   [connection]%n"
             + "  java -jar mpp.jar --exec '<json>' [--exec '<json>' ...] [connection]%n"
-            + "  java -jar mpp.jar --exec [connection]                          < commands%n"
+            + "  java -jar mpp.jar --exec [connection]                          < requests.jsonl%n"
             + "  java -jar mpp.jar --dump [--projects a,b | --collections project.coll,...] [--compress]"
             + " [--no-files] [connection] > backup.jsonl%n"
             + "  java -jar mpp.jar --restore [connection]                       < backup.jsonl%n"
@@ -29,7 +29,7 @@ public final class ClientMain {
             + "  --user <user>          default %s%n"
             + "  --password <password>  or the %s environment variable; --shell prompts on a terminal%n"
             + "  --tls [--insecure]     TLS, verified against the JVM trust store unless --insecure%n" + "%n"
-            + "Exit codes: 0 success, 1 a command, the dump/restore, the transfer or the push failed, a test"
+            + "Exit codes: 0 success, 1 a request, the dump/restore, the transfer or the push failed, a test"
             + " failed or the server is not READY, 2 usage error, 3 cannot connect or authenticate%n",
             ClientOptions.DEFAULT_HOST, ConfigKey.PORT.defaultValue(), ClientOptions.DEFAULT_USER,
             ClientOptions.PASSWORD_ENV);
@@ -95,7 +95,7 @@ public final class ClientMain {
             InputStream in, PrintStream out, PrintStream err) {
         return switch (options.mode()) {
             case SHELL -> new Shell(connection, in, out).run();
-            case EXEC -> new CommandRunner(connection, out, true, false).run(commandsOf(options, in));
+            case EXEC -> new RequestRunner(connection, out, true, false).run(requestsOf(options, in));
             case DUMP -> new Dump(connection, options, out, err).run();
             case RESTORE -> new Restore(connection, in, err).run();
             case HEALTH -> Health.check(connection, out);
@@ -107,9 +107,9 @@ public final class ClientMain {
         };
     }
 
-    private static Iterator<String> commandsOf(ClientOptions options, InputStream in) {
-        if (!options.commands().isEmpty()) {
-            return options.commands().iterator();
+    private static Iterator<String> requestsOf(ClientOptions options, InputStream in) {
+        if (!options.requests().isEmpty()) {
+            return options.requests().iterator();
         }
         return new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8)).lines().iterator();
     }

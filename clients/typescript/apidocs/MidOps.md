@@ -90,7 +90,7 @@ Computes the concatenation of the operands.
 ## cast
 
 @param field the field path
-@param type a `CastType` other than `JSON_CUSTOM`, or a `CustomType`
+@param type a `CastType` other than `CUSTOM`, or a `CustomType`
 @returns the conversion
 
 ## script

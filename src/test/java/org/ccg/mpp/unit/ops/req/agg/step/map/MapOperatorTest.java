@@ -4,17 +4,17 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import org.ccg.mpp.ops.req.agg.BaseOperator;
 import org.ccg.mpp.ops.req.agg.OperatorType;
-import org.ccg.mpp.ops.req.agg.step.map.MapOperationType;
 import org.ccg.mpp.ops.req.agg.step.map.MapOperator;
+import org.ccg.mpp.ops.req.agg.step.map.MapOperatorType;
 import org.junit.jupiter.api.Test;
 
 public class MapOperatorTest {
     @Test
     public void create_map_operator_with_add_field_type() {
         String fieldName = "testField";
-        MapOperator mapOperator = new MapOperator(MapOperationType.ADD_FIELD, fieldName, null);
+        MapOperator mapOperator = new MapOperator(MapOperatorType.ADD_FIELD, fieldName, null);
 
-        assertEquals(MapOperationType.ADD_FIELD, mapOperator.getType());
+        assertEquals(MapOperatorType.ADD_FIELD, mapOperator.getType());
         assertEquals(fieldName, mapOperator.getField());
         assertNull(mapOperator.getCondition());
     }
@@ -23,9 +23,9 @@ public class MapOperatorTest {
     public void test_map_operator_getters_and_setters() {
         String fieldName = "testField";
         BaseOperator condition = new BaseOperator(OperatorType.FIELD);
-        MapOperator mapOperator = new MapOperator(MapOperationType.ADD_FIELD, fieldName, condition);
+        MapOperator mapOperator = new MapOperator(MapOperatorType.ADD_FIELD, fieldName, condition);
 
-        assertEquals(MapOperationType.ADD_FIELD, mapOperator.getType());
+        assertEquals(MapOperatorType.ADD_FIELD, mapOperator.getType());
         assertEquals(fieldName, mapOperator.getField());
         assertEquals(condition, mapOperator.getCondition());
     }

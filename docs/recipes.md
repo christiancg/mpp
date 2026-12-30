@@ -32,8 +32,8 @@ npx esbuild jose-entry.js --bundle --format=esm --platform=neutral --main-fields
 - Save the bundle as a procedure (`procedures/jose.js` in a mirror, then `import { jwtVerify } from "procedures/jose"`).
   Anyone with script `MANAGE` on the project can. An admin can instead save it once as a shared module
   (`shared/jose.js`, pushed with `--push --with-shared`) for every project that needs it.
-- A procedure or shared module is at most `scriptMaxSourceBytes` (256 KB) of source. The full `zod` bundles to about
-  450 KB and is refused with `400-10`; `zod/mini` with named imports is 18 KB. Raise the key in `mpp.cfg` if a package
+- A procedure or shared module is at most `scriptMaxSourceBytes` (256 KiB) of source. The full `zod` bundles to about
+  450 KiB and is refused with `400-10`; `zod/mini` with named imports is 18 KiB. Raise the key in `mpp.cfg` if a package
   you need is larger.
 
 ### What works
@@ -64,7 +64,7 @@ Two kinds of package don't work:
 [`examples/auth`](../examples/auth) is a mirror directory (the [VS Code
 extension's](../clients/vscode/README.md#the-mirror) layout) with sign-up, sign-in with email and password, sessions, a
 middleware that guards `/api`, sign-in throttling, password reset by email, sign in with Google and a schedule that
-deletes expired rows. It has no third-party code.
+deletes expired documents. It has no third-party code.
 
 | Route | Does |
 |---|---|
@@ -93,7 +93,7 @@ java -jar mpp.jar \
 From VS Code instead, create the empty project, choose **Pull Project into Directory...** on it with the example's
 directory, run **MPP: Push**, and set the two secrets with **Set Secret Value...**.
 
-The routes are then served at `/shop/auth/...` on the HTTP port. `--push` creates a collection only from a directory
+The entrypoints are then served at `/shop/auth/...` on the HTTP port. `--push` creates a collection only from a directory
 that holds a `schema.json` or an `indexes.json`, so every collection of the example has one. The scripts call
 `oauth2.googleapis.com`, `www.googleapis.com` and your mail provider: list those in `scriptFetchAllowlist`.
 
@@ -146,7 +146,7 @@ Choose it when the key must be something the document does not store, such as a 
 ### Passwords
 
 Passwords are hashed with the built-in `crypto.scrypt`, which runs natively. OWASP's recommended `N=2^17` needs
-128 MiB, more than the default `scriptMaxMemoryBytes` (64 MB), so the example uses OWASP's equivalent `N=2^14, r=8,
+128 MiB, more than the default `scriptMaxMemoryBytes` (64 MiB), so the example uses OWASP's equivalent `N=2^14, r=8,
 p=5`, about 150 ms per hash. The salt and the hash are stored together as `scrypt$<salt>$<hash>`, and a sign-in for an
 unknown email still runs one hash against a fixed dummy, so the answer takes as long either way.
 
@@ -187,7 +187,7 @@ many emails.
 ### Password reset
 
 The reset request stores the SHA-256 of a random token with an expiry and writes the mail to an `outbox` collection.
-An after [trigger](simplejs.md#triggers) on `outbox` sends it with `fetch` and deletes the row. The request answers
+An after [trigger](simplejs.md#triggers) on `outbox` sends it with `fetch` and deletes the document. The request answers
 `202` at once, whether or not the email exists, and a provider that fails is retried by the trigger with backoff.
 Confirming deletes the token, sets the new hash and deletes every session of the user, in one transaction.
 
@@ -208,11 +208,11 @@ Confirming deletes the token, sets the new hash and deletes every session of the
 Another OpenID Connect provider works the same way: change the endpoints, issuer and client id in
 `resources/google.json`.
 
-### Expired rows
+### Expired documents
 
 Collections have no TTL. The `purgeExpired` schedule runs every 10 minutes and deletes expired sessions, reset tokens,
 sign-in windows and pending Google sign-ins with `db.deleteWhere` on an indexed field. A single `deleteWhere` is
-refused past `deleteMaxMatches`, so a collection that expires many rows per run needs a shorter interval.
+refused past `deleteMaxMatches`, so a collection where many documents expire per run needs a shorter interval.
 
 ## Counters and stock
 
@@ -308,7 +308,7 @@ events.addEventListener("end", () => events.close());
 ## CORS
 
 A front end on another origin needs preflight answers and `Access-Control-*` headers on every response. Two
-middlewares cover every route at once; see the CORS setup under [HTTP middlewares](simplejs.md#http-middlewares).
+middlewares cover every entrypoint at once; see the CORS setup under [HTTP middlewares](simplejs.md#http-middlewares).
 With cookies, answer with the exact origin, never `*`, and add `access-control-allow-credentials: true`.
 
 ## Money

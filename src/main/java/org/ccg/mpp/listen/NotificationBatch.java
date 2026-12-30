@@ -16,23 +16,23 @@ public final class NotificationBatch implements DirtySink, AutoCloseable {
         this.root = root;
     }
 
-    static NotificationBatch open(ListenManager manager, Collection<String> collectionKeys) {
+    static NotificationBatch open(ListenManager manager, Collection<String> collIdentifiers) {
         final var batch = new NotificationBatch(manager, null);
-        batch.begin(collectionKeys);
+        batch.begin(collIdentifiers);
         return batch;
     }
 
-    public NotificationBatch nest(Collection<String> collectionKeys) {
+    public NotificationBatch nest(Collection<String> collIdentifiers) {
         final var owner = root == null ? this : root;
         if (owner.closed) {
-            return open(manager, collectionKeys);
+            return open(manager, collIdentifiers);
         }
-        owner.begin(collectionKeys);
+        owner.begin(collIdentifiers);
         return new NotificationBatch(manager, owner);
     }
 
-    private void begin(Collection<String> collectionKeys) {
-        final var newlyApplying = new LinkedHashSet<>(collectionKeys);
+    private void begin(Collection<String> collIdentifiers) {
+        final var newlyApplying = new LinkedHashSet<>(collIdentifiers);
         newlyApplying.removeAll(applying);
         applying.addAll(newlyApplying);
         manager.beginApply(newlyApplying);

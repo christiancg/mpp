@@ -56,7 +56,7 @@ internal sealed class Debuggers(ConnectionFactory factory, Backoff backoff) : IA
             var session = new DebugSession(
                 channel,
                 DebugDecoder.SessionId(reply),
-                DebugDecoder.Nodes(reply),
+                DebugDecoder.NodeIds(reply),
                 options,
                 () => CloseAsync(channel));
             channel.Start(session);

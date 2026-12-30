@@ -8,32 +8,32 @@ import org.ccg.mpp.config.Globals;
 final class AbsentIndexTypes {
     private final Map<String, Set<String>> byCollection = new ConcurrentHashMap<>();
 
-    boolean isAbsent(String collectionIdentifier, String indexIdentifier) {
-        final var absent = byCollection.get(collectionIdentifier);
+    boolean isAbsent(String collIdentifier, String indexIdentifier) {
+        final var absent = byCollection.get(collIdentifier);
         return absent != null && absent.contains(indexIdentifier);
     }
 
-    void remember(String collectionIdentifier, String indexIdentifier) {
-        byCollection.computeIfAbsent(collectionIdentifier, _ -> ConcurrentHashMap.newKeySet()).add(indexIdentifier);
+    void remember(String collIdentifier, String indexIdentifier) {
+        byCollection.computeIfAbsent(collIdentifier, _ -> ConcurrentHashMap.newKeySet()).add(indexIdentifier);
     }
 
-    void forget(String collectionIdentifier, String indexIdentifier) {
-        final var absent = byCollection.get(collectionIdentifier);
+    void forget(String collIdentifier, String indexIdentifier) {
+        final var absent = byCollection.get(collIdentifier);
         if (absent != null) {
             absent.remove(indexIdentifier);
         }
     }
 
-    void forgetField(String collectionIdentifier, String fieldName) {
-        final var absent = byCollection.get(collectionIdentifier);
+    void forgetField(String collIdentifier, String fieldName) {
+        final var absent = byCollection.get(collIdentifier);
         if (absent != null) {
             final var prefix = fieldName + Globals.COLL_IDENTIFIER_SEPARATOR;
             absent.removeIf(identifier -> identifier.startsWith(prefix));
         }
     }
 
-    void forgetCollection(String collectionIdentifier) {
-        byCollection.remove(collectionIdentifier);
+    void forgetCollection(String collIdentifier) {
+        byCollection.remove(collIdentifier);
     }
 
     void forgetProject(String projectName) {

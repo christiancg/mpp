@@ -51,13 +51,13 @@ export interface BreakpointsSet {
     readonly version: number;
     readonly sourceHash: string | undefined;
     readonly breakpoints: readonly PlacedBreakpoint[];
-    readonly nodes: readonly string[];
+    readonly nodeIds: readonly string[];
 }
 
 export interface ScriptBreakpointsSet {
     readonly sourceHash: string;
     readonly breakpoints: readonly PlacedBreakpoint[];
-    readonly nodes: readonly string[];
+    readonly nodeIds: readonly string[];
 }
 
 export interface StackFrame {
@@ -117,7 +117,7 @@ export interface DebugStoppedEvent {
     readonly event: "stopped";
     readonly sessionId: string;
     readonly runId: string;
-    readonly node: string;
+    readonly nodeId: string;
     readonly kind: string;
     readonly procedureName: string;
     readonly reason: string;
@@ -126,8 +126,8 @@ export interface DebugStoppedEvent {
     readonly line: number;
     readonly column: number;
     readonly holdsLocks: boolean;
-    readonly exceptionName: string | undefined;
-    readonly exceptionMessage: string | undefined;
+    readonly errorName: string | undefined;
+    readonly errorMessage: string | undefined;
     readonly conditionError: string | undefined;
 }
 

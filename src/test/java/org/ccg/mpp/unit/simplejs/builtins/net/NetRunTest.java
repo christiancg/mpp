@@ -62,7 +62,7 @@ public class NetRunTest {
     @Test
     public void test_service_limits_take_the_service_socket_cap() {
         final var configuration = Configuration.getInstance();
-        configuration.override(ConfigKey.SERVICE_NET_MAX_SOCKETS, "3");
+        configuration.override(ConfigKey.MAX_SOCKETS_PER_SERVICE, "3");
         try {
             final var limits = NetLimits.forService(configuration);
 
@@ -70,7 +70,7 @@ public class NetRunTest {
             assertEquals(NetLimits.UNLIMITED_BYTES, limits.maxBytes());
             assertEquals(NetLimits.fromConfiguration(configuration).allowlist(), limits.allowlist());
         } finally {
-            configuration.override(ConfigKey.SERVICE_NET_MAX_SOCKETS, ConfigKey.SERVICE_NET_MAX_SOCKETS.defaultValue());
+            configuration.override(ConfigKey.MAX_SOCKETS_PER_SERVICE, ConfigKey.MAX_SOCKETS_PER_SERVICE.defaultValue());
         }
     }
 }

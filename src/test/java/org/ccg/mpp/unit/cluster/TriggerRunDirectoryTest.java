@@ -77,14 +77,14 @@ public class TriggerRunDirectoryTest {
         TestUtils.setPrivateField(membershipService, "members", new ConcurrentHashMap<>(Map.of("self", self())));
         TestUtils.setPrivateField(membershipService, "self", self());
         for (final var entry : TriggerRunLog.pending()) {
-            TriggerDispatcher.consumeQuietly(entry.getRunId(), entry.getTriggerName());
+            TriggerDispatcher.consumeQuietly(entry.getTriggerRunId(), entry.getTriggerName());
         }
     }
 
     @AfterEach
     public void tearDown() throws Exception {
         for (final var entry : TriggerRunLog.pending()) {
-            TriggerDispatcher.consumeQuietly(entry.getRunId(), entry.getTriggerName());
+            TriggerDispatcher.consumeQuietly(entry.getTriggerRunId(), entry.getTriggerName());
         }
         TestUtils.setPrivateField(directory, "pool", origPool);
         TestUtils.setPrivateField(config, "clusterEnabled", origEnabled);
@@ -142,7 +142,7 @@ public class TriggerRunDirectoryTest {
         final var runId = record("audit");
         final var rows = directory.localRuns(null);
         assertEquals(1, rows.size());
-        assertEquals(runId, rows.getFirst().getRunId());
+        assertEquals(runId, rows.getFirst().getTriggerRunId());
         assertEquals("PENDING", rows.getFirst().getStatus());
         assertEquals(TestGlobals.PROJECT, rows.getFirst().getProject());
         assertEquals("audit", rows.getFirst().getTriggerName());
@@ -159,7 +159,7 @@ public class TriggerRunDirectoryTest {
         final var rows = directory.listClusterWide(null);
 
         assertEquals(1, rows.size());
-        assertEquals(runId, rows.getFirst().get("runId").asJsonString().getValue());
+        assertEquals(runId, rows.getFirst().get("triggerRunId").asJsonString().getValue());
         verify(pool, never()).request(any(), any(), anyLong());
     }
 
@@ -173,13 +173,14 @@ public class TriggerRunDirectoryTest {
         final var rows = directory.listClusterWide(null);
 
         assertEquals(2, rows.size());
-        assertTrue(rows.stream().anyMatch(row -> localRun.equals(row.get("runId").asJsonString().getValue())));
-        final var remote = rows.stream().filter(row -> "remote-run".equals(row.get("runId").asJsonString().getValue()))
-                .findFirst().orElseThrow();
+        assertTrue(rows.stream().anyMatch(row -> localRun.equals(row.get("triggerRunId").asJsonString().getValue())));
+        final var remote = rows.stream()
+                .filter(row -> "remote-run".equals(row.get("triggerRunId").asJsonString().getValue())).findFirst()
+                .orElseThrow();
         assertEquals("DEAD_LETTERED", remote.get("status").asJsonString().getValue());
         assertEquals("Error: nope", remote.get("lastError").asJsonString().getValue());
         assertEquals(3, remote.get("attempts").asJsonNumber().asInteger());
-        assertEquals("127.0.0.1:5001", remote.get("node").asJsonString().getValue());
+        assertEquals("other", remote.get("nodeId").asJsonString().getValue());
     }
 
     @Test
@@ -199,11 +200,11 @@ public class TriggerRunDirectoryTest {
 
         final var dead = directory.listClusterWide(TriggerRunStatus.DEAD_LETTERED);
         assertEquals(1, dead.size());
-        assertEquals(deadRun, dead.getFirst().get("runId").asJsonString().getValue());
+        assertEquals(deadRun, dead.getFirst().get("triggerRunId").asJsonString().getValue());
 
         final var pending = directory.listClusterWide(TriggerRunStatus.PENDING);
         assertEquals(1, pending.size());
-        assertEquals(pendingRun, pending.getFirst().get("runId").asJsonString().getValue());
+        assertEquals(pendingRun, pending.getFirst().get("triggerRunId").asJsonString().getValue());
     }
 
     @Test
@@ -282,7 +283,7 @@ public class TriggerRunDirectoryTest {
         final var rows = directory.listClusterWide(null);
 
         assertEquals(1, rows.size());
-        assertEquals("local", rows.getFirst().get("node").asJsonString().getValue());
+        assertEquals("local", rows.getFirst().get("nodeId").asJsonString().getValue());
     }
 
     @Test
@@ -294,6 +295,6 @@ public class TriggerRunDirectoryTest {
         final var rows = directory.listClusterWide(TriggerRunStatus.DEAD_LETTERED);
 
         assertEquals(1, rows.size());
-        assertEquals("remote-dead", rows.getFirst().get("runId").asJsonString().getValue());
+        assertEquals("remote-dead", rows.getFirst().get("triggerRunId").asJsonString().getValue());
     }
 }

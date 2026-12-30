@@ -22,7 +22,7 @@ public sealed record TransactionInfo(
 
 public sealed record ScriptRun(
     string RunId,
-    string? Node,
+    string? NodeId,
     string Kind,
     string? Project,
     string? Name,
@@ -31,7 +31,7 @@ public sealed record ScriptRun(
     Document Raw);
 
 public sealed record TriggerRun(
-    string RunId,
+    string TriggerRunId,
     string Status,
     string? Project,
     string? Collection,

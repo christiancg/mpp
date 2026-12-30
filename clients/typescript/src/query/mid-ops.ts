@@ -63,15 +63,13 @@ export function size(field: string): MidOperation {
 
 export function cast(field: string, type: CastType | CustomType): MidOperation {
     const isCastType = Object.values<string>(CastType).includes(type);
-    if (type === CastType.JSON_CUSTOM || (!isCastType && !Object.values<string>(CustomType).includes(type))) {
-        throw new TypeError(
-            `cast takes a CastType other than JSON_CUSTOM, or a CustomType such as CustomType.GEO: ${type}`,
-        );
+    if (type === CastType.CUSTOM || (!isCastType && !Object.values<string>(CustomType).includes(type))) {
+        throw new TypeError(`cast takes a CastType other than CUSTOM, or a CustomType such as CustomType.GEO: ${type}`);
     }
     return midOperation({
         kind: "cast",
         field: requireText(field, "field"),
-        type: isCastType ? (type as CastType) : CastType.JSON_CUSTOM,
+        type: isCastType ? (type as CastType) : CastType.CUSTOM,
         customType: isCastType ? undefined : (type as CustomType),
     });
 }

@@ -161,11 +161,11 @@ public final class VersionedApply {
     }
 
     private long tombstoneVersion(String projectName, String collName, String id) throws IOException {
-        final var collId = Cache.getCollectionIdentifier(projectName, collName);
-        var tombstones = tombstonesByCollection.get(collId);
+        final var collIdentifier = Cache.getCollectionIdentifier(projectName, collName);
+        var tombstones = tombstonesByCollection.get(collIdentifier);
         if (tombstones == null) {
             tombstones = fs.tombstones().read(projectName, collName);
-            tombstonesByCollection.put(collId, tombstones);
+            tombstonesByCollection.put(collIdentifier, tombstones);
         }
         return tombstones.getOrDefault(id, 0L);
     }

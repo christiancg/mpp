@@ -178,7 +178,7 @@ public final class MiddlewareOperationHelper {
     }
 
     public static OperationResponse executeList(ListMiddlewaresRequest request) {
-        return OperationResponse.respondOrError(OperationType.LIST_MIDDLEWARES, ErrorCode.ERROR_FINDING_DOCUMENT,
+        return OperationResponse.respondOrError(OperationType.LIST_MIDDLEWARES, ErrorCode.ERROR_LISTING_MIDDLEWARES,
                 () -> listMiddlewares(request));
     }
 

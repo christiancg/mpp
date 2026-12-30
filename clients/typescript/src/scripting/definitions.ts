@@ -104,6 +104,14 @@ export interface ProcedureInfo {
     readonly raw: Document;
 }
 
+export interface ProcedureListOptions {
+    readonly includeSource?: boolean;
+}
+
+export interface ScheduleListOptions {
+    readonly includeArgs?: boolean;
+}
+
 export interface TriggerInfo {
     readonly name: string;
     readonly collection: string | undefined;

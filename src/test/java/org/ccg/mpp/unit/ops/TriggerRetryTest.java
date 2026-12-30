@@ -51,7 +51,7 @@ public class TriggerRetryTest {
         TestUtils.setPrivateField(configuration, "triggerRetryBackoffMs", 1_000L);
         TestUtils.setPrivateField(configuration, "triggerRetryMaxBackoffMs", 60_000L);
         TestUtils.setPrivateField(configuration, "triggerRunRetentionMs", 86_400_000L);
-        TestUtils.setPrivateField(configuration, "triggerDeadLetterRetentionMs", 604_800_000L);
+        TestUtils.setPrivateField(configuration, "triggerDeadLetteredRunRetentionMs", 604_800_000L);
         TestUtils.setPrivateField(configuration, "maxDocumentBytes", 1_048_576L);
         TriggerTestSupport.consumeAllPendingRuns();
     }
@@ -136,13 +136,13 @@ public class TriggerRetryTest {
 
         final var dead = TriggerRunResolution.localRows(TriggerRunStatus.DEAD_LETTERED);
         assertEquals(1, dead.size());
-        assertEquals(deadRun, dead.getFirst().getRunId());
+        assertEquals(deadRun, dead.getFirst().getTriggerRunId());
         assertEquals("Error: nope", dead.getFirst().getLastError());
         assertEquals(2, dead.getFirst().getAttempts());
         assertEquals(TestGlobals.COLL, dead.getFirst().getCollection());
 
         assertEquals(1, TriggerRunResolution.localRows(TriggerRunStatus.PENDING).size());
-        assertEquals(pendingRun, TriggerRunResolution.localRows(TriggerRunStatus.PENDING).getFirst().getRunId());
+        assertEquals(pendingRun, TriggerRunResolution.localRows(TriggerRunStatus.PENDING).getFirst().getTriggerRunId());
     }
 
     @Test
@@ -195,7 +195,7 @@ public class TriggerRetryTest {
         assertEquals(org.ccg.mpp.ops.OperationStatus.OK, response.getStatus());
         final var runs = ((org.ccg.mpp.ops.resp.ListTriggerRunsResponse) response).getRuns();
         assertEquals(1, runs.size());
-        assertEquals(runId, runs.getFirst().get("runId").asJsonString().getValue());
+        assertEquals(runId, runs.getFirst().get("triggerRunId").asJsonString().getValue());
         assertEquals("PENDING", runs.getFirst().get("status").asJsonString().getValue());
     }
 
@@ -211,14 +211,14 @@ public class TriggerRetryTest {
                 .processMessage(request);
 
         assertEquals(1, response.getRuns().size());
-        assertEquals(deadRun, response.getRuns().getFirst().get("runId").asJsonString().getValue());
+        assertEquals(deadRun, response.getRuns().getFirst().get("triggerRunId").asJsonString().getValue());
     }
 
     @Test
     public void test_resolve_trigger_run_operation_discards_the_record() throws Exception {
         final var runId = recordRun("t13");
         final var request = new ResolveTriggerRunRequest();
-        request.setRunId(runId);
+        request.setTriggerRunId(runId);
         request.setDecision(ResolveTriggerRunRequest.DECISION_DISCARD);
 
         final var response = (org.ccg.mpp.ops.resp.ResolveTriggerRunResponse) new org.ccg.mpp.ops.OperationProcessor()
@@ -231,7 +231,7 @@ public class TriggerRetryTest {
     @Test
     public void test_resolve_trigger_run_operation_reports_an_unknown_run_as_unresolved() {
         final var request = new ResolveTriggerRunRequest();
-        request.setRunId("no-such-run");
+        request.setTriggerRunId("no-such-run");
         request.setDecision(ResolveTriggerRunRequest.DECISION_DISCARD);
 
         final var response = (org.ccg.mpp.ops.resp.ResolveTriggerRunResponse) new org.ccg.mpp.ops.OperationProcessor()
