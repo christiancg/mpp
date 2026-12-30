@@ -66,7 +66,7 @@ public class TransactionBufferInsertedFlagTest {
 
     private SaveResponse save(String id, int value, UUID clientId) {
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObject(document(id, value));
+        request.setDocument(document(id, value));
         request.set_id(id);
         final var response = processor.processMessage(request, clientId);
         assertInstanceOf(SaveResponse.class, response, String.valueOf(response.getMessage()));
@@ -145,7 +145,7 @@ public class TransactionBufferInsertedFlagTest {
         final var clientId = newClient();
         processor.processMessage(new StartTransactionRequest(), clientId);
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObject(object);
+        request.setDocument(object);
 
         final var response = processor.processMessage(request, clientId);
         assertEquals("400-2", response.getErrorCode(),
@@ -158,7 +158,7 @@ public class TransactionBufferInsertedFlagTest {
         final var clientId = newClient();
         processor.processMessage(new StartTransactionRequest(), clientId);
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObject(object);
+        request.setDocument(object);
 
         final var response = processor.processMessage(request, clientId);
         assertNull(response.getErrorCode());

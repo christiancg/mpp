@@ -3,6 +3,7 @@ package org.ccg.mpp.ops;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.OptionalLong;
 import org.ccg.mpp.cache.Cache;
 import org.ccg.mpp.cache.ResourceCache;
@@ -115,8 +116,8 @@ public final class ResourceOperationHelper {
             return new OperationResponse(OperationType.SAVE_RESOURCE, ErrorCode.DEFINITION_VERSION_CONFLICT);
         }
         if (existing != null && !existing.getKind().equals(request.getKind())) {
-            return invalid("'" + request.getName() + "' is a " + existing.getKind() + ", and a resource never"
-                    + " changes kind: delete it first");
+            return invalid("'" + request.getName() + "' is a " + existing.getKind().toLowerCase(Locale.ROOT)
+                    + ", and a resource never" + " changes kind: delete it first");
         }
         final var foreign = existing == null
                 ? null

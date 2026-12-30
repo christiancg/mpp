@@ -68,7 +68,7 @@ public class TriggeredBulkSaveBeforeTriggerTest {
             objects.add(BeforeTriggerTestSupport.document(id));
         }
         final var request = new BulkSaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObjects(objects);
+        request.setDocuments(objects);
         return request;
     }
 

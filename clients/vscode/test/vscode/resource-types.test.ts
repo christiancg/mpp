@@ -97,7 +97,7 @@ suite("resources.get is typed by the mirror's resources", () => {
     test("saving a config's file in the editor retypes its value", async () => {
         const uri = await open("fields_of_config", FIELDS_LINE);
         await offeredOnce(uri, FIELDS_LINE, ["beta"], ["region"], "the config's pulled fields");
-        await define("resources/flags.json", { name: "flags", kind: "config", value: { beta: true, region: "eu" } });
+        await define("resources/flags.json", { name: "flags", kind: "CONFIG", value: { beta: true, region: "eu" } });
         await offeredOnce(uri, FIELDS_LINE, ["beta", "region"], [], "the config's fields once its file is saved");
     });
 
@@ -142,8 +142,13 @@ suite("resources.get is typed by the mirror's resources", () => {
         const isFlagged = (): boolean =>
             vscode.languages.getDiagnostics(uri).some((diagnostic) => codeOf(diagnostic) === "resource-will-throw");
         await until(() => Promise.resolve(isFlagged()), Boolean, "the missing name flagged while connected");
-        await world.api.connections.reset(world.options.connection);
-        await until(() => Promise.resolve(!isFlagged()), Boolean, "no server check once the connection is closed");
+        const uncheckedWhileClosed = async (): Promise<boolean> => {
+            if (world.api.connections.isOpen(world.options.connection)) {
+                await world.api.connections.reset(world.options.connection);
+            }
+            return !isFlagged();
+        };
+        await until(uncheckedWhileClosed, Boolean, "no server check once the connection is closed");
         await world.api.connections.serverInfo(world.options.connection);
         await until(() => Promise.resolve(isFlagged()), Boolean, "the missing name flagged again once it reopens");
     });

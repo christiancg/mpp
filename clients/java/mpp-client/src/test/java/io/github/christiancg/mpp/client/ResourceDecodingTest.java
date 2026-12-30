@@ -33,7 +33,7 @@ public class ResourceDecodingTest {
         final var saved = recorder.shop.resources().save(ResourceDefinition.secret("stripeKey").enabled(false).build());
         assertEquals(1, saved.version());
         final var request = recorder.channel.last();
-        assertEquals("secret", request.get("kind").asString());
+        assertEquals("SECRET", request.get("kind").asString());
         assertFalse(request.has("value"));
         assertFalse(request.get("enabled").asBoolean());
     }
@@ -45,7 +45,7 @@ public class ResourceDecodingTest {
         assertEquals(2, resources.size());
         final var secret = resources.get(0);
         assertEquals("stripeKey", secret.name());
-        assertEquals("secret", secret.kind());
+        assertEquals("SECRET", secret.kind());
         assertTrue(secret.description().isEmpty());
         assertTrue(secret.enabled());
         assertEquals(1, secret.version());
@@ -57,7 +57,7 @@ public class ResourceDecodingTest {
         assertTrue(secret.options().isEmpty());
         assertTrue(secret.instance().isEmpty());
         final var service = resources.get(1);
-        assertEquals("service", service.kind());
+        assertEquals("SERVICE", service.kind());
         assertEquals("Postgres pool", service.description().orElseThrow());
         assertFalse(service.hasValue());
         final var options = service.options().orElseThrow();
@@ -68,7 +68,7 @@ public class ResourceDecodingTest {
         assertEquals("alice", service.definer().orElseThrow());
         assertTrue(service.source().isEmpty());
         final var instance = service.instance().orElseThrow();
-        assertEquals("stopped", instance.state());
+        assertEquals("STOPPED", instance.state());
         assertTrue(instance.startedAt().isEmpty());
         assertEquals(0, instance.pendingCalls());
         assertTrue(instance.lastError().isEmpty());
@@ -77,10 +77,10 @@ public class ResourceDecodingTest {
     @Test
     public void test_a_resource_row_decodes_every_field_and_defaults_the_missing_ones() {
         final var row = Document.parse("""
-                {"name":"pgPool","kind":"service","description":"pool","enabled":false,"version":4,"createdAt":1000,
+                {"name":"pgPool","kind":"SERVICE","description":"pool","enabled":false,"version":4,"createdAt":1000,
                 "updatedAt":2000,"updatedBy":"bob","disabledReason":"definer deleted","source":"export const a = 1;",
                 "options":{"idleTimeoutMs":300000,"callTimeoutMs":5000,"maxPendingCalls":256},"exports":["a"],
-                "definer":"bob","instance":{"state":"failed","startedAt":3000,"pendingCalls":2,"lastError":"boom"}}""");
+                "definer":"bob","instance":{"state":"FAILED","startedAt":3000,"pendingCalls":2,"lastError":"boom"}}""");
         final var service = Descriptors.resource(row);
         assertFalse(service.enabled());
         assertEquals(4, service.version());
@@ -95,7 +95,7 @@ public class ResourceDecodingTest {
         assertEquals("boom", instance.lastError().orElseThrow());
         assertEquals(row, service.raw());
         final var config = Descriptors
-                .resource(Document.parse("{\"name\":\"flags\",\"kind\":\"config\",\"value\":{\"beta\":true}}"));
+                .resource(Document.parse("{\"name\":\"flags\",\"kind\":\"CONFIG\",\"value\":{\"beta\":true}}"));
         assertEquals(Map.of("beta", true), config.value().orElseThrow());
         final var bare = Descriptors.resource(Document.parse("{\"name\":\"r\"}"));
         assertEquals("", bare.kind());

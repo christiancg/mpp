@@ -126,7 +126,7 @@ def _check_pushed(conn: Conn):
           _read_file(conn, "/site/index.html") == b"<h1>shop</h1>"
           and _read_file(conn, "/site/css/app.css") == b"body { color: red }", "")
     home = conn.send({"type": "FIND_BY_ID", "project": PROJECT, "collection": "places", "_id": "home"})
-    where = (home.get("object") or {}).get("where")
+    where = (home.get("document") or {}).get("where")
     check("the document took its _id from the file and kept its geo value", str(where).startswith("#geo(40.4"),
           json.dumps(home)[:300])
 
@@ -259,15 +259,15 @@ def _push_indexes(cwd: str, port: int):
             kept = _indexes_of(conn, INDEXES_PROJECT, "orders")
             check("--push with a field removed keeps the index", again.returncode == 0
                   and kept == {"customerId", "status"}, f"{kept} {again.stderr.decode()}")
-            _write(mirror, {indexes: json.dumps(["status", {"fieldName": "tenantId,email", "unique": True}])})
+            _write(mirror, {indexes: json.dumps(["status", {"field": "tenantId,email", "unique": True}])})
             unique = _run(cwd, port, "--push", mirror, "--project", INDEXES_PROJECT)
             check("--push creates a unique compound index", unique.returncode == 0
                   and "tenantId,email" in _indexes_of(conn, INDEXES_PROJECT, "orders"), unique.stderr.decode())
             saved = [conn.send({"type": "SAVE", "project": INDEXES_PROJECT, "collection": "orders",
-                                "object": {"_id": doc_id, "tenantId": "t", "email": "x"}}) for doc_id in ("a", "b")]
+                                "document": {"_id": doc_id, "tenantId": "t", "email": "x"}}) for doc_id in ("a", "b")]
             check("and the server enforces it", saved[0].get("status") == "OK"
                   and saved[1].get("errorCode") == "409-26", str(saved))
-            _write(mirror, {indexes: json.dumps(["status", {"fieldName": "note", "text": True}])})
+            _write(mirror, {indexes: json.dumps(["status", {"field": "note", "text": True}])})
             texted = _run(cwd, port, "--push", mirror, "--project", INDEXES_PROJECT)
             listed = conn.send({"type": "GET_PROJECT_STATS"}).get("stats") or {}
             text_indexes = [index for d in listed.get("projects") or [] if d.get("name") == INDEXES_PROJECT

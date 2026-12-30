@@ -54,7 +54,7 @@ public class DirtyMarkerDurabilityTest {
         object.addProperty("_id", "logged");
         object.addProperty("name", "x");
         final var save = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        save.setObject(object);
+        save.setDocument(object);
         return processor.processMessage(save).getStatus();
     }
 

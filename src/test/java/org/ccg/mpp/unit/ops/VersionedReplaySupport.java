@@ -79,7 +79,7 @@ abstract class VersionedReplaySupport {
 
     protected static SaveRequest saveRequest(JsonObject document) {
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObject(document);
+        request.setDocument(document);
         request.set_id(document.get(Globals.PK_FIELD).asJsonString().getValue());
         return request;
     }
@@ -100,7 +100,7 @@ abstract class VersionedReplaySupport {
 
     protected static void bufferBulkSave(Transaction transaction, JsonObject... documents) {
         final var bulk = new BulkSaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        bulk.setObjects(List.of(documents));
+        bulk.setDocuments(List.of(documents));
         TransactionOperationHelper.bufferBulkSave(bulk, transaction);
     }
 

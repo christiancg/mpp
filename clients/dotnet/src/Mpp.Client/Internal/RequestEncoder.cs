@@ -41,13 +41,13 @@ internal sealed class RequestEncoder(TimeZoneInfo? temporalZone)
     }
 
     public static JsonObject Save(string project, string collection, JsonObject document) =>
-        With(Request("SAVE", project, collection), "object", document);
+        With(Request("SAVE", project, collection), "document", document);
 
     public static JsonObject Insert(string project, string collection, JsonObject document) =>
-        With(With(Request("SAVE", project, collection), "failOnUpdate", true), "object", document);
+        With(With(Request("SAVE", project, collection), "failOnUpdate", true), "document", document);
 
     public JsonObject SaveWhere(string project, string collection, Filter condition, JsonObject patch) =>
-        With(With(Request("SAVE", project, collection), "condition", Pipeline.Filter(condition)), "object", patch);
+        With(With(Request("SAVE", project, collection), "condition", Pipeline.Filter(condition)), "document", patch);
 
     public JsonObject UpdateWhere(string project, string collection, Filter condition, Update changes, JsonSerializerOptions json) =>
         WithChanges(With(Request("SAVE", project, collection), "condition", Pipeline.Filter(condition)), changes, json);
@@ -56,7 +56,7 @@ internal sealed class RequestEncoder(TimeZoneInfo? temporalZone)
         WithChanges(With(Request("SAVE", project, collection), "_id", id), changes, json);
 
     public static JsonObject BulkSave(string project, string collection, IEnumerable<JsonObject> documents) =>
-        With(Request("BULK_SAVE", project, collection), "objects", new JsonArray([.. documents]));
+        With(Request("BULK_SAVE", project, collection), "documents", new JsonArray([.. documents]));
 
     public static JsonObject BulkInsert(string project, string collection, IEnumerable<JsonObject> documents) =>
         With(BulkSave(project, collection, documents), "failOnUpdate", true);
@@ -88,7 +88,7 @@ internal sealed class RequestEncoder(TimeZoneInfo? temporalZone)
     public static JsonObject CreateIndex(string project, string collection, IReadOnlyList<string> fields)
     {
         var frame = Request("CREATE_INDEX", project, collection);
-        return fields.Count == 1 ? With(frame, "fieldName", fields[0]) : With(frame, "fieldNames", Strings(fields));
+        return fields.Count == 1 ? With(frame, "field", fields[0]) : With(frame, "fields", Strings(fields));
     }
 
     public static JsonObject CreateUniqueIndex(string project, string collection, string indexName) =>
@@ -98,12 +98,12 @@ internal sealed class RequestEncoder(TimeZoneInfo? temporalZone)
         With(CreateIndex(project, collection, [field]), "text", true);
 
     public static JsonObject DropIndex(string project, string collection, string field) =>
-        With(Request("DROP_INDEX", project, collection), "fieldName", field);
+        With(Request("DROP_INDEX", project, collection), "field", field);
 
     public static JsonObject Reindex(string project, string collection, IReadOnlyList<string> fields)
     {
         var frame = Request("REINDEX", project, collection);
-        return fields.Count == 0 ? frame : With(frame, "fieldNames", Strings(fields));
+        return fields.Count == 0 ? frame : With(frame, "fields", Strings(fields));
     }
 
     public static JsonObject DropTextIndex(string project, string collection, string field) =>
@@ -124,14 +124,10 @@ internal sealed class RequestEncoder(TimeZoneInfo? temporalZone)
         return quotas.Count == 0 ? frame : With(frame, "quotas", Quotas(quotas.Select(entry => (entry.Key, (long?)entry.Value))));
     }
 
-    public static JsonObject SetProjectQuotas(string project, IReadOnlyDictionary<ProjectQuota, long?> quotas)
-    {
-        if (quotas.Count == 0)
-        {
-            throw new ArgumentException("name at least one quota", nameof(quotas));
-        }
-        return With(Request("SET_PROJECT_QUOTAS", project), "quotas", Quotas(quotas.Select(entry => (entry.Key, entry.Value))));
-    }
+    public static JsonObject SetProjectQuotas(string project, IReadOnlyDictionary<ProjectQuota, long?> quotas) =>
+        quotas.Count == 0
+            ? throw new ArgumentException("name at least one quota", nameof(quotas))
+            : With(Request("SET_PROJECT_QUOTAS", project), "quotas", Quotas(quotas.Select(entry => (entry.Key, entry.Value))));
 
     public static JsonObject With(JsonObject frame, string field, JsonNode? value)
     {
@@ -164,7 +160,7 @@ internal sealed class RequestEncoder(TimeZoneInfo? temporalZone)
 
     private JsonObject Change(FieldChange change, JsonSerializerOptions json)
     {
-        var encoded = new JsonObject { ["fieldName"] = change.Field };
+        var encoded = new JsonObject { ["field"] = change.Field };
         return change switch
         {
             ValueChange set => With(encoded, "value", DocumentValues.EncodeMapped(set.Value, set.Field, json)),

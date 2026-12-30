@@ -11,7 +11,7 @@
         "properties": {
           "project": {"type": "string"},
           "name": {"type": "string", "description": "3 to 64 letters, digits, _ or -"},
-          "kind": {"type": "string", "enum": ["config", "secret", "service"]},
+          "kind": {"type": "string", "enum": ["CONFIG", "SECRET", "SERVICE"]},
           "value": {"description": "A config's JSON value, or a secret's string or JSON value; optional when updating a secret"},
           "source": {"type": "string", "description": "A service's SimpleJS module; see mpp://simplejs/project-resources"},
           "options": {

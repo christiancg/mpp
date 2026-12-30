@@ -84,7 +84,7 @@ describe("activity rows", () => {
             runId: "r1",
             kind: "TRIGGER",
             name: "audit",
-            outcome: "error",
+            outcome: "ERROR",
             startedAt: new Date(2026, 0, 2, 3, 4, 5).getTime(),
             durationMs: 12,
             collection: "orders",
@@ -96,15 +96,15 @@ describe("activity rows", () => {
             logs: ["hello"],
         });
         expect(runLabel(row)).toBe("TRIGGER audit");
-        expect(runDescription(row)).toBe("error · 12 ms · 03:04:05");
+        expect(runDescription(row)).toBe("ERROR · 12 ms · 03:04:05");
         expect(runFailed(row)).toBe(true);
         expect(runDetails(row)).toBe(
-            "TRIGGER audit (error · 12 ms · 03:04:05) r1\ncollection orders\nevent CREATED\nuser alice\nTypeError: x is undefined\nat line 1\nlogs:\n  hello",
+            "TRIGGER audit (ERROR · 12 ms · 03:04:05) r1\ncollection orders\nevent CREATED\nuser alice\nTypeError: x is undefined\nat line 1\nlogs:\n  hello",
         );
     });
 
     test("a sparse row falls back sensibly", () => {
-        const row = runRowOf({ _id: "x", procedure: "p", errorMessage: "boom" });
+        const row = runRowOf({ _id: "x", procedureName: "p", errorMessage: "boom" });
         expect(row).toMatchObject({
             runId: "x",
             kind: "RUN",
@@ -140,7 +140,7 @@ describe("query files", () => {
         ['{"pipeline":[]}', /"collection" is missing/],
         ['{"collection":"c","pipeline":{}}', /"pipeline" must be an array/],
         ['{"collection":"c","pipeline":[3]}', /step 1 is not a JSON object/],
-        ['{"collection":"c","pipeline":[{"type":"COUNT"},{"fieldName":"a"}]}', /step 2 has no "type"/],
+        ['{"collection":"c","pipeline":[{"type":"COUNT"},{"field":"a"}]}', /step 2 has no "type"/],
     ])("%s is refused", (text, problem) => {
         expect(() => queryFile(text)).toThrow(problem);
         expect(() => queryFile(text)).toThrow(QueryFileError);

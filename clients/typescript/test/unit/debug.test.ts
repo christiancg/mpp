@@ -255,7 +255,7 @@ describe("debug sessions", () => {
             runId: RUN_ID,
             node: "local",
             kind: "ENTRYPOINT",
-            procedure: "getOrder",
+            procedureName: "getOrder",
             reason: "breakpoint",
             breakpointIds: [1],
             module: "procedures/getOrder",
@@ -274,7 +274,7 @@ describe("debug sessions", () => {
         expect(events.slice(2)).toEqual([
             { event: "continued", sessionId: SESSION_ID, runId: RUN_ID },
             { event: "output", sessionId: SESSION_ID, runId: RUN_ID, category: "logpoint", text: "total is 42" },
-            { event: "ended", sessionId: SESSION_ID, runId: RUN_ID, outcome: "ok" },
+            { event: "ended", sessionId: SESSION_ID, runId: RUN_ID, outcome: "OK" },
             { event: "released", sessionId: SESSION_ID, runId: RUN_ID, reason: "pauseLimit" },
         ]);
     });

@@ -45,7 +45,7 @@ def load(c: Conn) -> list:
     check_status("create the held-rows collection", send(c, {"type": "CREATE_COLLECTION"}), "OK")
     refused = []
     for start in range(0, HELD_DOCS, BULK):
-        r = send(c, {"type": "BULK_SAVE", "objects": [
+        r = send(c, {"type": "BULK_SAVE", "documents": [
             {"_id": f"h{i:06d}", "cat": f"c{i % HELD_GROUPS}", "n": i, "pad": "p" * 200}
             for i in range(start, min(HELD_DOCS, start + BULK))]})
         if r.get("status") != "OK":
@@ -93,16 +93,16 @@ def test_group_by_over_budget_is_refused_not_oom():
             reader.start()
             for _ in range(3):
                 check_code("GROUP_BY over the whole collection is refused with 400-36",
-                           aggregate(c, [{"type": "GROUP_BY", "fieldName": "cat"}]), "ERROR", "400-36")
+                           aggregate(c, [{"type": "GROUP_BY", "field": "cat"}]), "ERROR", "400-36")
             check_code("an unbounded SORT over the whole collection is refused with 400-36",
-                       aggregate(c, [{"type": "SORT", "fieldName": "n", "ascending": False},
+                       aggregate(c, [{"type": "SORT", "field": "n", "ascending": False},
                                      {"type": "SKIP", "skip": 1}]), "ERROR", "400-36")
-            counted = aggregate(c, [{"type": "GROUP_BY", "fieldName": "cat"}, {"type": "COUNT"}])
+            counted = aggregate(c, [{"type": "GROUP_BY", "field": "cat"}, {"type": "COUNT"}])
             check_status("GROUP_BY followed by COUNT still answers", counted, "OK")
             check("it counts every group", (counted.get("results") or [{}])[0].get("count") == HELD_GROUPS,
                   detail=str(counted.get("results")))
             limited = aggregate(c, [{"type": "LIMIT", "limit": 100},
-                                    {"type": "GROUP_BY", "fieldName": "cat"}])
+                                    {"type": "GROUP_BY", "field": "cat"}])
             check("a GROUP_BY over 100 documents still answers",
                   limited.get("status") == "OK" and len(limited.get("results") or []) == HELD_GROUPS,
                   detail=f"status={limited.get('status')} code={limited.get('errorCode')}")
@@ -130,7 +130,7 @@ def skewed_doc(i: int) -> dict:
 def load_in_batches(c: Conn, coll: str, docs: list, batch: int) -> list:
     refused = []
     for start in range(0, len(docs), batch):
-        r = send(c, {"type": "BULK_SAVE", "collection": coll, "objects": docs[start:start + batch]})
+        r = send(c, {"type": "BULK_SAVE", "collection": coll, "documents": docs[start:start + batch]})
         if r.get("status") != "OK":
             refused.append(r.get("errorCode") or r.get("message"))
     return refused
@@ -156,15 +156,15 @@ def test_skewed_rows_and_an_indexed_join_fan_in_are_refused():
             check(f"every BULK_SAVE of the {SKEW_DOCS} skewed documents succeeds", not refused, detail=str(refused[:3]))
             check_code("an unbounded SORT over heavy rows between light sampled ones is refused with 400-36",
                        send(c, {"type": "AGGREGATE", "collection": SKEW_COLL,
-                                "pipeline": [{"type": "SORT", "fieldName": "x", "ascending": True}]}),
+                                "pipeline": [{"type": "SORT", "field": "x", "ascending": True}]}),
                        "ERROR", "400-36")
-            check_status("the left side loads", send(c, {"type": "BULK_SAVE", "collection": FAN_LEFT, "objects": [
+            check_status("the left side loads", send(c, {"type": "BULK_SAVE", "collection": FAN_LEFT, "documents": [
                 {"_id": "l0", "n": 0}, {"_id": "l1", "n": 1}]}), "OK")
             refused = load_in_batches(c, FAN_REMOTE, [{"_id": f"r{i:05d}", "k": 1, "pad": "q" * FAN_PAD}
                                                       for i in range(FAN_DOCS)], 100)
             check(f"every BULK_SAVE of the {FAN_DOCS} remote documents succeeds", not refused, detail=str(refused[:3]))
             check_status("index the remote key",
-                         send(c, {"type": "CREATE_INDEX", "collection": FAN_REMOTE, "fieldName": "k"}), "OK")
+                         send(c, {"type": "CREATE_INDEX", "collection": FAN_REMOTE, "field": "k"}), "OK")
             check("the background settles", bu.wait_until(lambda: background_idle(c), timeout_s=60))
             check_code("an indexed JOIN whose fan-in no emitted row reaches is refused with 400-36",
                        send(c, {"type": "AGGREGATE", "collection": FAN_LEFT, "pipeline": [
@@ -184,7 +184,7 @@ def test_skewed_rows_and_an_indexed_join_fan_in_are_refused():
 
 def check_case_variants_are_not_charged(c: Conn):
     check_status("a left row names the exact key", send(c, {"type": "SAVE", "collection": FAN_LEFT,
-                                                            "object": {"_id": "case", "s": "g1"}}), "OK")
+                                                            "document": {"_id": "case", "s": "g1"}}), "OK")
     docs = [{"_id": "exact", "s": "g1"}] + [{"_id": f"v{i:05d}", "s": "G1", "pad": "q" * FAN_PAD}
                                             for i in range(CASE_VARIANTS)]
     refused = load_in_batches(c, CASE_REMOTE, docs, 100)
@@ -195,7 +195,7 @@ def check_case_variants_are_not_charged(c: Conn):
     scanned = send(c, {"type": "AGGREGATE", "collection": FAN_LEFT, "pipeline": steps})
     check_status("the scanned JOIN keeps only the exact key", scanned, "OK")
     check_status("index the case-variant key",
-                 send(c, {"type": "CREATE_INDEX", "collection": CASE_REMOTE, "fieldName": "s"}), "OK")
+                 send(c, {"type": "CREATE_INDEX", "collection": CASE_REMOTE, "field": "s"}), "OK")
     check("the background settles", bu.wait_until(lambda: background_idle(c), timeout_s=60))
     indexed = send(c, {"type": "AGGREGATE", "collection": FAN_LEFT, "pipeline": steps})
     check_status("the indexed JOIN never charges the case variants the index hands back", indexed, "OK")
@@ -236,7 +236,7 @@ def concurrent_group_bys(port: int) -> list:
         with Conn(port=port) as c:
             c.authenticate(bu.USERNAME, bu.PASSWORD)
             start.wait(30)
-            answers[slot] = aggregate(c, [{"type": "GROUP_BY", "fieldName": "cat"}])
+            answers[slot] = aggregate(c, [{"type": "GROUP_BY", "field": "cat"}])
 
     threads = [threading.Thread(target=run, args=(slot,), daemon=True) for slot in range(2)]
     for thread in threads:
@@ -265,7 +265,7 @@ def test_concurrent_aggregations_share_one_budget():
                 {"_id": f"q{i:06d}", "cat": f"c{i % HELD_GROUPS}", "pad": "p" * 200} for i in range(POOL_DOCS)], BULK)
             check(f"every BULK_SAVE of {POOL_DOCS} documents succeeds", not refused, detail=str(refused[:5]))
             check_status("one GROUP_BY alone fits both budgets",
-                         aggregate(c, [{"type": "GROUP_BY", "fieldName": "cat"}]), "OK")
+                         aggregate(c, [{"type": "GROUP_BY", "field": "cat"}]), "OK")
             tries = []
             for _ in range(POOL_TRIES):
                 tries.append(concurrent_group_bys(HELD_PORT))
@@ -277,7 +277,7 @@ def test_concurrent_aggregations_share_one_budget():
                   and all(len(outcomes) == 2 and set(outcomes) <= {"OK", "503-20"} for outcomes in tries),
                   detail=str(tries))
             check_status("the refused GROUP_BY answers once it runs alone",
-                         aggregate(c, [{"type": "GROUP_BY", "fieldName": "cat"}]), "OK")
+                         aggregate(c, [{"type": "GROUP_BY", "field": "cat"}]), "OK")
             check_status("create the bounded-sort collection", send(c, {"type": "CREATE_COLLECTION",
                                                                          "collection": BOUNDED_COLL}), "OK")
             refused = load_in_batches(c, BOUNDED_COLL, [
@@ -285,12 +285,12 @@ def test_concurrent_aggregations_share_one_budget():
             check(f"every BULK_SAVE of {BOUNDED_DOCS} large documents succeeds", not refused,
                   detail=str(refused[:5]))
             bounded = send(c, {"type": "AGGREGATE", "collection": BOUNDED_COLL, "pipeline": [
-                {"type": "SORT", "fieldName": "n", "ascending": True}, {"type": "LIMIT", "limit": BOUNDED_DOCS}]})
+                {"type": "SORT", "field": "n", "ascending": True}, {"type": "LIMIT", "limit": BOUNDED_DOCS}]})
             check(f"[SORT, LIMIT {BOUNDED_DOCS}] over 200 KB documents is refused by a budget, not held",
                   bounded.get("errorCode") in ("400-36", "503-20"), detail=str(bounded.get("errorCode")))
             check_status("[SORT, LIMIT 10] over the same documents answers",
                          send(c, {"type": "AGGREGATE", "collection": BOUNDED_COLL, "pipeline": [
-                             {"type": "SORT", "fieldName": "n", "ascending": True},
+                             {"type": "SORT", "field": "n", "ascending": True},
                              {"type": "LIMIT", "limit": 10}]}), "OK")
             check("the server never ran out of heap", "OutOfMemoryError" not in bu.read_log(log_path))
             c.send({"type": "DROP_PROJECT", "project": HELD_PROJECT}, timeout=120)

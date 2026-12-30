@@ -176,7 +176,7 @@ public class EnforcingProjectAccessScopeTest {
             final var step = new JsonObject();
             step.add("type", new JsonString(type));
             if ("SORT".equals(type)) {
-                step.add("fieldName", new JsonString("_id"));
+                step.add("field", new JsonString("_id"));
                 step.add("ascending", org.ccg.mpp.ejson.elements.JsonBoolean.of(true));
             } else {
                 step.add("limit", new org.ccg.mpp.ejson.elements.JsonNumber(5));

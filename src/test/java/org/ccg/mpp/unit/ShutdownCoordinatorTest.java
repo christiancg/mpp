@@ -132,7 +132,7 @@ public class ShutdownCoordinatorTest {
         session.submit(() -> {
             TransactionOperationHelper.start(session.clientId());
             final var request = new SaveRequest(TestGlobals.PROJECT, coll);
-            request.setObject(document("cross-thread"));
+            request.setDocument(document("cross-thread"));
             request.set_id("cross-thread");
             return TransactionOperationHelper.bufferSave(request,
                     clientTracker.getActiveTransaction(session.clientId()));
@@ -166,7 +166,7 @@ public class ShutdownCoordinatorTest {
         TransactionOperationHelper.start(clientId);
         final var transaction = clientTracker.getActiveTransaction(clientId);
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObject(document("held"));
+        request.setDocument(document("held"));
         request.set_id("held");
         TransactionOperationHelper.bufferSave(request, transaction);
         assertFalse(transaction.getHeldLocks().isEmpty(), "the buffered write should hold a lock");
@@ -179,7 +179,7 @@ public class ShutdownCoordinatorTest {
         TransactionOperationHelper.start(nextClient);
         final var next = clientTracker.getActiveTransaction(nextClient);
         final var secondRequest = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        secondRequest.setObject(document("after"));
+        secondRequest.setDocument(document("after"));
         secondRequest.set_id("after");
         final var response = TransactionOperationHelper.bufferSave(secondRequest, next);
         assertEquals(org.ccg.mpp.ops.OperationStatus.OK, response.getStatus());
@@ -386,7 +386,7 @@ public class ShutdownCoordinatorTest {
         final var clientId = clientTracker.addClient(socket);
         TransactionOperationHelper.start(clientId);
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObject(document(id));
+        request.setDocument(document(id));
         request.set_id(id);
         TransactionOperationHelper.bufferSave(request, clientTracker.getActiveTransaction(clientId));
         return clientId;

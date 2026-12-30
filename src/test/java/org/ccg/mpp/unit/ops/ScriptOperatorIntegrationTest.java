@@ -54,7 +54,7 @@ public class ScriptOperatorIntegrationTest {
         object.add("_id", new JsonString(id));
         object.add("price", new JsonNumber(price));
         object.add("qty", new JsonNumber(qty));
-        request.setObject(object);
+        request.setDocument(object);
         processor.processMessage(request);
     }
 

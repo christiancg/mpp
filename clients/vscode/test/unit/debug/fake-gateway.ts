@@ -30,7 +30,7 @@ export function stopped(overrides: Partial<DebugStoppedEvent> = {}): DebugStoppe
         runId: RUN,
         node: "local",
         kind: "CALL_PROCEDURE",
-        procedure: "quote",
+        procedureName: "quote",
         reason: "breakpoint",
         breakpointIds: [1],
         module: "procedures/quote",

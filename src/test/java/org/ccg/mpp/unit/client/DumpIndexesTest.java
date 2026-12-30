@@ -46,8 +46,8 @@ public class DumpIndexesTest {
         final var createIndexes = dumpedIndexes(source);
 
         assertEquals(2, createIndexes.size());
-        assertEquals(List.of("customer"), DumpScope.stringsOf(createIndexes.getFirst(), "fieldNames"));
-        assertEquals("tenantId,email", Connection.stringOf(createIndexes.getLast(), "fieldName"));
+        assertEquals(List.of("customer"), DumpScope.stringsOf(createIndexes.getFirst(), "fields"));
+        assertEquals("tenantId,email", Connection.stringOf(createIndexes.getLast(), "field"));
         assertTrue(createIndexes.getLast().get("unique").asJsonBoolean().getValue());
     }
 
@@ -60,8 +60,8 @@ public class DumpIndexesTest {
         final var createIndexes = dumpedIndexes(source);
 
         assertEquals(2, createIndexes.size());
-        assertEquals(List.of("title"), DumpScope.stringsOf(createIndexes.getFirst(), "fieldNames"));
-        assertEquals("title", Connection.stringOf(createIndexes.getLast(), "fieldName"));
+        assertEquals(List.of("title"), DumpScope.stringsOf(createIndexes.getFirst(), "fields"));
+        assertEquals("title", Connection.stringOf(createIndexes.getLast(), "field"));
         assertTrue(createIndexes.getLast().get("text").asJsonBoolean().getValue());
     }
 }

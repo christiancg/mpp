@@ -86,7 +86,7 @@ public class ListenRelocationDeferralTest {
         final var object = new JsonObject();
         object.add(Globals.PK_FIELD, new JsonString(id));
         object.add("v", new JsonString(value));
-        request.setObject(object);
+        request.setDocument(object);
         request.set_id(id);
         return request;
     }

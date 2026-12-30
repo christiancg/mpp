@@ -3,7 +3,7 @@ package org.ccg.mpp.cluster.msg;
 import java.util.List;
 
 public class InDoubtTx {
-    private String dtxId;
+    private String transactionId;
     private String coordinator;
     private List<String> participants = List.of();
     private long preparedAt;
@@ -13,20 +13,21 @@ public class InDoubtTx {
     public InDoubtTx() {
     }
 
-    public InDoubtTx(String dtxId, String coordinator, List<String> participants, long preparedAt, String status) {
-        this.dtxId = dtxId;
+    public InDoubtTx(String transactionId, String coordinator, List<String> participants, long preparedAt,
+            String status) {
+        this.transactionId = transactionId;
         this.coordinator = coordinator;
         this.participants = participants == null ? List.of() : participants;
         this.preparedAt = preparedAt;
         this.status = status;
     }
 
-    public String getDtxId() {
-        return dtxId;
+    public String getTransactionId() {
+        return transactionId;
     }
 
-    public void setDtxId(String dtxId) {
-        this.dtxId = dtxId;
+    public void setTransactionId(String transactionId) {
+        this.transactionId = transactionId;
     }
 
     public String getCoordinator() {

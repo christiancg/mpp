@@ -1,29 +1,29 @@
 package org.ccg.mpp.ops.req.agg.mid_operators;
 
 public class CastMidOperator extends BaseMidOperator {
-    private String fieldName;
+    private String field;
     private CastToType toType;
     private String customTypeName;
 
-    public CastMidOperator(String fieldName, CastToType toType) {
+    public CastMidOperator(String field, CastToType toType) {
         super(MidOperationType.CAST);
-        this.fieldName = fieldName;
+        this.field = field;
         this.toType = toType;
     }
 
-    public CastMidOperator(String fieldName, String customTypeName) {
+    public CastMidOperator(String field, String customTypeName) {
         super(MidOperationType.CAST);
-        this.fieldName = fieldName;
+        this.field = field;
         this.toType = CastToType.JSON_CUSTOM;
         this.customTypeName = customTypeName;
     }
 
-    public String getFieldName() {
-        return fieldName;
+    public String getField() {
+        return field;
     }
 
-    public void setFieldName(String fieldName) {
-        this.fieldName = fieldName;
+    public void setField(String field) {
+        this.field = field;
     }
 
     public CastToType getToType() {

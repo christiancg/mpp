@@ -100,8 +100,8 @@ export function trigger(row: Document): TriggerInfo {
         collection: optionalText(row, "collection"),
         events: list(row, "events"),
         procedureName: text(row, "procedureName"),
-        timing: optionalText(row, "timing") ?? "after",
-        mode: optionalText(row, "mode") ?? "document",
+        timing: optionalText(row, "timing") ?? "AFTER",
+        mode: optionalText(row, "mode") ?? "DOCUMENT",
         timeoutMs: whole(row, "timeoutMs"),
         enabled: flag(row, "enabled", true),
         version: whole(row, "version"),
@@ -239,14 +239,14 @@ function serviceInstance(row: Document): ServiceInstanceInfo | undefined {
 export function resource(row: Document): ResourceInfo {
     const fields = resourceFields(row);
     switch (row.kind) {
-        case "config":
-            return { ...fields, kind: "config", value: row.value };
-        case "secret":
-            return { ...fields, kind: "secret", hasValue: flag(row, "hasValue", false) };
-        case "service":
+        case "CONFIG":
+            return { ...fields, kind: "CONFIG", value: row.value };
+        case "SECRET":
+            return { ...fields, kind: "SECRET", hasValue: flag(row, "hasValue", false) };
+        case "SERVICE":
             return {
                 ...fields,
-                kind: "service",
+                kind: "SERVICE",
                 options: serviceOptions(row),
                 exports: list(row, "exports"),
                 definer: optionalText(row, "definer"),
@@ -273,7 +273,7 @@ export function user(row: Document): UserInfo {
 
 export function transaction(row: Document): TransactionInfo {
     return {
-        dtxId: text(row, "dtxId"),
+        transactionId: text(row, "transactionId"),
         coordinator: optionalText(row, "coordinator"),
         coordinatorReachable: flag(row, "coordinatorReachable", false),
         participants: list(row, "participants"),
@@ -302,7 +302,7 @@ export function triggerRun(row: Document): TriggerRun {
         project: optionalText(row, "project"),
         collection: optionalText(row, "collection"),
         trigger: optionalText(row, "trigger"),
-        procedure: optionalText(row, "procedure"),
+        procedureName: optionalText(row, "procedureName"),
         event: optionalText(row, "event"),
         attempts: whole(row, "attempts"),
         lastError: optionalText(row, "lastError"),

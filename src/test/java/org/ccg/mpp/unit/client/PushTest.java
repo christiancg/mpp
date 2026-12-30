@@ -119,7 +119,7 @@ public class PushTest {
         assertEquals(List.of("get-a"), sentNames("SAVE_ENTRYPOINT", "name"));
         assertEquals("object",
                 Connection.stringOf(sent("SAVE_SCHEMA").getFirst().get("schema").asJsonObject(), "type"));
-        final var document = sent("SAVE").getFirst().get("object").asJsonObject();
+        final var document = sent("SAVE").getFirst().get("document").asJsonObject();
         assertEquals("c-1", Connection.stringOf(document, "_id"));
         assertTrue(document.get("where").isJsonCustom(), document.toString());
         assertTrue(server.lines().stream().anyMatch(line -> line.contains("\"#geo(1.5,2.5)\"")),

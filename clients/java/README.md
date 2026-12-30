@@ -149,7 +149,7 @@ Run it with `toList()`, `toDocuments()`, `first()`, `count()` or `analyze()`.
 
 ```java
 orders.query().filter(field("status").eq("active"))
-        .raw(Document.of("type", "SORT", "fieldName", "createdAt", "ascending", false)).toList();
+        .raw(Document.of("type", "SORT", "field", "createdAt", "ascending", false)).toList();
 ```
 
 `raw(Document...)` appends one step per document, in order. A raw step is sent exactly as written and checked only by
@@ -273,8 +273,8 @@ asking for the source needs script MANAGE on the project. See
 
 ## Resources
 
-A project's resources are what its scripts reach through the `resources` module: a `config` holds any JSON value, a
-`secret` a value the server seals and never sends back, and a `service` a long-running module whose exported functions
+A project's resources are what its scripts reach through the `resources` module: a `CONFIG` holds any JSON value, a
+`SECRET` a value the server seals and never sends back, and a `SERVICE` a long-running module whose exported functions
 other scripts call. `Project.resources()` saves, lists and deletes them:
 
 ```java

@@ -170,12 +170,12 @@ def file_page(frame: JsonObject) -> tuple[tuple[FileInfo, ...], str | None]:
 
 
 def moved(frame: JsonObject) -> FileMoved:
-    return FileMoved(_text(frame, "path"), _text(frame, "version"), _integer(frame, "moved"))
+    return FileMoved(_text(frame, "path"), _text(frame, "version"), _integer(frame, "movedCount"))
 
 
 def directory_created(frame: JsonObject) -> DirectoryCreated:
-    return DirectoryCreated(_text(frame, "path"), _text(frame, "version"), _integer(frame, "created"))
+    return DirectoryCreated(_text(frame, "path"), _text(frame, "version"), _integer(frame, "createdCount"))
 
 
 def deleted(frame: JsonObject) -> int:
-    return _integer(frame, "deleted")
+    return _integer(frame, "deletedCount")

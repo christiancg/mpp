@@ -45,8 +45,8 @@ class ErrorCode(StrEnum):
     TOO_MANY_PROJECTS = '400-41'
     TOO_MANY_INDEXES_FOR_COLLECTION = '400-42'
     INVALID_REQUEST = '400-43'
-    DELETE_MATCHES_TOO_MANY = '400-44'
-    UPDATE_MATCHES_TOO_MANY = '400-45'
+    TOO_MANY_DELETE_MATCHES = '400-44'
+    TOO_MANY_UPDATE_MATCHES = '400-45'
     INVALID_ENTRYPOINT = '400-46'
     TOO_MANY_ENTRYPOINTS = '400-47'
     ENTRYPOINT_TIMEOUT_TOO_LARGE = '400-48'
@@ -117,7 +117,7 @@ class ErrorCode(StrEnum):
     SNAPSHOT_ABORTED = '409-17'
     DOCUMENT_ALREADY_EXISTS = '409-18'
     ENTRYPOINT_ROUTE_CONFLICT = '409-19'
-    FILE_EXISTS = '409-20'
+    FILE_ALREADY_EXISTS = '409-20'
     FILE_KIND_MISMATCH = '409-21'
     DIRECTORY_NOT_EMPTY = '409-22'
     FILE_VERSION_CONFLICT = '409-23'
@@ -252,8 +252,8 @@ ERROR_CODES = (
     ('TOO_MANY_PROJECTS', '400-41', 'ERROR', False, 'The server has the maximum number of projects'),
     ('TOO_MANY_INDEXES_FOR_COLLECTION', '400-42', 'ERROR', False, 'The collection has the maximum number of indexes'),
     ('INVALID_REQUEST', '400-43', 'ERROR', False, 'The request is not valid'),
-    ('DELETE_MATCHES_TOO_MANY', '400-44', 'ERROR', False, 'The delete condition matches more documents than allowed'),
-    ('UPDATE_MATCHES_TOO_MANY', '400-45', 'ERROR', False, 'The update condition matches more documents than allowed'),
+    ('TOO_MANY_DELETE_MATCHES', '400-44', 'ERROR', False, 'The delete condition matches more documents than allowed'),
+    ('TOO_MANY_UPDATE_MATCHES', '400-45', 'ERROR', False, 'The update condition matches more documents than allowed'),
     ('INVALID_ENTRYPOINT', '400-46', 'ERROR', False, 'The entrypoint definition is not valid'),
     ('TOO_MANY_ENTRYPOINTS', '400-47', 'ERROR', False, 'The project has the maximum number of entrypoints'),
     ('ENTRYPOINT_TIMEOUT_TOO_LARGE', '400-48', 'ERROR', False, 'The entrypoint timeout exceeds the allowed maximum'),
@@ -324,7 +324,7 @@ ERROR_CODES = (
     ('SNAPSHOT_ABORTED', '409-17', 'ERROR', False, 'The snapshot was aborted and holds nothing any more; open a new one'),
     ('DOCUMENT_ALREADY_EXISTS', '409-18', 'ERROR', False, 'A document with this _id already exists'),
     ('ENTRYPOINT_ROUTE_CONFLICT', '409-19', 'ERROR', False, 'Another entrypoint of the project already serves this method and path'),
-    ('FILE_EXISTS', '409-20', 'ERROR', False, 'The file or directory already exists'),
+    ('FILE_ALREADY_EXISTS', '409-20', 'ERROR', False, 'The file or directory already exists'),
     ('FILE_KIND_MISMATCH', '409-21', 'ERROR', False, 'A directory is where a file is expected, or a file where a directory is'),
     ('DIRECTORY_NOT_EMPTY', '409-22', 'ERROR', False, 'The directory is not empty'),
     ('FILE_VERSION_CONFLICT', '409-23', 'ERROR', False, 'The file was changed by someone else'),

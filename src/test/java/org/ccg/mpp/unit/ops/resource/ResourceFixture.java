@@ -62,7 +62,7 @@ final class ResourceFixture {
 
         @Override
         public JsonObject instanceOf(String projectName, String name) {
-            return eJson.fromJson("{\"state\":\"running\",\"pendingCalls\":2}", JsonObject.class);
+            return eJson.fromJson("{\"state\":\"RUNNING\",\"pendingCalls\":2}", JsonObject.class);
         }
 
         synchronized List<String> retired() {
@@ -125,7 +125,7 @@ final class ResourceFixture {
     }
 
     static SaveResourceRequest service(String name, String source) {
-        final var request = new SaveResourceRequest(PROJECT, name, "service");
+        final var request = new SaveResourceRequest(PROJECT, name, "SERVICE");
         request.setSource(source);
         return request;
     }

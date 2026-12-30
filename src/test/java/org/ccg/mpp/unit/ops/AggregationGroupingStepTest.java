@@ -214,7 +214,7 @@ public class AggregationGroupingStepTest {
         obj.add("kind", value);
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         request.set_id(id);
-        request.setObject(obj);
+        request.setDocument(obj);
         IocContainer.get(OperationProcessor.class).processMessage(request);
         IocContainer.get(PendingIndexWrites.class).clear(TestGlobals.PROJECT, TestGlobals.COLL, id, 0L);
     }
@@ -304,7 +304,7 @@ public class AggregationGroupingStepTest {
         final var processor = IocContainer.get(OperationProcessor.class);
         processor.processMessage(
                 RequestParser.parseRequest("{\"type\":\"BULK_SAVE\",\"project\":\"" + TestGlobals.PROJECT
-                        + "\",\"collection\":\"" + TestGlobals.JOIN_COLL + "\",\"objects\":[" + remote + "]}"));
+                        + "\",\"collection\":\"" + TestGlobals.JOIN_COLL + "\",\"documents\":[" + remote + "]}"));
         final var request = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         request.setPipeline(List.of(new JoinAggregationStep(TestGlobals.JOIN_COLL, "k", "k", "joined")));
         final var left = categorised("left", "books");

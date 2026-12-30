@@ -81,7 +81,7 @@ const sortField = el("input", { list: "columns", placeholder: "sort field", valu
 const sortOrder = select(["ASC", "DESC"] as const, state.form.sort?.order ?? "ASC", (option) => option);
 const limit = el("input", { type: "number", min: "1", max: "1000", value: String(state.form.limit) });
 const patch = el("input", { placeholder: '{"status": "shipped"}', size: "30" });
-const pipelineText = el("textarea", { rows: "8", placeholder: '[{"type": "GROUP_BY", "fieldName": "status"}]' });
+const pipelineText = el("textarea", { rows: "8", placeholder: '[{"type": "GROUP_BY", "field": "status"}]' });
 const status = el("div", { class: "status" });
 const errorLine = el("div", { class: "error" });
 const results = el("div", { class: "results" });

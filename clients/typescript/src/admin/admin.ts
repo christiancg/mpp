@@ -67,10 +67,10 @@ export class DistributedTransactions {
         return documents(reply, "transactions").map(transaction);
     }
 
-    async resolve(dtxId: string, decision: TransactionDecision): Promise<void> {
+    async resolve(transactionId: string, decision: TransactionDecision): Promise<void> {
         await this.#context.channel.send(
             "RESOLVE_TRANSACTION",
-            this.#context.scripts.resolveTransaction(dtxId, decision),
+            this.#context.scripts.resolveTransaction(transactionId, decision),
         );
     }
 }
@@ -100,7 +100,7 @@ export class Scripts {
             "CLOSE_LIVE_STREAMS",
             this.#context.scripts.closeLiveStreams(undefined, undefined),
         );
-        return numberOf(reply.closed) ?? 0;
+        return numberOf(reply.closedCount) ?? 0;
     }
 }
 

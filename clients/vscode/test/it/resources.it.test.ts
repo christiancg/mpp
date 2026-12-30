@@ -32,9 +32,9 @@ beforeAll(async () => {
     project = it.client.project(PROJECT);
     await project.create();
     const resources = project.resources();
-    await resources.save({ name: "featureFlags", kind: "config", value: { beta: true }, description: "flags" });
-    await resources.save({ name: "stripeKey", kind: "secret", value: SECRET, description: "Stripe" });
-    await resources.save({ name: "adder", kind: "service", source: SERVICE, options: { callTimeoutMs: 5000 } });
+    await resources.save({ name: "featureFlags", kind: "CONFIG", value: { beta: true }, description: "flags" });
+    await resources.save({ name: "stripeKey", kind: "SECRET", value: SECRET, description: "Stripe" });
+    await resources.save({ name: "adder", kind: "SERVICE", source: SERVICE, options: { callTimeoutMs: 5000 } });
     await it.client
         .admin()
         .users()
@@ -58,17 +58,17 @@ describe("resources in a mirror", () => {
             "resources/stripeKey.json",
         ]);
         expect(JSON.parse(mirror.read("resources/featureFlags.json"))).toMatchObject({
-            kind: "config",
+            kind: "CONFIG",
             value: { beta: true },
         });
         expect(JSON.parse(mirror.read("resources/stripeKey.json"))).toEqual({
             name: "stripeKey",
-            kind: "secret",
+            kind: "SECRET",
             description: "Stripe",
             enabled: true,
         });
         expect(JSON.parse(mirror.read("resources/adder.json"))).toMatchObject({
-            kind: "service",
+            kind: "SERVICE",
             options: { callTimeoutMs: 5000 },
         });
         expect(mirror.read("resources/adder.js")).toBe(SERVICE);
@@ -77,7 +77,7 @@ describe("resources in a mirror", () => {
     });
 
     test("an edited config and service source reach the scripts", async () => {
-        await mirror.write("resources/featureFlags.json", '{ "kind": "config", "value": { "beta": false } }\n');
+        await mirror.write("resources/featureFlags.json", '{ "kind": "CONFIG", "value": { "beta": false } }\n');
         await mirror.write("resources/adder.js", "export async function add(a, b) { return a + b + 1; }\n");
         const pushed = await mirror.push();
         expect(pushed.outcomes.map((outcome) => `${outcome.kind} ${outcome.path}`).sort()).toEqual([
@@ -96,8 +96,8 @@ describe("resources in a mirror", () => {
     });
 
     test("a secret's description is pushed and its sealed value kept, and a new secret is refused", async () => {
-        await mirror.write("resources/stripeKey.json", '{ "kind": "secret", "description": "live key" }\n');
-        await mirror.write("resources/newKey.json", '{ "kind": "secret" }\n');
+        await mirror.write("resources/stripeKey.json", '{ "kind": "SECRET", "description": "live key" }\n');
+        await mirror.write("resources/newKey.json", '{ "kind": "SECRET" }\n');
         const pushed = await mirror.push();
         expect(pushed.outcomes).toEqual(
             expect.arrayContaining([
@@ -118,7 +118,7 @@ describe("resources in a mirror", () => {
     });
 
     test("a new service written as two files is created and callable", async () => {
-        await mirror.write("resources/greeter.json", '{ "kind": "service", "description": "says hi" }\n');
+        await mirror.write("resources/greeter.json", '{ "kind": "SERVICE", "description": "says hi" }\n');
         await mirror.write("resources/greeter.js", 'export function hello(name) { return "hi " + name; }\n');
         const pushed = await mirror.push();
         expect(pushed.outcomes.map((outcome) => `${outcome.kind} ${outcome.path}`)).toEqual(
@@ -126,7 +126,7 @@ describe("resources in a mirror", () => {
         );
         expect(await run('return await resources.get("greeter").hello("ada");')).toBe("hi ada");
         const [greeter] = await project.resources().list({ names: ["greeter"] });
-        expect(greeter).toMatchObject({ kind: "service", version: 1, description: "says hi" });
+        expect(greeter).toMatchObject({ kind: "SERVICE", version: 1, description: "says hi" });
     });
 
     test("a reader without script MANAGE sees placeholders and no resource files", async () => {
@@ -139,7 +139,7 @@ describe("resources in a mirror", () => {
         );
         expect(
             JSON.parse(new TextDecoder().decode(await gateway.read({ kind: ItemKind.RESOURCE, name: "stripeKey" }))),
-        ).toMatchObject({ kind: "secret" });
+        ).toMatchObject({ kind: "SECRET" });
         const listing = await gateway.listing([]);
         expect(listing.forbidden.has(ItemKind.RESOURCE)).toBe(true);
         expect(listing.forbidden.has(ItemKind.SERVICE_SOURCE)).toBe(true);

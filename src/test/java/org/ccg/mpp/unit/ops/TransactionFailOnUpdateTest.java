@@ -54,7 +54,7 @@ public class TransactionFailOnUpdateTest {
         object.add("_id", new JsonString(id));
         object.add("name", new JsonString(name));
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObject(object);
+        request.setDocument(object);
         request.set_id(id);
         request.setFailOnUpdate(failOnUpdate);
         return request;
@@ -84,7 +84,7 @@ public class TransactionFailOnUpdateTest {
         final var request = new FindByIdRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         request.set_id(id);
         return processor.processMessage(request) instanceof FindByIdResponse found
-                ? found.getObject().get("name").asJsonString().getValue()
+                ? found.getDocument().get("name").asJsonString().getValue()
                 : null;
     }
 

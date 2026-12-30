@@ -119,7 +119,7 @@ export interface DebugStoppedEvent {
     readonly runId: string;
     readonly node: string;
     readonly kind: string;
-    readonly procedure: string;
+    readonly procedureName: string;
     readonly reason: string;
     readonly breakpointIds: readonly number[];
     readonly module: string;

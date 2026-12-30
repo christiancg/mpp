@@ -202,7 +202,7 @@ def test_cancels_a_trigger_run(conn: Conn):
                             "procedureName": "slow"}), "OK")
     check_status("SAVE fires the trigger",
                  conn.send({"type": "SAVE", "project": PROJECT, "collection": COLL,
-                            "object": {"_id": "fires-trigger", "v": 1}}), "OK")
+                            "document": {"_id": "fires-trigger", "v": 1}}), "OK")
 
     row = await_one_run(conn)
     check_row_shape("the trigger run is listed with its trigger name", row, "TRIGGER", "slowTrigger")
@@ -314,7 +314,7 @@ def test_cancelling_a_transactional_script(conn: Conn):
     check("the buffered write was rolled back", found.get("status") != "OK", f"got {found!r}")
     check_status("the collection is writable again",
                  conn.send({"type": "SAVE", "project": PROJECT, "collection": OUT_COLL,
-                            "object": {"_id": "after-rollback", "ok": True}}), "OK")
+                            "document": {"_id": "after-rollback", "ok": True}}), "OK")
 
 
 def test_reports_several_concurrent_runs(conn: Conn):

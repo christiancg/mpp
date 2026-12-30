@@ -117,10 +117,10 @@ public final class AnalyzeHelper {
         final var fields = new LinkedHashSet<String>();
         switch (step) {
             case FilterAggregationStep f -> collectFilterFields(f.getOperator(), fields);
-            case SortAggregationStep s -> addIfPresent(fields, s.getFieldName());
-            case GroupByAggregationStep g -> addIfPresent(fields, g.getFieldName());
+            case SortAggregationStep s -> addIfPresent(fields, s.getField());
+            case GroupByAggregationStep g -> addIfPresent(fields, g.getField());
             case JoinAggregationStep j -> addIfPresent(fields, j.getRemoteField());
-            case DistinctAggregationStep d -> addIfPresent(fields, d.getFieldName());
+            case DistinctAggregationStep d -> addIfPresent(fields, d.getField());
             default -> {
             }
         }

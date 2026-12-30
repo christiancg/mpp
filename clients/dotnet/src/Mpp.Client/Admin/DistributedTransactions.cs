@@ -24,8 +24,8 @@ public sealed class DistributedTransactions
         return [.. ResponseDecoder.Documents(reply, "transactions").Select(Descriptors.Transaction)];
     }
 
-    public async Task ResolveAsync(string dtxId, TransactionDecision decision, CancellationToken ct = default) =>
+    public async Task ResolveAsync(string transactionId, TransactionDecision decision, CancellationToken ct = default) =>
         await _context.Channel
-            .SendAsync(Operation.ResolveTransaction, ScriptRequestEncoder.ResolveTransaction(dtxId, decision), ct)
+            .SendAsync(Operation.ResolveTransaction, ScriptRequestEncoder.ResolveTransaction(transactionId, decision), ct)
             .ConfigureAwait(false);
 }

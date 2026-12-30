@@ -9,7 +9,7 @@ public sealed record DebugStopped(
     string? RunId,
     string? Node,
     string? Kind,
-    string? Procedure,
+    string? ProcedureName,
     string Reason,
     IReadOnlyList<int> BreakpointIds,
     string? Module,

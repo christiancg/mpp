@@ -50,7 +50,7 @@ public class IndexOperationsCoverageTest {
         obj.addProperty("s", s);
         obj.addProperty("n", n);
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObject(obj);
+        request.setDocument(obj);
         processor.processMessage(request);
     }
 

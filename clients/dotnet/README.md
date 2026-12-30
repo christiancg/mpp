@@ -131,7 +131,7 @@ Run it with `ToListAsync()`, `ToDocumentsAsync()`, `FirstOrDefaultAsync()`, `Cou
 ```csharp
 var latest = await orders.Query()
     .Filter(Field("status").Eq("active"))
-    .Raw(Document.Of("type", "SORT", "fieldName", "createdAt", "ascending", false))
+    .Raw(Document.Of("type", "SORT", "field", "createdAt", "ascending", false))
     .ToListAsync();
 ```
 

@@ -77,7 +77,7 @@ public class TwoPhaseParticipantFencingTest {
         TransactionOperationHelper.start(clientId);
         final var transaction = clientTracker.getActiveTransaction(clientId);
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObject(document("fenced"));
+        request.setDocument(document("fenced"));
         request.set_id("fenced");
         TransactionOperationHelper.bufferSave(request, transaction);
         final var corrupt = new AdminTransactionEntry(transaction.getTransactionId().toString(), "client", 99,
@@ -142,7 +142,7 @@ public class TwoPhaseParticipantFencingTest {
         TransactionOperationHelper.start(clientId);
         final var transaction = clientTracker.getActiveTransaction(clientId);
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObject(document("unfenced"));
+        request.setDocument(document("unfenced"));
         request.set_id("unfenced");
         TransactionOperationHelper.bufferSave(request, transaction);
         final var bufferedOpIds = List.copyOf(transaction.getBufferedOpIds());
@@ -161,7 +161,7 @@ public class TwoPhaseParticipantFencingTest {
         TransactionOperationHelper.start(clientId);
         final var transaction = clientTracker.getActiveTransaction(clientId);
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObject(document("erroring"));
+        request.setDocument(document("erroring"));
         request.set_id("erroring");
         TransactionOperationHelper.bufferSave(request, transaction);
 
@@ -190,7 +190,7 @@ public class TwoPhaseParticipantFencingTest {
         TransactionOperationHelper.start(clientId);
         final var transaction = clientTracker.getActiveTransaction(clientId);
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObject(document("clean"));
+        request.setDocument(document("clean"));
         request.set_id("clean");
         TransactionOperationHelper.bufferSave(request, transaction);
 
@@ -216,7 +216,7 @@ public class TwoPhaseParticipantFencingTest {
         TransactionOperationHelper.start(clientId);
         final var transaction = clientTracker.getActiveTransaction(clientId);
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObject(document(id));
+        request.setDocument(document(id));
         request.set_id(id);
         TransactionOperationHelper.bufferSave(request, transaction);
         final var coordinator = org.mockito.Mockito.mock(org.ccg.mpp.cluster.ClusterCoordinator.class);
@@ -257,7 +257,7 @@ public class TwoPhaseParticipantFencingTest {
         final var clientId = clientTracker.registerForwardedClient("participant");
         TransactionOperationHelper.start(clientId);
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObject(document("staged-2pc"));
+        request.setDocument(document("staged-2pc"));
         request.set_id("staged-2pc");
         TransactionOperationHelper.bufferSave(request, clientTracker.getActiveTransaction(clientId));
         final var calls = new CopyOnWriteArrayList<String>();
@@ -288,7 +288,7 @@ public class TwoPhaseParticipantFencingTest {
 
     private void bufferSave(UUID clientId, String id) {
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObject(bareDocument(id));
+        request.setDocument(bareDocument(id));
         request.set_id(id);
         assertEquals(OperationStatus.OK, TransactionOperationHelper
                 .bufferSave(request, clientTracker.getActiveTransaction(clientId)).getStatus());

@@ -56,11 +56,11 @@ def drop_coll(c, coll, project=PROJECT) -> dict:
 
 
 def save(c, coll, obj, project=PROJECT) -> dict:
-    return c.send({"type": "SAVE", "project": project, "collection": coll, "object": obj})
+    return c.send({"type": "SAVE", "project": project, "collection": coll, "document": obj})
 
 
 def bulk_save(c, coll, objs, project=PROJECT) -> dict:
-    return c.send({"type": "BULK_SAVE", "project": project, "collection": coll, "objects": objs})
+    return c.send({"type": "BULK_SAVE", "project": project, "collection": coll, "documents": objs})
 
 
 def find_by_id(c, coll, _id, project=PROJECT, dirty=False) -> dict:
@@ -85,17 +85,17 @@ def analyze(c, coll, steps, project=PROJECT) -> dict:
 
 
 def create_index(c, coll, field, project=PROJECT) -> dict:
-    return c.send({"type": "CREATE_INDEX", "project": project, "collection": coll, "fieldName": field})
+    return c.send({"type": "CREATE_INDEX", "project": project, "collection": coll, "field": field})
 
 
 def drop_index(c, coll, field, project=PROJECT) -> dict:
-    return c.send({"type": "DROP_INDEX", "project": project, "collection": coll, "fieldName": field})
+    return c.send({"type": "DROP_INDEX", "project": project, "collection": coll, "field": field})
 
 
 def reindex(c, coll, fields=None, project=PROJECT) -> dict:
     payload = {"type": "REINDEX", "project": project, "collection": coll}
     if fields is not None:
-        payload["fieldNames"] = fields
+        payload["fields"] = fields
     return c.send(payload)
 
 
@@ -295,8 +295,8 @@ def test_crud(c):
     check_status("SAVE with explicit _id", save(c, COLL_CRUD, {"_id": "c1", "name": "Alice"}), "OK")
     r = find_by_id(c, COLL_CRUD, "c1")
     check_status("FIND_BY_ID c1 (OK)", r, "OK")
-    check_field("FIND_BY_ID returns the saved _id", r, "object._id", "c1")
-    check_field("FIND_BY_ID returns the saved name", r, "object.name", "Alice")
+    check_field("FIND_BY_ID returns the saved _id", r, "document._id", "c1")
+    check_field("FIND_BY_ID returns the saved name", r, "document.name", "Alice")
 
     r = save(c, COLL_CRUD, {"name": "no-id"})
     check_status("SAVE without _id (auto-assigned)", r, "OK")
@@ -397,7 +397,7 @@ def test_delete_by_condition(c):
 
 def save_where(c, coll, condition, patch, project=PROJECT) -> dict:
     return c.send({"type": "SAVE", "project": project, "collection": coll, "condition": condition,
-                   "object": patch})
+                   "document": patch})
 
 
 def test_save_by_condition(c):
@@ -413,11 +413,11 @@ def test_save_by_condition(c):
                    {"status": "expired", "expiredBy": "sweeper"})
     check_status("SAVE where an indexed field matches", r, "OK")
     check_field("it reports the 10 updated documents", r, "updatedCount", 10)
-    u3 = find_by_id(c, COLL_SAVE_WHERE, "u3").get("object", {})
+    u3 = find_by_id(c, COLL_SAVE_WHERE, "u3").get("document", {})
     check("u3 carries the patch and keeps every other field",
           u3.get("status") == "expired" and u3.get("expiredBy") == "sweeper" and u3.get("total") == 30
           and u3.get("meta") == {"owner": "o3"}, f"u3={u3}")
-    u4 = find_by_id(c, COLL_SAVE_WHERE, "u4").get("object", {})
+    u4 = find_by_id(c, COLL_SAVE_WHERE, "u4").get("document", {})
     check("u4 did not match and is untouched", u4.get("status") == "active" and "expiredBy" not in u4, f"u4={u4}")
     expired = ids_of(aggregate(c, COLL_SAVE_WHERE, [filter_step("status", "EQUALS", "expired")]))
     scanned = ids_of(aggregate(c, COLL_SAVE_WHERE, [{"type": "SKIP", "skip": 0},
@@ -432,14 +432,14 @@ def test_save_by_condition(c):
         {"meta": {"replaced": True}})
     check_field("a conjunction updates u1, u2 and u4", r, "updatedCount", 3)
     check("a nested object replaces the stored one whole",
-          find_by_id(c, COLL_SAVE_WHERE, "u1").get("object", {}).get("meta") == {"replaced": True})
+          find_by_id(c, COLL_SAVE_WHERE, "u1").get("document", {}).get("meta") == {"replaced": True})
 
     r = save_where(c, COLL_SAVE_WHERE, field_condition("status", "EQUALS", "never"), {"status": "x"})
     check_status("a condition matching nothing is OK", r, "OK")
     check_field("and updates 0 documents", r, "updatedCount", 0)
 
     both = c.send({"type": "SAVE", "project": PROJECT, "collection": COLL_SAVE_WHERE, "_id": "u5",
-                   "condition": field_condition("status", "EQUALS", "active"), "object": {"status": "x"}})
+                   "condition": field_condition("status", "EQUALS", "active"), "document": {"status": "x"}})
     check_code("_id and condition together -> 400-1", both, "ERROR", "400-1")
     check_code("_id inside the object beside a condition -> 400-1",
                save_where(c, COLL_SAVE_WHERE, field_condition("status", "EQUALS", "active"),
@@ -447,7 +447,7 @@ def test_save_by_condition(c):
     check_code("an empty object beside a condition -> 400-1",
                save_where(c, COLL_SAVE_WHERE, field_condition("status", "EQUALS", "active"), {}), "ERROR", "400-1")
     check("and u5 is untouched by the refused requests",
-          find_by_id(c, COLL_SAVE_WHERE, "u5").get("object", {}).get("status") == "active")
+          find_by_id(c, COLL_SAVE_WHERE, "u5").get("document", {}).get("status") == "active")
     check_code("a condition without an operator shape -> 400-43",
                save_where(c, COLL_SAVE_WHERE, {"field": "status"}, {"a": 1}), "ERROR", "400-43")
     check_code("a condition on a collection that does not exist -> 404-11",
@@ -470,11 +470,11 @@ def test_save_by_condition(c):
     r = save_where(c, COLL_SAVE_WHERE, field_condition("_id", "EQUALS", "u5"), {"reviewed": True})
     check_field("a patch without the required fields passes once merged", r, "updatedCount", 1)
     check("u5 carries the patch beside its required fields",
-          find_by_id(c, COLL_SAVE_WHERE, "u5").get("object", {}).get("reviewed") is True)
+          find_by_id(c, COLL_SAVE_WHERE, "u5").get("document", {}).get("reviewed") is True)
 
     r = save_where(c, COLL_SAVE_WHERE, {"script": "export default (d) => d.total >= 250;"}, {"late": True})
     check_field("a script condition updates u25 to u29", r, "updatedCount", 5)
-    check("u27 carries the scripted patch", find_by_id(c, COLL_SAVE_WHERE, "u27").get("object", {}).get("late") is True)
+    check("u27 carries the scripted patch", find_by_id(c, COLL_SAVE_WHERE, "u27").get("document", {}).get("late") is True)
 
     check_status("drop the collection", drop_coll(c, COLL_SAVE_WHERE), "OK")
 
@@ -484,7 +484,7 @@ def change(c, target, entries=None, unset=None) -> dict:
 
 
 def stored_fields(c, doc_id) -> dict:
-    return find_by_id(c, COLL_FIELDS, doc_id).get("object") or {}
+    return find_by_id(c, COLL_FIELDS, doc_id).get("document") or {}
 
 
 def test_save_set_and_unset(c):
@@ -496,8 +496,8 @@ def test_save_set_and_unset(c):
                                    "meta": {"keep": i, "drop": True}} for i in range(10)]
     check_status("seed ten documents", bulk_save(c, COLL_FIELDS, docs), "OK")
 
-    r = change(c, "f1", [{"fieldName": "kind", "value": "new"}, {"fieldName": "oldPrice", "fromField": "price"},
-                         bu.increment("price", 5), bu.increment("views", 1), {"fieldName": "a.b.c", "value": None}],
+    r = change(c, "f1", [{"field": "kind", "value": "new"}, {"field": "oldPrice", "fromField": "price"},
+                         bu.increment("price", 5), bu.increment("views", 1), {"field": "a.b.c", "value": None}],
                ["meta.drop", "missing"])
     check_field("one document by _id", r, "updatedCount", 1)
     expected = {"_id": "f1", "kind": "new", "oldPrice": 10, "price": 15, "views": 1, "a": {"b": {"c": None}},
@@ -519,17 +519,17 @@ def test_save_set_and_unset(c):
     check_status("a condition matching nothing is OK", r, "OK")
     check_field("and updates 0 documents", r, "updatedCount", 0)
 
-    r = change(c, "f3", [{"fieldName": "label", "operator": {"type": "SCRIPT",
+    r = change(c, "f3", [{"field": "label", "operator": {"type": "SCRIPT",
                                                              "script": "export default (d) => `${d._id}:${d.price}`;"}}])
     check_field("a value computed by a script", r, "updatedCount", 1)
-    check_field("the script saw the document", {"object": stored_fields(c, "f3")}, "object.label", "f3:30")
+    check_field("the script saw the document", {"document": stored_fields(c, "f3")}, "document.label", "f3:30")
 
 
 def test_save_set_and_unset_refusals(c):
     section("SAVE with set and unset: refusals")
 
     before = stored_fields(c, "f5")
-    plain = [{"fieldName": "price", "value": 1}]
+    plain = [{"field": "price", "value": 1}]
     everything = field_condition("price", "GREATER_THAN_EQUALS", 0)
     missing = change(c, "nobody", plain)
     check_code("an unknown _id -> 404-2", missing, "NOT_FOUND", "404-2")
@@ -539,15 +539,15 @@ def test_save_set_and_unset_refusals(c):
     for label, members in (
             ("no _id and no condition", {"set": plain}),
             ("_id and a condition", {"_id": "f5", "condition": everything, "set": plain}),
-            ("an object beside set", {"_id": "f5", "object": {"a": 1}, "set": plain}),
+            ("an object beside set", {"_id": "f5", "document": {"a": 1}, "set": plain}),
             ("failOnUpdate beside set", {"_id": "f5", "failOnUpdate": True, "set": plain}),
             ("nothing to change", {"_id": "f5", "set": [], "unset": []}),
-            ("a change of _id", {"_id": "f5", "set": [{"fieldName": "_id", "value": "x"}]}),
+            ("a change of _id", {"_id": "f5", "set": [{"field": "_id", "value": "x"}]}),
             ("an unset of _id", {"_id": "f5", "unset": ["_id"]}),
-            ("a path inside another", {"_id": "f5", "set": [{"fieldName": "a", "value": 1}], "unset": ["a.b"]}),
+            ("a path inside another", {"_id": "f5", "set": [{"field": "a", "value": 1}], "unset": ["a.b"]}),
             ("a trailing dot", {"_id": "f5", "unset": ["price."]}),
-            ("no value", {"_id": "f5", "set": [{"fieldName": "price"}]}),
-            ("two values", {"_id": "f5", "set": [{"fieldName": "price", "value": 1, "fromField": "kind"}]})):
+            ("no value", {"_id": "f5", "set": [{"field": "price"}]}),
+            ("two values", {"_id": "f5", "set": [{"field": "price", "value": 1, "fromField": "kind"}]})):
         check_code(f"{label} -> 400-1", c.send({**raw, **members}), "ERROR", "400-1")
     check_code("set as an object -> 400-43", c.send({**raw, "_id": "f5", "set": {"price": 1}}), "ERROR", "400-43")
     check_code("more changes than maxFilterOperands -> 400-27",
@@ -555,9 +555,9 @@ def test_save_set_and_unset_refusals(c):
 
     for label, entries in (
             ("text in a sum", [bu.increment("kind", 1)]),
-            ("a copy of a missing field", [{"fieldName": "x", "fromField": "missing"}]),
-            ("a field under a number", [{"fieldName": "price.net", "value": 1}]),
-            ("a division by zero", [{"fieldName": "x", "operator": {"type": "DIVIDE", "operands": ["price", 0]}}])):
+            ("a copy of a missing field", [{"field": "x", "fromField": "missing"}]),
+            ("a field under a number", [{"field": "price.net", "value": 1}]),
+            ("a division by zero", [{"field": "x", "operator": {"type": "DIVIDE", "operands": ["price", 0]}}])):
         check_code(f"{label} -> 400-60", change(c, "f5", entries), "ERROR", "400-60")
     check("f5 is untouched by every refusal", stored_fields(c, "f5") == before, f"got {stored_fields(c, 'f5')}")
 
@@ -607,7 +607,7 @@ def test_concurrent_increments_and_guarded_decrements(c):
 
 
 def insert(c, coll, obj, project=PROJECT) -> dict:
-    return c.send({"type": "SAVE", "project": project, "collection": coll, "failOnUpdate": True, "object": obj})
+    return c.send({"type": "SAVE", "project": project, "collection": coll, "failOnUpdate": True, "document": obj})
 
 
 def test_save_fail_on_update(c):
@@ -623,14 +623,14 @@ def test_save_fail_on_update(c):
     r = insert(c, COLL_INSERT, {"_id": "n1", "status": "second"})
     check_code("an insert of an existing id -> 409-18", r, "ERROR", "409-18")
     check("the reply names the reason", r.get("message") == "A document with this _id already exists", f"r={r}")
-    check_field("the stored document keeps its first body", find_by_id(c, COLL_INSERT, "n1"), "object.status", "first")
+    check_field("the stored document keeps its first body", find_by_id(c, COLL_INSERT, "n1"), "document.status", "first")
 
     r = c.send({"type": "SAVE", "project": PROJECT, "collection": COLL_INSERT, "failOnUpdate": True,
-                "_id": "n1", "object": {"status": "beside"}})
+                "_id": "n1", "document": {"status": "beside"}})
     check_code("the _id beside the object is checked too -> 409-18", r, "ERROR", "409-18")
 
     r = c.send({"type": "SAVE", "project": PROJECT, "collection": COLL_INSERT, "failOnUpdate": False,
-                "object": {"_id": "n1", "status": "updated"}})
+                "document": {"_id": "n1", "status": "updated"}})
     check_status("failOnUpdate false still updates", r, "OK")
     check_field("and reports an update", r, "inserted", False)
 
@@ -639,10 +639,10 @@ def test_save_fail_on_update(c):
     check("gets a generated _id", bool(r.get("_id")), f"r={r}")
 
     r = c.send({"type": "SAVE", "project": PROJECT, "collection": COLL_INSERT, "failOnUpdate": True,
-                "condition": field_condition("status", "EQUALS", "updated"), "object": {"status": "x"}})
+                "condition": field_condition("status", "EQUALS", "updated"), "document": {"status": "x"}})
     check_code("failOnUpdate beside a condition -> 400-1", r, "ERROR", "400-1")
     r = c.send({"type": "SAVE", "project": PROJECT, "collection": COLL_INSERT, "failOnUpdate": "yes",
-                "object": {"_id": "n9", "status": "x"}})
+                "document": {"_id": "n9", "status": "x"}})
     check_code("a failOnUpdate that is not a boolean -> 400-43", r, "ERROR", "400-43")
 
     for value in ("second", "beside", "x"):
@@ -657,7 +657,7 @@ def test_save_fail_on_update(c):
 
 def bulk_insert(c, coll, objs, project=PROJECT) -> dict:
     return c.send({"type": "BULK_SAVE", "project": project, "collection": coll, "failOnUpdate": True,
-                   "objects": objs})
+                   "documents": objs})
 
 
 def racing_bulk_inserts(coll, clients: int = 8) -> list:
@@ -694,7 +694,7 @@ def test_bulk_save_fail_on_update(c):
     check("the message names both in request order",
           r.get("message") == "A document with this _id already exists: b2, b1", f"r={r}")
     check_code("the new document of the batch is not stored", find_by_id(c, coll, "b3"), "NOT_FOUND", "404-2")
-    check_field("an existing document keeps its body", find_by_id(c, coll, "b1"), "object.status", "first")
+    check_field("an existing document keeps its body", find_by_id(c, coll, "b1"), "document.status", "first")
     indexed = ids_of(aggregate(c, coll, [filter_step("status", "EQUALS", "refused")]))
     scanned = ids_of(aggregate(c, coll, [{"type": "SKIP", "skip": 0}, filter_step("status", "EQUALS", "refused")]))
     check("nothing of the refused batch is indexed or stored", indexed == scanned == [],
@@ -713,11 +713,11 @@ def test_bulk_save_fail_on_update(c):
                bulk_insert(c, coll, [{"_id": "twice"}, {"_id": "twice"}]), "ERROR", "400-3")
     for label, value in (("a string", "yes"), ("a number", 1)):
         r = c.send({"type": "BULK_SAVE", "project": PROJECT, "collection": coll, "failOnUpdate": value,
-                    "objects": [{"_id": "typed"}]})
+                    "documents": [{"_id": "typed"}]})
         check_code(f"a failOnUpdate that is {label} -> 400-43", r, "ERROR", "400-43")
         check_field("and the reply keeps its type", r, "type", "BULK_SAVE")
     r = c.send({"type": "BULK_SAVE", "project": PROJECT, "collection": coll, "failOnUpdate": False,
-                "objects": [{"_id": "b1", "status": "updated"}]})
+                "documents": [{"_id": "b1", "status": "updated"}]})
     check_field("failOnUpdate false still updates", r, "updated", ["b1"])
 
     replies = racing_bulk_inserts(coll)
@@ -725,7 +725,7 @@ def test_bulk_save_fail_on_update(c):
     refused = [reply.get("errorCode") for reply in replies if reply.get("status") != "OK"]
     check("of eight batches racing for the same ids exactly one wins",
           len(winners) == 1 and refused == ["409-18"] * 7, f"replies={replies}")
-    stored = [find_by_id(c, coll, doc_id).get("object", {}).get("by") for doc_id in ("race-1", "race-2")]
+    stored = [find_by_id(c, coll, doc_id).get("document", {}).get("by") for doc_id in ("race-1", "race-2")]
     check("and both documents are the winner's", stored == winners * 2, f"stored={stored} winners={winners}")
 
     check_status("drop the collection", drop_coll(c, coll), "OK")
@@ -736,23 +736,23 @@ def test_top_level_id(c):
 
     check_status("seed the target document", save(c, COLL_CRUD, {"_id": "tl1", "name": "alpha"}), "OK")
     r = c.send({"type": "SAVE", "project": PROJECT, "collection": COLL_CRUD,
-                "_id": "tl1", "object": {"name": "beta"}})
+                "_id": "tl1", "document": {"name": "beta"}})
     check_status("SAVE with only a top-level _id", r, "OK")
     check("the response names the same document", r.get("_id") == "tl1", detail=f"got {r.get('_id')!r}")
 
     found = find_by_id(c, COLL_CRUD, "tl1")
     check_status("the target document still exists", found, "OK")
-    check_field("and carries the new value", found, "object.name", "beta")
+    check_field("and carries the new value", found, "document.name", "beta")
 
     r = c.send({"type": "SAVE", "project": PROJECT, "collection": COLL_CRUD,
-                "_id": "tl2", "object": {"name": "gamma"}})
+                "_id": "tl2", "document": {"name": "gamma"}})
     check_status("a top-level _id for a new document inserts under that id", r, "OK")
-    check_field("the document is readable under that id", find_by_id(c, COLL_CRUD, "tl2"), "object.name", "gamma")
+    check_field("the document is readable under that id", find_by_id(c, COLL_CRUD, "tl2"), "document.name", "gamma")
 
     check_status("a top-level _id alongside an object _id is accepted",
                  c.send({"type": "SAVE", "project": PROJECT, "collection": COLL_CRUD,
-                         "_id": "outside", "object": {"_id": "inside", "name": "x"}}), "OK")
-    check_field("the object's _id wins", find_by_id(c, COLL_CRUD, "inside"), "object.name", "x")
+                         "_id": "outside", "document": {"_id": "inside", "name": "x"}}), "OK")
+    check_field("the object's _id wins", find_by_id(c, COLL_CRUD, "inside"), "document.name", "x")
     check_code("no document is written under the discarded top-level _id",
                find_by_id(c, COLL_CRUD, "outside"), "NOT_FOUND", "404-2")
 
@@ -777,19 +777,19 @@ def test_value_types(c):
         body = dict(body, _id=_id)
         save(c, COLL_TYPES, body)
 
-    check_field("String round-trips", find_by_id(c, COLL_TYPES, "t_string"), "object.v", "hello")
-    check_field("Boolean true round-trips", find_by_id(c, COLL_TYPES, "t_bool_true"), "object.v", True)
-    check_field("Boolean false round-trips", find_by_id(c, COLL_TYPES, "t_bool_false"), "object.v", False)
-    check_field("null round-trips", find_by_id(c, COLL_TYPES, "t_null"), "object.v", None)
-    check_field("Integer round-trips as 42 (not 42.0)", find_by_id(c, COLL_TYPES, "t_int"), "object.v", 42)
-    check_field("Double round-trips", find_by_id(c, COLL_TYPES, "t_double"), "object.v", 3.14)
-    check_field("Nested object round-trips", find_by_id(c, COLL_TYPES, "t_obj"), "object.v.b.c", 2)
-    check_field("Scalar array round-trips", find_by_id(c, COLL_TYPES, "t_arr_scalar"), "object.v", [1, 2, 3])
+    check_field("String round-trips", find_by_id(c, COLL_TYPES, "t_string"), "document.v", "hello")
+    check_field("Boolean true round-trips", find_by_id(c, COLL_TYPES, "t_bool_true"), "document.v", True)
+    check_field("Boolean false round-trips", find_by_id(c, COLL_TYPES, "t_bool_false"), "document.v", False)
+    check_field("null round-trips", find_by_id(c, COLL_TYPES, "t_null"), "document.v", None)
+    check_field("Integer round-trips as 42 (not 42.0)", find_by_id(c, COLL_TYPES, "t_int"), "document.v", 42)
+    check_field("Double round-trips", find_by_id(c, COLL_TYPES, "t_double"), "document.v", 3.14)
+    check_field("Nested object round-trips", find_by_id(c, COLL_TYPES, "t_obj"), "document.v.b.c", 2)
+    check_field("Scalar array round-trips", find_by_id(c, COLL_TYPES, "t_arr_scalar"), "document.v", [1, 2, 3])
     check_field("Array-of-objects element round-trips",
-                find_by_id(c, COLL_TYPES, "t_arr_obj"), "object.v.1.x", 2)
+                find_by_id(c, COLL_TYPES, "t_arr_obj"), "document.v.1.x", 2)
     check_field("DateTime round-trips",
-                find_by_id(c, COLL_TYPES, "t_datetime"), "object.v", "#datetime(2025-06-26T14:30:45)")
-    check_field("Time round-trips", find_by_id(c, COLL_TYPES, "t_time"), "object.v", "#time(14:30:45)")
+                find_by_id(c, COLL_TYPES, "t_datetime"), "document.v", "#datetime(2025-06-26T14:30:45)")
+    check_field("Time round-trips", find_by_id(c, COLL_TYPES, "t_time"), "document.v", "#time(14:30:45)")
 
     c.s.sendall((json.dumps({"type": "FIND_BY_ID", "project": PROJECT,
                              "collection": COLL_TYPES, "_id": "t_int"}) + "\n").encode())
@@ -826,7 +826,7 @@ def test_rows_of_different_shapes_round_trip(c):
         check(f"AGGREGATE with {label} returns every document exactly as saved, types included",
               rows == expected, detail=f"differs: {sorted(k for k in expected if rows.get(k) != expected[k])}")
     for doc in docs:
-        found = find_by_id(c, COLL_SHAPES, doc["_id"]).get("object")
+        found = find_by_id(c, COLL_SHAPES, doc["_id"]).get("document")
         check(f"FIND_BY_ID returns {doc['_id']} exactly as saved", exact(found) == expected[doc["_id"]],
               detail=exact(found))
     drop_coll(c, COLL_SHAPES)
@@ -848,7 +848,7 @@ def test_strings_with_every_escape_class_round_trip(c):
     create_coll(c, COLL_SHAPES)
     check_status("the escaped document is saved", c.send_raw(
         '{"type":"SAVE","project":"' + PROJECT + '","collection":"' + COLL_SHAPES
-        + '","object":{"_id":"escapes","v":"' + ESCAPE_CLASSES_REQUEST_VALUE + '"}}'), "OK")
+        + '","document":{"_id":"escapes","v":"' + ESCAPE_CLASSES_REQUEST_VALUE + '"}}'), "OK")
     raw = raw_reply(c, {"type": "FIND_BY_ID", "project": PROJECT, "collection": COLL_SHAPES, "_id": "escapes"})
     check("quotes, backslashes and control characters are escaped, DEL, U+2028/2029 and pairs stay raw, and a lone"
           " surrogate is spelled \\uXXXX", ESCAPE_CLASSES_WIRE_VALUE in raw, detail=repr(raw[:300]))
@@ -862,7 +862,7 @@ def test_strings_with_every_escape_class_round_trip(c):
     plain_value = "plain ascii ~ " * PLAIN_ASCII_REPEATS
     check_status("a long plain ASCII document is saved", c.send(
         {"type": "SAVE", "project": PROJECT, "collection": COLL_SHAPES,
-         "object": {"_id": "plain", "v": plain_value}}), "OK")
+         "document": {"_id": "plain", "v": plain_value}}), "OK")
     plain_wire = b'"v":"' + plain_value.encode() + b'"'
     reads = [raw_reply(c, {"type": "FIND_BY_ID", "project": PROJECT, "collection": COLL_SHAPES, "_id": "plain"})
              for _ in range(2)]
@@ -900,7 +900,7 @@ def test_long_ascii_strings_ending_in_escapes_and_non_ascii_round_trip(c):
             doc_id = f"long_{length}_{name.replace(' ', '_').replace('-', '_')}"
             for copy in ("a", "b"):
                 c.send_raw('{"type":"SAVE","project":"' + PROJECT + '","collection":"' + COLL_SHAPES
-                           + '","object":{"_id":"' + doc_id + copy + '","v":"' + prefix + request_tail + '"}}')
+                           + '","document":{"_id":"' + doc_id + copy + '","v":"' + prefix + request_tail + '"}}')
             expected[doc_id] = b'"v":"' + prefix.encode() + wire_tail + b'"'
     mismatched = []
     for doc_id, wire in expected.items():
@@ -915,10 +915,10 @@ def test_long_ascii_strings_ending_in_escapes_and_non_ascii_round_trip(c):
     scanned = c.f.readline()
     missing = [doc_id for doc_id, wire in expected.items() if scanned.count(wire) != 2]
     check("a scan writes both copies of every value exactly", not missing, detail=str(missing[:5]))
-    distinct = aggregate(c, COLL_SHAPES, [{"type": "DISTINCT", "fieldName": "v"}]).get("results") or []
+    distinct = aggregate(c, COLL_SHAPES, [{"type": "DISTINCT", "field": "v"}]).get("results") or []
     check("DISTINCT keeps one row per value", len(distinct) == len(expected),
           detail=f"{len(distinct)} rows for {len(expected)} values")
-    grouped = aggregate(c, COLL_SHAPES, [{"type": "GROUP_BY", "fieldName": "v"}]).get("results") or []
+    grouped = aggregate(c, COLL_SHAPES, [{"type": "GROUP_BY", "field": "v"}]).get("results") or []
     check("GROUP_BY puts both copies of each value in one group",
           len(grouped) == len(expected) and all(len(group.get("group") or []) == 2 for group in grouped),
           detail=f"{len(grouped)} groups for {len(expected)} values")
@@ -932,17 +932,17 @@ def test_documents_of_one_shape_do_not_share_writes(c):
         check_status(f"{doc_id} saved", save(c, COLL_SHAPES, {"_id": doc_id, "shared": doc_id, "dropped": 1}), "OK")
     check_status("shape_one is rewritten with one key added and one removed",
                  save(c, COLL_SHAPES, {"_id": "shape_one", "shared": "shape_one", "added": True}), "OK")
-    check_field("shape_two still has the removed key", find_by_id(c, COLL_SHAPES, "shape_two"), "object.dropped", 1)
+    check_field("shape_two still has the removed key", find_by_id(c, COLL_SHAPES, "shape_two"), "document.dropped", 1)
     check("shape_two did not gain the added key",
-          "added" not in (find_by_id(c, COLL_SHAPES, "shape_two").get("object") or {}))
+          "added" not in (find_by_id(c, COLL_SHAPES, "shape_two").get("document") or {}))
     check("a FILTER on the added key finds only shape_one",
           ids_of(aggregate(c, COLL_SHAPES, [filter_step("added", "EQUALS", True)])) == ["shape_one"])
     mapped = aggregate(c, COLL_SHAPES, [filter_step("_id", "EQUALS", "shape_two"), {"type": "MAP", "operators": [
-        {"fieldName": "mapped", "operator": {"type": "CAST", "fieldName": "dropped", "toType": "STRING"}}]}])
+        {"field": "mapped", "operator": {"type": "CAST", "field": "dropped", "toType": "STRING"}}]}])
     check("a MAP adding a key to one row answers it", (mapped.get("results") or [{}])[0].get("mapped") == "1",
           detail=str(mapped)[:300])
     check("the stored documents never see the MAP's key",
-          all("mapped" not in (find_by_id(c, COLL_SHAPES, doc_id).get("object") or {})
+          all("mapped" not in (find_by_id(c, COLL_SHAPES, doc_id).get("document") or {})
               for doc_id in ("shape_one", "shape_two")))
     drop_coll(c, COLL_SHAPES)
 
@@ -961,16 +961,16 @@ def test_a_malformed_document_is_refused_as_a_client_error(c):
                             ("a missing object value", '{"_id":"mal2","v":,"w":1}'),
                             ("a leading comma in an array", '{"_id":"mal3","v":[,1]}')):
         line = ('{"type":"SAVE","project":"' + PROJECT + '","collection":"' + COLL_TYPES
-                + '","object":' + document + '}')
+                + '","document":' + document + '}')
         check_client_refusal(f"{label} is refused as an invalid command, not a server error", c.send_raw(line))
     for doc_id in ("mal1", "mal2", "mal3"):
         check(f"nothing was stored for {doc_id}", find_by_id(c, COLL_TYPES, doc_id).get("status") != "OK")
-    check_field("the connection still answers afterwards", find_by_id(c, COLL_TYPES, "t_int"), "object.v", 42)
+    check_field("the connection still answers afterwards", find_by_id(c, COLL_TYPES, "t_int"), "document.v", 42)
 
 
 def test_a_line_with_a_second_value_or_a_nan_point_is_refused(c):
     section("A request line with trailing JSON, or a geo point that is not finite, is refused as invalid")
-    save_prefix = '{"type":"SAVE","project":"' + PROJECT + '","collection":"' + COLL_TYPES + '","object":'
+    save_prefix = '{"type":"SAVE","project":"' + PROJECT + '","collection":"' + COLL_TYPES + '","document":'
     for label, line, doc_id in (
             ("a second JSON value after the request", save_prefix + '{"_id":"trail1","v":1}}{"_id":"trail2"}',
              "trail1"),
@@ -988,30 +988,30 @@ def test_non_ascii_and_malformed_utf8_requests_round_trip(c):
     check_status("a document with non-ASCII keys and values is saved",
                  save(c, COLL_TYPES, {"_id": "utf8_doc", "clé": "日本語😀", "ü": {"ñ": "ç"}}), "OK")
     found = find_by_id(c, COLL_TYPES, "utf8_doc")
-    check_field("a non-ASCII value reads back unchanged", found, "object.clé", "日本語😀")
-    check_field("a nested non-ASCII key reads back unchanged", found, "object.ü.ñ", "ç")
+    check_field("a non-ASCII value reads back unchanged", found, "document.clé", "日本語😀")
+    check_field("a nested non-ASCII key reads back unchanged", found, "document.ü.ñ", "ç")
     matched = c.send({"type": "AGGREGATE", "project": PROJECT, "collection": COLL_TYPES,
                       "pipeline": [{"type": "FILTER", "operator": {
                           "fieldOperatorType": "EQUALS", "field": "clé", "value": "日本語😀"}}]})
     check("a filter on a non-ASCII key and value finds the document",
           [row.get("_id") for row in matched.get("results") or []] == ["utf8_doc"], str(matched))
-    prefix = ('{"type":"SAVE","project":"' + PROJECT + '","collection":"' + COLL_TYPES + '","object":').encode()
+    prefix = ('{"type":"SAVE","project":"' + PROJECT + '","collection":"' + COLL_TYPES + '","document":').encode()
     check_status("a string holding a malformed byte is accepted",
                  c.send_bytes(prefix + b'{"_id":"utf8_bad","v":"a\xffb"}}'), "OK")
     check_field("the malformed byte reads back as the replacement character",
-                find_by_id(c, COLL_TYPES, "utf8_bad"), "object.v", "a\ufffdb")
+                find_by_id(c, COLL_TYPES, "utf8_bad"), "document.v", "a\ufffdb")
     check_client_refusal("a malformed byte outside a string is refused as an invalid command",
                          c.send_bytes(prefix + b'{"_id":"utf8_bad2","v":\xff}}'))
     check("nothing was stored for utf8_bad2", find_by_id(c, COLL_TYPES, "utf8_bad2").get("status") != "OK")
     check_status("numbers past fifteen digits, negative zero and exponents are accepted",
                  c.send_raw('{"type":"SAVE","project":"' + PROJECT + '","collection":"' + COLL_TYPES
-                            + '","object":{"_id":"utf8_nums","a":1234567890123456,"b":-0,"c":2.5e3,"d":7}}'), "OK")
+                            + '","document":{"_id":"utf8_nums","a":1234567890123456,"b":-0,"c":2.5e3,"d":7}}'), "OK")
     numbers = find_by_id(c, COLL_TYPES, "utf8_nums")
-    check_field("a sixteen-digit integer reads back exactly", numbers, "object.a", 1234567890123456)
-    check_field("negative zero reads back as zero", numbers, "object.b", 0)
-    check_field("an exponent reads back as its integral value", numbers, "object.c", 2500)
-    check_field("a small integer reads back without a fraction", numbers, "object.d", 7)
-    check_field("the connection still answers afterwards", find_by_id(c, COLL_TYPES, "t_int"), "object.v", 42)
+    check_field("a sixteen-digit integer reads back exactly", numbers, "document.a", 1234567890123456)
+    check_field("negative zero reads back as zero", numbers, "document.b", 0)
+    check_field("an exponent reads back as its integral value", numbers, "document.c", 2500)
+    check_field("a small integer reads back without a fraction", numbers, "document.d", 7)
+    check_field("the connection still answers afterwards", find_by_id(c, COLL_TYPES, "t_int"), "document.v", 42)
 
 
 def nested_value(depth: int) -> str:
@@ -1020,7 +1020,7 @@ def nested_value(depth: int) -> str:
 
 def test_deep_nesting_is_refused_not_dropped(c):
     section("A request nested past the limit is answered with a refusal and the connection stays open")
-    save_prefix = '{"type":"SAVE","project":"' + PROJECT + '","collection":"' + COLL_TYPES + '","object":'
+    save_prefix = '{"type":"SAVE","project":"' + PROJECT + '","collection":"' + COLL_TYPES + '","document":'
     for depth in (200, 5000):
         check_client_refusal(f"a document {depth} levels deep is refused as an invalid command",
                              c.send_raw(save_prefix + '{"_id":"deep_' + str(depth) + '","n":'
@@ -1031,7 +1031,7 @@ def test_deep_nesting_is_refused_not_dropped(c):
     check_status("a document 120 levels deep is accepted",
                  c.send_raw(save_prefix + '{"_id":"deep_ok","n":' + nested_value(120) + '}}'), "OK")
     stored = find_by_id(c, COLL_TYPES, "deep_ok")
-    inner = (stored.get("object") or {}).get("n")
+    inner = (stored.get("document") or {}).get("n")
     for _ in range(118):
         inner = inner.get("a") if isinstance(inner, dict) else None
     check("and reads back at full depth", inner == {"a": 1}, detail=str(inner)[:80])
@@ -1236,7 +1236,7 @@ def test_map_conditions_and_number_casts(c):
         condition = {"conjunctionType": conj_type, "operators": leaves}
         by_filter = ids_of(aggregate(c, COLL_AGG, [{"type": "FILTER", "operator": condition}]))
         mapped = aggregate(c, COLL_AGG, [{"type": "MAP", "operators": [
-            {"fieldName": "meta", "condition": condition}]}])
+            {"field": "meta", "condition": condition}]}])
         by_map = sorted(d.get("_id") for d in (mapped.get("results") or []) if "meta" not in d)
         check(f"a {conj_type} MAP condition selects exactly what the same FILTER selects",
               by_map == by_filter, detail=f"FILTER={by_filter}, MAP={by_map}")
@@ -1245,7 +1245,7 @@ def test_map_conditions_and_number_casts(c):
     save(c, COLL_CASTS, {"_id": "big", "n": 3000000000})
     save(c, COLL_CASTS, {"_id": "small", "n": 123})
     cast_step = [{"type": "MAP", "operators": [
-        {"fieldName": "asText", "operator": {"type": "CAST", "fieldName": "n", "toType": "STRING"}}]}]
+        {"field": "asText", "operator": {"type": "CAST", "field": "n", "toType": "STRING"}}]}]
     by_id = {d.get("_id"): d for d in (aggregate(c, COLL_CASTS, cast_step).get("results") or [])}
     check("CAST to STRING of a number past the int range is not clamped",
           by_id.get("big", {}).get("asText") == "3000000000",
@@ -1257,7 +1257,7 @@ def test_map_conditions_and_number_casts(c):
     nearest_condition = {"customOperatorName": "nearest", "field": "embedding",
                          "value": "#vector(1.0,0.0)", "k": 3}
     refused = aggregate(c, COLL_AGG, [{"type": "MAP", "operators": [
-        {"fieldName": "meta", "condition": nearest_condition}]}])
+        {"field": "meta", "condition": nearest_condition}]}])
     check_status("a ranking operator used as a MAP condition", refused, "ERROR")
     check("the refusal names the operator and its role",
           "nearest" in (refused.get("message") or "") and "MAP condition" in (refused.get("message") or ""),
@@ -1277,7 +1277,7 @@ def test_map_conditions_and_number_casts(c):
 
 def map_math(c, operation, operands, field="r"):
     steps = [{"type": "MAP", "operators": [
-        {"fieldName": field, "operator": {"type": operation, "operands": operands}}]}]
+        {"field": field, "operator": {"type": operation, "operands": operands}}]}]
     return (aggregate(c, COLL_MATH, steps).get("results") or [{}])[0].get(field)
 
 
@@ -1335,7 +1335,7 @@ def test_map_arithmetic(c):
     save(c, COLL_MATH, {"_id": "m2", "a": 10, "b": 2, "z": 0, "big": 3000000000, "nullField": None})
     save(c, COLL_MATH, {"_id": "m3", "b": 2, "z": 0, "big": 3000000000, "nullField": None})
     derive_avg = {"type": "MAP", "operators": [
-        {"fieldName": "derived", "operator": {"type": "AVG", "operands": ["a"]}}]}
+        {"field": "derived", "operator": {"type": "AVG", "operands": ["a"]}}]}
 
     derived = aggregate(c, COLL_MATH, [derive_avg]).get("results") or []
     missing_row = next((row for row in derived if row.get("_id") == "m3"), None)
@@ -1343,7 +1343,7 @@ def test_map_arithmetic(c):
           (missing_row or {}).get("derived", "absent") is None,
           detail=f"got {missing_row!r}")
 
-    sorted_after_map = aggregate(c, COLL_MATH, [derive_avg, {"type": "SORT", "fieldName": "derived",
+    sorted_after_map = aggregate(c, COLL_MATH, [derive_avg, {"type": "SORT", "field": "derived",
                                                              "ascending": True}])
     check_status("SORT after a MAP that answered null", sorted_after_map, "OK")
 
@@ -1361,7 +1361,7 @@ def test_map_arithmetic(c):
           detail=f"got {is_null_after_map.get('results')!r}")
 
     second_map = aggregate(c, COLL_MATH, [derive_avg, {"type": "MAP", "operators": [
-        {"fieldName": "plusOne", "operator": {"type": "SUM", "operands": ["derived", 1]}}]}])
+        {"field": "plusOne", "operator": {"type": "SUM", "operands": ["derived", 1]}}]}])
     check_status("a second MAP reading a null result", second_map, "OK")
 
 
@@ -1378,7 +1378,7 @@ def test_every_aggregate_response_is_strict_json(c):
         try:
             response = c.send({"type": "AGGREGATE", "project": PROJECT, "collection": COLL_MATH,
                                "pipeline": [{"type": "MAP", "operators": [
-                                   {"fieldName": "r", "operator": operator}]}]}, strict=True)
+                                   {"field": "r", "operator": operator}]}]}, strict=True)
             ok, detail = not response.get(bu.UNPARSED), json.dumps(response)
         except ValueError as failure:
             ok, detail = False, str(failure)
@@ -1388,14 +1388,14 @@ def test_every_aggregate_response_is_strict_json(c):
 def test_aggregation_steps(c):
     section("Aggregation steps (MAP / GROUP_BY / JOIN / COUNT / DISTINCT / LIMIT / SKIP / SORT)")
 
-    r = aggregate(c, COLL_AGG, [{"type": "MAP", "operators": [{"fieldName": "meta"}]}])
+    r = aggregate(c, COLL_AGG, [{"type": "MAP", "operators": [{"field": "meta"}]}])
     check_status("MAP remove-field (OK)", r, "OK")
     check("MAP keeps one row per input doc", len(r.get("results") or []) == 4)
     check("MAP removed the 'meta' field but kept 'name'",
                all(("meta" not in d and "name" in d) for d in (r.get("results") or [])),
                detail=f"first row={ (r.get('results') or [{}])[0] }")
 
-    r = aggregate(c, COLL_AGG, [{"type": "GROUP_BY", "fieldName": "age"}])
+    r = aggregate(c, COLL_AGG, [{"type": "GROUP_BY", "field": "age"}])
     check_status("GROUP_BY age (OK)", r, "OK")
     groups = {d.get("age"): len(d.get("group") or []) for d in (r.get("results") or [])}
     check("GROUP_BY age=25 has two members", groups.get(25) == 2, detail=f"groups={groups}")
@@ -1417,7 +1417,7 @@ def test_aggregation_steps(c):
     joined_ids = [d.get("_id") for d in ((r.get("results") or [{}])[0].get("joined") or [])]
     check("a joined array is in _id order", joined_ids == sorted(ordered_ids), detail=f"got {joined_ids}")
 
-    grouped = aggregate(c, COLL_JOIN_RIGHT, [{"type": "GROUP_BY", "fieldName": "key"}])
+    grouped = aggregate(c, COLL_JOIN_RIGHT, [{"type": "GROUP_BY", "field": "key"}])
     order_group = next((g for g in (grouped.get("results") or []) if g.get("key") == "kOrder"), {})
     group_ids = [d.get("_id") for d in (order_group.get("group") or [])]
     check("a GROUP_BY group is in _id order", group_ids == sorted(ordered_ids), detail=f"got {group_ids}")
@@ -1427,32 +1427,32 @@ def test_aggregation_steps(c):
     r = aggregate(c, COLL_AGG, [filter_step("active", "EQUALS", True), {"type": "COUNT"}])
     check_field("COUNT with filter", r, "results.0.count", 2)
 
-    r = aggregate(c, COLL_AGG, [{"type": "DISTINCT", "fieldName": "rating"}])
+    r = aggregate(c, COLL_AGG, [{"type": "DISTINCT", "field": "rating"}])
     check_status("DISTINCT on rating (OK)", r, "OK")
     distinct_ratings = sorted({d.get("rating") for d in (r.get("results") or [])})
     check("DISTINCT rating yields {2.0, 3.5, 4.5}", distinct_ratings == [2.0, 3.5, 4.5],
                detail=f"got={distinct_ratings}")
-    check_status("DISTINCT whole documents (no fieldName)",
+    check_status("DISTINCT whole documents (no field)",
           aggregate(c, COLL_AGG, [{"type": "DISTINCT"}]), "OK")
 
-    r = aggregate(c, COLL_AGG, [{"type": "SORT", "fieldName": "age", "ascending": True}])
+    r = aggregate(c, COLL_AGG, [{"type": "SORT", "field": "age", "ascending": True}])
     check("SORT ascending by age",
                [d.get("age") for d in (r.get("results") or [])] == [25, 25, 30, 40])
-    r = aggregate(c, COLL_AGG, [{"type": "SORT", "fieldName": "age", "ascending": False}])
+    r = aggregate(c, COLL_AGG, [{"type": "SORT", "field": "age", "ascending": False}])
     check("SORT descending by age",
                [d.get("age") for d in (r.get("results") or [])] == [40, 30, 25, 25])
 
-    r = aggregate(c, COLL_AGG, [{"type": "SORT", "fieldName": "active", "ascending": True}])
+    r = aggregate(c, COLL_AGG, [{"type": "SORT", "field": "active", "ascending": True}])
     check("SORT ascending by a boolean puts false first",
                [d.get("active") for d in (r.get("results") or [])] == [False, False, True, True])
-    r = aggregate(c, COLL_AGG, [{"type": "SORT", "fieldName": "active", "ascending": False}])
+    r = aggregate(c, COLL_AGG, [{"type": "SORT", "field": "active", "ascending": False}])
     check("SORT descending by a boolean puts true first",
                [d.get("active") for d in (r.get("results") or [])] == [True, True, False, False])
 
-    r = aggregate(c, COLL_AGG, [{"type": "SORT", "fieldName": "age", "ascending": True},
+    r = aggregate(c, COLL_AGG, [{"type": "SORT", "field": "age", "ascending": True},
                                    {"type": "LIMIT", "limit": 2}])
     check("LIMIT 2 truncates", len(r.get("results") or []) == 2)
-    r = aggregate(c, COLL_AGG, [{"type": "SORT", "fieldName": "age", "ascending": True},
+    r = aggregate(c, COLL_AGG, [{"type": "SORT", "field": "age", "ascending": True},
                                    {"type": "SKIP", "skip": 2}])
     check("SKIP 2 drops the first two", len(r.get("results") or []) == 2)
 
@@ -1465,7 +1465,7 @@ def test_aggregation_steps(c):
           aggregate(c, COLL_AGG, []), "OK")
 
     r = aggregate(c, COLL_AGG, [filter_step("active", "EQUALS", True),
-                                   {"type": "SORT", "fieldName": "age", "ascending": True},
+                                   {"type": "SORT", "field": "age", "ascending": True},
                                    {"type": "LIMIT", "limit": 1}])
     check_field("FILTER->SORT->LIMIT yields the youngest active user", r, "results.0._id", "a1")
 
@@ -1477,22 +1477,22 @@ def test_aggregation_steps_write_dotted_fields_nested(c):
     bulk_save(c, coll, [{"_id": "n1", "a": {"b": "x", "n": -2}}, {"_id": "n2", "a": {"b": "y", "n": 5}},
                         {"_id": "n3", "a": {"b": "x", "n": 7}}])
 
-    grouped = aggregate(c, coll, [{"type": "GROUP_BY", "fieldName": "a.b"}]).get("results") or []
+    grouped = aggregate(c, coll, [{"type": "GROUP_BY", "field": "a.b"}]).get("results") or []
     check("GROUP_BY a.b emits the key nested", sorted(str((g.get("a") or {}).get("b")) for g in grouped) == ["x", "y"]
           and all("a.b" not in g for g in grouped), detail=f"got {grouped}")
-    r = aggregate(c, coll, [{"type": "GROUP_BY", "fieldName": "a.b"}, filter_step("a.b", "EQUALS", "x")])
+    r = aggregate(c, coll, [{"type": "GROUP_BY", "field": "a.b"}, filter_step("a.b", "EQUALS", "x")])
     rows = r.get("results") or []
     check("a FILTER on the GROUP_BY key finds its group", len(rows) == 1 and len(rows[0].get("group") or []) == 2,
           detail=f"got {rows}")
 
-    r = aggregate(c, coll, [{"type": "DISTINCT", "fieldName": "a.b"},
-                            {"type": "SORT", "fieldName": "a.b", "ascending": False}])
+    r = aggregate(c, coll, [{"type": "DISTINCT", "field": "a.b"},
+                            {"type": "SORT", "field": "a.b", "ascending": False}])
     check("DISTINCT then SORT on a.b orders the nested keys",
           [(d.get("a") or {}).get("b") for d in (r.get("results") or [])] == ["y", "x"], detail=f"got {r}")
 
     r = aggregate(c, coll, [{"type": "MAP", "operators": [
-        {"fieldName": "a.abs", "operator": {"type": "ABS", "operand": "a.n"}},
-        {"fieldName": "a.b"}]}, filter_step("_id", "EQUALS", "n1")])
+        {"field": "a.abs", "operator": {"type": "ABS", "operand": "a.n"}},
+        {"field": "a.b"}]}, filter_step("_id", "EQUALS", "n1")])
     row = (r.get("results") or [{}])[0]
     check("MAP ADD_FIELD a.abs writes beside a.n", (row.get("a") or {}).get("abs") == 2, detail=f"got {row}")
     check("MAP REMOVE_FIELD a.b removes the nested key", "b" not in (row.get("a") or {}) and "a.abs" not in row,
@@ -1538,13 +1538,13 @@ def test_nested_paths_and_contains_on_scan_and_index(c):
             (ids, [filter_step("a.b.c", "NOT_EQUALS", 3)], ["p2", "p3"]),
         "IN a.b.c": (ids, [filter_step("a.b.c", "IN", [1, 2])], ["p2", "p3"]),
         "NOT_IN a.b.c": (ids, [filter_step("a.b.c", "NOT_IN", [1])], ["p1", "p3", "p4"]),
-        "SORT a.b.c descending": (ordered, [present, {"type": "SORT", "fieldName": "a.b.c", "ascending": False}],
+        "SORT a.b.c descending": (ordered, [present, {"type": "SORT", "field": "a.b.c", "ascending": False}],
                                   ["p1", "p4", "p3", "p2"]),
-        "SORT a.b.c ascending + LIMIT 2": (ordered, [present, {"type": "SORT", "fieldName": "a.b.c",
+        "SORT a.b.c ascending + LIMIT 2": (ordered, [present, {"type": "SORT", "field": "a.b.c",
                                                                "ascending": True}, {"type": "LIMIT", "limit": 2}],
                                            ["p2", "p3"]),
-        "GROUP_BY a.b.c": (nested_keys, [{"type": "GROUP_BY", "fieldName": "a.b.c"}], [1, 2, 3]),
-        "DISTINCT a.b.c": (nested_keys, [{"type": "DISTINCT", "fieldName": "a.b.c"}], [1, 2, 3]),
+        "GROUP_BY a.b.c": (nested_keys, [{"type": "GROUP_BY", "field": "a.b.c"}], [1, 2, 3]),
+        "DISTINCT a.b.c": (nested_keys, [{"type": "DISTINCT", "field": "a.b.c"}], [1, 2, 3]),
     }
     for name, (run, steps, expected) in queries.items():
         got = run(steps)
@@ -1613,7 +1613,7 @@ def test_analyze(c):
     check("no-match analyze returns an empty results list",
                (r.get("results") or []) == [], detail=f"results={r.get('results')}")
 
-    r = analyze(c, coll, [{"type": "SORT", "fieldName": "age", "ascending": True},
+    r = analyze(c, coll, [{"type": "SORT", "field": "age", "ascending": True},
                              filter_step("name", "EQUALS", "alice")])
     check("suggests moving a non-leading FILTER to the top of the pipeline",
                any("move it to the top" in sug for sug in (bu.dig(r, "analyzeResult.suggestions") or [])),
@@ -1645,7 +1645,7 @@ def test_index_ops(c):
                ids_of(aggregate(c, "idx_coll", [filter_step("email", "EQUALS", "a@x.io")])) == ["i1"])
 
     check_status("REINDEX a specific field", reindex(c, "idx_coll", ["email"]), "OK")
-    check_status("REINDEX all fields (omit fieldNames)", reindex(c, "idx_coll"), "OK")
+    check_status("REINDEX all fields (omit fields)", reindex(c, "idx_coll"), "OK")
     check("Query is correct after REINDEX",
                ids_of(aggregate(c, "idx_coll", [filter_step("email", "EQUALS", "b@x.io")])) == ["i2"])
 
@@ -1676,7 +1676,7 @@ def test_index_ops(c):
 
 
 def create_indexes(c, coll, fields, project=PROJECT) -> dict:
-    return c.send({"type": "CREATE_INDEX", "project": project, "collection": coll, "fieldNames": fields})
+    return c.send({"type": "CREATE_INDEX", "project": project, "collection": coll, "fields": fields})
 
 
 def registered_indexes(c, coll, project=PROJECT) -> list:
@@ -1686,13 +1686,13 @@ def registered_indexes(c, coll, project=PROJECT) -> list:
 
 
 def test_create_index_field_names(c):
-    section("CREATE_INDEX with fieldNames builds several indexes in one request")
+    section("CREATE_INDEX with fields builds several indexes in one request")
     create_coll(c, "multi_idx")
     bulk_save(c, "multi_idx", [{"_id": f"p{i}", "sku": f"s{i}", "color": ("red", "blue", "green")[i % 3],
                                 "price": i} for i in range(40)])
-    check_status("CREATE_INDEX fieldName color still works", create_index(c, "multi_idx", "color"), "OK")
+    check_status("CREATE_INDEX field color still works", create_index(c, "multi_idx", "color"), "OK")
     reply = create_indexes(c, "multi_idx", ["color", "sku", "price"])
-    check_status("CREATE_INDEX fieldNames [color, sku, price]", reply, "OK")
+    check_status("CREATE_INDEX fields [color, sku, price]", reply, "OK")
     check("the already registered color is skipped, not rebuilt",
           "already existed for field: color" in (reply.get("message") or ""), str(reply))
     check("all three fields are registered", registered_indexes(c, "multi_idx") == ["color", "price", "sku"],
@@ -1705,26 +1705,26 @@ def test_create_index_field_names(c):
     analyzed = analyze(c, "multi_idx", [filter_step("sku", "EQUALS", "s3")])
     check("a field built by the multi-field request is used by the planner",
           "sku" in (analyzed.get("analyzeResult") or {}).get("indexesUsed", []), str(analyzed.get("analyzeResult")))
-    check_code("an empty fieldNames -> 400-1", create_indexes(c, "multi_idx", []), "ERROR", "400-1")
+    check_code("an empty fields -> 400-1", create_indexes(c, "multi_idx", []), "ERROR", "400-1")
     check_code("one invalid name refuses the whole request -> 400-1",
                create_indexes(c, "multi_idx", ["tier", "a b"]), "ERROR", "400-1")
     check_code("a case-colliding pair refuses the whole request -> 409-11",
                create_indexes(c, "multi_idx", ["tier", "TIER"]), "ERROR", "409-11")
     check("neither refused request built tier", "tier" not in registered_indexes(c, "multi_idx"))
-    check_status("CREATE_INDEX fieldNames of registered fields stays idempotent",
+    check_status("CREATE_INDEX fields of registered fields stays idempotent",
                  create_indexes(c, "multi_idx", ["sku", "price"]), "OK")
     started = time.monotonic()
     huge = create_indexes(c, "multi_idx", [f"f{i}" for i in range(100_000)])
     elapsed = time.monotonic() - started
-    check_code("100k fieldNames are refused -> 400-42", huge, "ERROR", "400-42")
-    check("the 100k fieldNames refusal answers quickly", elapsed < 5.0, f"{elapsed:.2f}s")
+    check_code("100k fields are refused -> 400-42", huge, "ERROR", "400-42")
+    check("the 100k fields refusal answers quickly", elapsed < 5.0, f"{elapsed:.2f}s")
     check("the collection keeps answering after the huge request",
           len(ids_of(aggregate(c, "multi_idx", [filter_step("sku", "EQUALS", "s7")]))) == 1)
     drop_coll(c, "multi_idx")
 
 
 def create_unique_index(c, coll, name, project=PROJECT) -> dict:
-    return c.send({"type": "CREATE_INDEX", "project": project, "collection": coll, "fieldName": name,
+    return c.send({"type": "CREATE_INDEX", "project": project, "collection": coll, "field": name,
                    "unique": True})
 
 
@@ -1772,7 +1772,7 @@ def test_unique_indexes(c):
     check_status("and is made unique once they are gone", create_unique_index(c, coll, "email"), "OK")
     check("the promoted index is unique", unique_indexes(c, coll) == ["email"], str(unique_indexes(c, coll)))
     check_code("unique with two index names -> 400-1", c.send({
-        "type": "CREATE_INDEX", "project": PROJECT, "collection": coll, "fieldNames": ["a", "b"],
+        "type": "CREATE_INDEX", "project": PROJECT, "collection": coll, "fields": ["a", "b"],
         "unique": True}), "ERROR", "400-1")
     drop_coll(c, coll)
 
@@ -1809,13 +1809,13 @@ def test_compound_indexes(c):
 
 
 def text_index_request(c, op, coll, field, project=PROJECT, **extra) -> dict:
-    payload = {"type": op, "project": project, "collection": coll, "fieldName": field, "text": True}
+    payload = {"type": op, "project": project, "collection": coll, "field": field, "text": True}
     payload.update(extra)
     return c.send(payload)
 
 
 def reindex_fields(c, coll, *fields, project=PROJECT) -> dict:
-    return c.send({"type": "REINDEX", "project": project, "collection": coll, "fieldNames": list(fields)})
+    return c.send({"type": "REINDEX", "project": project, "collection": coll, "fields": list(fields)})
 
 
 def collection_stats(c, coll, project=PROJECT) -> dict:
@@ -1884,7 +1884,7 @@ def test_text_index(c):
     check("and leaves the field index", stats.get("indexes") == ["title"] and stats.get("textIndexes") == [],
           detail=str(stats))
     check_status("DROP_INDEX drops the field index", c.send({"type": "DROP_INDEX", "project": PROJECT,
-                                                              "collection": coll, "fieldName": "title"}), "OK")
+                                                              "collection": coll, "field": "title"}), "OK")
     missing = reindex_fields(c, coll, "title")
     check("REINDEX of a field without indexes -> 404-6 naming the field", missing.get("errorCode") == "404-6"
           and (missing.get("message") or "").endswith(": title"), detail=str(missing))
@@ -1893,7 +1893,7 @@ def test_text_index(c):
     check_code("text with unique -> 400-1", text_index_request(c, "CREATE_INDEX", coll, "title", unique=True),
                "ERROR", "400-1")
     check_code("text on two fields -> 400-1", c.send({
-        "type": "CREATE_INDEX", "project": PROJECT, "collection": coll, "fieldNames": ["a", "b"],
+        "type": "CREATE_INDEX", "project": PROJECT, "collection": coll, "fields": ["a", "b"],
         "text": True}), "ERROR", "400-1")
     check_code("text on a compound name -> 400-1", text_index_request(c, "CREATE_INDEX", coll, "a,b"),
                "ERROR", "400-1")
@@ -1906,9 +1906,9 @@ def test_flows(c):
     section("Multi-operation flows (save -> update -> verify)")
 
     save(c, COLL_FLOWS, {"_id": "f1", "status": "new"})
-    check_field("Initial value is 'new'", find_by_id(c, COLL_FLOWS, "f1"), "object.status", "new")
+    check_field("Initial value is 'new'", find_by_id(c, COLL_FLOWS, "f1"), "document.status", "new")
     save(c, COLL_FLOWS, {"_id": "f1", "status": "done"})
-    check_field("Value updated to 'done'", find_by_id(c, COLL_FLOWS, "f1"), "object.status", "done")
+    check_field("Value updated to 'done'", find_by_id(c, COLL_FLOWS, "f1"), "document.status", "done")
     check_field("Upsert did not insert a duplicate (count==1)",
                 aggregate(c, COLL_FLOWS, [filter_step("status", "EQUALS", "done"), {"type": "COUNT"}]),
                 "results.0.count", 1)
@@ -1917,7 +1917,7 @@ def test_flows(c):
     big = "y" * 4096
     save(c, COLL_FLOWS, {"_id": "grow", "payload": big})
     check_field("Grow-update reads back the larger value",
-                find_by_id(c, COLL_FLOWS, "grow"), "object.payload", big)
+                find_by_id(c, COLL_FLOWS, "grow"), "document.payload", big)
 
     create_index(c, COLL_FLOWS, "status")
     wait_for_index(c, COLL_FLOWS, "status")
@@ -1934,12 +1934,12 @@ def test_flows(c):
     delete(c, COLL_FLOWS, "dr")
     check_code("Deleted doc is gone -> 404-2", find_by_id(c, COLL_FLOWS, "dr"), "NOT_FOUND", "404-2")
     save(c, COLL_FLOWS, {"_id": "dr", "v": 2})
-    check_field("Re-created doc reads back", find_by_id(c, COLL_FLOWS, "dr"), "object.v", 2)
+    check_field("Re-created doc reads back", find_by_id(c, COLL_FLOWS, "dr"), "document.v", 2)
 
     bulk_save(c, COLL_FLOWS, [{"_id": f"bu_{i}", "v": "short"} for i in range(4)])
     bulk_save(c, COLL_FLOWS, [{"_id": f"bu_{i}", "v": f"updated-longer-value-{i}"} for i in range(4)])
     bad = sum(1 for i in range(4)
-              if bu.dig(find_by_id(c, COLL_FLOWS, f"bu_{i}"), "object.v") != f"updated-longer-value-{i}")
+              if bu.dig(find_by_id(c, COLL_FLOWS, f"bu_{i}"), "document.v") != f"updated-longer-value-{i}")
     check("Bulk update reads back intact for every doc", bad == 0, detail=f"{bad}/4 stale")
 
 
@@ -2138,7 +2138,7 @@ def test_names_that_do_not_exist_answer_as_before(c):
     check_status("CREATE_COLLECTION of a name asked about while it did not exist", create_coll(c, reborn), "OK")
     check_code("its GET_SCHEMA now answers no schema -> 404-12", get_schema(c, reborn), "NOT_FOUND", "404-12")
     check_status("SAVE into it", save(c, reborn, {"_id": "a", "v": 1}), "OK")
-    check_field("FIND_BY_ID reads the saved document", find_by_id(c, reborn, "a"), "object.v", 1)
+    check_field("FIND_BY_ID reads the saved document", find_by_id(c, reborn, "a"), "document.v", 1)
     schema = {"type": "object", "required": ["_id"]}
     check_status("SAVE_SCHEMA on it", c.send({"type": "SAVE_SCHEMA", "project": PROJECT,
                                               "collection": reborn, "schema": schema}), "OK")
@@ -2220,7 +2220,7 @@ def test_join_then_map_on_a_shared_group_stays_small(c):
         bulk_save(c, COLL_SHARED_LEFT, [{"_id": f"l{i:04d}", "key": "shared"} for i in range(start, start + 500)])
     join = {"type": "JOIN", "joinCollection": COLL_SHARED_RIGHT, "localField": "key", "remoteField": "key",
             "asField": "j"}
-    add_x = {"type": "MAP", "operators": [{"fieldName": "x", "operator": {"type": "CONCAT", "operands": ["-x"]}}]}
+    add_x = {"type": "MAP", "operators": [{"field": "x", "operator": {"type": "CONCAT", "operands": ["-x"]}}]}
 
     r = aggregate(c, COLL_SHARED_LEFT, [join, add_x, {"type": "COUNT"}])
     check_field("2000 rows sharing a 100KB group, then MAP, then COUNT", r, "results.0.count", 2000)
@@ -2242,23 +2242,23 @@ def test_map_remove_of_a_large_group_stays_small(c):
     for start in range(0, 3000, 500):
         bulk_save(c, COLL_GROUPED, [{"_id": f"g{i:04d}", "kind": f"k{i % 3}", "payload": payload,
                                      "nested": {"keep": i, "drop": "x"}} for i in range(start, start + 500)])
-    group = {"type": "GROUP_BY", "fieldName": "kind"}
+    group = {"type": "GROUP_BY", "field": "kind"}
     size_then_remove = {"type": "MAP", "operators": [
-        {"fieldName": "size", "operator": {"type": "SIZE", "operand": "group"}}, {"fieldName": "group"}]}
+        {"field": "size", "operator": {"type": "SIZE", "operand": "group"}}, {"field": "group"}]}
 
-    r = aggregate(c, COLL_GROUPED, [group, size_then_remove, {"type": "SORT", "fieldName": "kind",
+    r = aggregate(c, COLL_GROUPED, [group, size_then_remove, {"type": "SORT", "field": "kind",
                                                                "ascending": True}])
     rows = r.get("results") or []
     check("each group row carries its size and no group",
           [(row.get("kind"), row.get("size"), "group" in row) for row in rows]
           == [("k0", 1000, False), ("k1", 1000, False), ("k2", 1000, False)], detail=f"rows={rows}")
 
-    removed = aggregate(c, COLL_GROUPED, [{"type": "MAP", "operators": [{"fieldName": "nested.drop"}]},
+    removed = aggregate(c, COLL_GROUPED, [{"type": "MAP", "operators": [{"field": "nested.drop"}]},
                                           {"type": "LIMIT", "limit": 5}])
     check("a nested REMOVE drops only that leaf",
           all(row.get("nested") == {"keep": row["nested"]["keep"]} for row in removed.get("results") or []),
           detail=f"{(removed.get('results') or [])[:1]}")
-    again = aggregate(c, COLL_GROUPED, [group, {"type": "SORT", "fieldName": "kind", "ascending": True}])
+    again = aggregate(c, COLL_GROUPED, [group, {"type": "SORT", "field": "kind", "ascending": True}])
     check("the grouped documents are untouched afterwards",
           [len(row.get("group") or []) for row in again.get("results") or []] == [1000, 1000, 1000]
           and all(member.get("nested", {}).get("drop") == "x" and member.get("payload") == payload
@@ -2271,7 +2271,7 @@ def test_aggregate_output_over_budget_is_400_36(c):
     create_coll(c, COLL_BUDGET)
     for start in range(0, 5000, 1000):
         bulk_save(c, COLL_BUDGET, [{"_id": f"b{i:04d}"} for i in range(start, start + 1000)])
-    big_concat = {"type": "MAP", "operators": [{"fieldName": "big", "operator": {
+    big_concat = {"type": "MAP", "operators": [{"field": "big", "operator": {
         "type": "CONCAT", "operands": ["-" + "a" * 800_000, "-b"]}}]}
 
     started = time.time()
@@ -2332,8 +2332,8 @@ def test_a_request_pipelined_after_a_large_one_is_not_lost(c):
     c.s.sendall(lookup[half:] + b"\n")
     second = c.recv(timeout=30) or {}
     check_code("the large aggregate is answered with no results", first, "NOT_FOUND", "404-3")
-    check_field("the pipelined lookup is answered whole", second, "object.v", 7)
-    check_field("the connection still answers afterwards", find_by_id(c, COLL_CRUD, "pipelined"), "object.v", 7)
+    check_field("the pipelined lookup is answered whole", second, "document.v", 7)
+    check_field("the connection still answers afterwards", find_by_id(c, COLL_CRUD, "pipelined"), "document.v", 7)
 
 
 def test_a_large_document_round_trips(c):
@@ -2344,11 +2344,11 @@ def test_a_large_document_round_trips(c):
           str(len(json.dumps(document))))
     check_status("the large document is saved", save(c, COLL_CRUD, document), "OK")
     check("the large document reads back unchanged",
-          find_by_id(c, COLL_CRUD, "large_doc").get("object") == document)
+          find_by_id(c, COLL_CRUD, "large_doc").get("document") == document)
     document["blob"] = "y" * 60_000
     check_status("the large document is updated in place", save(c, COLL_CRUD, document), "OK")
     check("the updated large document reads back unchanged",
-          find_by_id(c, COLL_CRUD, "large_doc").get("object") == document)
+          find_by_id(c, COLL_CRUD, "large_doc").get("document") == document)
     check_status("the large document is deleted", delete(c, COLL_CRUD, "large_doc"), "OK")
 
 
@@ -2372,7 +2372,7 @@ def mixed_scanner(stop: threading.Event, answers: list) -> None:
     with Conn() as s:
         s.authenticate(ADMIN_USERNAME, ADMIN_PASSWORD)
         while not stop.is_set():
-            r = aggregate(s, COLL_MIXED, [{"type": "GROUP_BY", "fieldName": "cat"}, {"type": "COUNT"}])
+            r = aggregate(s, COLL_MIXED, [{"type": "GROUP_BY", "field": "cat"}, {"type": "COUNT"}])
             answers.append(bu.dig(r, "results.0.count"))
 
 
@@ -2380,7 +2380,7 @@ def mixed_point_reads(c) -> list:
     wrong = []
     cold = 5000 + (int(time.time() * 1000) % 5000)
     found = find_by_id(c, COLL_MIXED, f"k{cold:05d}")
-    if bu.dig(found, "object.n") != cold:
+    if bu.dig(found, "document.n") != cold:
         wrong.append(f"FIND_BY_ID k{cold:05d}: {found}")
     limited = aggregate(c, COLL_MIXED, [filter_step("cat", "EQUALS", "c7"), {"type": "LIMIT", "limit": 5}])
     rows = limited.get("results") or []
@@ -2425,7 +2425,7 @@ def test_point_reads_answer_beside_a_long_scan_and_writers(c):
     check("every GROUP_BY saw each group once", groups != [] and all(count == MIXED_CATS for count in groups),
           detail=f"{[count for count in groups if count != MIXED_CATS][:5]} of {len(groups)}")
     stale = [doc_id for doc_id, version in last.items()
-             if bu.dig(find_by_id(c, COLL_MIXED, doc_id), "object.v") != version]
+             if bu.dig(find_by_id(c, COLL_MIXED, doc_id), "document.v") != version]
     check("the last write of each hot document is what FIND_BY_ID reads", stale == [], detail=f"{stale[:5]}")
     drop_coll(c, COLL_MIXED)
 
@@ -2442,7 +2442,7 @@ def test_distinct_without_field_unchanged(c):
     bulk_save(c, COLL_DISTINCT, [{"_id": f"e{i:02d}", **body} for i, body in enumerate(bodies)])
 
     r = aggregate(c, COLL_DISTINCT, [filter_step("n", "GREATER_THAN_EQUALS", 0),
-                                     {"type": "MAP", "operators": [{"fieldName": "n"}]}, {"type": "DISTINCT"}])
+                                     {"type": "MAP", "operators": [{"field": "n"}]}, {"type": "DISTINCT"}])
     check_status("DISTINCT after MAP (OK)", r, "OK")
     rows = r.get("results") or []
     check("four distinct bodies, none carrying _id",
@@ -2451,7 +2451,7 @@ def test_distinct_without_field_unchanged(c):
     check("the distinct bodies are the expected ones", sorted(canonical(row) for row in rows) == expected,
           detail=f"rows={rows}")
 
-    r = aggregate(c, COLL_DISTINCT, [{"type": "SORT", "fieldName": "_id", "ascending": True},
+    r = aggregate(c, COLL_DISTINCT, [{"type": "SORT", "field": "_id", "ascending": True},
                                      {"type": "DISTINCT"}])
     rows = r.get("results") or []
     check("whole-document DISTINCT keeps every row whose body differs", len(rows) == 44, detail=f"got {len(rows)}")
@@ -2460,7 +2460,7 @@ def test_distinct_without_field_unchanged(c):
           and [row.get("kind") for row in rows[40:]] == ["k0", "k1", "k2", "k3"], detail=f"rows={rows[38:]}")
 
     found = find_by_id(c, COLL_DISTINCT, "d00")
-    check_field("the source document still carries its _id", found, "object._id", "d00")
+    check_field("the source document still carries its _id", found, "document._id", "d00")
     drop_coll(c, COLL_DISTINCT)
 
 

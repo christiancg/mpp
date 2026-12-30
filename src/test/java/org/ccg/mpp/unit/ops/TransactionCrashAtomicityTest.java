@@ -71,7 +71,7 @@ public class TransactionCrashAtomicityTest {
         final var transaction = new Transaction(UUID.randomUUID(), UUID.randomUUID());
         for (final var id : ids) {
             final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-            request.setObject(document(id));
+            request.setDocument(document(id));
             request.set_id(id);
             TransactionOperationHelper.bufferSave(request, transaction);
         }
@@ -105,7 +105,7 @@ public class TransactionCrashAtomicityTest {
         TransactionOperationHelper.start(clientId);
         final var transaction = clientTracker.getActiveTransaction(clientId);
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObject(document("fenced"));
+        request.setDocument(document("fenced"));
         request.set_id("fenced");
         TransactionOperationHelper.bufferSave(request, transaction);
         final var corrupt = new org.ccg.mpp.data.admin.AdminTransactionEntry(transaction.getTransactionId().toString(),

@@ -169,13 +169,13 @@ def test_buffer_and_path(conn: bu.Conn, project: str, collection: str):
                   " return { ...document, encoded: Buffer.from(document.text).toString('base64') }; }"}), "OK")
     check_status("a before trigger that uses Buffer", conn.send({
         "type": "SAVE_TRIGGER", "project": project, "collection": collection, "name": "fs_encode",
-        "events": ["CREATED", "UPDATED"], "procedureName": "fs_encode_trigger", "timing": "before"}), "OK")
+        "events": ["CREATED", "UPDATED"], "procedureName": "fs_encode_trigger", "timing": "BEFORE"}), "OK")
     check_status("save through the before trigger", conn.send({
         "type": "SAVE", "project": project, "collection": collection,
-        "object": {"_id": "buf1", "text": "hi there"}}), "OK")
+        "document": {"_id": "buf1", "text": "hi there"}}), "OK")
     check_field("the before trigger encoded it", conn.send({"type": "FIND_BY_ID", "project": project,
                                                   "collection": collection, "_id": "buf1"}),
-                "object.encoded", "aGkgdGhlcmU=")
+                "document.encoded", "aGkgdGhlcmU=")
     check_status("drop the before trigger", conn.send({"type": "DELETE_TRIGGER", "project": project,
                                              "collection": collection, "name": "fs_encode"}), "OK")
 

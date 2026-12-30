@@ -51,7 +51,7 @@ public class AggregateDeadlineOverlayTest {
             objects.add(document);
         }
         final var bulk = new BulkSaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        bulk.setObjects(objects);
+        bulk.setDocuments(objects);
         assertEquals(OperationStatus.OK, IocContainer.get(OperationProcessor.class).processMessage(bulk).getStatus());
         clientId = clientTracker.registerForwardedClient("admin");
     }
@@ -71,7 +71,7 @@ public class AggregateDeadlineOverlayTest {
         final var document = new JsonObject();
         document.addProperty("_id", "buffered");
         document.addProperty("n", -1);
-        buffered.setObject(document);
+        buffered.setDocument(document);
         buffered.set_id("buffered");
         final var transaction = clientTracker.getActiveTransaction(clientId);
         assertEquals(OperationStatus.OK, TransactionOperationHelper.bufferSave(buffered, transaction).getStatus());

@@ -253,7 +253,7 @@ def dig(response: dict, path: str):
 
 
 def increment(field: str, by: float) -> dict:
-    return {"fieldName": field, "operator": {"type": "SUM", "operands": [field, by]}}
+    return {"field": field, "operator": {"type": "SUM", "operands": [field, by]}}
 
 
 def change_fields(conn, project: str, coll: str, target: str | dict, entries: list | None = None,

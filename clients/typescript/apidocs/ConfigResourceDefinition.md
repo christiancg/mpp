@@ -1,10 +1,10 @@
 # ConfigResourceDefinition
 
-A `config` resource to save: a JSON value every script of the project reads.
+A `CONFIG` resource to save: a JSON value every script of the project reads.
 
 ## kind
 
-`config`.
+`CONFIG`.
 
 ## value
 

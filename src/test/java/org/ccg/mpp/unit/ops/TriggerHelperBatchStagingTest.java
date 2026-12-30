@@ -98,7 +98,7 @@ public class TriggerHelperBatchStagingTest {
             objects.add(object);
         }
         final var request = new BulkSaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObjects(objects);
+        request.setDocuments(objects);
         return request;
     }
 

@@ -71,7 +71,7 @@ class MppEngine(Engine):
         self._ok(self._send({"type": "CREATE_PROJECT", "project": PROJECT}))
         self._ok(self._request("CREATE_COLLECTION"))
         for field in INDEXED_FIELDS:
-            self._ok(self._request("CREATE_INDEX", fieldName=field))
+            self._ok(self._request("CREATE_INDEX", field=field))
 
     def bulk_insert(self, docs: list) -> None:
         self._ok(self._request("BULK_SAVE", objects=docs))
@@ -81,7 +81,7 @@ class MppEngine(Engine):
 
     def get(self, key: str) -> Optional[dict]:
         response = self._request("FIND_BY_ID", _id=key)
-        return response.get("object") if response.get("status") == "OK" else None
+        return response.get("document") if response.get("status") == "OK" else None
 
     def update(self, doc: dict) -> bool:
         self._ok(self._request("SAVE", object=doc))
@@ -98,7 +98,7 @@ class MppEngine(Engine):
         between = {"conjunctionType": "AND", "operators": [_filter("price", "GREATER_THAN_EQUALS", low),
                                                            _filter("price", "SMALLER_THAN", high)]}
         return self._aggregate({"type": "FILTER", "operator": between},
-                               {"type": "SORT", "fieldName": "price", "ascending": True},
+                               {"type": "SORT", "field": "price", "ascending": True},
                                {"type": "LIMIT", "limit": limit})
 
     def count_range(self, low: float) -> int:

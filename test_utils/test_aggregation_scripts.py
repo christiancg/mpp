@@ -48,7 +48,7 @@ def script_filter(source: str) -> dict:
 
 
 def script_map(field: str, source: str, condition=None) -> dict:
-    operator = {"fieldName": field, "operator": {"type": "SCRIPT", "script": source}}
+    operator = {"field": field, "operator": {"type": "SCRIPT", "script": source}}
     if condition is not None:
         operator["condition"] = condition
     return {"type": "MAP", "operators": [operator]}
@@ -89,11 +89,11 @@ def setup_data(conn: Conn):
     entries = [{"_id": f"o{i}", "price": i * 10, "qty": i, "sku": f"sku-{i % 3}"}
                for i in range(1, DOCUMENT_COUNT + 1)]
     check_status("bulk save orders",
-                 conn.send({"type": "BULK_SAVE", "project": PROJECT, "collection": COLL, "objects": entries}),
+                 conn.send({"type": "BULK_SAVE", "project": PROJECT, "collection": COLL, "documents": entries}),
                  "OK")
     check_status("index price",
                  conn.send({"type": "CREATE_INDEX", "project": PROJECT, "collection": COLL,
-                            "fieldName": "price"}), "OK")
+                            "field": "price"}), "OK")
     check_status("create reader",
                  conn.send({"type": "CREATE_USER", "username": READER, "password": USER_PASSWORD,
                             "admin": False, "projectPermissions": {PROJECT: "READ"}}), "OK")
@@ -149,8 +149,8 @@ def test_map_script_sees_a_stable_document(conn: Conn):
             return seen;
         };"""
     step = {"type": "MAP", "operators": [
-        {"fieldName": "info", "operator": {"type": "SCRIPT", "script": "export default (doc) => ({ seen: doc._id });"}},
-        {"fieldName": "info.prev", "operator": {"type": "SCRIPT", "script": remember}}]}
+        {"field": "info", "operator": {"type": "SCRIPT", "script": "export default (doc) => ({ seen: doc._id });"}},
+        {"field": "info.prev", "operator": {"type": "SCRIPT", "script": remember}}]}
     response = conn.aggregate([step])
     check_status("the two-operator MAP runs", response, "OK")
     kept = [row.get("info", {}).get("prev") for row in results(response)]
@@ -209,12 +209,12 @@ def test_reduce(conn: Conn):
           results(conn.aggregate(fold_ids))[0].get("folded") == expected_order, "the remembered order drifted")
     save = {"type": "SAVE", "project": PROJECT, "collection": COLL}
     check_status("insert a document that sorts first",
-                 conn.send({**save, "object": {"_id": "o0", "price": 0, "qty": 0, "sku": "none"}}), "OK")
+                 conn.send({**save, "document": {"_id": "o0", "price": 0, "qty": 0, "sku": "none"}}), "OK")
     check("the fold sees the insert in its place",
           results(conn.aggregate(fold_ids))[0].get("folded") == "|o0" + expected_order,
           f"got {results(conn.aggregate(fold_ids))[0].get('folded')!r}")
     check_status("update an existing document",
-                 conn.send({**save, "object": {"_id": "o1", "price": 10, "qty": 1, "sku": "sku-1"}}), "OK")
+                 conn.send({**save, "document": {"_id": "o1", "price": 10, "qty": 1, "sku": "sku-1"}}), "OK")
     check("the fold still answers in (page, _id) order after an update",
           results(conn.aggregate(fold_ids))[0].get("folded") == "|o0" + expected_order,
           f"got {results(conn.aggregate(fold_ids))[0].get('folded')!r}")
@@ -229,7 +229,7 @@ def test_reduce(conn: Conn):
           results(kept)[0].get("patched") == -DOCUMENT_COUNT
           and results(conn.aggregate(fold_ids))[0].get("folded") == expected_order, f"got {results(kept)}")
 
-    distinct = conn.aggregate([{"type": "DISTINCT", "fieldName": "sku"},
+    distinct = conn.aggregate([{"type": "DISTINCT", "field": "sku"},
                                reduce_step("export default (acc, row) => acc + '|' + row.sku;", "", "skus")])
     check("a fold after DISTINCT enumerates its rows in a defined order",
           results(distinct)[0].get("skus") == "|sku-0|sku-1|sku-2", f"got {results(distinct)}")

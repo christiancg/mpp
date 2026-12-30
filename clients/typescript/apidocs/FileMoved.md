@@ -10,6 +10,6 @@ The new path.
 
 The version at the new path.
 
-## moved
+## movedCount
 
 How many files and directories moved: 0 when the source was already at the target.

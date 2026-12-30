@@ -43,6 +43,6 @@ public sealed class Entrypoints
         var reply = await _context.Channel
             .SendAsync(Operation.CloseLiveStreams, ScriptRequestEncoder.CloseLiveStreams(_project, entrypointName), ct)
             .ConfigureAwait(false);
-        return ResponseDecoder.WholeOf(reply["closed"]) ?? 0;
+        return ResponseDecoder.WholeOf(reply["closedCount"]) ?? 0;
     }
 }

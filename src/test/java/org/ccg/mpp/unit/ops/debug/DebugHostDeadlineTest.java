@@ -34,7 +34,7 @@ public class DebugHostDeadlineTest {
         send(admin, new SaveProcedureRequest(TestGlobals.PROJECT, "dbgtrigger", BEFORE_TRIGGER));
         final var trigger = new SaveTriggerRequest(TestGlobals.PROJECT, TestGlobals.COLL, "dbgbefore",
                 List.of("CREATED", "UPDATED"), "dbgtrigger");
-        trigger.setTiming("before");
+        trigger.setTiming("BEFORE");
         assertEquals(OperationStatus.OK, send(admin, trigger).getStatus());
     }
 
@@ -58,7 +58,7 @@ public class DebugHostDeadlineTest {
         final var document = new JsonObject();
         document.addProperty("_id", "dbg-1");
         document.addProperty("qty", 2);
-        save.setObject(document);
+        save.setDocument(document);
 
         final var write = CompletableFuture.supplyAsync(() -> send(writer, save));
         final var stopped = debugger.frames().nextEvent("stopped");

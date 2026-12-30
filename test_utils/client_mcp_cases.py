@@ -204,31 +204,31 @@ def test_new_app_end_to_end(cwd: str, port: int, http_port: int):
             "project": PROJECT, "collection": "todos",
             "schema": {"type": "object", "required": ["title"], "properties": {"title": {"type": "string"}}}}))
         check_tool_ok("create_index", mcp.call("create_index", {"project": PROJECT, "collection": "todos",
-                                                                "fieldNames": ["title", "done"]}))
+                                                                "fields": ["title", "done"]}))
         check_tool_ok("bulk_save", mcp.call("bulk_save", {
             "project": PROJECT, "collection": "todos",
-            "objects": [{"_id": "t1", "title": "write", "done": False}, {"_id": "t2", "title": "ship", "done": True}]}))
+            "documents": [{"_id": "t1", "title": "write", "done": False}, {"_id": "t2", "title": "ship", "done": True}]}))
         check_tool_refused("bulk_save with failOnUpdate refuses an existing id",
                            mcp.call("bulk_save", {"project": PROJECT, "collection": "todos",
                                                   "failOnUpdate": True,
-                                                  "objects": [{"_id": "t1", "title": "x"}]}), "409-18")
+                                                  "documents": [{"_id": "t1", "title": "x"}]}), "409-18")
         rows = wire(mcp.call("aggregate", {"project": PROJECT, "collection": "todos", "pipeline": [
             {"type": "FILTER", "operator": {"fieldOperatorType": "EQUALS", "field": "done", "value": True}}]}))
         check("aggregate finds the done todo", [r["_id"] for r in rows.get("results", [])] == ["t2"], detail=str(rows))
         check_tool_refused("the schema refuses a todo without a title",
                            mcp.call("save", {"project": PROJECT, "collection": "todos",
-                                             "object": {"_id": "t3"}}), "400-")
+                                             "document": {"_id": "t3"}}), "400-")
         changed = wire(mcp.call("save", {"project": PROJECT, "collection": "todos", "_id": "t1",
-                                         "set": [{"fieldName": "seen", "operator": {"type": "SUM",
+                                         "set": [{"field": "seen", "operator": {"type": "SUM",
                                                                                     "operands": ["seen", 1]}}]}))
         check("save changes one field of a document", changed.get("updatedCount") == 1, detail=str(changed))
         check_tool_refused("a sum over text is refused",
                            mcp.call("save", {"project": PROJECT, "collection": "todos", "_id": "t1",
-                                             "set": [{"fieldName": "title", "operator": {
+                                             "set": [{"field": "title", "operator": {
                                                  "type": "SUM", "operands": ["title", 1]}}]}), "400-60")
         found = wire(mcp.call("find_by_id", {"project": PROJECT, "collection": "todos", "_id": "t1"}))
         check("and the document keeps its other fields",
-              found.get("object") == {"_id": "t1", "title": "write", "done": False, "seen": 1}, detail=str(found))
+              found.get("document") == {"_id": "t1", "title": "write", "done": False, "seen": 1}, detail=str(found))
         check_tool_ok("save_procedure", mcp.call("save_procedure", {"project": PROJECT, "name": "listTodos",
                                                                     "source": LIST_TODOS}))
         check_tool_ok("save_shared_module", mcp.call("save_shared_module", {
@@ -253,7 +253,7 @@ def test_new_app_end_to_end(cwd: str, port: int, http_port: int):
             "project": PROJECT, "name": "todosLive", "method": "GET", "path": "/todos/live",
             "procedureName": "listTodos", "live": True}))
         closed = wire(mcp.call("close_live_streams", {"project": PROJECT, "entrypointName": "todosLive"}))
-        check("close_live_streams answers the count closed", closed.get("closed") == 0, detail=str(closed))
+        check("close_live_streams answers the count closed", closed.get("closedCount") == 0, detail=str(closed))
         check_tool_ok("write_file", mcp.call("write_file", {"project": PROJECT, "path": "/notes/readme.txt",
                                                             "content": "hello", "encoding": "utf8"}))
         check_tool_ok("upload_directory", mcp.call("upload_directory", {"localPath": "mcp_site", "project": PROJECT,
@@ -295,7 +295,7 @@ def test_new_app_end_to_end(cwd: str, port: int, http_port: int):
         check("a missing id is an empty result, not an error", not is_error(missing))
         check_tool_ok("start_transaction", mcp.call("start_transaction"))
         check_tool_ok("save inside the transaction", mcp.call("save", {
-            "project": PROJECT, "collection": "todos", "object": {"_id": "t9", "title": "tx"}}))
+            "project": PROJECT, "collection": "todos", "document": {"_id": "t9", "title": "tx"}}))
         check_tool_refused("save_procedure inside a transaction is 409-6",
                            mcp.call("save_procedure", {"project": PROJECT, "name": "inTransaction",
                                                       "source": "return 1;"}),
@@ -340,7 +340,7 @@ def test_permissions_are_the_servers(cwd: str, port: int):
                                               "pipeline": [{"type": "COUNT"}]}))
         check("READ lets the reader aggregate", rows.get("status") == "OK", detail=str(rows))
         check_tool_refused("READ refuses bulk_save", reader.call("bulk_save", {
-            "project": PROJECT, "collection": "todos", "objects": [{"_id": "r1", "title": "no"}]}), "403-")
+            "project": PROJECT, "collection": "todos", "documents": [{"_id": "r1", "title": "no"}]}), "403-")
         check_tool_refused("no script grant refuses save_procedure", reader.call("save_procedure", {
             "project": PROJECT, "name": "sneaky", "source": "return 1;"}), "403-")
         check_tool_refused("no global grant refuses create_project",
@@ -387,12 +387,12 @@ def test_resources(cwd: str, port: int):
     mcp = McpProcess(cwd, port)
     try:
         check_tool_ok("save_resource saves a config", mcp.call("save_resource", {
-            "project": PROJECT, "name": "mcpFlags", "kind": "config", "value": {"beta": True},
+            "project": PROJECT, "name": "mcpFlags", "kind": "CONFIG", "value": {"beta": True},
             "description": "flags"}))
         check_tool_ok("save_resource saves a secret", mcp.call("save_resource", {
-            "project": PROJECT, "name": "mcpKey", "kind": "secret", "value": MCP_SECRET_VALUE}))
+            "project": PROJECT, "name": "mcpKey", "kind": "SECRET", "value": MCP_SECRET_VALUE}))
         check_tool_ok("save_resource saves a service", mcp.call("save_resource", {
-            "project": PROJECT, "name": "mcpCounter", "kind": "service", "source": COUNTER_SOURCE,
+            "project": PROJECT, "name": "mcpCounter", "kind": "SERVICE", "source": COUNTER_SOURCE,
             "options": {"callTimeoutMs": 5000}}))
         reply = mcp.call("list_resources", {"project": PROJECT, "includeValues": True})
         listed = {resource.get("name"): resource for resource in wire(reply).get("resources") or []}
@@ -407,7 +407,7 @@ def test_resources(cwd: str, port: int):
         check("a script reads the config and the secret and calls the service",
               ran.get("result") == [True, True, 1, 2], detail=str(ran))
         check_tool_refused("save_resource refuses a kind change", mcp.call("save_resource", {
-            "project": PROJECT, "name": "mcpFlags", "kind": "secret", "value": "x"}), "400-58")
+            "project": PROJECT, "name": "mcpFlags", "kind": "SECRET", "value": "x"}), "400-58")
         check_tool_ok("delete_resource deletes the service", mcp.call("delete_resource", {
             "project": PROJECT, "name": "mcpCounter"}))
         check("the service is gone", "mcpCounter" not in _listed_resources(mcp, False))
@@ -422,7 +422,7 @@ def test_resources(cwd: str, port: int):
         check_tool_refused("includeValues without script MANAGE is 403-6", runner.call("list_resources", {
             "project": PROJECT, "includeValues": True}), "403-6")
         check_tool_refused("script RUN refuses save_resource", runner.call("save_resource", {
-            "project": PROJECT, "name": "mcpSneaky", "kind": "config", "value": 1}), "403-")
+            "project": PROJECT, "name": "mcpSneaky", "kind": "CONFIG", "value": 1}), "403-")
     finally:
         runner.close()
 

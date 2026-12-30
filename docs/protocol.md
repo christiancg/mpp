@@ -335,15 +335,15 @@ Drops its documents, indexes, schema and triggers.
 Saves one document. With an `_id` that exists it replaces that document, with one that doesn't it creates it, and
 without an `_id` it creates one under a UUID. The reply carries the `_id` and `inserted`.
 ```json
-{"type":"SAVE","project":"my_project","collection":"my_coll","object":{"name":"Alice"}}
-{"type":"SAVE","project":"my_project","collection":"my_coll","object":{"_id":"user-1","name":"Alice"}}
+{"type":"SAVE","project":"my_project","collection":"my_coll","document":{"name":"Alice"}}
+{"type":"SAVE","project":"my_project","collection":"my_coll","document":{"_id":"user-1","name":"Alice"}}
 ```
-The `_id` may also go beside `object`. When both are given, the one inside `object` wins.
+The `_id` may also go beside `document`. When both are given, the one inside `document` wins.
 
 With `"failOnUpdate": true` the save only inserts: if a document with that `_id` exists it is refused with `409-18`
 and nothing is written.
 ```json
-{"type":"SAVE","project":"my_project","collection":"my_coll","failOnUpdate":true,"object":{"_id":"user-1","name":"Alice"}}
+{"type":"SAVE","project":"my_project","collection":"my_coll","failOnUpdate":true,"document":{"_id":"user-1","name":"Alice"}}
 {"type":"SAVE","status":"ERROR","message":"A document with this _id already exists","errorCode":"409-18"}
 ```
 - A refused insert runs no trigger and notifies no `LISTEN`. A schema violation is still reported first,
@@ -354,7 +354,7 @@ and nothing is written.
 - The clients call it `insert`, and scripts `db.insert`. [`BULK_SAVE`](#bulk_save) takes it for a whole batch.
 
 With a `condition` instead of an `_id`, `SAVE` updates every matching document. The condition is a filter operator,
-the same one an `AGGREGATE` `FILTER` step takes. `object` is merged into each match: its top-level properties are added
+the same one an `AGGREGATE` `FILTER` step takes. `document` is merged into each match: its top-level properties are added
 or replaced and the rest of the document is kept. A nested object replaces the stored one whole, a `null` stores
 `null`, and nothing is removed.
 ```json
@@ -362,12 +362,12 @@ or replaced and the rest of the document is kept. A nested object replaces the s
  "condition":{"conjunctionType":"AND","operators":[
    {"fieldOperatorType":"EQUALS","field":"status","value":"pending"},
    {"fieldOperatorType":"SMALLER_THAN","field":"createdAt","value":1700000000000}]},
- "object":{"status":"expired","expiredBy":"sweeper"}}
+ "document":{"status":"expired","expiredBy":"sweeper"}}
 ```
 ```json
 {"type":"SAVE","status":"OK","message":"Updated 12 document(s)","updatedCount":12}
 ```
-- It never inserts. A `condition` together with an `_id`, or with an empty `object`, is refused with `400-1`. Matching
+- It never inserts. A `condition` together with an `_id`, or with an empty `document`, is refused with `400-1`. Matching
   nothing is `OK` with `updatedCount` 0.
 - It's all or nothing. Every merged document is checked against the schema (`400-7`) and `maxDocumentSize` before
   anything is written, and readers never see half of it. More than `updateMaxMatches` matches (default `100000`) is
@@ -379,7 +379,7 @@ or replaced and the rest of the document is kept. A nested object replaces the s
 - Inside a transaction the condition sees the transaction's own writes, and every match counts against
   `transactionMaxOps` and `transactionMaxBytes` (`400-26`).
 
-With `set` and `unset` instead of an `object`, `SAVE` changes single fields, nested ones included, of the document with
+With `set` and `unset` instead of a `document`, `SAVE` changes single fields, nested ones included, of the document with
 that `_id` or of every match of a `condition`. Reading and writing happen as one step, so concurrent increments never
 lose one. This takes one from stock if any is left:
 ```json
@@ -388,15 +388,15 @@ lose one. This takes one from stock if any is left:
    {"fieldOperatorType":"EQUALS","field":"_id","value":"p-1"},
    {"fieldOperatorType":"GREATER_THAN","field":"stock","value":0}]},
  "set":[
-   {"fieldName":"stock","operator":{"type":"SUBS","operands":["stock",1]}},
-   {"fieldName":"previousStock","fromField":"stock"},
-   {"fieldName":"shipping.state","value":"reserved"}],
+   {"field":"stock","operator":{"type":"SUBS","operands":["stock",1]}},
+   {"field":"previousStock","fromField":"stock"},
+   {"field":"shipping.state","value":"reserved"}],
  "unset":["draft","shipping.hold"]}
 ```
 ```json
 {"type":"SAVE","status":"OK","message":"Updated 1 document(s)","updatedCount":1}
 ```
-Each `set` entry has a `fieldName`, a path with dots, and exactly one of:
+Each `set` entry has a `field`, a path with dots, and exactly one of:
 
 | Member | The field gets |
 |---|---|
@@ -419,11 +419,11 @@ Each `set` entry has a `fieldName`, a path with dots, and exactly one of:
   `The update can't be applied to a matching document: p-1, can't set stock: stock is not a number`.
 - An `_id` that doesn't exist is `404-2`; `set` and `unset` never insert. A `condition` matching nothing is `OK` with
   `updatedCount` 0.
-- `400-1` refuses both or neither of `_id` and `condition`, `object` or `failOnUpdate` beside them, nothing to change,
+- `400-1` refuses both or neither of `_id` and `condition`, `document` or `failOnUpdate` beside them, nothing to change,
   any path that is or goes through the top-level `_id`, and two paths where one contains the other, such as `a` and
   `a.b`. Entries and their operands together count against `maxFilterOperands` (`400-27`).
 - The schema, `maxDocumentSize`, unique indexes, triggers and transactions see the finished document, exactly as with
-  an `object` and a `condition`.
+  a `document` and a `condition`.
 - Don't resend an increment whose outcome you don't know (`503-3`, `503-7`, `503-8` or a lost connection): it may
   count twice. If it has to be retried, save an operation id in the same document and put "not this id yet" in the
   condition.
@@ -433,7 +433,7 @@ Each `set` entry has a `fieldName`, a path with dots, and exactly one of:
 Saves several documents (at least one) with the same rules as `SAVE`. The same `_id` twice in one request is `400-3`,
 and a schema violation refuses the whole batch.
 ```json
-{"type":"BULK_SAVE","project":"my_project","collection":"my_coll","objects":[{"name":"Alice"},{"_id":"user-2","name":"Bob"}]}
+{"type":"BULK_SAVE","project":"my_project","collection":"my_coll","documents":[{"name":"Alice"},{"_id":"user-2","name":"Bob"}]}
 ```
 The reply carries the ids of the new documents in `inserted` and of the replaced ones in `updated`.
 
@@ -441,7 +441,7 @@ With `"failOnUpdate": true` the batch only inserts: if any of its `_id`s exists 
 and nothing is written. The message names the existing ids in request order, at most 10 of them, and then how many more
 there are.
 ```json
-{"type":"BULK_SAVE","project":"my_project","collection":"my_coll","failOnUpdate":true,"objects":[{"_id":"user-2","name":"Bob"},{"_id":"user-3","name":"Eve"}]}
+{"type":"BULK_SAVE","project":"my_project","collection":"my_coll","failOnUpdate":true,"documents":[{"_id":"user-2","name":"Bob"},{"_id":"user-3","name":"Eve"}]}
 {"type":"BULK_SAVE","status":"ERROR","message":"A document with this _id already exists: user-2","errorCode":"409-18"}
 ```
 - The other rules are those of a single `SAVE` with the flag: no trigger or `LISTEN` sees a refused batch, a
@@ -507,7 +507,7 @@ top-level fields are `"dirtyRead": true` (see [Concurrency & locking](../README.
   "collection": "my_coll",
   "pipeline": [
     {"type":"FILTER","operator":{"fieldOperatorType":"EQUALS","field":"status","value":"active"}},
-    {"type":"SORT","fieldName":"name","ascending":true},
+    {"type":"SORT","field":"name","ascending":true},
     {"type":"LIMIT","limit":10}
   ]
 }
@@ -517,13 +517,13 @@ top-level fields are `"dirtyRead": true` (see [Concurrency & locking](../README.
 |---|---|---|
 | `FILTER` | `operator` | A field, conjunction, custom or script operator |
 | `MAP` | `operators` (not empty) | See [`MAP` operators](#map-operators) |
-| `GROUP_BY` | `fieldName` | Emits `{"<field>": key, "group": [...]}`, nested when the field is dotted |
+| `GROUP_BY` | `field` | Emits `{"<field>": key, "group": [...]}`, nested when the field is dotted |
 | `JOIN` | `joinCollection`, `localField`, `remoteField`, `asField` | Needs `READ` on `joinCollection` too |
 | `COUNT` | | Returns `{"count": N}` |
-| `DISTINCT` | `fieldName` (optional) | Without it, deduplicates whole documents |
+| `DISTINCT` | `field` (optional) | Without it, deduplicates whole documents |
 | `LIMIT` | `limit` (> 0) | |
 | `SKIP` | `skip` (>= 0) | |
-| `SORT` | `fieldName`, `ascending` | |
+| `SORT` | `field`, `ascending` | |
 | `REDUCE` | `script` | Folds the stream into one document; optional `initialValue` (default `null`) and `resultField` (default `value`) |
 
 A dotted field name works the same way whether a step reads it or writes it, so a later step finds what an earlier one
@@ -540,7 +540,7 @@ Limits:
 | The same bytes across every running pipeline (`aggregateTotalHeldBytes`) | `auto`, a quarter of the heap | `503-20`, retryable |
 | One `JOIN` row's joined array (`maxDocumentSize`) | | `400-28` |
 
-A `MAP` `fieldName` may nest at most 128 levels. `LISTEN` re-runs and reads inside a transaction have the same limits.
+A `MAP` `field` may nest at most 128 levels. `LISTEN` re-runs and reads inside a transaction have the same limits.
 
 Result order: a pipeline whose last order-determining step is a `SORT` is fully ordered. Otherwise the order is
 unspecified, so a `LIMIT` or `SKIP` without a `SORT` returns an unspecified subset, like SQL's `LIMIT` without
@@ -617,7 +617,7 @@ values of another type, the index declines and the documents are scanned. `analy
 **Text indexes.** A field index holds whole values, so a `TEXT` over it still tests every distinct value. A text
 index holds the words instead, and answers `TEXT` from the documents that hold each query word:
 ```json
-{"type":"CREATE_INDEX","project":"my_project","collection":"my_coll","fieldName":"title","text":true}
+{"type":"CREATE_INDEX","project":"my_project","collection":"my_coll","field":"title","text":true}
 ```
 - It takes one field, never compound and never `unique` (`400-1`). It indexes the same words `TEXT` reads: those of a
   plain string and of each plain-string element of an array.
@@ -634,15 +634,15 @@ index holds the words instead, and answers `TEXT` from the documents that hold e
 
 ### `MAP` operators
 
-Each entry of a `MAP` step's `operators` has a `fieldName`, an optional `operator` and an optional `condition` (a filter
+Each entry of a `MAP` step's `operators` has a `field`, an optional `operator` and an optional `condition` (a filter
 operator). With an `operator` the step sets the field to its result, without one it removes the field, and with a
 `condition` it only does so on the documents that match.
 
 ```json
 {"type":"MAP","operators":[
-  {"fieldName":"total","operator":{"type":"MULTIPLY","operands":["price","qty"]}},
-  {"fieldName":"label","operator":{"type":"CONCAT","operands":["name","- / ","status"]}},
-  {"fieldName":"secret"}]}
+  {"field":"total","operator":{"type":"MULTIPLY","operands":["price","qty"]}},
+  {"field":"label","operator":{"type":"CONCAT","operands":["name","- / ","status"]}},
+  {"field":"secret"}]}
 ```
 
 | `type` | Takes | Result |
@@ -650,7 +650,7 @@ operator). With an `operator` the step sets the field to its result, without one
 | `SUM`, `SUBS`, `MULTIPLY`, `DIVIDE`, `POW`, `ROOT`, `AVG`, `MAX`, `MIN` | `operands` | Arithmetic over field paths and numbers |
 | `ABS`, `SIZE` | `operand` | Absolute value, or the size of an array |
 | `CONCAT` | `operands` | One string; see below |
-| `CAST` | `fieldName`, `toType`, and `customTypeName` for `JSON_CUSTOM` | The field converted; see below |
+| `CAST` | `field`, `toType`, and `customTypeName` for `JSON_CUSTOM` | The field converted; see below |
 | `SCRIPT` | `script` | See [Script operators](#script-operators-simplejs-in-the-pipeline) |
 
 `CONCAT`: a top-level string operand is a field path unless it starts with `-`, which marks a literal. A string inside
@@ -679,7 +679,7 @@ A pipeline can run JavaScript in three places. All three need `scriptsEnabled` a
 - A `MAP` mid-operator, `(doc) => value`. An `undefined` result leaves the field unset.
   ```json
   {"type":"MAP","operators":[
-    {"fieldName":"total","operator":{"type":"SCRIPT","script":"export default (doc) => doc.price * doc.qty;"}}]}
+    {"field":"total","operator":{"type":"SCRIPT","script":"export default (doc) => doc.price * doc.qty;"}}]}
   ```
 - A `REDUCE` step, `(accumulator, doc) => accumulator`, which collapses the stream to one document. Later steps work on
   that document.
@@ -766,21 +766,21 @@ and only applies to `AGGREGATE`. In analyze mode an empty result is `OK` with th
 
 ### `CREATE_INDEX`
 ```json
-{"type":"CREATE_INDEX","project":"my_project","collection":"my_coll","fieldName":"email"}
-{"type":"CREATE_INDEX","project":"my_project","collection":"my_coll","fieldNames":["email","status","age"]}
+{"type":"CREATE_INDEX","project":"my_project","collection":"my_coll","field":"email"}
+{"type":"CREATE_INDEX","project":"my_project","collection":"my_coll","fields":["email","status","age"]}
 ```
-`fieldName` and `fieldNames` can be combined. Every field that isn't indexed yet is built in one pass over the
+`field` and `fields` can be combined. Every field that isn't indexed yet is built in one pass over the
 collection, and fields already indexed are skipped (the message says which). If every field is already indexed it
 answers `OK` without rebuilding anything.
 
-One invalid, blank or reserved name, or an empty `fieldNames`, refuses the whole request with `400-1`, as does a name
+One invalid, blank or reserved name, or an empty `fields`, refuses the whole request with `400-1`, as does a name
 that differs from another only by case (`409-11`) or going past `maxIndexesPerCollection` (`400-42`). A missing
 collection is `404-11` (`503-10` on a cluster node it hasn't reached yet).
 
 **Compound indexes.** Up to 4 field names joined with commas (128 characters in all) make one index over those fields
 together, and that joined name is the index's name everywhere: in `DROP_INDEX`, `REINDEX` and the stats.
 ```json
-{"type":"CREATE_INDEX","project":"my_project","collection":"my_coll","fieldName":"tenantId,email"}
+{"type":"CREATE_INDEX","project":"my_project","collection":"my_coll","field":"tenantId,email"}
 ```
 A `FILTER` uses it when an `AND` compares every one of its fields with `EQUALS` to a value that isn't null, in any
 order. Anything else (a range, a sort, only some of the fields) needs single-field indexes. A document where one of the
@@ -789,7 +789,7 @@ fields is null or missing isn't in it.
 **Unique indexes.** `"unique": true` refuses a second document with the same value. It takes one index name per
 request, single or compound.
 ```json
-{"type":"CREATE_INDEX","project":"my_project","collection":"my_coll","fieldName":"tenantId,email","unique":true}
+{"type":"CREATE_INDEX","project":"my_project","collection":"my_coll","field":"tenantId,email","unique":true}
 {"type":"SAVE","status":"ERROR","errorCode":"409-26","message":"Another document already has this value in a unique index: tenantId,email (document u2 has the same value as u1)"}
 ```
 - Values are compared the way `EQUALS` does: text ignores case, and an array or object is compared whole.
@@ -806,17 +806,17 @@ In a cluster, see [what it doesn't promise](clustering.md#what-the-cluster-guara
 
 ### `DROP_INDEX`
 ```json
-{"type":"DROP_INDEX","project":"my_project","collection":"my_coll","fieldName":"email"}
-{"type":"DROP_INDEX","project":"my_project","collection":"my_coll","fieldName":"title","text":true}
+{"type":"DROP_INDEX","project":"my_project","collection":"my_coll","field":"email"}
+{"type":"DROP_INDEX","project":"my_project","collection":"my_coll","field":"title","text":true}
 ```
 With `"text": true` it drops the field's [text index](#pattern-and-word-search) and leaves its field index. Dropping an
 index that doesn't exist answers `OK`.
 
 ### `REINDEX`
-Rebuilds field indexes from the documents, for when an index went stale. Without `fieldNames` it rebuilds every index
+Rebuilds field indexes from the documents, for when an index went stale. Without `fields` it rebuilds every index
 of the collection. Needs `READ_WRITE`.
 ```json
-{"type":"REINDEX","project":"my_project","collection":"my_coll","fieldNames":["email"]}
+{"type":"REINDEX","project":"my_project","collection":"my_coll","fields":["email"]}
 {"type":"REINDEX","status":"OK","message":"Rebuilt 1 index(es)","rebuiltFields":["email"]}
 ```
 A named field has every index on it rebuilt, its text index included, and appears in `rebuiltFields` once per rebuilt
@@ -833,7 +833,7 @@ pages.
 - Each entry keeps the write version the old index had for it. An id the old index didn't know, or every id when it
   couldn't be read, gets version `0` and is counted in `unversionedEntries`. In a cluster any other node's copy wins over
   those.
-- Field indexes aren't rebuilt unless `fieldNames` names them. The changed ids are fixed in the background and indexed
+- Field indexes aren't rebuilt unless `fields` names them. The changed ids are fixed in the background and indexed
   reads stay correct meanwhile. When the old index couldn't be read, every field index is rebuilt and listed in
   `rebuiltFields`.
 - It refuses with `409-15`, and changes nothing, when a page holds something that isn't a record, the same `_id` twice
@@ -995,19 +995,19 @@ coordinator was lost. It asks every live node and merges the answers. On a stand
 ```
 ```json
 {"type":"LIST_TRANSACTIONS","status":"OK","transactions":[
-  {"dtxId":"<uuid>","coordinator":"10.0.0.11:9990","coordinatorReachable":false,
+  {"transactionId":"<uuid>","coordinator":"10.0.0.11:9990","coordinatorReachable":false,
    "participants":["10.0.0.12:9990","10.0.0.13:9990"],"ageMs":42000,
    "perNodeStatus":{"10.0.0.12:9990":"PREPARED","10.0.0.13:9990":"PREPARED"}}]}
 ```
 
 #### `RESOLVE_TRANSACTION` (admin only)
-Forces the outcome of an in-doubt transaction on every node. `decision` is `commit` or `abort`. Only use it once you know
+Forces the outcome of an in-doubt transaction on every node. `decision` is `COMMIT` or `ABORT`. Only use it once you know
 the right outcome (see [docs/clustering.md](clustering.md)).
 ```json
-{"type":"RESOLVE_TRANSACTION","dtxId":"<uuid>","decision":"commit"}
+{"type":"RESOLVE_TRANSACTION","transactionId":"<uuid>","decision":"COMMIT"}
 {"type":"RESOLVE_TRANSACTION","status":"OK","message":"Transaction committed"}
 ```
-A missing `dtxId` or another `decision` is `400-1`.
+A missing `transactionId` or another `decision` is `400-1`.
 
 ### `RUN_SCRIPT`
 Runs a JavaScript program inside one project, the request's `project`. The engine and everything a script can
@@ -1235,10 +1235,10 @@ Any authenticated user can list. Both fields are optional:
 A resource is a named, versioned object of a project that its scripts reach through the `resources` module. Its
 `kind` decides what it holds and how it is stored:
 
-- `config`: any JSON value.
-- `secret`: a string or any JSON value, sealed with AES-256-GCM under the node's resource key (`resourceKeyPath`) before
+- `CONFIG`: any JSON value.
+- `SECRET`: a string or any JSON value, sealed with AES-256-GCM under the node's resource key (`resourceKeyPath`) before
   it is stored. Its value is never returned over the wire, to anyone.
-- `service`: a long-running module, one instance per node, whose exported functions the project's scripts call.
+- `SERVICE`: a long-running module, one instance per node, whose exported functions the project's scripts call.
 
 What a script gets from each kind, how a service starts, runs and stops, and how secrets are masked in logs are in
 [Project resources](simplejs.md#project-resources).
@@ -1247,14 +1247,14 @@ What a script gets from each kind, how a service starts, runs and stops, and how
 Stores a resource, or replaces it and raises its `version`.
 
 ```json
-{"type":"SAVE_RESOURCE","project":"shop","name":"featureFlags","kind":"config","value":{"beta":true},
+{"type":"SAVE_RESOURCE","project":"shop","name":"featureFlags","kind":"CONFIG","value":{"beta":true},
  "description":"Flags read by the checkout"}
-{"type":"SAVE_RESOURCE","project":"shop","name":"stripeKey","kind":"secret","value":"sk_live_..."}
+{"type":"SAVE_RESOURCE","project":"shop","name":"stripeKey","kind":"SECRET","value":"sk_live_..."}
 {
   "type": "SAVE_RESOURCE",
   "project": "shop",
   "name": "pgPool",
-  "kind": "service",
+  "kind": "SERVICE",
   "source": "import { connect } from \"shared/postgres\";\nexport async function query(sql, params) { ... }",
   "options": {"idleTimeoutMs": 300000, "callTimeoutMs": 5000, "maxPendingCalls": 256},
   "description": "Postgres pool",
@@ -1269,10 +1269,10 @@ Stores a resource, or replaces it and raises its `version`.
 | Field | Kinds | Meaning |
 |---|---|---|
 | `name` | all | 3-64 letters, digits, `_` and `-`, compared exactly; unique in the project after case folding (`409-11`) |
-| `kind` | all | `config`, `secret` or `service`. A resource never changes kind: saving another kind under an existing name is `400-58`, so delete it first |
-| `value` | `config`, `secret` | Any JSON value, at most `resourceMaxValueBytes` once serialized. A config needs one. A secret needs one when it is created and may leave it out (or send `null`) on an update, which keeps the sealed value. Scripts read a secret as a string: a value saved as another JSON type is read as its JSON text |
-| `source` | `service` | The module, parsed when it is saved like a procedure's. Its exported functions but `start` and `stop` are what scripts may call |
-| `options` | `service` | `idleTimeoutMs`, `callTimeoutMs` (at most `serviceMaxCallTimeoutMs`) and `maxPendingCalls` (at most `serviceMaxPendingCalls`), whole numbers of at least `1`. A missing one takes `serviceIdleTimeoutMs`, `serviceCallTimeoutMs` or `serviceMaxPendingCalls` |
+| `kind` | all | `CONFIG`, `SECRET` or `SERVICE`. A resource never changes kind: saving another kind under an existing name is `400-58`, so delete it first |
+| `value` | `CONFIG`, `SECRET` | Any JSON value, at most `resourceMaxValueBytes` once serialized. A config needs one. A secret needs one when it is created and may leave it out (or send `null`) on an update, which keeps the sealed value. Scripts read a secret as a string: a value saved as another JSON type is read as its JSON text |
+| `source` | `SERVICE` | The module, parsed when it is saved like a procedure's. Its exported functions but `start` and `stop` are what scripts may call |
+| `options` | `SERVICE` | `idleTimeoutMs`, `callTimeoutMs` (at most `serviceMaxCallTimeoutMs`) and `maxPendingCalls` (at most `serviceMaxPendingCalls`), whole numbers of at least `1`. A missing one takes `serviceIdleTimeoutMs`, `serviceCallTimeoutMs` or `serviceMaxPendingCalls` |
 | `description` | all | Free text. A save replaces it, so leaving it out clears it |
 | `enabled` | all | Defaults to `true`. A disabled resource is missing to scripts, and a disabled service's instances stop |
 | `ifVersion` | all | Works as in [`SAVE_PROCEDURE`](#save_procedure): a mismatch is `409-8`, and `0` means the resource must not exist yet |
@@ -1320,16 +1320,16 @@ Errors: `403-1` not allowed, `403-5` someone else's service, `404-4` unknown pro
   "status": "OK",
   "message": "Ok",
   "resources": [
-    {"name":"featureFlags","kind":"config","description":"Flags read by the checkout","enabled":true,"version":2,
+    {"name":"featureFlags","kind":"CONFIG","description":"Flags read by the checkout","enabled":true,"version":2,
      "createdAt":1765100000000,"updatedAt":1765100400000,"updatedBy":"alice","disabledReason":null,
      "value":{"beta":true}},
-    {"name":"stripeKey","kind":"secret","description":null,"enabled":true,"version":1,"createdAt":1765100000000,
+    {"name":"stripeKey","kind":"SECRET","description":null,"enabled":true,"version":1,"createdAt":1765100000000,
      "updatedAt":1765100000000,"updatedBy":"alice","disabledReason":null,"hasValue":true},
-    {"name":"pgPool","kind":"service","description":"Postgres pool","enabled":true,"version":4,
+    {"name":"pgPool","kind":"SERVICE","description":"Postgres pool","enabled":true,"version":4,
      "createdAt":1765100000000,"updatedAt":1765100500000,"updatedBy":"alice","disabledReason":null,
      "options":{"idleTimeoutMs":300000,"callTimeoutMs":5000,"maxPendingCalls":256},"exports":["query"],
      "definer":"alice","source":"import { connect } from \"shared/postgres\";\n...",
-     "instance":{"state":"running","startedAt":1765100600000,"pendingCalls":0,"lastError":null}}
+     "instance":{"state":"RUNNING","startedAt":1765100600000,"pendingCalls":0,"lastError":null}}
   ]
 }
 ```
@@ -1340,13 +1340,13 @@ Needs `READ` on the project. Both fields are optional: `names` narrows the answe
 Every resource has `name`, `kind`, `description`, `enabled`, `version`, `createdAt`, `updatedAt`, `updatedBy` and
 `disabledReason`, which says why a service was disabled. Then, by kind:
 
-- `config`: `value`, only with `includeValues`.
-- `secret`: `hasValue`, always `true` once saved. Its value is never listed, admins and `includeValues` included.
-- `service`: `options` as saved, `exports` (the functions scripts may call), `definer`, `source` only with
-  `includeValues`, and `instance`, the instance on the node that answered: `state` (`stopped`, `starting`, `running`,
-  `stopping` or `failed`), `startedAt`, `pendingCalls` (calls waiting or running) and `lastError`, the error that failed
+- `CONFIG`: `value`, only with `includeValues`.
+- `SECRET`: `hasValue`, always `true` once saved. Its value is never listed, admins and `includeValues` included.
+- `SERVICE`: `options` as saved, `exports` (the functions scripts may call), `definer`, `source` only with
+  `includeValues`, and `instance`, the instance on the node that answered: `state` (`STOPPED`, `STARTING`, `RUNNING`,
+  `STOPPING` or `FAILED`), `startedAt`, `pendingCalls` (calls waiting or running) and `lastError`, the error that failed
   it, with its secrets masked. A service that was never called on that node, or whose instance was retired, is
-  `stopped`.
+  `STOPPED`.
 
 Errors: `403-1` not allowed, `403-6` `includeValues` without script `MANAGE`, `404-4` unknown project, `400-1` an
 invalid name in `names`.
@@ -1384,14 +1384,14 @@ Stops the run with that `runId`, wherever it runs.
 Ends the open streams of a project's [live entrypoints](#live-entrypoints), on every node of the cluster.
 ```json
 {"type":"CLOSE_LIVE_STREAMS","project":"shop","entrypointName":"orderStatus"}
-{"type":"CLOSE_LIVE_STREAMS","status":"OK","message":"Ok","closed":12}
+{"type":"CLOSE_LIVE_STREAMS","status":"OK","message":"Ok","closedCount":12}
 ```
 - Without `entrypointName` it closes every live stream of the project. An admin can also leave out `project` to
   close every live stream on the server. `entrypointName` needs a `project` (`400-1`).
 - Each stream gets an `end` event per query with the reason `closed by an operator`, then the connection closes. A
   browser's `EventSource` reconnects after its `retry` delay, so to keep a client away, disable or delete the
   entrypoint first.
-- `closed` counts the streams that were told to end. An entrypoint with no open stream, or none by that name, answers
+- `closedCount` counts the streams that were told to end. An entrypoint with no open stream, or none by that name, answers
   `closed: 0`. A node that doesn't answer is left out of the count, and logged.
 - Needs admin, ownership or script `MANAGE` on the project.
 
@@ -1407,7 +1407,7 @@ attempts.
 ```json
 {"type":"LIST_TRIGGER_RUNS","status":"OK","message":"Ok","runs":[
   {"runId":"8f0e...","node":"10.0.0.4:8990","status":"DEAD","project":"shop","collection":"orders",
-   "trigger":"auditOrders","procedure":"audit","event":"UPDATED","attempts":3,
+   "trigger":"auditOrders","procedureName":"audit","event":"UPDATED","attempts":3,
    "lastError":"TypeError: Cannot read properties of null (reading 'total')","ageMs":91234,"nextAttemptAt":0}]}
 ```
 The request's `status` (optional) narrows it to `PENDING` or `DEAD`, and any other value is `400-1`. A `PENDING` run is
@@ -1416,11 +1416,11 @@ normally gone quickly. A `DEAD` one is dead-lettered and waits for an operator.
 ### `RESOLVE_TRIGGER_RUN` (admin only)
 Replays or discards one recorded trigger run, wherever it lives.
 ```json
-{"type":"RESOLVE_TRIGGER_RUN","runId":"8f0e...","decision":"replay"}
+{"type":"RESOLVE_TRIGGER_RUN","runId":"8f0e...","decision":"REPLAY"}
 {"type":"RESOLVE_TRIGGER_RUN","status":"OK","message":"Ok","resolved":true}
 ```
-- `decision` is `replay` or `discard`. Anything else, or a missing `runId`, is `400-1`.
-- `replay` starts the attempt count over. `discard` drops the run for good.
+- `decision` is `REPLAY` or `DISCARD`. Anything else, or a missing `runId`, is `400-1`.
+- `REPLAY` starts the attempt count over. `DISCARD` drops the run for good.
 - A `runId` no node holds answers `OK` with `resolved: false`.
 - A run whose documents no longer exist is discarded instead of replayed.
 
@@ -1572,16 +1572,16 @@ A session pushes event frames on its connection, at any time after the `DEBUG_AT
 
 ```json
 {"type":"DEBUG_ATTACH","status":"OK","message":"Debug event","errorCode":null,"sessionId":"9b2f…","isEvent":true,
- "event":"stopped","runId":"3c9e…","node":"local","kind":"ENTRYPOINT","procedure":"getOrder","reason":"breakpoint",
+ "event":"stopped","runId":"3c9e…","node":"local","kind":"ENTRYPOINT","procedureName":"getOrder","reason":"breakpoint",
  "breakpointIds":[1],"module":"procedures/getOrder","line":12,"column":5,"holdsLocks":false}
 ```
 
 | `event` | Fields |
 |---|---|
-| `stopped` | `node`, `kind`, `procedure`, `reason` (`breakpoint`, `step`, `pause`, `debugger`, `exception`), `breakpointIds`, `module`, `line`, `column`, `holdsLocks` (a before trigger, or a run whose transaction has written, which hold collection locks while paused); `exceptionName` and `exceptionMessage` for `exception`, `conditionError` when a breakpoint's condition threw |
+| `stopped` | `node`, `kind`, `procedureName`, `reason` (`breakpoint`, `step`, `pause`, `debugger`, `exception`), `breakpointIds`, `module`, `line`, `column`, `holdsLocks` (a before trigger, or a run whose transaction has written, which hold collection locks while paused); `exceptionName` and `exceptionMessage` for `exception`, `conditionError` when a breakpoint's condition threw |
 | `continued` | none |
 | `output` | `category` (`console`, `logpoint`) and `text` |
-| `ended` | `outcome`: `ok`, `error` or `cancelled` |
+| `ended` | `outcome`: `OK`, `ERROR` or `CANCELLED` |
 | `released` | `reason`: `pauseLimit` (paused longer than `scriptDebugMaxPauseMs`) or `detached` (`RELEASE`) |
 
 Only runs that have stopped at least once report `continued`, console `output` and `ended`, so a busy entrypoint whose
@@ -1603,8 +1603,8 @@ own collection grant if it has one, otherwise the project grant), and the same g
   "name": "auditWrites",
   "events": ["CREATED", "UPDATED", "DELETED"],
   "procedureName": "recalcTotals",
-  "timing": "after",
-  "mode": "document",
+  "timing": "AFTER",
+  "mode": "DOCUMENT",
   "allowCascade": false,
   "timeoutMs": 15000,
   "enabled": true,
@@ -1615,13 +1615,13 @@ own collection grant if it has one, otherwise the project grant), and the same g
 {"type":"SAVE_TRIGGER","status":"OK","message":"Trigger saved successfully","version":2,"definer":"alice"}
 ```
 
-- `timing` is `after` (the default) or `before`. Before triggers are described [below](#before-triggers).
+- `timing` is `AFTER` (the default) or `BEFORE`. Before triggers are described [below](#before-triggers).
 - An after trigger runs asynchronously once the write has committed, so it can't refuse or change the write, and its
   failures never reach the writer.
 - It runs with the permissions of whoever saved it (its `definer`), not the writer's. Saving it again makes the saving
   user the definer. If the definer is deleted or loses script `RUN` on the project or `READ` on the collection, the
   trigger is disabled (`LIST_TRIGGERS` shows `enabled: false` and a `disabledReason`) until it's saved again.
-- `mode` is `document` (one run per document, the default) or `batch` (one run per `BULK_SAVE`, or per collection and
+- `mode` is `DOCUMENT` (one run per document, the default) or `BATCH` (one run per `BULK_SAVE`, or per collection and
   event for a transaction).
 - `allowCascade` defaults to `false`, so writes made by a trigger fire nothing. With it on, a chain stops at
   `triggerMaxDepth`.
@@ -1631,7 +1631,7 @@ own collection grant if it has one, otherwise the project grant), and the same g
   writes holds the collection's write lock until it commits, so call out (a `fetch`) before writing, not after.
   `LIST_TRIGGERS` shows it when it was set.
 - The procedure gets `{event, project, collection, id, document, trigger, actingUser, definer, firedAt, depth}` as its
-  `args`. In `batch` mode `documents` replaces `id` and `document`. `firedAt` stays the same on every retry.
+  `args`. In `BATCH` mode `documents` replaces `id` and `document`. `firedAt` stays the same on every retry.
 - A failed run is retried with a growing backoff up to `triggerMaxAttempts`, then dead-lettered: kept for
   [`LIST_TRIGGER_RUNS`](#list_trigger_runs-admin-only) and [`RESOLVE_TRIGGER_RUN`](#resolve_trigger_run-admin-only). The
   server log has its stack.
@@ -1676,7 +1676,7 @@ The procedure is called once per document with `(document, context)`, where `con
 - Every failure refuses the write, timeouts included.
 - A replacement can't change the `_id` and is validated against the schema again. On a `DELETED` event there's nothing
   to replace, so returning a document is an error.
-- There is no `db` module, but the procedure can import other procedures. That is also why `mode: "batch"` and
+- There is no `db` module, but the procedure can import other procedures. That is also why `mode: "BATCH"` and
   `allowCascade` are refused on a before trigger, and why deleting its definer doesn't disable it.
 - Several before triggers on one collection run in name order, each one getting the previous one's output. The first
   refusal stops the chain.
@@ -1702,10 +1702,10 @@ permission as `SAVE_TRIGGER`. It runs on the node you're connected to.
 }
 ```
 ```json
-{"type":"TEST_TRIGGER","status":"OK","message":"Trigger tested successfully","decision":"replace",
+{"type":"TEST_TRIGGER","status":"OK","message":"Trigger tested successfully","decision":"REPLACE",
  "document":{"_id":"o1","qty":2,"price":10,"total":20},"logs":["checking o1"],"logsTruncated":false}
 ```
-- `decision` is `accept`, `replace` (with the resulting `document`) or `reject` (with a `reason` and a `stack`). A
+- `decision` is `ACCEPT`, `REPLACE` (with the resulting `document`) or `REJECT` (with a `reason` and a `stack`). A
   rejection is still an `OK` reply. A trigger that couldn't run at all answers the error the write would have got.
 - `console` output comes back in `logs`.
 
@@ -2065,9 +2065,9 @@ for the next page. `404-14` for a missing directory, `409-21` for a file.
 {"type":"DELETE_FILE","project":"shop","path":"/public","recursive":true}
 ```
 ```json
-{"type":"DELETE_FILE","status":"OK","message":"Files deleted","deleted":2}
+{"type":"DELETE_FILE","status":"OK","message":"Files deleted","deletedCount":2}
 ```
-Answers `OK` whether or not the path existed; `deleted` counts the files and directories removed. A directory that isn't
+Answers `OK` whether or not the path existed; `deletedCount` counts the files and directories removed. A directory that isn't
 empty needs `recursive` (`409-22`). Deleting `/` with `recursive` empties the project's tree.
 
 ### `MOVE_FILE`
@@ -2075,9 +2075,9 @@ empty needs `recursive` (`409-22`). Deleting `/` with `recursive` empties the pr
 {"type":"MOVE_FILE","project":"shop","from":"/public","to":"/www","overwrite":false,"createParents":true}
 ```
 ```json
-{"type":"MOVE_FILE","status":"OK","message":"Moved","path":"/www","version":"117673399275159552","moved":2}
+{"type":"MOVE_FILE","status":"OK","message":"Moved","path":"/www","version":"117673399275159552","movedCount":2}
 ```
-Moves or renames a file or a whole directory; `moved` counts the entries it moved. An existing `to` is `409-20` unless
+Moves or renames a file or a whole directory; `movedCount` counts the entries it moved. An existing `to` is `409-20` unless
 `overwrite` is set, and then it must be the same kind and, for a directory, empty (`409-21`, `409-22`). Moving the root
 or a directory into itself is `400-51`. `createParents` works as in `WRITE_FILE`.
 
@@ -2086,10 +2086,10 @@ or a directory into itself is `400-51`. `createParents` works as in `WRITE_FILE`
 {"type":"MAKE_DIRECTORY","project":"shop","path":"/assets/img","recursive":true}
 ```
 ```json
-{"type":"MAKE_DIRECTORY","status":"OK","message":"Directory created","path":"/assets/img","version":"117673399276470272","created":2}
+{"type":"MAKE_DIRECTORY","status":"OK","message":"Directory created","path":"/assets/img","version":"117673399276470272","createdCount":2}
 ```
-Creates the directory and, with `recursive` (the default), its missing parents; `created` counts the directories made,
-and an existing directory answers `OK` with `created` `0`. Without `recursive` an existing path is `409-20` and a
+Creates the directory and, with `recursive` (the default), its missing parents; `createdCount` counts the directories made,
+and an existing directory answers `OK` with `createdCount` `0`. Without `recursive` an existing path is `409-20` and a
 missing parent `404-14`.
 
 ### `SAVE_STATIC_MOUNT`
@@ -2686,11 +2686,12 @@ past it, or `503-18` when a committed transaction is still being applied.
 {"type":"START_SNAPSHOT","project":"shop","collections":["orders","customers"]}
 {"type":"START_SNAPSHOT","status":"OK","message":"Ok","errorCode":null,"snapshotId":"6f1c0d2e-4b7a-4c1e-9f3a-2d5e8b7c6a10","collections":["customers","orders"]}
 ```
-`READ_SNAPSHOT` pages one collection in `_id` order, `limit` (1 to 100000) ids at a time after `afterId` (`null` for the
-first page). A page can hold fewer documents than `limit` while `done` is `false`; the next page starts after `lastId`.
+`READ_SNAPSHOT` pages one collection in `_id` order, `limit` (1 to 100000) ids at a time, starting after the `_id` in
+`after` (`null` for the first page). A page can hold fewer documents than `limit` while `done` is `false`; the next page
+starts after `next`, so send it as `after`.
 ```json
-{"type":"READ_SNAPSHOT","project":"shop","collection":"orders","snapshotId":"6f1c0d2e-4b7a-4c1e-9f3a-2d5e8b7c6a10","afterId":null,"limit":1000}
-{"type":"READ_SNAPSHOT","status":"OK","message":"Ok","errorCode":null,"results":[{"_id":"o-1","total":12}],"lastId":"o-1","done":false}
+{"type":"READ_SNAPSHOT","project":"shop","collection":"orders","snapshotId":"6f1c0d2e-4b7a-4c1e-9f3a-2d5e8b7c6a10","after":null,"limit":1000}
+{"type":"READ_SNAPSHOT","status":"OK","message":"Ok","errorCode":null,"results":[{"_id":"o-1","total":12}],"next":"o-1","done":false}
 {"type":"RELEASE_SNAPSHOT","project":"shop","snapshotId":"6f1c0d2e-4b7a-4c1e-9f3a-2d5e8b7c6a10"}
 ```
 - A snapshot belongs to the connection that opened it. Another connection's id answers `404-13`.
@@ -2751,7 +2752,7 @@ Returns the users and their permissions, never their password hashes. `pipeline`
   "type": "LIST_USERS",
   "pipeline": [
     {"type":"FILTER","operator":{"fieldOperatorType":"EQUALS","field":"admin","value":true}},
-    {"type":"SORT","fieldName":"_id","ascending":true}
+    {"type":"SORT","field":"_id","ascending":true}
   ]
 }
 ```

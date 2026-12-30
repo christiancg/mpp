@@ -41,8 +41,8 @@ final class SnapshotRequestValidator {
         if (!snapshotId.isValid()) {
             return snapshotId;
         }
-        if (request.getAfterId() != null && !NameValidations.isId(request.getAfterId())) {
-            return ValidationResult.fail("READ_SNAPSHOT afterId must be a valid _id");
+        if (request.getAfter() != null && !NameValidations.isId(request.getAfter())) {
+            return ValidationResult.fail("READ_SNAPSHOT after must be a valid _id");
         }
         if (request.getLimit() < 1 || request.getLimit() > Globals.SNAPSHOT_MAX_PAGE_DOCUMENTS) {
             return ValidationResult

@@ -10,5 +10,5 @@ The distributed transactions of a cluster that wait for a decision. Admin only.
 
 Decides an in-doubt transaction.
 
-@param dtxId the transaction's id
+@param transactionId the transaction's id
 @param decision commit or abort

@@ -1,10 +1,10 @@
 # SecretResourceDefinition
 
-A `secret` resource to save: a value the server seals before storing it and never returns, to anyone.
+A `SECRET` resource to save: a value the server seals before storing it and never returns, to anyone.
 
 ## kind
 
-`secret`.
+`SECRET`.
 
 ## value
 

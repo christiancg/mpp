@@ -73,15 +73,15 @@ public class ReplicatedApplyVersionTest {
 
     private String valueOf(String id) {
         final var found = find(id);
-        if (!(found instanceof FindByIdResponse byId) || byId.getObject() == null) {
+        if (!(found instanceof FindByIdResponse byId) || byId.getDocument() == null) {
             return null;
         }
-        return byId.getObject().get("value").asJsonString().getValue();
+        return byId.getDocument().get("value").asJsonString().getValue();
     }
 
     private void bulkSave() {
         final var request = new org.ccg.mpp.ops.req.BulkSaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObjects(List.of(doc("a", "bulk")));
+        request.setDocuments(List.of(doc("a", "bulk")));
         assertEquals(OperationStatus.OK, processor.processMessage(request).getStatus());
     }
 

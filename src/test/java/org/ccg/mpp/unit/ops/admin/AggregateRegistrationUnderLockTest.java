@@ -39,7 +39,7 @@ public class AggregateRegistrationUnderLockTest {
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         final var document = new JsonObject();
         document.addProperty(Globals.PK_FIELD, "present");
-        request.setObject(document);
+        request.setDocument(document);
         request.set_id("present");
         SaveOperationHelper.executeSave(request);
     }

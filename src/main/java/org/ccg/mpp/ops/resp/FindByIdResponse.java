@@ -6,23 +6,23 @@ import org.ccg.mpp.ops.OperationStatus;
 import org.ccg.mpp.ops.OperationType;
 
 public class FindByIdResponse extends OperationResponse {
-    private JsonObject object;
+    private JsonObject document;
 
-    public FindByIdResponse(String message, JsonObject object) {
+    public FindByIdResponse(String message, JsonObject document) {
         super(OperationType.FIND_BY_ID, OperationStatus.OK, message);
-        this.object = object;
+        this.document = document;
     }
 
-    public JsonObject getObject() {
-        return object;
+    public JsonObject getDocument() {
+        return document;
     }
 
-    public void setObject(JsonObject object) {
-        this.object = object;
+    public void setDocument(JsonObject document) {
+        this.document = document;
     }
 
     @Override
     public int estimatedJsonChars() {
-        return withPayloadChars(JsonSizeEstimator.estimate(object));
+        return withPayloadChars(JsonSizeEstimator.estimate(document));
     }
 }

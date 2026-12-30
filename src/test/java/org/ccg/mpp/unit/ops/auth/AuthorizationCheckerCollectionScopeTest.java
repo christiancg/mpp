@@ -86,7 +86,7 @@ public class AuthorizationCheckerCollectionScopeTest {
 
     private static SaveRequest saveRequest(String collName) {
         final var req = new SaveRequest(PROJECT, collName);
-        req.setObject(new JsonObject());
+        req.setDocument(new JsonObject());
         return req;
     }
 
@@ -180,7 +180,7 @@ public class AuthorizationCheckerCollectionScopeTest {
         collPerms.put(OWNED_PROJECT + Globals.COLL_IDENTIFIER_SEPARATOR + CARVED, PermissionLevel.READ);
         final var user = userWith(new HashMap<>(), collPerms);
         final var req = new SaveRequest(OWNED_PROJECT, CARVED);
-        req.setObject(new JsonObject());
+        req.setDocument(new JsonObject());
         assertTrue(AuthorizationChecker.check(req, user).isAllowed());
     }
 

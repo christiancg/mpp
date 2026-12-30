@@ -6,9 +6,9 @@ import org.ccg.mpp.ops.OperationStatus;
 import org.ccg.mpp.ops.OperationType;
 
 public class TestTriggerResponse extends OperationResponse {
-    public static final String DECISION_ACCEPT = "accept";
-    public static final String DECISION_REPLACE = "replace";
-    public static final String DECISION_REJECT = "reject";
+    public static final String DECISION_ACCEPT = "ACCEPT";
+    public static final String DECISION_REPLACE = "REPLACE";
+    public static final String DECISION_REJECT = "REJECT";
 
     private final String decision;
     private final JsonObject document;

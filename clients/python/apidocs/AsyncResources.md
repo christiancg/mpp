@@ -1,7 +1,7 @@
 # AsyncResources
 
-The resources of a project: named, versioned values its scripts read through the `resources` module. A `config`
-holds any JSON value, a `secret` a value the server seals and never returns, and a `service` a long-running module,
+The resources of a project: named, versioned values its scripts read through the `resources` module. A `CONFIG`
+holds any JSON value, a `SECRET` a value the server seals and never returns, and a `SERVICE` a long-running module,
 one instance per node, whose exported functions other scripts call.
 
 The sync class `Resources` has the same members; its methods block and return the value directly.

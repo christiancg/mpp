@@ -49,7 +49,7 @@ public final class DueFoldFixture {
             objects.add(doc);
         }
         final var request = new BulkSaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObjects(objects);
+        request.setDocuments(objects);
         locks.lock(TestGlobals.PROJECT, TestGlobals.COLL);
         try {
             SaveOperationHelper.executeBulkSave(request);

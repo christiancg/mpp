@@ -156,7 +156,7 @@ public class ListenDeliveryTest {
         document.addProperty("text", "界面 ünïcødé 😀");
         final var save = new SaveRequest(TestGlobals.PROJECT, TestGlobals.JOIN_COLL);
         save.set_id("cjk");
-        save.setObject(document);
+        save.setDocument(document);
         SaveOperationHelper.executeSave(save);
         final var request = dirtyRequest(TestGlobals.JOIN_COLL);
         final var listenId = manager.register(clientId, request, STALE_HASH);

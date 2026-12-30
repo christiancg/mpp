@@ -182,7 +182,7 @@ public class DeferredWritesListenerTest {
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         final var object = new JsonObject();
         object.addProperty("_id", "stale");
-        request.setObject(object);
+        request.setDocument(object);
         request.set_id("stale");
         assertEquals(OperationStatus.OK, processor.processMessage(request).getStatus());
     }

@@ -28,10 +28,10 @@ public class CreateIndexRequestTest {
 
         assertEquals(projectName, request.getProjectName());
         assertEquals(collName, request.getCollectionName());
-        assertEquals(fieldName, request.getFieldName());
+        assertEquals(fieldName, request.getField());
 
         String newFieldName = "newTestField";
-        request.setFieldName(newFieldName);
-        assertEquals(newFieldName, request.getFieldName());
+        request.setField(newFieldName);
+        assertEquals(newFieldName, request.getField());
     }
 }

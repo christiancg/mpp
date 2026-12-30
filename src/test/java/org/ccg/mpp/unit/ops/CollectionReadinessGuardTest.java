@@ -68,7 +68,7 @@ public class CollectionReadinessGuardTest {
         TestUtils.createTestProjectAndCollection();
         TestUtils.resetClients();
         final var save = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        save.setObject(doc("present"));
+        save.setDocument(doc("present"));
         save.set_id("present");
         processor.processMessage(save);
     }
@@ -280,7 +280,7 @@ public class CollectionReadinessGuardTest {
 
     private OperationResponse bufferSave(String collName) {
         final var request = new SaveRequest(TestGlobals.PROJECT, collName);
-        request.setObject(doc("buffered"));
+        request.setDocument(doc("buffered"));
         return processor.processMessage(request, txClientId);
     }
 
@@ -298,7 +298,7 @@ public class CollectionReadinessGuardTest {
     public void test_buffer_bulk_save_refuses_a_missing_collection_at_buffer_time() {
         startBufferingTransaction();
         final var request = new BulkSaveRequest(TestGlobals.PROJECT, ABSENT_COLL);
-        request.setObjects(List.of(doc("bulk-buffered")));
+        request.setDocuments(List.of(doc("bulk-buffered")));
 
         final var response = processor.processMessage(request, txClientId);
 
@@ -321,7 +321,7 @@ public class CollectionReadinessGuardTest {
         startBufferingTransaction();
         assertNull(bufferSave(TestGlobals.COLL).getErrorCode());
         final var second = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        second.setObject(doc("buffered-2"));
+        second.setDocument(doc("buffered-2"));
 
         final var response = processor.processMessage(second, txClientId);
 

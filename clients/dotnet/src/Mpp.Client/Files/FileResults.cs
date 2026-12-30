@@ -10,8 +10,8 @@ public sealed record FileTextChunk(string Path, string Version, long Size, long 
 
 public sealed record FileEntry(string Path, FileKind Kind, long Size, string Version, DateTimeOffset ModifiedAt);
 
-public sealed record FileMoved(string Path, string Version, long Moved);
+public sealed record FileMoved(string Path, string Version, long MovedCount);
 
-public sealed record DirectoryCreated(string Path, string Version, long Created);
+public sealed record DirectoryCreated(string Path, string Version, long CreatedCount);
 
 public sealed record DirectoryUploadResult(long Uploaded, long Deleted);

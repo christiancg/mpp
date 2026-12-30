@@ -65,7 +65,7 @@ public class ConditionalDeleteTriggerTest {
             document.add("n", new JsonNumber(i));
             documents.add(document);
         }
-        request.setObjects(documents);
+        request.setDocuments(documents);
         assertEquals(OperationStatus.OK, processor.processMessage(request).getStatus());
     }
 

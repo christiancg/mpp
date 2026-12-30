@@ -73,7 +73,7 @@ public class TransactionFencedResendTest {
         TestUtils.ensureAdminUser(clientTracker.getAuthenticatedUsername(clientId));
         TransactionOperationHelper.start(clientId);
         final var request = new SaveRequest(TestGlobals.PROJECT, coll);
-        request.setObject(document(id));
+        request.setDocument(document(id));
         request.set_id(id);
         TransactionOperationHelper.bufferSave(request, clientTracker.getActiveTransaction(clientId));
         return clientId;

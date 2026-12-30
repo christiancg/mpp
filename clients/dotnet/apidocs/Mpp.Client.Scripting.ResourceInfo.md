@@ -1,7 +1,7 @@
 A resource, as `Resources.ListAsync` describes it.
 
 @param Name the resource's name
-@param Kind `config`, `secret` or `service`
+@param Kind `CONFIG`, `SECRET` or `SERVICE`
 @param Description its description
 @param Enabled whether scripts can reach it
 @param Version its version
@@ -22,7 +22,7 @@ A resource, as `Resources.ListAsync` describes it.
 Creates the description.
 
 @param Name the resource's name
-@param Kind `config`, `secret` or `service`
+@param Kind `CONFIG`, `SECRET` or `SERVICE`
 @param Description its description
 @param Enabled whether scripts can reach it
 @param Version its version
@@ -64,7 +64,7 @@ Whether a secret holds a value; false for a config or service. A secret's value 
 A service's instance on the node that answered, or null for a config or secret.
 
 ## Kind
-`config`, `secret` or `service`, as the server sent it, so a kind this client does not know yet still lists.
+`CONFIG`, `SECRET` or `SERVICE`, as the server sent it, so a kind this client does not know yet still lists.
 
 ## Name
 The resource's name.

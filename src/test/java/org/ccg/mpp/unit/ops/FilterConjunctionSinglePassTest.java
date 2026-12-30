@@ -57,7 +57,7 @@ public class FilterConjunctionSinglePassTest {
             objects.add(doc);
         }
         final var bulk = new BulkSaveRequest(TestGlobals.PROJECT, COLL);
-        bulk.setObjects(objects);
+        bulk.setDocuments(objects);
         assertEquals(OperationStatus.OK, processor.processMessage(bulk).getStatus());
         assertEquals(OperationStatus.OK,
                 processor.processMessage(new CreateIndexRequest(TestGlobals.PROJECT, COLL, "location")).getStatus());

@@ -23,7 +23,7 @@ public class AdminTransactionEntry extends DbEntry {
     private static final String TRIGGER_DEPTH_FIELD = "triggerDepth";
     private static final String VERSIONS_FIELD = "versions";
 
-    public static final String OBJECTS_FIELD = "objects";
+    public static final String DOCUMENTS_FIELD = "documents";
     public static final String OP_TYPE_SAVE = "SAVE";
     public static final String OP_TYPE_BULK_SAVE = "BULK_SAVE";
     public static final String OP_TYPE_DELETE = "DELETE";
@@ -214,8 +214,8 @@ public class AdminTransactionEntry extends DbEntry {
     public List<JsonObject> savedObjects() {
         return switch (opType) {
             case OP_TYPE_SAVE -> List.of(payload);
-            case OP_TYPE_BULK_SAVE ->
-                payload.get(OBJECTS_FIELD).asJsonArray().asList().stream().map(JsonBaseElement::asJsonObject).toList();
+            case OP_TYPE_BULK_SAVE -> payload.get(DOCUMENTS_FIELD).asJsonArray().asList().stream()
+                    .map(JsonBaseElement::asJsonObject).toList();
             default -> List.of();
         };
     }

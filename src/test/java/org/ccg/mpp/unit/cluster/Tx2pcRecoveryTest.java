@@ -148,7 +148,7 @@ public class Tx2pcRecoveryTest {
         final var seed = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         final var seedObj = new JsonObject();
         seedObj.add("_id", new JsonString("mix-del"));
-        seed.setObject(seedObj);
+        seed.setDocument(seedObj);
         seed.set_id("mix-del");
         processor.processMessage(seed);
 
@@ -162,7 +162,7 @@ public class Tx2pcRecoveryTest {
         final var bulkObj = new JsonObject();
         bulkObj.add("_id", new JsonString("mix-bulk"));
         array.add(bulkObj);
-        bulkPayload.add("objects", array);
+        bulkPayload.add("documents", array);
         AdminOperationHelper.saveTransactionOp(new AdminTransactionEntry(dtxId, "client", 1,
                 AdminTransactionEntry.OP_TYPE_BULK_SAVE, TestGlobals.PROJECT, TestGlobals.COLL, bulkPayload));
         final var delPayload = new JsonObject();
@@ -260,7 +260,7 @@ public class Tx2pcRecoveryTest {
                 "a finished slice that keeps its prepared marker is listed in doubt forever, and once its outcome is"
                         + " garbage collected recovery aborts a transaction that committed");
         assertTrue(IocContainer.get(Tx2pcDirectory.class).localInDoubt().stream()
-                .noneMatch(tx -> tx.getDtxId().equals(dtxId)));
+                .noneMatch(tx -> tx.getTransactionId().equals(dtxId)));
     }
 
     @Test
@@ -428,7 +428,7 @@ public class Tx2pcRecoveryTest {
         final var object = new JsonObject();
         object.add("_id", new JsonString(id));
         object.add("source", new JsonString("post-restart"));
-        request.setObject(object);
+        request.setDocument(object);
         request.set_id(id);
         processor.processMessage(request);
     }
@@ -437,8 +437,8 @@ public class Tx2pcRecoveryTest {
         final var request = new FindByIdRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         request.set_id("rec-newer");
         final var response = processor.processMessage(request);
-        if (response instanceof org.ccg.mpp.ops.resp.FindByIdResponse found && found.getObject().has("source")) {
-            return found.getObject().get("source").asJsonString().getValue();
+        if (response instanceof org.ccg.mpp.ops.resp.FindByIdResponse found && found.getDocument().has("source")) {
+            return found.getDocument().get("source").asJsonString().getValue();
         }
         return null;
     }

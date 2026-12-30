@@ -145,7 +145,7 @@ public class TriggerAdmissionExemptionTest {
         final var request = new FindByIdRequest(TestGlobals.PROJECT, OUTPUT_COLL);
         request.set_id(id);
         final var response = IocContainer.get(OperationProcessor.class).processMessage(request);
-        return response instanceof FindByIdResponse found ? found.getObject() : null;
+        return response instanceof FindByIdResponse found ? found.getDocument() : null;
     }
 
     @Test

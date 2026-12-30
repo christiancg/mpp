@@ -53,12 +53,12 @@ def load(c: Conn) -> bool:
     check_status("create the refused project", c.send({"type": "CREATE_PROJECT", "project": REFUSED_PROJECT}), "OK")
     check_status("create the refused collection", send(c, {"type": "CREATE_COLLECTION"}), "OK")
     for start in range(0, REFUSED_DOCS, BULK):
-        r = send(c, {"type": "BULK_SAVE", "objects": [document(i, i % 50, f"s{i % 40}")
+        r = send(c, {"type": "BULK_SAVE", "documents": [document(i, i % 50, f"s{i % 40}")
                                                        for i in range(start, min(REFUSED_DOCS, start + BULK))]})
         if r.get("status") != "OK":
             return check_status("BULK_SAVE the refused collection", r, "OK")
     for field in ("n", "s", "u"):
-        check_status(f"CREATE_INDEX {field}", send(c, {"type": "CREATE_INDEX", "fieldName": field}), "OK")
+        check_status(f"CREATE_INDEX {field}", send(c, {"type": "CREATE_INDEX", "field": field}), "OK")
     return True
 
 
@@ -67,14 +67,14 @@ def write_everything(c: Conn, rng: random.Random) -> dict:
     for _ in range(150):
         i = rng.randrange(REFUSED_DOCS)
         value = rng.choice([rng.randrange(60), "seven", None, True])
-        r = send(c, {"type": "SAVE", "object": document(i, value, f"s{rng.randrange(45)}")})
+        r = send(c, {"type": "SAVE", "document": document(i, value, f"s{rng.randrange(45)}")})
         if r.get("status") != "OK" or r.get("inserted") is True:
             check(f"SAVE update {doc_id(i)} answers OK as an update", False, detail=str(r))
             return expected
         expected[doc_id(i)] = value
     for k in range(60):
         i = REFUSED_DOCS + k
-        r = send(c, {"type": "SAVE", "object": document(i, 7, "moved")})
+        r = send(c, {"type": "SAVE", "document": document(i, 7, "moved")})
         if r.get("status") != "OK" or r.get("inserted") is not True:
             check(f"SAVE insert {doc_id(i)} answers OK as a create", False, detail=str(r))
             return expected
@@ -90,7 +90,7 @@ def write_everything(c: Conn, rng: random.Random) -> dict:
     objects = [document(i, "seven", 3) for i in range(5, 2005, 4)]
     objects += [document(REFUSED_DOCS + 100 + k, 45 + k % 5, "s1") for k in range(200)]
     objects += [document(97 * 2, 46, "s2")]
-    bulk = send(c, {"type": "BULK_SAVE", "objects": objects})
+    bulk = send(c, {"type": "BULK_SAVE", "documents": objects})
     check_status("BULK_SAVE mixing updates, inserts and a re-created document", bulk, "OK")
     check("BULK_SAVE reports 201 inserts", len(bulk.get("inserted") or []) == 201, detail=str(bulk)[:300])
     check("BULK_SAVE reports 500 updates", len(bulk.get("updated") or []) == 500, detail=str(bulk)[:300])
@@ -106,7 +106,7 @@ def stored_answers_match(c: Conn, expected: dict) -> list:
         if value == "deleted":
             if r.get("status") != "NOT_FOUND":
                 wrong.append(f"{_id} should be deleted: {r.get('status')}")
-        elif r.get("status") != "OK" or (r.get("object") or {}).get("n") != value:
+        elif r.get("status") != "OK" or (r.get("document") or {}).get("n") != value:
             wrong.append(f"{_id} should hold n={value}: {str(r)[:120]}")
     return wrong
 
@@ -146,13 +146,13 @@ def text_mismatches(c: Conn) -> list:
 
 def test_writes_on_a_refused_text_index(c: Conn, log_path: str):
     section("Writes on a text index whose String type maxMemory refuses, kept by its log alone")
-    check_status("CREATE_INDEX s text", send(c, {"type": "CREATE_INDEX", "fieldName": "s", "text": True}), "OK")
+    check_status("CREATE_INDEX s text", send(c, {"type": "CREATE_INDEX", "field": "s", "text": True}), "OK")
     immediate = []
     for round_number in range(4):
         objects = [document(i, i % 50, f"loud s{i % 10}" if round_number % 2 == 0 else f"s{i % 40}")
                    for i in range(round_number * 500, round_number * 500 + 2000)]
         check_status(f"BULK_SAVE round {round_number} rewrites 2000 values",
-                     send(c, {"type": "BULK_SAVE", "objects": objects}), "OK")
+                     send(c, {"type": "BULK_SAVE", "documents": objects}), "OK")
         immediate += text_mismatches(c)
     check("every TEXT answers like a scan right after each bulk write", not immediate, detail=str(immediate[:3]))
     converged = bu.wait_until(lambda: not text_mismatches(c), CONVERGE_S, interval_s=1.0)
@@ -161,7 +161,7 @@ def test_writes_on_a_refused_text_index(c: Conn, log_path: str):
         log = fp.read().decode(errors="replace")
     check("the text index's type was refused, so its maintenance took the log-only path",
           f"field index s~text|String of {REFUSED_PROJECT}|{REFUSED_COLL}" in log)
-    check_status("DROP_INDEX s text", send(c, {"type": "DROP_INDEX", "fieldName": "s", "text": True}), "OK")
+    check_status("DROP_INDEX s text", send(c, {"type": "DROP_INDEX", "field": "s", "text": True}), "OK")
 
 
 LOG_ROUNDS = 6
@@ -208,7 +208,7 @@ def test_file_answers_follow_a_growing_log_and_its_folds(c: Conn, work_dir: str)
             moved["u"] = base + k
             objects.append(moved)
         check_status(f"BULK_SAVE round {round_number} moves {LOG_ROUND_DOCS} unique u values",
-                     send(c, {"type": "BULK_SAVE", "objects": objects}), "OK")
+                     send(c, {"type": "BULK_SAVE", "documents": objects}), "OK")
         immediate += u_mismatches(c, base, previous_base)
         bu.wait_until(lambda: u_log_bytes(work_dir) != sizes[-1], 30.0, interval_s=0.2)
         bu.wait_until(lambda: not mismatched(c), CONVERGE_S, interval_s=0.5)

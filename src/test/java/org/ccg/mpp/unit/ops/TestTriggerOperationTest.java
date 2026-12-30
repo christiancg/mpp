@@ -92,7 +92,7 @@ public class TestTriggerOperationTest {
         final var request = new FindByIdRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         request.set_id("x6");
         final var response = processor.processMessage(request);
-        return response instanceof FindByIdResponse found ? found.getObject() : null;
+        return response instanceof FindByIdResponse found ? found.getDocument() : null;
     }
 
     @Test

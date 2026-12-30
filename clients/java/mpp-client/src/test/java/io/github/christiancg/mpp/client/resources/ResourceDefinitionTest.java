@@ -56,6 +56,6 @@ public class ResourceDefinitionTest {
                 () -> ResourceDefinition.secret("key").callTimeout(Duration.ofSeconds(1)).build());
         assertThrows(IllegalArgumentException.class, () -> ResourceDefinition.secret("key").maxPendingCalls(1).build());
         assertThrows(NullPointerException.class, () -> ResourceDefinition.secret(null));
-        assertEquals("service", ResourceKind.SERVICE.wireName());
+        assertEquals("SERVICE", ResourceKind.SERVICE.wireName());
     }
 }

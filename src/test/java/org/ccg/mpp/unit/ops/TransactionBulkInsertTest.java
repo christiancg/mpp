@@ -58,7 +58,7 @@ public class TransactionBulkInsertTest {
             documents.add(document);
         }
         final var request = new BulkSaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObjects(documents);
+        request.setDocuments(documents);
         request.setFailOnUpdate(failOnUpdate);
         return request;
     }
@@ -85,7 +85,7 @@ public class TransactionBulkInsertTest {
         final var request = new FindByIdRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         request.set_id(id);
         return processor.processMessage(request) instanceof FindByIdResponse found
-                ? found.getObject().get("name").asJsonString().getValue()
+                ? found.getDocument().get("name").asJsonString().getValue()
                 : null;
     }
 

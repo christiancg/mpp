@@ -32,7 +32,7 @@ def test_a_drip_reader_is_closed_and_frees_the_response_budget(log_path: str, ag
 
 def transactional_save(conn: Conn, project: str, coll: str, doc_id: str) -> dict:
     return conn.send({"type": "SAVE", "project": project, "collection": coll,
-                      "object": {"_id": doc_id, "blob": "t" * TRANSACTION_DOC_CHARS}})
+                      "document": {"_id": doc_id, "blob": "t" * TRANSACTION_DOC_CHARS}})
 
 
 def holder_with_buffered_documents(project: str, coll: str, prefix: str) -> Conn:

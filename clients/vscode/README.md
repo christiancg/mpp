@@ -178,7 +178,7 @@ push never drops the new index. **Reindex...** is on **Indexes** too.
   the file stays indexed, and the file shows as a local change. **MPP: Push** lists each drop as
   `drop index <field> on <collection>` among the deletions it asks about, and deleting the file drops every index of the
   collection behind the same question. A collection without indexes has no `indexes.json`. Fields joined with commas are
-  one compound index, and a unique index is written as an object: `{"fieldName": "tenantId,email", "unique": true}`.
+  one compound index, and a unique index is written as an object: `{"field": "tenantId,email", "unique": true}`.
   Saving can make a plain index unique; making a unique one plain drops and recreates it, so it waits for **MPP: Push**.
 - **MPP: Pull** takes the server's changes. Items changed on both sides are left alone and reported as conflicts.
 - Pushes go in dependency order: shared modules first, a library before the procedures that import it, procedures
@@ -218,12 +218,12 @@ projects or with every one; their scripts import it as `shared/<name>`, the way 
 
 ### Resources
 
-A resource is a named object every script of the project reads with `import resources from "resources"`: a `config`
-(any JSON value), a `secret` (sealed on the server, never returned) or a `service` (a long-running module other scripts
+A resource is a named object every script of the project reads with `import resources from "resources"`: a `CONFIG`
+(any JSON value), a `SECRET` (sealed on the server, never returned) or a `SERVICE` (a long-running module other scripts
 call).
 
 - The tree lists them under **Resources**. A config opens its `resources/<name>.json`, a service its source. A service
-  shows the state of its instance on the connected node (`stopped`, `starting`, `running`, `stopping` or `failed`, and
+  shows the state of its instance on the connected node (`STOPPED`, `STARTING`, `RUNNING`, `STOPPING` or `FAILED`, and
   its pending calls); the hover adds its exports, who it runs as and its last error. A secret shows a lock and never
   opens.
 - **New Resource...** (the `+` on **Resources**) creates a config, a service or a secret (see

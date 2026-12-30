@@ -1,6 +1,6 @@
 {
     "name": "google",
-    "kind": "config",
+    "kind": "CONFIG",
     "description": "Google sign-in: set clientId, redirectUri and afterSignIn to your app's values",
     "value": {
         "clientId": "your-client-id.apps.googleusercontent.com",

@@ -67,8 +67,8 @@ public final class FieldChangeValidator {
     }
 
     private static ValidationResult validateShape(SaveRequest request) {
-        if (request.getObject() != null) {
-            return ValidationResult.fail("SAVE takes either an object or set and unset, not both");
+        if (request.getDocument() != null) {
+            return ValidationResult.fail("SAVE takes either a document or set and unset, not both");
         }
         if (request.isFailOnUpdate()) {
             return ValidationResult.fail("SAVE with set or unset cannot take failOnUpdate");

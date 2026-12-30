@@ -47,7 +47,7 @@ public sealed class QueryTests
     [Fact]
     public async Task RawStepsFollowTypedStepsInOrderAndAreSentVerbatim()
     {
-        var first = Document.Of("type", "SORT", "fieldName", "total", "ascending", false);
+        var first = Document.Of("type", "SORT", "field", "total", "ascending", false);
         var second = Document.Of("type", "SKIP", "skip", 2);
         var filtered = _recorder.Orders.Query().Filter(Field("a").Eq(1));
         var query = filtered.Raw(first, second);
@@ -68,7 +68,7 @@ public sealed class QueryTests
         var query = _recorder.Orders.Query();
         Assert.Throws<ArgumentNullException>(() => query.Raw(null!));
         Assert.Throws<ArgumentNullException>(() => query.Raw(Document.Of("type", "COUNT"), null!));
-        Assert.Throws<ArgumentException>(() => query.Raw(Document.Of("fieldName", "a")));
+        Assert.Throws<ArgumentException>(() => query.Raw(Document.Of("field", "a")));
         Assert.Throws<ArgumentException>(() => query.Raw(Document.Of("type", 1)));
         Assert.Throws<ArgumentException>(() => query.Raw(Document.Of("type", Document.Of("a", "b"))));
     }

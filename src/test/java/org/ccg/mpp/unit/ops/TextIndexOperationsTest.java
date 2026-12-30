@@ -57,7 +57,7 @@ public class TextIndexOperationsTest extends FilterResolutionSupport {
 
     private static void save(JsonObject... documents) {
         final var request = new BulkSaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObjects(List.of(documents));
+        request.setDocuments(List.of(documents));
         assertEquals(OperationStatus.OK, processor.processMessage(request).getStatus());
     }
 

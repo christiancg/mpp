@@ -119,7 +119,7 @@ public final class Upload {
                 continue;
             }
             final var reply = connection.sendOk(FileRequests.deleteFile(transfer.project(), entry.path()));
-            deleted += countOf(reply.get(FileRequests.DELETED));
+            deleted += countOf(reply.get(FileRequests.DELETED_COUNT));
             removed.add(relative);
         }
         return deleted;

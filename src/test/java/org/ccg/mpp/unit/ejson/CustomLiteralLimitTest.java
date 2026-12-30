@@ -34,7 +34,7 @@ public class CustomLiteralLimitTest {
     public void test_a_wire_vector_at_the_dimension_limit_is_accepted() throws Exception {
         TestUtils.setPrivateField(configuration, "maxVectorDimensions", 8);
         final var request = RequestParser.parseRequest(save(components(8)), WIRE_BUDGET);
-        assertEquals(8, ((JsonVector) ((SaveRequest) request).getObject().get("v")).getCustomValue().length);
+        assertEquals(8, ((JsonVector) ((SaveRequest) request).getDocument().get("v")).getCustomValue().length);
     }
 
     @Test
@@ -58,7 +58,7 @@ public class CustomLiteralLimitTest {
     }
 
     private static String save(String vectorComponents) {
-        return "{\"type\":\"SAVE\",\"project\":\"project1\",\"collection\":\"c1\",\"object\":{\"_id\":\"a\","
+        return "{\"type\":\"SAVE\",\"project\":\"project1\",\"collection\":\"c1\",\"document\":{\"_id\":\"a\","
                 + "\"v\":\"#vector(" + vectorComponents + ")\"}}";
     }
 

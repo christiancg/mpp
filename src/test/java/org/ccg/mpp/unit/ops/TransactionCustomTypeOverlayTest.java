@@ -70,7 +70,7 @@ public class TransactionCustomTypeOverlayTest {
         document.add("_id", new JsonString(id));
         document.add("when", new JsonDateTime(WHEN_VALUE));
         document.add("where", new JsonGeo(WHERE_VALUE));
-        request.setObject(document);
+        request.setDocument(document);
         request.set_id(id);
         return request;
     }
@@ -98,7 +98,7 @@ public class TransactionCustomTypeOverlayTest {
             final var response = processor.processMessage(find, clientId);
 
             assertInstanceOf(FindByIdResponse.class, response);
-            final var document = ((FindByIdResponse) response).getObject();
+            final var document = ((FindByIdResponse) response).getDocument();
             assertTrue(document.get("when").isJsonCustom());
             assertTrue(document.get("where").isJsonCustom());
             assertEquals(WHEN_VALUE, document.get("when").asJsonString().getValue());
@@ -155,7 +155,7 @@ public class TransactionCustomTypeOverlayTest {
         final var response = processor.processMessage(find, newClient());
 
         assertInstanceOf(FindByIdResponse.class, response);
-        final var document = ((FindByIdResponse) response).getObject();
+        final var document = ((FindByIdResponse) response).getDocument();
         assertTrue(document.get("when").isJsonCustom());
         assertTrue(document.get("where").isJsonCustom());
     }

@@ -56,7 +56,7 @@ final class ConditionalDelete {
                     final var document = iterator.next();
                     if (ids.size() == limit) {
                         return refused(request,
-                                new OperationResponse(OperationType.DELETE, ErrorCode.DELETE_MATCHES_TOO_MANY));
+                                new OperationResponse(OperationType.DELETE, ErrorCode.TOO_MANY_DELETE_MATCHES));
                     }
                     ids.add(document.get(Globals.PK_FIELD).asJsonString().getValue());
                     if (hasBeforeTriggers || triggered) {

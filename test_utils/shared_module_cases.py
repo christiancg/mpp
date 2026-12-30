@@ -157,12 +157,12 @@ def test_triggers_import_shared_modules(conn, await_doc, project: str, audit: st
     coll = "shared_stamped"
     conn.send({"type": "CREATE_COLLECTION", "project": project, "collection": coll})
     check_status("install the before trigger",
-                 conn.save_trigger("stamp_before", ["CREATED"], "stamp_guard", coll=coll, timing="before"), "OK")
+                 conn.save_trigger("stamp_before", ["CREATED"], "stamp_guard", coll=coll, timing="BEFORE"), "OK")
     check_status("install the trigger", conn.save_trigger("stamp_after", ["CREATED"], "stamp_trigger", coll=coll),
                  "OK")
     check_status("save a document", conn.save_doc({"_id": "d1"}, coll=coll), "OK")
     stored = conn.find("d1", coll=coll)
-    check("the before trigger used the shared helper", (stored.get("object") or {}).get("stamp") == "S-d1",
+    check("the before trigger used the shared helper", (stored.get("document") or {}).get("stamp") == "S-d1",
           f"got {stored}")
     row = await_doc(conn, "S-d1", coll=audit)
     check("the after trigger used the shared helper", row.get("status") == "OK", f"got {row}")

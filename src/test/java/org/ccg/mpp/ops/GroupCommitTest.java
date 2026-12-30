@@ -251,12 +251,12 @@ public class GroupCommitTest {
         final var request = saveRequest("from-object", "v");
         assertEquals("from-object", GroupCommit.forSave(request).id());
         final var generated = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        generated.setObject(new JsonObject());
+        generated.setDocument(new JsonObject());
         assertNull(GroupCommit.forSave(generated).id());
         final var numeric = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         final var object = new JsonObject();
         object.addProperty("_id", 7);
-        numeric.setObject(object);
+        numeric.setDocument(object);
         assertNull(GroupCommit.forSave(numeric).id());
     }
 

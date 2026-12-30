@@ -33,7 +33,7 @@ export function bindingOf(
     if (kind === "schedule") {
         return { kind, args: definition.args ?? {} };
     }
-    return kind === "trigger" && definition.timing === "before" ? undefined : { kind };
+    return kind === "trigger" && definition.timing === "BEFORE" ? undefined : { kind };
 }
 
 export function jsonTypeOf(value: unknown): string {

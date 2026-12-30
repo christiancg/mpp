@@ -70,7 +70,7 @@ public class BeforeTriggerReplacementDepthTest {
     private JsonObject find(String id) {
         final var request = new FindByIdRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         request.set_id(id);
-        return processor.processMessage(request) instanceof FindByIdResponse found ? found.getObject() : null;
+        return processor.processMessage(request) instanceof FindByIdResponse found ? found.getDocument() : null;
     }
 
     @Test
@@ -122,7 +122,7 @@ public class BeforeTriggerReplacementDepthTest {
         final var client = BeforeTriggerTestSupport.newClient();
         processor.processMessage(new StartTransactionRequest(), client);
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObject(BeforeTriggerTestSupport.document("tx-deep"));
+        request.setDocument(BeforeTriggerTestSupport.document("tx-deep"));
         request.set_id("tx-deep");
 
         assertEquals(ErrorCode.BEFORE_TRIGGER_REJECTED.getCode(),
@@ -135,7 +135,7 @@ public class BeforeTriggerReplacementDepthTest {
     public void test_a_too_deep_replacement_is_refused_standalone() throws Exception {
         installNestingTrigger(200);
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObject(BeforeTriggerTestSupport.document("solo-deep"));
+        request.setDocument(BeforeTriggerTestSupport.document("solo-deep"));
         request.set_id("solo-deep");
 
         assertEquals(ErrorCode.BEFORE_TRIGGER_REJECTED.getCode(), processor.processMessage(request).getErrorCode());

@@ -38,7 +38,7 @@ public class RequestParserTest {
                     "type": "SAVE",
                     "project": "testProject",
                     "collection": "testCollection",
-                    "object": {
+                    "document": {
                         "name": "test"
                     }
                 }""";
@@ -95,7 +95,7 @@ public class RequestParserTest {
                     "type": "SAVE",
                     "project": "testProject",
                     "collection": "testCollection",
-                    "object": {
+                    "document": {
                         "name": null,
                         "age": null,
                         "address": null
@@ -106,7 +106,7 @@ public class RequestParserTest {
 
         assertInstanceOf(SaveRequest.class, result);
         SaveRequest saveRequest = (SaveRequest) result;
-        JsonObject obj = saveRequest.getObject();
+        JsonObject obj = saveRequest.getDocument();
 
         assertTrue(obj.get("name").isJsonNull());
         assertTrue(obj.get("age").isJsonNull());
@@ -120,7 +120,7 @@ public class RequestParserTest {
                         "type": "SAVE",
                         "project": "testProject",
                         "collection": "testCollection",
-                        "object": {
+                        "document": {
                             "_id": "12345",
                             "name": "test"
                         }
@@ -130,14 +130,14 @@ public class RequestParserTest {
         assertInstanceOf(SaveRequest.class, request);
         SaveRequest saveRequest = (SaveRequest) request;
         assertEquals("12345", saveRequest.get_id());
-        JsonObject object = saveRequest.getObject();
+        JsonObject object = saveRequest.getDocument();
         assertTrue(object.has("_id"));
         assertEquals("12345", object.get("_id").asJsonString().getValue());
     }
 
     @Test
     public void test_casting_operations() {
-        String message = "{ \"type\": \"AGGREGATE\", \"project\": \"testProject\", \"collection\": \"testCollection\", \"pipeline\": [{\"type\": \"MAP\", \"operators\": [{ \"type\": \"CAST\", \"fieldName\": \"age\", \"toType\": \"STRING\" }]}] }";
+        String message = "{ \"type\": \"AGGREGATE\", \"project\": \"testProject\", \"collection\": \"testCollection\", \"pipeline\": [{\"type\": \"MAP\", \"operators\": [{ \"type\": \"CAST\", \"field\": \"age\", \"toType\": \"STRING\" }]}] }";
         AggregateRequest request = (AggregateRequest) RequestParser.parseRequest(message);
         assertNotNull(request);
         assertEquals(1, request.getPipeline().size());
@@ -147,7 +147,7 @@ public class RequestParserTest {
         assertEquals(1, mapStep.getOperators().size());
         MapOperator operator = mapStep.getOperators().getFirst();
         RemoveFieldMapOperator addFieldOperator = (RemoveFieldMapOperator) operator;
-        assertEquals("age", addFieldOperator.getFieldName());
+        assertEquals("age", addFieldOperator.getField());
     }
 
     @Test
@@ -169,7 +169,7 @@ public class RequestParserTest {
     @Test
     public void test_parse_bulk_save_request() {
         String msg = """
-                {"type":"BULK_SAVE","project":"db","collection":"coll","objects":[{"name":"a"}]}""";
+                {"type":"BULK_SAVE","project":"db","collection":"coll","documents":[{"name":"a"}]}""";
         OperationRequest result = RequestParser.parseRequest(msg);
         assertInstanceOf(BulkSaveRequest.class, result);
         assertEquals(OperationType.BULK_SAVE, result.getType());
@@ -206,7 +206,7 @@ public class RequestParserTest {
     @Test
     public void test_parse_create_index_request() {
         String msg = """
-                {"type":"CREATE_INDEX","project":"db","collection":"coll","fieldName":"myField"}""";
+                {"type":"CREATE_INDEX","project":"db","collection":"coll","field":"myField"}""";
         OperationRequest result = RequestParser.parseRequest(msg);
         assertInstanceOf(CreateIndexRequest.class, result);
         assertEquals(OperationType.CREATE_INDEX, result.getType());
@@ -215,11 +215,11 @@ public class RequestParserTest {
     @Test
     public void test_create_index_field_names_parsed() {
         String msg = """
-                {"type":"CREATE_INDEX","project":"shop","collection":"orders","fieldNames":["a","b.c"]}""";
+                {"type":"CREATE_INDEX","project":"shop","collection":"orders","fields":["a","b.c"]}""";
         OperationRequest result = RequestParser.parseRequest(msg);
         assertInstanceOf(CreateIndexRequest.class, result);
         final var request = (CreateIndexRequest) result;
-        assertEquals(List.of("a", "b.c"), request.getFieldNames());
+        assertEquals(List.of("a", "b.c"), request.getFields());
         assertEquals(List.of("a", "b.c"), request.targetFieldNames());
         assertTrue(RequestValidator.validate(request).isValid());
     }
@@ -227,28 +227,28 @@ public class RequestParserTest {
     @Test
     public void test_empty_field_names_refused() {
         String msg = """
-                {"type":"CREATE_INDEX","project":"shop","collection":"orders","fieldNames":[]}""";
+                {"type":"CREATE_INDEX","project":"shop","collection":"orders","fields":[]}""";
         final var validation = RequestValidator.validate(RequestParser.parseRequest(msg));
         assertFalse(validation.isValid());
-        assertTrue(validation.getErrorMessage().contains("fieldNames must not be empty"), validation.getErrorMessage());
+        assertTrue(validation.getErrorMessage().contains("fields must not be empty"), validation.getErrorMessage());
     }
 
     @Test
     public void test_one_invalid_field_name_refuses_the_whole_request() {
         for (final var names : List.of("[\"a\",\"bad name\"]", "[\"a\",\"\"]", "[\"a\",\"_id\"]", "[\"a\",null]")) {
-            String msg = "{\"type\":\"CREATE_INDEX\",\"project\":\"shop\",\"collection\":\"orders\","
-                    + "\"fieldNames\":" + names + "}";
+            String msg = "{\"type\":\"CREATE_INDEX\",\"project\":\"shop\",\"collection\":\"orders\"," + "\"fields\":"
+                    + names + "}";
             assertFalse(RequestValidator.validate(RequestParser.parseRequest(msg)).isValid(), names);
         }
         String both = """
-                {"type":"CREATE_INDEX","project":"shop","collection":"orders","fieldName":" ","fieldNames":["a"]}""";
+                {"type":"CREATE_INDEX","project":"shop","collection":"orders","field":" ","fields":["a"]}""";
         assertFalse(RequestValidator.validate(RequestParser.parseRequest(both)).isValid());
     }
 
     @Test
     public void test_parse_drop_index_request() {
         String msg = """
-                {"type":"DROP_INDEX","project":"db","collection":"coll","fieldName":"myField"}""";
+                {"type":"DROP_INDEX","project":"db","collection":"coll","field":"myField"}""";
         OperationRequest result = RequestParser.parseRequest(msg);
         assertInstanceOf(DropIndexRequest.class, result);
         assertEquals(OperationType.DROP_INDEX, result.getType());
@@ -257,11 +257,11 @@ public class RequestParserTest {
     @Test
     public void test_parse_reindex_request_with_field_names() {
         String msg = """
-                {"type":"REINDEX","project":"db","collection":"coll","fieldNames":["email","status"]}""";
+                {"type":"REINDEX","project":"db","collection":"coll","fields":["email","status"]}""";
         OperationRequest result = RequestParser.parseRequest(msg);
         assertInstanceOf(ReindexRequest.class, result);
         assertEquals(OperationType.REINDEX, result.getType());
-        assertEquals(List.of("email", "status"), ((ReindexRequest) result).getFieldNames());
+        assertEquals(List.of("email", "status"), ((ReindexRequest) result).getFields());
     }
 
     @Test
@@ -270,7 +270,7 @@ public class RequestParserTest {
                 {"type":"REINDEX","project":"db","collection":"coll"}""";
         OperationRequest result = RequestParser.parseRequest(msg);
         assertInstanceOf(ReindexRequest.class, result);
-        assertTrue(((ReindexRequest) result).getFieldNames().isEmpty());
+        assertTrue(((ReindexRequest) result).getFields().isEmpty());
     }
 
     @Test
@@ -294,14 +294,14 @@ public class RequestParserTest {
     @Test
     public void test_save_with_overflowing_number_is_an_invalid_command() {
         final var message = "{\"type\":\"SAVE\",\"project\":\"myProject\",\"collection\":\"myCollection\","
-                + "\"object\":{\"_id\":\"a1\",\"v\":1e400}}";
+                + "\"document\":{\"_id\":\"a1\",\"v\":1e400}}";
         assertThrows(InvalidRequestException.class, () -> RequestParser.parseRequest(message));
     }
 
     @Test
     public void test_save_with_a_representable_number_still_parses() {
         final var message = "{\"type\":\"SAVE\",\"project\":\"myProject\",\"collection\":\"myCollection\","
-                + "\"object\":{\"_id\":\"a1\",\"v\":1.7976931348623157e308}}";
+                + "\"document\":{\"_id\":\"a1\",\"v\":1.7976931348623157e308}}";
         assertEquals(OperationType.SAVE, RequestParser.parseRequest(message).getType());
     }
 
@@ -346,7 +346,7 @@ public class RequestParserTest {
     @Test
     public void test_save_still_takes_its_id_from_the_object() {
         final var request = RequestParser.parseRequest(
-                "{\"type\":\"SAVE\",\"project\":\"testProject\",\"collection\":\"c\",\"object\":{\"_id\":\"abc\",\"n\":1}}");
+                "{\"type\":\"SAVE\",\"project\":\"testProject\",\"collection\":\"c\",\"document\":{\"_id\":\"abc\",\"n\":1}}");
 
         assertEquals("abc", ((SaveRequest) request).get_id());
     }

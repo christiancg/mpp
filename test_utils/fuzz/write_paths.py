@@ -29,7 +29,7 @@ def _corpus(rng, namespace) -> list:
 
 def _save(executor, coll: str, doc: dict) -> bool:
     return accepted(executor.request({"type": "SAVE", "project": WRITE_PATH_PROJECT,
-                                      "collection": coll, "object": doc}))
+                                      "collection": coll, "document": doc}))
 
 
 def _write_single(executor, docs: list) -> list:
@@ -40,7 +40,7 @@ def _write_bulk(executor, docs: list) -> None:
     for start in range(0, len(docs), BULK_CHUNK):
         executor.request({"type": "BULK_SAVE", "project": WRITE_PATH_PROJECT,
                           "collection": BULK,
-                          "objects": docs[start:start + BULK_CHUNK]})
+                          "documents": docs[start:start + BULK_CHUNK]})
 
 
 def _write_txn(executor, docs: list) -> None:
@@ -58,7 +58,7 @@ def _write_set(executor, docs: list) -> None:
         first = {field: value for field, value in doc.items() if field not in settable}
         _save(executor, SET, {**first, SCRAP_FIELD: 1})
         executor.request({"type": "SAVE", "project": WRITE_PATH_PROJECT, "collection": SET, "_id": doc["_id"],
-                          "set": [{"fieldName": field, "value": doc[field]} for field in settable],
+                          "set": [{"field": field, "value": doc[field]} for field in settable],
                           "unset": [SCRAP_FIELD]})
 
 
@@ -83,7 +83,7 @@ def prepare(executor, rng, namespace) -> list:
         created = [accepted(executor.request({"type": "CREATE_INDEX",
                                               "project": WRITE_PATH_PROJECT,
                                               "collection": coll,
-                                              "fieldName": field}))
+                                              "field": field}))
                    for coll in PATHS]
         if all(created):
             indexed.append(field)

@@ -32,7 +32,7 @@ bu.configure(host=HOST, port=PORT, username=ADMIN_USERNAME, password=ADMIN_PASSW
 
 
 def save_doc(conn: Conn, doc: dict) -> dict:
-    return conn.send({"type": "SAVE", "project": PROJECT, "collection": COLL, "object": doc})
+    return conn.send({"type": "SAVE", "project": PROJECT, "collection": COLL, "document": doc})
 
 
 def delete_doc(conn: Conn, id_: str) -> dict:
@@ -258,7 +258,7 @@ def test_push_on_save_by_condition(writer: Conn, listener: Conn):
     listen_id = r.get("listenId")
 
     updated = writer.send({"type": "SAVE", "project": PROJECT, "collection": COLL,
-                           "condition": steps[0]["operator"], "object": {"kind": "processed"}})
+                           "condition": steps[0]["operator"], "document": {"kind": "processed"}})
     check_field("the conditional save moved all three out of the result", updated, "updatedCount", 3)
 
     pushed = listener.recv(timeout=5.0)
@@ -484,7 +484,7 @@ def test_push_on_reorder_inside_a_sorted_top_k(writer: Conn, listener: Conn):
                {"_id": "topk-b", "kind": "topk", "score": 3},
                {"_id": "topk-c", "kind": "topk", "score": 1}],
         steps=[{"type": "FILTER", "operator": {"fieldOperatorType": "EQUALS", "field": "kind", "value": "topk"}},
-               {"type": "SORT", "fieldName": "score", "ascending": False},
+               {"type": "SORT", "field": "score", "ascending": False},
                {"type": "LIMIT", "limit": 2}],
         key="_id",
         labels={"registered": "LISTEN registered for the sorted top-K",
@@ -522,8 +522,8 @@ def test_push_on_reorder_after_a_sort_then_distinct(writer: Conn, listener: Conn
                {"_id": "dist-b", "kind": "distinct", "category": "beta", "score": 2}],
         steps=[{"type": "FILTER",
                 "operator": {"fieldOperatorType": "EQUALS", "field": "kind", "value": "distinct"}},
-               {"type": "SORT", "fieldName": "score", "ascending": True},
-               {"type": "DISTINCT", "fieldName": "category"}],
+               {"type": "SORT", "field": "score", "ascending": True},
+               {"type": "DISTINCT", "field": "category"}],
         key="category",
         labels={"registered": "LISTEN registered for the sorted distinct query",
                 "initial": "initial result is [alpha, beta]",
@@ -545,8 +545,8 @@ def test_no_push_when_an_unordered_group_by_result_is_unchanged(writer: Conn, li
 
     steps = [
         {"type": "FILTER", "operator": {"fieldOperatorType": "EQUALS", "field": "kind", "value": "grouped"}},
-        {"type": "SORT", "fieldName": "category", "ascending": True},
-        {"type": "GROUP_BY", "fieldName": "category"},
+        {"type": "SORT", "field": "category", "ascending": True},
+        {"type": "GROUP_BY", "field": "category"},
     ]
     r = listen(listener, steps)
     check_status("LISTEN registered for the grouped query", r, "OK")
@@ -822,8 +822,8 @@ def test_retained_budget_released_on_disconnect():
 def test_a_listen_whose_map_exceeds_the_entry_size_answers_400_28(admin: Conn):
     section("LISTEN: a MAP refused for its result size answers its own code")
 
-    operators = [{"fieldName": "g0", "operator": {"type": "CONCAT", "operands": ["-AAAAAAAA", "-AAAAAAAA"]}}]
-    operators += [{"fieldName": f"g{i}", "operator": {"type": "CONCAT", "operands": [f"g{i - 1}", f"g{i - 1}"]}}
+    operators = [{"field": "g0", "operator": {"type": "CONCAT", "operands": ["-AAAAAAAA", "-AAAAAAAA"]}}]
+    operators += [{"field": f"g{i}", "operator": {"type": "CONCAT", "operands": [f"g{i - 1}", f"g{i - 1}"]}}
                   for i in range(1, 31)]
     save_doc(admin, {"_id": "concat-seed", "kind": "concat"})
     steps = [{"type": "FILTER", "operator": {"fieldOperatorType": "EQUALS", "field": "kind", "value": "concat"}},
@@ -898,7 +898,7 @@ def test_dropping_the_collection_ends_the_listen(writer: Conn, listener: Conn):
                    "404-7")
 
         writer.send({"type": "CREATE_COLLECTION", "project": PROJECT, "collection": coll})
-        writer.send({"type": "SAVE", "project": PROJECT, "collection": coll, "object": {"_id": "after"}})
+        writer.send({"type": "SAVE", "project": PROJECT, "collection": coll, "document": {"_id": "after"}})
         pushed = listener.recv(timeout=2.0)
         check("a re-created collection does not revive the ended listen", pushed is None,
               f"unexpected push: {pushed!r}")
@@ -960,7 +960,7 @@ def test_listener_survives_a_concurrent_bulk_save(writer_conn: Conn, listener_co
     expected = 40
     objects = [{"_id": f"bulk_{i:03d}", "kind": "bulk"} for i in range(expected)]
     writer_conn.send({"type": "BULK_SAVE", "project": PROJECT, "collection": COLL,
-                      "objects": objects})
+                      "documents": objects})
 
     seen = [-1]
 
@@ -1083,7 +1083,7 @@ SORTED_SEED = 300
 SORTED_WRITERS = 3
 SORTED_WRITES_PER_WRITER = 120
 SORTED_STEPS = [{"type": "FILTER", "operator": {"fieldOperatorType": "EQUALS", "field": "kind", "value": "sorted"}},
-                {"type": "SORT", "fieldName": "score", "ascending": False},
+                {"type": "SORT", "field": "score", "ascending": False},
                 {"type": "LIMIT", "limit": 5}]
 
 
@@ -1108,9 +1108,9 @@ def test_sorted_listen_under_concurrent_writes_ends_with_final_state(writer: Con
     section("LISTEN: an index-sorted top 5 re-run under concurrent writers ends on the final state")
     writer.send({"type": "CREATE_COLLECTION", "project": PROJECT, "collection": SORTED_COLL})
     writer.send({"type": "BULK_SAVE", "project": PROJECT, "collection": SORTED_COLL,
-                 "objects": [{"_id": f"s{i:04d}", "kind": "sorted", "score": i} for i in range(SORTED_SEED)]})
+                 "documents": [{"_id": f"s{i:04d}", "kind": "sorted", "score": i} for i in range(SORTED_SEED)]})
     check_status("score indexed", writer.send({"type": "CREATE_INDEX", "project": PROJECT,
-                                               "collection": SORTED_COLL, "fieldName": "score"}), "OK")
+                                               "collection": SORTED_COLL, "field": "score"}), "OK")
     started = listen(listener, SORTED_STEPS, coll=SORTED_COLL)
     check_status("sorted LISTEN registered", started, "OK")
     listen_id = started.get("listenId")
@@ -1122,7 +1122,7 @@ def test_sorted_listen_under_concurrent_writes_ends_with_final_state(writer: Con
             conn.authenticate()
             for _ in range(SORTED_WRITES_PER_WRITER):
                 conn.send({"type": "SAVE", "project": PROJECT, "collection": SORTED_COLL,
-                           "object": {"_id": f"s{rng.randrange(SORTED_SEED + 50):04d}", "kind": "sorted",
+                           "document": {"_id": f"s{rng.randrange(SORTED_SEED + 50):04d}", "kind": "sorted",
                                       "score": rng.randrange(10_000)}})
 
     writers = [threading.Thread(target=write, args=(seed,)) for seed in range(SORTED_WRITERS)]

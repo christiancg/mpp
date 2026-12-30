@@ -3,15 +3,15 @@ import { type KnownResource, ResourceProblemCode, resourceProblems } from "../..
 import type { ResourceReference } from "../../src/core/resource-references.js";
 
 const MIRRORED = new Map([
-    ["flags", "config"],
-    ["pgPool", "service"],
+    ["flags", "CONFIG"],
+    ["pgPool", "SERVICE"],
 ]);
 const SERVER: ReadonlyMap<string, KnownResource> = new Map([
-    ["flags", { kind: "config", enabled: true }],
-    ["pgPool", { kind: "service", enabled: true }],
-    ["apiKey", { kind: "secret", enabled: true }],
-    ["cache", { kind: "service", enabled: true }],
-    ["old", { kind: "config", enabled: false }],
+    ["flags", { kind: "CONFIG", enabled: true }],
+    ["pgPool", { kind: "SERVICE", enabled: true }],
+    ["apiKey", { kind: "SECRET", enabled: true }],
+    ["cache", { kind: "SERVICE", enabled: true }],
+    ["old", { kind: "CONFIG", enabled: false }],
 ]);
 
 function get(name: string): ResourceReference {

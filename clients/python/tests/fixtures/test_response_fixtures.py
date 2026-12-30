@@ -70,7 +70,7 @@ def test_every_response_decodes_as_expected(fixture: FixtureCase) -> None:
 
 
 def test_custom_values_in_a_reply_decode_to_their_types() -> None:
-    found = document(_fixture("ok.find_by_id").body["frame"], "object")
+    found = document(_fixture("ok.find_by_id").body["frame"], "document")
     assert found is not None
     assert found["openedAt"] == datetime(2024, 1, 1, 10, 0)
     assert found["opensAt"] == time(9, 30)

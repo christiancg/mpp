@@ -35,9 +35,9 @@ public class DumpTest {
             + " export default h;\",\"enabled\":true,\"version\":3,\"definer\":\"bob\"}";
     private static final String UNUSED = "{\"name\":\"unused\",\"source\":\"export default 2;\",\"enabled\":false}";
     private static final String AUDIT = "{\"collection\":\"orders\",\"name\":\"audit\",\"events\":[\"CREATED\"],"
-            + "\"procedureName\":\"total\",\"mode\":\"document\",\"timing\":\"before\",\"enabled\":true}";
+            + "\"procedureName\":\"total\",\"mode\":\"DOCUMENT\",\"timing\":\"BEFORE\",\"enabled\":true}";
     private static final String NOTIFY = "{\"collection\":\"empty\",\"name\":\"notify\",\"events\":[\"CREATED\"],"
-            + "\"procedureName\":\"unused\",\"mode\":\"document\",\"timing\":\"after\",\"enabled\":true}";
+            + "\"procedureName\":\"unused\",\"mode\":\"DOCUMENT\",\"timing\":\"AFTER\",\"enabled\":true}";
     private static final String NIGHTLY = "{\"name\":\"nightly\",\"procedureName\":\"unused\",\"cron\":\"0 3 * * *\","
             + "\"args\":{\"limit\":7},\"enabled\":true}";
     private static final String GET_ORDER = "{\"name\":\"getOrder\",\"method\":\"GET\",\"path\":\"/orders/{id}\","
@@ -123,7 +123,7 @@ public class DumpTest {
 
     private static int documentsIn(List<JsonObject> requests) {
         return requests.stream().filter(request -> "BULK_SAVE".equals(Connection.stringOf(request, "type")))
-                .mapToInt(request -> request.get("objects").asJsonArray().size()).sum();
+                .mapToInt(request -> request.get("documents").asJsonArray().size()).sum();
     }
 
     private String errors() {
@@ -222,7 +222,7 @@ public class DumpTest {
         final var afterIds = server.requests().stream()
                 .filter(request -> "READ_SNAPSHOT".equals(Connection.stringOf(request, "type"))
                         && "orders".equals(Connection.stringOf(request, "collection")))
-                .map(request -> String.valueOf(Connection.stringOf(request, "afterId"))).toList();
+                .map(request -> String.valueOf(Connection.stringOf(request, "after"))).toList();
         assertEquals(List.of("null", source.sortedIds("shop", "orders").get(Dump.PAGE_SIZE - 1)), afterIds);
         assertEquals(2500, documentsIn(emitted()));
     }
@@ -235,9 +235,9 @@ public class DumpTest {
 
         final var saves = emitted().stream().filter(request -> "BULK_SAVE".equals(Connection.stringOf(request, "type")))
                 .toList();
-        assertEquals(List.of(4, 4, 1), saves.stream().map(save -> save.get("objects").asJsonArray().size()).toList());
+        assertEquals(List.of(4, 4, 1), saves.stream().map(save -> save.get("documents").asJsonArray().size()).toList());
         for (final var save : saves) {
-            assertTrue(eJson.toJson(save.get("objects")).length() <= Dump.BATCH_BYTES + 2);
+            assertTrue(eJson.toJson(save.get("documents")).length() <= Dump.BATCH_BYTES + 2);
         }
     }
 
@@ -484,8 +484,8 @@ public class DumpTest {
                 .filter(request -> "CREATE_INDEX".equals(Connection.stringOf(request, "type"))).toList();
         assertEquals(1, createIndexes.size());
         final var request = createIndexes.getFirst();
-        assertFalse(request.has("fieldName"));
-        assertEquals(List.of("customer", "total"), request.get("fieldNames").asJsonArray().asList().stream()
+        assertFalse(request.has("field"));
+        assertEquals(List.of("customer", "total"), request.get("fields").asJsonArray().asList().stream()
                 .map(name -> name.asJsonString().getValue()).toList());
     }
 

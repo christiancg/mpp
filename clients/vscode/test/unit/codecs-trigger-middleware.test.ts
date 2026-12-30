@@ -11,8 +11,8 @@ describe("trigger timeoutMs", () => {
             name: "notify",
             procedureName: "sendReceipt",
             events: ["CREATED"],
-            timing: "after",
-            mode: "document",
+            timing: "AFTER",
+            mode: "DOCUMENT",
             allowCascade: false,
             timeoutMs: 15000,
             enabled: true,
@@ -21,7 +21,7 @@ describe("trigger timeoutMs", () => {
         };
         const text = encodeDefinition("trigger", listed);
         expect(text).toBe(
-            '{\n    "name": "notify",\n    "procedureName": "sendReceipt",\n    "events": [\n        "CREATED"\n    ],\n    "timing": "after",\n    "mode": "document",\n    "allowCascade": false,\n    "timeoutMs": 15000,\n    "enabled": true\n}\n',
+            '{\n    "name": "notify",\n    "procedureName": "sendReceipt",\n    "events": [\n        "CREATED"\n    ],\n    "timing": "AFTER",\n    "mode": "DOCUMENT",\n    "allowCascade": false,\n    "timeoutMs": 15000,\n    "enabled": true\n}\n',
         );
         const decoded = decodeDefinition("trigger", TRIGGER, text);
         expect(decoded.timeoutMs).toBe(15000);

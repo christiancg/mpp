@@ -121,7 +121,7 @@ suite("args hints in a procedure follow what binds it", () => {
         await define("collections/orders/triggers/audit_args.json", {
             name: "audit_args",
             procedureName: "audit_args",
-            timing: "before",
+            timing: "BEFORE",
         });
         await offeredOnce(uri, [...HTTP_ONLY, ...TRIGGER_ONLY], [], "every shape for a before trigger");
     });

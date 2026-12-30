@@ -209,7 +209,7 @@ def test_net_from_a_procedure_and_a_trigger(conn: bu.Conn, project: str, fixture
         "events": ["CREATED"], "procedureName": "net_notify"}), "OK")
     fixture.received.clear()
     check_status("save a document", conn.send({"type": "SAVE", "project": project, "collection": NET_COLL,
-                                               "object": {"_id": "n1"}}), "OK")
+                                               "document": {"_id": "n1"}}), "OK")
     reached = bu.wait_until(lambda: b"saved:n1" in b"".join(fixture.received), 10)
     check("the after trigger wrote the id to the echo server", bool(reached), f"received={fixture.received!r}")
     conn.send({"type": "DELETE_TRIGGER", "project": project, "collection": NET_COLL, "name": "net_after"})
@@ -224,12 +224,12 @@ def test_net_refused_in_a_before_trigger(conn: bu.Conn, project: str, fixture: N
                   ' return { ...doc, netImport: available() }; };'}), "OK")
     check_status("install the before trigger", conn.send({
         "type": "SAVE_TRIGGER", "project": project, "collection": NET_COLL, "name": "net_before",
-        "events": ["CREATED"], "procedureName": "net_trigger", "timing": "before"}), "OK")
+        "events": ["CREATED"], "procedureName": "net_trigger", "timing": "BEFORE"}), "OK")
     fixture.received.clear()
     check_status("the write goes through", conn.send({"type": "SAVE", "project": project,
-                                                      "collection": NET_COLL, "object": {"_id": "h1"}}), "OK")
+                                                      "collection": NET_COLL, "document": {"_id": "h1"}}), "OK")
     stored = conn.send({"type": "FIND_BY_ID", "project": project, "collection": NET_COLL, "_id": "h1"})
-    check("the trigger imported net", (stored.get("object") or {}).get("netImport") == "function", f"got {stored}")
+    check("the trigger imported net", (stored.get("document") or {}).get("netImport") == "function", f"got {stored}")
     time.sleep(0.5)
     check("… and nothing reached the echo server", b"from a before trigger" not in b"".join(fixture.received),
           f"received={fixture.received!r}")

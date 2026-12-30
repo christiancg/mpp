@@ -26,7 +26,7 @@ public class RestoreTest {
     private static final String CREATE_ORDERS = "{\"type\":\"CREATE_COLLECTION\",\"project\":\"shop\","
             + "\"collection\":\"orders\"}";
     private static final String SAVE_ORDERS = "{\"type\":\"BULK_SAVE\",\"project\":\"shop\","
-            + "\"collection\":\"orders\",\"objects\":[{\"_id\":\"o1\"}]}";
+            + "\"collection\":\"orders\",\"documents\":[{\"_id\":\"o1\"}]}";
     private FakeLineServer server;
     private final ByteArrayOutputStream errors = new ByteArrayOutputStream();
 

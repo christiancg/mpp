@@ -98,7 +98,7 @@ describe("project files", () => {
         await files.write("/move/src/two/three.txt", "3");
         const moved = await files.move("/move/src", "/move/dst");
         expect(moved.path).toBe("/move/dst");
-        expect(moved.moved).toBeGreaterThan(0);
+        expect(moved.movedCount).toBeGreaterThan(0);
         expect(await files.readText("/move/dst/two/three.txt")).toBe("3");
         await expect(files.stat("/move/src")).rejects.toBeInstanceOf(NotFoundError);
 

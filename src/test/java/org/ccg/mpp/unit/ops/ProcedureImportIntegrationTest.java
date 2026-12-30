@@ -470,7 +470,7 @@ public class ProcedureImportIntegrationTest {
         request.set_id(id);
         final var response = IocContainer.get(OperationProcessor.class).processMessage(request);
         if (response instanceof FindByIdResponse found) {
-            return found.getObject();
+            return found.getDocument();
         }
         return null;
     }

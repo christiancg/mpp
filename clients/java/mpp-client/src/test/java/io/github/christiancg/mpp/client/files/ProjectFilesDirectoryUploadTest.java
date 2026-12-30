@@ -163,7 +163,7 @@ public class ProjectFilesDirectoryUploadTest {
         final var listCalls = new AtomicInteger();
         channel.replyWith(request -> switch (request.get("type").asString()) {
             case "LIST_FILES" -> pages.get(listCalls.getAndIncrement()).deepCopy();
-            case "DELETE_FILE" -> FakeServer.ok(request).put("deleted",
+            case "DELETE_FILE" -> FakeServer.ok(request).put("deletedCount",
                     request.get("recursive").asBoolean() ? request.get("path").asString().length() : 1);
             default -> FakeServer.ok(request);
         });
@@ -184,9 +184,9 @@ public class ProjectFilesDirectoryUploadTest {
     public void test_delete_extra_at_the_root_compares_paths_below_the_root() throws IOException {
         write("kept.txt", "k");
         channel.replyWith(request -> switch (request.get("type").asString()) {
-            case "MAKE_DIRECTORY" -> FakeServer.ok(request).put("path", "/").put("created", 0);
+            case "MAKE_DIRECTORY" -> FakeServer.ok(request).put("path", "/").put("createdCount", 0);
             case "LIST_FILES" -> page(entry("/extra.txt", false), entry("/kept.txt", false)).putNull("next");
-            case "DELETE_FILE" -> FakeServer.ok(request).put("deleted", 1);
+            case "DELETE_FILE" -> FakeServer.ok(request).put("deletedCount", 1);
             default -> FakeServer.ok(request);
         });
         final var result = files.uploadDirectory(local, "", UploadDirectoryOptions.builder().deleteExtra(true).build());
@@ -201,7 +201,7 @@ public class ProjectFilesDirectoryUploadTest {
         write("kept.txt", "k");
         channel.replyWith(request -> switch (request.get("type").asString()) {
             case "LIST_FILES" -> page(entry("/site/extra.txt", false), entry("/site/kept.txt", false)).putNull("next");
-            case "DELETE_FILE" -> FakeServer.ok(request).put("deleted", 1);
+            case "DELETE_FILE" -> FakeServer.ok(request).put("deletedCount", 1);
             default -> FakeServer.ok(request);
         });
         final var result = files.uploadDirectory(local, "/site/old/../.",

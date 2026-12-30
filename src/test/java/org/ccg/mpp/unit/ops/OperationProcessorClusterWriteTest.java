@@ -64,7 +64,7 @@ public class OperationProcessorClusterWriteTest {
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         final var object = new JsonObject();
         object.add("_id", new JsonString(id));
-        request.setObject(object);
+        request.setDocument(object);
         request.set_id(id);
         return request;
     }
@@ -121,7 +121,7 @@ public class OperationProcessorClusterWriteTest {
         final var bulk = new BulkSaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         final var object = new JsonObject();
         object.add("_id", new JsonString("c2"));
-        bulk.setObjects(List.of(object));
+        bulk.setDocuments(List.of(object));
         assertInstanceOf(BulkSaveResponse.class, processor.processMessage(bulk));
 
         final var delete = new DeleteRequest(TestGlobals.PROJECT, TestGlobals.COLL);
@@ -148,7 +148,7 @@ public class OperationProcessorClusterWriteTest {
         final var request = new SaveRequest(TestGlobals.PROJECT, ownedByOther);
         final var object = new JsonObject();
         object.add("_id", new JsonString("c4"));
-        request.setObject(object);
+        request.setDocument(object);
         request.set_id("c4");
         final var response = processor.processMessage(request);
         assertEquals("421-1", response.getErrorCode());
@@ -169,7 +169,7 @@ public class OperationProcessorClusterWriteTest {
 
     private static BulkSaveRequest bulkInsert(String... ids) {
         final var bulk = new BulkSaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        bulk.setObjects(Arrays.stream(ids).map(id -> save(id).getObject()).toList());
+        bulk.setDocuments(Arrays.stream(ids).map(id -> save(id).getDocument()).toList());
         bulk.setFailOnUpdate(true);
         return bulk;
     }
@@ -294,7 +294,7 @@ public class OperationProcessorClusterWriteTest {
 
     private SaveRequest flagged(String id) {
         final var request = save(id);
-        request.getObject().add("flag", new JsonString("x"));
+        request.getDocument().add("flag", new JsonString("x"));
         return request;
     }
 
@@ -343,7 +343,7 @@ public class OperationProcessorClusterWriteTest {
         request.setCondition(new FieldOperator(FieldOperatorType.EQUALS, "flag", new JsonString("x")));
         final var patch = new JsonObject();
         patch.add("flag", new JsonString("y"));
-        request.setObject(patch);
+        request.setDocument(patch);
         return request;
     }
 
@@ -385,7 +385,7 @@ public class OperationProcessorClusterWriteTest {
         final var find = new FindByIdRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         find.set_id("kept");
         final var found = assertInstanceOf(FindByIdResponse.class, processor.processMessage(find));
-        assertEquals("y", found.getObject().get("flag").asJsonString().getValue(),
+        assertEquals("y", found.getDocument().get("flag").asJsonString().getValue(),
                 "the update applied locally, so refusing it as not applied would be a lie");
     }
 }

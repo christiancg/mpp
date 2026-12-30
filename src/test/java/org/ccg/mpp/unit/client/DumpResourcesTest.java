@@ -25,18 +25,18 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 public class DumpResourcesTest {
-    private static final String FLAGS = "{\"name\":\"featureFlags\",\"kind\":\"config\",\"description\":\"flags\","
+    private static final String FLAGS = "{\"name\":\"featureFlags\",\"kind\":\"CONFIG\",\"description\":\"flags\","
             + "\"enabled\":true,\"version\":2,\"createdAt\":1,\"updatedAt\":2,\"updatedBy\":\"bob\","
             + "\"disabledReason\":null,\"value\":{\"beta\":true,\"where\":\"#geo(1.5,2.5)\"}}";
-    private static final String STRIPE = "{\"name\":\"stripeKey\",\"kind\":\"secret\",\"description\":null,"
+    private static final String STRIPE = "{\"name\":\"stripeKey\",\"kind\":\"SECRET\",\"description\":null,"
             + "\"enabled\":true,\"version\":1,\"createdAt\":1,\"updatedAt\":1,\"updatedBy\":\"bob\","
             + "\"disabledReason\":null,\"hasValue\":true}";
-    private static final String POOL = "{\"name\":\"pgPool\",\"kind\":\"service\",\"description\":\"Postgres pool\","
+    private static final String POOL = "{\"name\":\"pgPool\",\"kind\":\"SERVICE\",\"description\":\"Postgres pool\","
             + "\"enabled\":true,\"version\":4,\"createdAt\":1,\"updatedAt\":4,\"updatedBy\":\"bob\","
             + "\"disabledReason\":null,\"options\":{\"callTimeoutMs\":5000},\"exports\":[\"query\"],"
             + "\"definer\":\"bob\",\"source\":\"export async function query(sql) { return sql; }\","
-            + "\"instance\":{\"state\":\"running\",\"startedAt\":3,\"pendingCalls\":0,\"lastError\":null}}";
-    private static final String REVOKED = "{\"name\":\"cache\",\"kind\":\"service\",\"description\":null,"
+            + "\"instance\":{\"state\":\"RUNNING\",\"startedAt\":3,\"pendingCalls\":0,\"lastError\":null}}";
+    private static final String REVOKED = "{\"name\":\"cache\",\"kind\":\"SERVICE\",\"description\":null,"
             + "\"enabled\":false,\"version\":2,\"createdAt\":1,\"updatedAt\":2,\"updatedBy\":\"eve\","
             + "\"disabledReason\":\"definer 'eve' no longer exists\",\"options\":{},\"exports\":[],"
             + "\"definer\":\"eve\",\"source\":\"export function get() {}\",\"instance\":null}";
@@ -102,13 +102,13 @@ public class DumpResourcesTest {
         assertTrue(types.lastIndexOf("SAVE_RESOURCE") < types.indexOf("SAVE_SCHEDULE"), types.toString());
         assertEquals(List.of(
                 "{\"type\":\"SAVE_RESOURCE\",\"project\":\"shop\",\"name\":\"featureFlags\","
-                        + "\"kind\":\"config\",\"description\":\"flags\",\"enabled\":true,"
+                        + "\"kind\":\"CONFIG\",\"description\":\"flags\",\"enabled\":true,"
                         + "\"value\":{\"beta\":true,\"where\":\"#geo(1.5,2.5)\"}}",
-                "{\"type\":\"SAVE_RESOURCE\",\"project\":\"shop\",\"name\":\"pgPool\",\"kind\":\"service\","
+                "{\"type\":\"SAVE_RESOURCE\",\"project\":\"shop\",\"name\":\"pgPool\",\"kind\":\"SERVICE\","
                         + "\"description\":\"Postgres pool\",\"enabled\":true,"
                         + "\"source\":\"export async function query(sql) { return sql; }\","
                         + "\"options\":{\"callTimeoutMs\":5000}}",
-                "{\"type\":\"SAVE_RESOURCE\",\"project\":\"shop\",\"name\":\"cache\",\"kind\":\"service\","
+                "{\"type\":\"SAVE_RESOURCE\",\"project\":\"shop\",\"name\":\"cache\",\"kind\":\"SERVICE\","
                         + "\"enabled\":false,\"source\":\"export function get() {}\"}"),
                 savedResources());
     }

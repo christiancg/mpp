@@ -60,7 +60,7 @@ public class SaveVacuumTest {
 
     private void save(String id, String marker) {
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObject(document(id, marker));
+        request.setDocument(document(id, marker));
         request.set_id(id);
         assertEquals(OperationStatus.OK, processor.processMessage(request).getStatus());
     }
@@ -69,7 +69,7 @@ public class SaveVacuumTest {
         final var request = new FindByIdRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         request.set_id(id);
         final var response = assertInstanceOf(FindByIdResponse.class, processor.processMessage(request));
-        return response.getObject().get("marker").asJsonString().getValue();
+        return response.getDocument().get("marker").asJsonString().getValue();
     }
 
     private static File[] pageFiles() {
@@ -119,7 +119,7 @@ public class SaveVacuumTest {
             for (var i = 0; i < DOCUMENTS; i += 2) {
                 objects.add(document("d" + i, "bulk" + round));
             }
-            bulk.setObjects(objects);
+            bulk.setDocuments(objects);
             assertEquals(OperationStatus.OK, processor.processMessage(bulk).getStatus());
         }
 

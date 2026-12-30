@@ -49,7 +49,7 @@ public class CacheSkipSourceTest {
             objects.add(doc);
         }
         final var bulk = new BulkSaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        bulk.setObjects(objects);
+        bulk.setDocuments(objects);
         locks.lock(TestGlobals.PROJECT, TestGlobals.COLL);
         try {
             SaveOperationHelper.executeBulkSave(bulk);

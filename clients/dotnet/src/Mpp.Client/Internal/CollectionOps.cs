@@ -65,7 +65,7 @@ internal sealed class CollectionOps<T> : IQueryTarget<T>
         var request = RequestEncoder.FindById(Project, Collection, Names.DocumentId(id), dirtyRead);
         try
         {
-            var found = ResponseDecoder.DocumentOf(await SendAsync(Operation.FindById, request, ct).ConfigureAwait(false), "object");
+            var found = ResponseDecoder.DocumentOf(await SendAsync(Operation.FindById, request, ct).ConfigureAwait(false), "document");
             return found is null ? default : Codec.Decode(found);
         }
         catch (NotFoundException error) when (error.HasCode(ErrorCode.DocumentNotFound))

@@ -100,21 +100,21 @@ def setup_fixtures(c: Conn):
         }
         batch.append(doc)
         if len(batch) >= BULK_BATCH_SIZE:
-            r = c.send({"type": "BULK_SAVE", "project": PROJECT, "collection": COLL, "objects": batch})
+            r = c.send({"type": "BULK_SAVE", "project": PROJECT, "collection": COLL, "documents": batch})
             if r.get("status") != "OK":
                 check_status("BULK_SAVE during fixture load", r, "OK")
                 return
             batch = []
     if batch:
-        c.send({"type": "BULK_SAVE", "project": PROJECT, "collection": COLL, "objects": batch})
+        c.send({"type": "BULK_SAVE", "project": PROJECT, "collection": COLL, "documents": batch})
 
-    c.send({"type": "BULK_SAVE", "project": PROJECT, "collection": JOIN_COLL, "objects": [
+    c.send({"type": "BULK_SAVE", "project": PROJECT, "collection": JOIN_COLL, "documents": [
         {"_id": "active", "status": "active", "label": "Active users"},
         {"_id": "inactive", "status": "inactive", "label": "Inactive users"},
     ]})
 
-    c.send({"type": "CREATE_INDEX", "project": PROJECT, "collection": COLL, "fieldName": "status"})
-    c.send({"type": "CREATE_INDEX", "project": PROJECT, "collection": COLL, "fieldName": "email"})
+    c.send({"type": "CREATE_INDEX", "project": PROJECT, "collection": COLL, "field": "status"})
+    c.send({"type": "CREATE_INDEX", "project": PROJECT, "collection": COLL, "field": "email"})
     time.sleep(3)
 
 
@@ -230,19 +230,19 @@ def test_blocking_steps_still_work(c):
     section("Blocking steps parity — SORT / GROUP_BY / DISTINCT / JOIN")
 
     r_sort = agg(c, COLL, [field_filter("status", "EQUALS", "active"),
-                              {"type": "SORT", "fieldName": "v", "ascending": True},
+                              {"type": "SORT", "field": "v", "ascending": True},
                               {"type": "LIMIT", "limit": 5}])
     check_status("SORT after FILTER (OK)", r_sort, "OK")
     sorted_vs = [d.get("v") for d in (r_sort.get("results") or [])]
     check(f"SORT ascending honored {sorted_vs}", sorted_vs == sorted(sorted_vs))
 
-    r_distinct = agg(c, COLL, [{"type": "DISTINCT", "fieldName": "status"}])
+    r_distinct = agg(c, COLL, [{"type": "DISTINCT", "field": "status"}])
     check_status("DISTINCT on status (OK)", r_distinct, "OK")
     distinct_vals = {d.get("status") for d in (r_distinct.get("results") or [])}
     check(f"DISTINCT status == {{active, inactive}} (got {distinct_vals})",
                distinct_vals == {"active", "inactive"})
 
-    r_group = agg(c, COLL, [{"type": "GROUP_BY", "fieldName": "status"}])
+    r_group = agg(c, COLL, [{"type": "GROUP_BY", "field": "status"}])
     check_status("GROUP_BY status (OK)", r_group, "OK")
     check("GROUP_BY produced two groups",
                len(r_group.get("results") or []) == 2)
@@ -310,7 +310,7 @@ def test_dirty_find_by_id_under_tight_memory():
             for start in range(0, TIGHT_DOCS, 1_000):
                 check_status(f"bulk {start}", c.send({"type": "BULK_SAVE", "project": PROJECT,
                                                       "collection": COLL,
-                                                      "objects": [{"_id": f"t{i:05d}", "v": i}
+                                                      "documents": [{"_id": f"t{i:05d}", "v": i}
                                                                   for i in range(start, start + 1_000)]},
                                                      timeout=120), "OK")
         stop = threading.Event()
@@ -323,9 +323,9 @@ def test_dirty_find_by_id_under_tight_memory():
                 while not stop.is_set() and i < TIGHT_WRITES:
                     j = (i * 7 + 3) % TIGHT_DOCS
                     w.send({"type": "SAVE", "project": PROJECT, "collection": COLL,
-                            "object": {"_id": f"t{j:05d}", "v": j}})
+                            "document": {"_id": f"t{j:05d}", "v": j}})
                     w.send({"type": "SAVE", "project": PROJECT, "collection": COLL,
-                            "object": {"_id": f"new{i:05d}", "v": -i}})
+                            "document": {"_id": f"new{i:05d}", "v": -i}})
                     written.append(i)
                     i += 1
 
@@ -336,7 +336,7 @@ def test_dirty_find_by_id_under_tight_memory():
             c.authenticate(ADMIN_USERNAME, ADMIN_PASSWORD)
             for i in range(0, TIGHT_DOCS, 7):
                 found = dirty_find(c, f"t{i:05d}")
-                if found.get("status") != "OK" or (found.get("object") or {}).get("v") != i:
+                if found.get("status") != "OK" or (found.get("document") or {}).get("v") != i:
                     wrong.append((i, found.get("status"), found.get("errorCode")))
                 absent = dirty_find(c, f"absent{i}")
                 if absent.get("errorCode") != "404-2":

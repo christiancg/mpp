@@ -15,7 +15,7 @@ public class SortAggregationStepTest {
         SortAggregationStep step = new SortAggregationStep(fieldName, ascending);
 
         assertEquals(AggregationStepType.SORT, step.getType());
-        assertEquals(fieldName, step.getFieldName());
+        assertEquals(fieldName, step.getField());
         assertEquals(ascending, step.getAscending());
     }
 
@@ -26,7 +26,7 @@ public class SortAggregationStepTest {
         SortAggregationStep step = new SortAggregationStep(null, ascending);
 
         assertEquals(AggregationStepType.SORT, step.getType());
-        assertNull(step.getFieldName());
+        assertNull(step.getField());
         assertEquals(ascending, step.getAscending());
     }
 
@@ -34,13 +34,13 @@ public class SortAggregationStepTest {
     public void test_getters_and_setters() {
         SortAggregationStep step = new SortAggregationStep("name", true);
 
-        assertEquals("name", step.getFieldName());
+        assertEquals("name", step.getField());
         assertTrue(step.getAscending());
 
-        step.setFieldName("newName");
+        step.setField("newName");
         step.setAscending(false);
 
-        assertEquals("newName", step.getFieldName());
+        assertEquals("newName", step.getField());
         assertFalse(step.getAscending());
     }
 }

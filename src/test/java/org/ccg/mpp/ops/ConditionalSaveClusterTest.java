@@ -86,7 +86,7 @@ public class ConditionalSaveClusterTest {
             document.add("n", new JsonNumber(i));
             documents.add(document);
         }
-        seed.setObjects(documents);
+        seed.setDocuments(documents);
         assertEquals(OperationStatus.OK, processor.processMessage(seed).getStatus());
         clearInvocations(replicator);
     }
@@ -109,7 +109,7 @@ public class ConditionalSaveClusterTest {
         request.setCondition(new FieldOperator(FieldOperatorType.SMALLER_THAN, "n", new JsonNumber(3)));
         final var patch = new JsonObject();
         patch.add("status", new JsonString("replicated"));
-        request.setObject(patch);
+        request.setDocument(patch);
         return processor.processMessage(request);
     }
 
@@ -143,7 +143,7 @@ public class ConditionalSaveClusterTest {
         request.setCondition(new FieldOperator(FieldOperatorType.SMALLER_THAN, "n", new JsonNumber(-1)));
         final var patch = new JsonObject();
         patch.add("status", new JsonString("never"));
-        request.setObject(patch);
+        request.setDocument(patch);
 
         assertEquals(0L,
                 assertInstanceOf(SaveWhereResponse.class, processor.processMessage(request)).getUpdatedCount());
@@ -164,7 +164,7 @@ public class ConditionalSaveClusterTest {
     @Test
     public void test_a_refused_set_replicates_nothing() {
         final var response = processor
-                .processMessage(request("'_id':'u2','set':[{'fieldName':'x','fromField':'missing'}]"));
+                .processMessage(request("'_id':'u2','set':[{'field':'x','fromField':'missing'}]"));
 
         assertEquals(ErrorCode.UPDATE_NOT_APPLICABLE.getCode(), response.getErrorCode());
         verify(replicator, never()).broadcast(any());

@@ -74,7 +74,7 @@ public class DumpPagingTest {
 
         final var pages = pageRequests();
         assertEquals(Dump.PAGE_SIZE, limitOf(pages.getFirst()));
-        assertNull(Connection.stringOf(pages.get(1), "afterId"), "the halved page asks for the same position again");
+        assertNull(Connection.stringOf(pages.get(1), "after"), "the halved page asks for the same position again");
         assertEquals(Dump.PAGE_SIZE / 2, limitOf(pages.get(1)));
         assertTrue(err().contains("shop.orders: " + DOCUMENTS + " documents"), err());
     }

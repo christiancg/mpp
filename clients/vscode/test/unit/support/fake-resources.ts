@@ -1,7 +1,7 @@
 import { ConflictError, ForbiddenError, MppError, NotFoundError, type Document, type ResourceInfo } from "mpp-client";
 import { resource } from "mpp-client/internal/descriptors.js";
 
-const STOPPED = { state: "stopped", startedAt: null, pendingCalls: 0, lastError: null };
+const STOPPED = { state: "STOPPED", startedAt: null, pendingCalls: 0, lastError: null };
 
 export class FakeResources {
     readonly rows = new Map<string, Document>();
@@ -15,12 +15,12 @@ export class FakeResources {
     put(name: string, kind: string, fields: Document = {}, version = 1): void {
         const { value, ...rest } = fields;
         const row: Document = { name, kind, enabled: true, version, updatedBy: "admin", ...rest };
-        if (kind === "secret") {
+        if (kind === "SECRET") {
             this.secrets.set(name, value);
             row.hasValue = true;
-        } else if (kind === "config") {
+        } else if (kind === "CONFIG") {
             row.value = value ?? null;
-        } else if (kind === "service") {
+        } else if (kind === "SERVICE") {
             row.options ??= {};
             row.exports ??= ["query"];
             row.definer ??= "admin";
@@ -68,14 +68,14 @@ export class FakeResources {
         if (current !== undefined && current.kind !== definition.kind) {
             return Promise.reject(new MppError("the kind of a resource cannot change", { code: "400-58" }));
         }
-        if (definition.kind === "secret" && definition.value === undefined && current === undefined) {
+        if (definition.kind === "SECRET" && definition.value === undefined && current === undefined) {
             return Promise.reject(new MppError("a secret needs a value when it is created", { code: "400-58" }));
         }
         const { value } = definition;
         const fields: Document = { ...definition };
         delete fields.ifVersion;
         delete fields.value;
-        const kept = definition.kind === "secret" && value === undefined ? this.secrets.get(name) : value;
+        const kept = definition.kind === "SECRET" && value === undefined ? this.secrets.get(name) : value;
         this.put(
             name,
             definition.kind as string,

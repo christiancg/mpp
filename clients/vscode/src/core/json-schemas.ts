@@ -71,10 +71,10 @@ export const FIELD_DOCS: Readonly<Record<string, string>> = {
     "schedule.intervalMs": "Fires every so many milliseconds. Give exactly one of cron and intervalMs.",
     "schedule.args": "Handed to the procedure as its args.",
     "trigger.events": "The writes that fire it: CREATED, UPDATED and DELETED.",
-    "trigger.timing": "after (the default) runs once the write commits; before can refuse or rewrite the document.",
-    "trigger.mode": "document (the default) runs once per document; batch once per bulk save or transaction.",
+    "trigger.timing": "AFTER (the default) runs once the write commits; BEFORE can refuse or rewrite the document.",
+    "trigger.mode": "DOCUMENT (the default) runs once per document; BATCH once per bulk save or transaction.",
     "trigger.allowCascade": "Whether writes made by the trigger fire triggers too. Defaults to false.",
-    "resource.kind": "config, secret or service. A resource never changes kind.",
+    "resource.kind": "CONFIG, SECRET or SERVICE. A resource never changes kind.",
     "resource.value": "A config's value: any JSON value.",
     "resource.options": "A service's idleTimeoutMs, callTimeoutMs and maxPendingCalls, whole numbers of at least 1.",
     "match.methods": "The HTTP methods it wraps.",
@@ -82,7 +82,7 @@ export const FIELD_DOCS: Readonly<Record<string, string>> = {
     "match.entrypoints": "The entrypoints it wraps, by name. They do not need to exist yet.",
     "match.targets": "ENTRYPOINT, FILE (a static mount's answer) or UNROUTED (the server's 404 or 405).",
     "match.exclude": "Rules for requests to leave out. A request is left out when any rule holds for it.",
-    "indexes.fieldName": "The indexed field. A compound index joins its fields with commas.",
+    "indexes.field": "The indexed field. A compound index joins its fields with commas.",
     "indexes.unique": "Refuses a second document with the same value.",
     "indexes.text": "A full-text index. It cannot be unique.",
     "permissions.admin": "Whether the user is an administrator.",
@@ -196,13 +196,13 @@ function resourceSchema(): JsonSchema {
 }
 
 function indexesSchema(): JsonSchema {
-    const fieldName = documented("indexes", "fieldName", { type: "string", minLength: 1 });
+    const field = documented("indexes", "field", { type: "string", minLength: 1 });
     const spelledOut: JsonSchema = {
         type: "object",
         additionalProperties: false,
-        required: ["fieldName"],
+        required: ["field"],
         properties: {
-            fieldName,
+            field,
             unique: documented("indexes", "unique", { type: "boolean" }),
             text: documented("indexes", "text", { type: "boolean" }),
         },

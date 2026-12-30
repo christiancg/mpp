@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { prepareJsProject } from "../../src/core/js-project.js";
-import { DECLARATIONS_FOLDER, typeErrors, writeProcedure } from "./support/js-check.js";
+import { COMPILING_TIMEOUT_MS, DECLARATIONS_FOLDER, typeErrors, writeProcedure } from "./support/js-check.js";
 
 let root: string;
 
@@ -21,7 +21,7 @@ function check(lines: string[]): string[] {
     return typeErrors(root);
 }
 
-describe("node module typings", () => {
+describe("node module typings", { timeout: COMPILING_TIMEOUT_MS }, () => {
     test("fs, fs/promises and their node: names are typed in all three styles", () => {
         const errors = check([
             'import fs from "fs";',
@@ -164,7 +164,7 @@ describe("node module typings", () => {
     });
 });
 
-describe("node module typings: every module and the stream surface", () => {
+describe("node module typings: every module and the stream surface", { timeout: COMPILING_TIMEOUT_MS }, () => {
     test("every module is a real type, so a member it doesn't have is reported", () => {
         const modules = [
             "fs",

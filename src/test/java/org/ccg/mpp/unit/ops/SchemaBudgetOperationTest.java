@@ -75,7 +75,7 @@ public class SchemaBudgetOperationTest {
 
     private static SaveRequest save(JsonObject document) {
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObject(document);
+        request.setDocument(document);
         request.set_id(document.get("_id").asJsonString().getValue());
         return request;
     }
@@ -83,7 +83,7 @@ public class SchemaBudgetOperationTest {
     private JsonObject find(String id) {
         final var request = new FindByIdRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         request.set_id(id);
-        return processor.processMessage(request) instanceof FindByIdResponse found ? found.getObject() : null;
+        return processor.processMessage(request) instanceof FindByIdResponse found ? found.getDocument() : null;
     }
 
     @Test
@@ -143,7 +143,7 @@ public class SchemaBudgetOperationTest {
             }
             assertEquals(OperationStatus.OK, processor.processMessage(save(tagged.getFirst())).getStatus());
             final var request = new BulkSaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-            request.setObjects(tagged);
+            request.setDocuments(tagged);
 
             final var response = processor.processMessage(request);
 
@@ -169,7 +169,7 @@ public class SchemaBudgetOperationTest {
                                 JsonObject.class));
             }
             final var request = new BulkSaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-            request.setObjects(tagged);
+            request.setDocuments(tagged);
 
             final var response = processor.processMessage(request);
 
@@ -197,7 +197,7 @@ public class SchemaBudgetOperationTest {
     public void test_bulk_save_with_one_hostile_document_writes_nothing() {
         processor.processMessage(saveSchema(DiamondSchemas.redosPatternSchema()));
         final var request = new BulkSaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObjects(List.of(named("bulk-ok", "xxy"), named("bulk-bad", DiamondSchemas.hostileName())));
+        request.setDocuments(List.of(named("bulk-ok", "xxy"), named("bulk-bad", DiamondSchemas.hostileName())));
 
         final var response = processor.processMessage(request);
 

@@ -57,7 +57,7 @@ public class MessageProcessorDeletedUserTest {
                         .contains("\"OK\""));
         assertTrue(send("{\"type\":\"START_TRANSACTION\"}").contains("\"OK\""));
         assertTrue(send("{\"type\":\"SAVE\",\"project\":\"" + TestGlobals.PROJECT + "\",\"collection\":\""
-                + TestGlobals.COLL + "\",\"object\":{\"_id\":\"held\"}}").contains("\"OK\""));
+                + TestGlobals.COLL + "\",\"document\":{\"_id\":\"held\"}}").contains("\"OK\""));
         AdminOperationHelper.deleteUserEntry(USERNAME);
     }
 

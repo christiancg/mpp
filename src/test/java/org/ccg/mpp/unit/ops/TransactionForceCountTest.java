@@ -78,7 +78,7 @@ public class TransactionForceCountTest {
         final var object = new JsonObject();
         object.add(Globals.PK_FIELD, new JsonString(id));
         final var request = new SaveRequest(TestGlobals.PROJECT, collName);
-        request.setObject(object);
+        request.setDocument(object);
         request.set_id(id);
         assertEquals(OperationStatus.OK, TransactionOperationHelper
                 .bufferSave(request, clientTracker.getActiveTransaction(clientId)).getStatus());
@@ -183,7 +183,7 @@ public class TransactionForceCountTest {
             final var object = new JsonObject();
             object.add(Globals.PK_FIELD, new JsonString("coordinated"));
             final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-            request.setObject(object);
+            request.setDocument(object);
             request.set_id("coordinated");
             processor.processMessage(request, clientId);
             clientTracker.markLocalSlice(clientId);

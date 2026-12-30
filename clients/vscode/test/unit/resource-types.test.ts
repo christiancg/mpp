@@ -35,10 +35,10 @@ describe("resources declaration", () => {
     test("a config is its frozen value, a secret a string and a service a stub of its module", () => {
         const declaration = resourcesDeclaration(
             [
-                { name: "flags", kind: "config", value: { beta: true, limits: [1, 2] } },
-                { name: "empty", kind: "config", value: null },
-                { name: "apiKey", kind: "secret" },
-                { name: "pgPool", kind: "service", hasSource: true },
+                { name: "flags", kind: "CONFIG", value: { beta: true, limits: [1, 2] } },
+                { name: "empty", kind: "CONFIG", value: null },
+                { name: "apiKey", kind: "SECRET" },
+                { name: "pgPool", kind: "SERVICE", hasSource: true },
             ],
             false,
         );
@@ -56,7 +56,7 @@ describe("resources declaration", () => {
     });
 
     test("a service whose source is hidden answers any function", () => {
-        const declaration = resourcesDeclaration([{ name: "hidden", kind: "service", hasSource: false }], false);
+        const declaration = resourcesDeclaration([{ name: "hidden", kind: "SERVICE", hasSource: false }], false);
         expect(declaration).toContain('"hidden": { readonly [name: string]: (...args: any[]) => Promise<any> };');
         expect(declaration).toContain('"hidden": Record<string, (...args: any[]) => any>;');
     });
@@ -71,23 +71,23 @@ describe("resources declaration", () => {
 
 describe("resources in the mirror", () => {
     test("disabled, malformed, unknown-kind and badly named resources are left out", async () => {
-        put("resources/flags.json", { name: "flags", kind: "config", value: 1 });
-        put("resources/apiKey.json", { name: "apiKey", kind: "secret" });
-        put("resources/pgPool.json", { name: "pgPool", kind: "service" });
+        put("resources/flags.json", { name: "flags", kind: "CONFIG", value: 1 });
+        put("resources/apiKey.json", { name: "apiKey", kind: "SECRET" });
+        put("resources/pgPool.json", { name: "pgPool", kind: "SERVICE" });
         put("resources/pgPool.js", "export const query = () => 1;");
-        put("resources/lonely.json", { name: "lonely", kind: "service" });
-        put("resources/off.json", { name: "off", kind: "config", value: 1, enabled: false });
+        put("resources/lonely.json", { name: "lonely", kind: "SERVICE" });
+        put("resources/off.json", { name: "off", kind: "CONFIG", value: 1, enabled: false });
         put("resources/broken.json", "{not json");
         put("resources/array.json", "[]");
         put("resources/odd.json", { name: "odd", kind: "queue" });
-        put("resources/bad name.json", { kind: "config", value: 1 });
-        put("resources/plain.json", { name: "plain", kind: "config" });
+        put("resources/bad name.json", { kind: "CONFIG", value: 1 });
+        put("resources/plain.json", { name: "plain", kind: "CONFIG" });
         expect(await resourceEntriesIn(root)).toEqual([
-            { name: "apiKey", kind: "secret" },
-            { name: "flags", kind: "config", value: 1 },
-            { name: "lonely", kind: "service", hasSource: false },
-            { name: "pgPool", kind: "service", hasSource: true },
-            { name: "plain", kind: "config", value: null },
+            { name: "apiKey", kind: "SECRET" },
+            { name: "flags", kind: "CONFIG", value: 1 },
+            { name: "lonely", kind: "SERVICE", hasSource: false },
+            { name: "pgPool", kind: "SERVICE", hasSource: true },
+            { name: "plain", kind: "CONFIG", value: null },
         ]);
     });
 
@@ -98,14 +98,14 @@ describe("resources in the mirror", () => {
     });
 
     test("both declarations are rewritten only when a resource changes", async () => {
-        put("resources/flags.json", { name: "flags", kind: "config", value: 1 });
+        put("resources/flags.json", { name: "flags", kind: "CONFIG", value: 1 });
         await writeResourceTypes(root);
         const strict = join(root, RESOURCES_TYPES_FOLDER, STRICT_DECLARATION);
         const written = statSync(strict).mtimeMs;
         await new Promise((resolve) => setTimeout(resolve, 20));
         await writeResourceTypes(root);
         expect(statSync(strict).mtimeMs).toBe(written);
-        put("resources/flags.json", { name: "flags", kind: "config", value: "on" });
+        put("resources/flags.json", { name: "flags", kind: "CONFIG", value: "on" });
         await writeResourceTypes(root);
         expect(declared(STRICT_DECLARATION)).toContain('"flags": mpp.Frozen<string>;');
         expect(declared(LENIENT_DECLARATION)).toContain('"flags": mpp.Frozen<string>;');

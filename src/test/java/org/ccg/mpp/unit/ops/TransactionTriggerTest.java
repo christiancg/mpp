@@ -92,7 +92,7 @@ public class TransactionTriggerTest {
 
     private void save(String id, int value, UUID clientId) {
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObject(document(id, value));
+        request.setDocument(document(id, value));
         request.set_id(id);
         processor.processMessage(request, clientId);
     }
@@ -125,7 +125,7 @@ public class TransactionTriggerTest {
 
     private void bulkSave(UUID clientId) {
         final var request = new BulkSaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObjects(java.util.Arrays.stream(new String[]{"tx-bulk-old", "tx-bulk-new"})
+        request.setDocuments(java.util.Arrays.stream(new String[]{"tx-bulk-old", "tx-bulk-new"})
                 .map(id -> document(id, 0)).toList());
         processor.processMessage(request, clientId);
     }

@@ -49,7 +49,7 @@ public class CreateIndexMultiFieldTest {
             object.addProperty("tier", "t" + i % 3);
             object.addProperty("score", i);
             final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-            request.setObject(object);
+            request.setDocument(object);
             assertEquals(OperationStatus.OK, processor.processMessage(request).getStatus());
         }
         cache.userCache().evictCollection(TestGlobals.PROJECT, TestGlobals.COLL);
@@ -133,7 +133,7 @@ public class CreateIndexMultiFieldTest {
     public void test_field_name_and_field_names_are_merged_without_duplicates() {
         final var request = CreateIndexRequest.ofFields(TestGlobals.PROJECT, TestGlobals.COLL,
                 List.of("tier", "status", "tier"));
-        request.setFieldName("score");
+        request.setField("score");
 
         assertEquals(List.of("score", "tier", "status"), request.targetFieldNames());
         assertEquals(OperationStatus.OK, processor.processMessage(request).getStatus());

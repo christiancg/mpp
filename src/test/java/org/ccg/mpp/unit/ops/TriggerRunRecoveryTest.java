@@ -88,7 +88,7 @@ public class TriggerRunRecoveryTest {
         final var entry = DbEntry.fromJsonObject(TestGlobals.PROJECT, TestGlobals.COLL, document("live"));
         cache.addEntryToCache(TestGlobals.PROJECT, TestGlobals.COLL, entry);
         final var request = new org.ccg.mpp.ops.req.SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObject(document("live"));
+        request.setDocument(document("live"));
         request.set_id("live");
         IocContainer.get(org.ccg.mpp.ops.OperationProcessor.class).processMessage(request);
     }

@@ -96,10 +96,10 @@ async def test_triggers_fire_test_reject_and_list(shop: AsyncProject) -> None:
     assert len(await orders.triggers().list()) == 2
     assert {"audit", "guard"} <= {trigger.name for trigger in await shop.list_triggers()}
     rejected = await orders.triggers().test("guard", TriggerEvent.CREATED, {"_id": "t1"})
-    assert rejected.decision == "reject"
+    assert rejected.decision == "REJECT"
     assert "total missing" in (rejected.reason or "")
     accepted = await orders.triggers().test("guard", TriggerEvent.CREATED, {"_id": "t2", "total": 1})
-    assert (accepted.decision, accepted.reason, accepted.stack) == ("accept", None, ())
+    assert (accepted.decision, accepted.reason, accepted.stack) == ("ACCEPT", None, ())
     with pytest.raises(MppError, match="total missing") as refused:
         await orders.save({"_id": "o1"})
     assert refused.value.raw_code == "400-21"
@@ -119,6 +119,7 @@ async def test_dead_trigger_runs_are_listed_and_resolved(client: AsyncMppClient,
     runs = client.admin().trigger_runs()
     dead = await eventually(lambda: runs.list(TriggerRunStatus.DEAD), lambda listed: len(listed) > 0)
     assert dead
+    assert (dead[0].trigger, dead[0].procedure_name) == ("failing", "always_fails")
     assert len(await runs.list()) >= len(dead)
     assert await runs.resolve(dead[0].run_id, TriggerRunDecision.DISCARD)
 

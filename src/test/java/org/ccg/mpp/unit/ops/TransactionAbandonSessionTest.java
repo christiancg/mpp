@@ -53,7 +53,7 @@ public class TransactionAbandonSessionTest {
             final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
             final var object = new JsonObject();
             object.add("_id", new JsonString(id));
-            request.setObject(object);
+            request.setDocument(object);
             return processor.processMessage(request, session.clientId());
         }).get();
         return transactionIdOf(session.clientId());

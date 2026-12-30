@@ -4,7 +4,7 @@ import org.ccg.mpp.ops.OperationType;
 
 public class ReadSnapshotRequest extends OperationRequest {
     private String snapshotId;
-    private String afterId;
+    private String after;
     private int limit;
 
     public ReadSnapshotRequest(String projectName, String collectionName) {
@@ -19,12 +19,12 @@ public class ReadSnapshotRequest extends OperationRequest {
         this.snapshotId = snapshotId;
     }
 
-    public String getAfterId() {
-        return afterId;
+    public String getAfter() {
+        return after;
     }
 
-    public void setAfterId(String afterId) {
-        this.afterId = afterId;
+    public void setAfter(String after) {
+        this.after = after;
     }
 
     public int getLimit() {

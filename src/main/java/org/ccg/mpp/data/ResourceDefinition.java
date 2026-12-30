@@ -11,9 +11,9 @@ import org.ccg.mpp.ejson.elements.JsonObject;
 import org.ccg.mpp.ejson.elements.JsonString;
 
 public class ResourceDefinition extends StoredDefinition {
-    public static final String CONFIG = "config";
-    public static final String SECRET = "secret";
-    public static final String SERVICE = "service";
+    public static final String CONFIG = "CONFIG";
+    public static final String SECRET = "SECRET";
+    public static final String SERVICE = "SERVICE";
     public static final Set<String> KINDS = Set.of(CONFIG, SECRET, SERVICE);
     public static final String DEFINER_FIELD = "definer";
     private static final String KIND_FIELD = "kind";

@@ -1,5 +1,5 @@
-The resources of one project: named, versioned objects its scripts reach through the `resources` module. A `config`
-holds any JSON value, a `secret` a value sealed on the server and never sent back, and a `service` a long-running module
+The resources of one project: named, versioned objects its scripts reach through the `resources` module. A `CONFIG`
+holds any JSON value, a `SECRET` a value sealed on the server and never sent back, and a `SERVICE` a long-running module
 whose exported functions other scripts call. Saving and deleting one needs script MANAGE on the project, listing them
 READ. Obtained from `Project.resources()`.
 

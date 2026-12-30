@@ -48,7 +48,7 @@ public class AggregationSkipSourceTest {
             objects.add(doc);
         }
         final var bulk = new BulkSaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        bulk.setObjects(objects);
+        bulk.setDocuments(objects);
         assertEquals(OperationStatus.OK, processor.processMessage(bulk).getStatus());
         cache.userCache().evictCollectionDocuments(TestGlobals.PROJECT, TestGlobals.COLL);
     }

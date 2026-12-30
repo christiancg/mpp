@@ -70,6 +70,6 @@ public class TriggerDefinitionTimingTest {
 
     @Test
     public void test_to_string_names_the_timing() {
-        assertTrue(definition(TriggerDefinition.TIMING_BEFORE).toString().contains("timing=before"));
+        assertTrue(definition(TriggerDefinition.TIMING_BEFORE).toString().contains("timing=BEFORE"));
     }
 }

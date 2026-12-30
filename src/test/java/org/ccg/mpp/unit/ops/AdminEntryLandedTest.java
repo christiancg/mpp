@@ -238,7 +238,7 @@ public class AdminEntryLandedTest {
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         final var object = new JsonObject();
         object.add(Globals.PK_FIELD, new JsonString(id));
-        request.setObject(object);
+        request.setDocument(object);
         request.set_id(id);
         TransactionOperationHelper.bufferSave(request, clientTracker.getActiveTransaction(clientId));
         return clientId;
@@ -247,7 +247,7 @@ public class AdminEntryLandedTest {
     private boolean isVisible(String id) {
         final var request = new FindByIdRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         request.set_id(id);
-        return processor.processMessage(request) instanceof FindByIdResponse found && found.getObject() != null;
+        return processor.processMessage(request) instanceof FindByIdResponse found && found.getDocument() != null;
     }
 
     @Test

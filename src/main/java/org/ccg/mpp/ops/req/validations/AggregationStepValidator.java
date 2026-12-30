@@ -192,12 +192,12 @@ public class AggregationStepValidator {
             return breadth;
         }
         for (var op : step.getOperators()) {
-            if (op.getFieldName() == null || op.getFieldName().isBlank()) {
-                return ValidationResult.fail("MAP operator requires a non-blank fieldName");
+            if (op.getField() == null || op.getField().isBlank()) {
+                return ValidationResult.fail("MAP operator requires a non-blank field");
             }
-            if (op.getFieldName().chars().filter(c -> c == '.').count() >= Globals.MAX_REQUEST_NESTING_DEPTH) {
-                return ValidationResult.fail(
-                        "MAP operator fieldName nests deeper than " + Globals.MAX_REQUEST_NESTING_DEPTH + " levels");
+            if (op.getField().chars().filter(c -> c == '.').count() >= Globals.MAX_REQUEST_NESTING_DEPTH) {
+                return ValidationResult
+                        .fail("MAP operator field nests deeper than " + Globals.MAX_REQUEST_NESTING_DEPTH + " levels");
             }
             if (op.getCondition() != null) {
                 final var conditionResult = validateOperator(op.getCondition(), OperatorContext.MAP_CONDITION);
@@ -220,8 +220,8 @@ public class AggregationStepValidator {
     }
 
     private static ValidationResult validateGroupBy(GroupByAggregationStep step) {
-        if (step.getFieldName() == null || step.getFieldName().isBlank()) {
-            return ValidationResult.fail("GROUP_BY step requires a non-blank fieldName");
+        if (step.getField() == null || step.getField().isBlank()) {
+            return ValidationResult.fail("GROUP_BY step requires a non-blank field");
         }
         return ValidationResult.ok();
     }
@@ -267,8 +267,8 @@ public class AggregationStepValidator {
     }
 
     private static ValidationResult validateSort(SortAggregationStep step) {
-        if (step.getFieldName() == null || step.getFieldName().isBlank()) {
-            return ValidationResult.fail("SORT step requires a non-blank fieldName");
+        if (step.getField() == null || step.getField().isBlank()) {
+            return ValidationResult.fail("SORT step requires a non-blank field");
         }
         if (step.getAscending() == null) {
             return ValidationResult.fail("SORT step requires an ascending value");
@@ -477,8 +477,8 @@ public class AggregationStepValidator {
             case SCRIPT -> validateScriptSource(((ScriptMidOperator) midOperator).getSource(), "SCRIPT operator");
             case CAST -> {
                 final var op = (CastMidOperator) midOperator;
-                if (op.getFieldName() == null || op.getFieldName().isBlank()) {
-                    yield ValidationResult.fail("CAST operator requires a non-blank fieldName");
+                if (op.getField() == null || op.getField().isBlank()) {
+                    yield ValidationResult.fail("CAST operator requires a non-blank field");
                 }
                 if (op.getToType() == null) {
                     yield ValidationResult.fail("CAST operator requires a toType");

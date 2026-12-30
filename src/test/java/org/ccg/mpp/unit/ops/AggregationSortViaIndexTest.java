@@ -82,7 +82,7 @@ public class AggregationSortViaIndexTest {
         if (value != null) {
             obj.addProperty(FIELD, value);
         }
-        request.setObject(obj);
+        request.setDocument(obj);
         request.set_id(id);
         IocContainer.get(org.ccg.mpp.ops.OperationProcessor.class).processMessage(request);
     }
@@ -92,7 +92,7 @@ public class AggregationSortViaIndexTest {
         final var obj = new JsonObject();
         obj.add(Globals.PK_FIELD, new JsonString(id));
         obj.add(FIELD, org.ccg.mpp.ejson.elements.JsonNull.INSTANCE);
-        request.setObject(obj);
+        request.setDocument(obj);
         request.set_id(id);
         IocContainer.get(org.ccg.mpp.ops.OperationProcessor.class).processMessage(request);
     }

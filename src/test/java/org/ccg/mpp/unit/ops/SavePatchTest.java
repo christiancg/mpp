@@ -94,6 +94,6 @@ public class SavePatchTest {
         assertEquals("orders", bulk.getCollectionName());
         assertEquals(3, bulk.getTriggerDepth());
         assertTrue(bulk.isBackgroundFollowOn());
-        assertEquals(documents, bulk.getObjects());
+        assertEquals(documents, bulk.getDocuments());
     }
 }

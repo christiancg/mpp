@@ -193,7 +193,7 @@ final class MidOperatorValues {
     }
 
     private static JsonBaseElement cast(CastMidOperator midOperator, JsonObject source, MidOperatorScope scope) {
-        final var fieldName = midOperator.getFieldName();
+        final var fieldName = midOperator.getField();
         final var type = midOperator.getToType();
         final var field = scope.paths().of(fieldName).valueIn(source);
         JsonBaseElement casted = JsonNull.INSTANCE;

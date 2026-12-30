@@ -123,7 +123,7 @@ export class Files {
 
     async delete(path: string, options: FileDeleteOptions = {}): Promise<number> {
         const reply = await this.#context.channel.send("DELETE_FILE", deleteFile(this.#project, path, options));
-        return numberOf(reply.deleted) ?? 0;
+        return numberOf(reply.deletedCount) ?? 0;
     }
 
     async move(from: string, to: string, options: FileMoveOptions = {}): Promise<FileMoved> {

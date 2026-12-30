@@ -1,8 +1,8 @@
 # Resources
 
 The resources of one project: named, versioned objects every script of the project reaches through the `resources`
-module. A resource's `kind` decides what it holds: a `config` any JSON value, a `secret` a value sealed on the server
-and never returned, a `service` a long-running module whose exported functions other scripts call.
+module. A resource's `kind` decides what it holds: a `CONFIG` any JSON value, a `SECRET` a value sealed on the server
+and never returned, a `SERVICE` a long-running module whose exported functions other scripts call.
 
 Obtained from `Project.resources()`. Saving and deleting need script `MANAGE`; listing needs `READ`.
 

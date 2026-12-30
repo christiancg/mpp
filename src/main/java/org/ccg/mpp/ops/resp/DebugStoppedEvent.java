@@ -3,12 +3,12 @@ package org.ccg.mpp.ops.resp;
 import java.util.List;
 
 public class DebugStoppedEvent extends DebugEventResponse {
-    public record Where(String node, String kind, String procedure, String module, int line, int column) {
+    public record Where(String node, String kind, String procedureName, String module, int line, int column) {
     }
 
     private final String node;
     private final String kind;
-    private final String procedure;
+    private final String procedureName;
     private final String reason;
     private final List<Integer> breakpointIds;
     private final String module;
@@ -21,7 +21,7 @@ public class DebugStoppedEvent extends DebugEventResponse {
         super(sessionId, STOPPED, runId);
         this.node = where.node();
         this.kind = where.kind();
-        this.procedure = where.procedure();
+        this.procedureName = where.procedureName();
         this.reason = reason;
         this.breakpointIds = List.copyOf(breakpointIds);
         this.module = where.module();
@@ -38,8 +38,8 @@ public class DebugStoppedEvent extends DebugEventResponse {
         return kind;
     }
 
-    public String getProcedure() {
-        return procedure;
+    public String getProcedureName() {
+        return procedureName;
     }
 
     public String getReason() {

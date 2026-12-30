@@ -50,7 +50,7 @@ class KillCase:
 
 
 def save(conn, coll: str, document: dict) -> dict:
-    return conn.send({"type": "SAVE", "project": PROJECT, "collection": coll, "object": document})
+    return conn.send({"type": "SAVE", "project": PROJECT, "collection": coll, "document": document})
 
 
 def all_acknowledged(case: KillCase) -> dict:
@@ -107,7 +107,7 @@ def delete_k1(conn):
 
 def bulk_update(conn):
     conn.send({"type": "BULK_SAVE", "project": PROJECT, "collection": conn.coll,
-               "objects": [doc(i, "unacknowledged") for i in range(4)]})
+               "documents": [doc(i, "unacknowledged") for i in range(4)]})
 
 
 def last_attempted_k1(case: KillCase) -> dict:
@@ -257,7 +257,7 @@ def seed(conn, rounds: list):
                      "OK")
         if case.indexed:
             check_status(f"index v in {case.coll}", conn.send({"type": "CREATE_INDEX", "project": PROJECT,
-                                                               "collection": case.coll, "fieldName": "v"}), "OK")
+                                                               "collection": case.coll, "field": "v"}), "OK")
         for i in range(case.seed_docs):
             check_status(f"save k{i} into {case.coll}", save(conn, case.coll, doc(i, "acknowledged")), "OK")
         if case.triggered:
@@ -359,7 +359,7 @@ def values_by_id(conn, coll: str, ids: list) -> dict:
     for doc_id in ids:
         response = conn.send({"type": "FIND_BY_ID", "project": PROJECT, "collection": coll, "_id": doc_id})
         if response.get("status") == "OK":
-            values[doc_id] = (response.get("object") or {}).get("v")
+            values[doc_id] = (response.get("document") or {}).get("v")
     return values
 
 
@@ -550,7 +550,7 @@ def write_concurrently(conn_factory, generation: int) -> dict:
             check_status("create the concurrent-writers collection", setup_conn.send(
                 {"type": "CREATE_COLLECTION", "project": PROJECT, "collection": CONCURRENT_COLL}), "OK")
             check_status("index v", setup_conn.send({"type": "CREATE_INDEX", "project": PROJECT,
-                                                      "collection": CONCURRENT_COLL, "fieldName": "v"}), "OK")
+                                                      "collection": CONCURRENT_COLL, "field": "v"}), "OK")
     acknowledged = {}
     guard = threading.Lock()
 

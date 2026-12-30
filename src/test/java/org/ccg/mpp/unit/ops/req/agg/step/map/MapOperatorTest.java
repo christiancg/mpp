@@ -15,7 +15,7 @@ public class MapOperatorTest {
         MapOperator mapOperator = new MapOperator(MapOperationType.ADD_FIELD, fieldName, null);
 
         assertEquals(MapOperationType.ADD_FIELD, mapOperator.getType());
-        assertEquals(fieldName, mapOperator.getFieldName());
+        assertEquals(fieldName, mapOperator.getField());
         assertNull(mapOperator.getCondition());
     }
 
@@ -26,7 +26,7 @@ public class MapOperatorTest {
         MapOperator mapOperator = new MapOperator(MapOperationType.ADD_FIELD, fieldName, condition);
 
         assertEquals(MapOperationType.ADD_FIELD, mapOperator.getType());
-        assertEquals(fieldName, mapOperator.getFieldName());
+        assertEquals(fieldName, mapOperator.getField());
         assertEquals(condition, mapOperator.getCondition());
     }
 }

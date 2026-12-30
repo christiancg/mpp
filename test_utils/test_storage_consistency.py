@@ -112,7 +112,7 @@ NO_DOCUMENT_HAS_THIS = bu.filter_step("pad", "NOT_EQUALS", "__no_document_has_th
 
 class Conn(bu.Conn):
     def save(self, doc, project=PROJECT, coll=COLL) -> dict:
-        return self.send({"type": "SAVE", "project": project, "collection": coll, "object": doc})
+        return self.send({"type": "SAVE", "project": project, "collection": coll, "document": doc})
 
     def find(self, doc_id, project=PROJECT, coll=COLL) -> dict:
         return self.send({"type": "FIND_BY_ID", "project": project, "collection": coll, "_id": doc_id})
@@ -121,7 +121,7 @@ class Conn(bu.Conn):
         return self.send({"type": "CREATE_COLLECTION", "project": project, "collection": coll})
 
     def create_index(self, field, coll=COLL, project=PROJECT) -> dict:
-        return self.send({"type": "CREATE_INDEX", "project": project, "collection": coll, "fieldName": field})
+        return self.send({"type": "CREATE_INDEX", "project": project, "collection": coll, "field": field})
 
     def aggregate(self, coll, steps, project=PROJECT, **extra) -> dict:
         return self.send({"type": "AGGREGATE", "project": project, "collection": coll,
@@ -287,7 +287,7 @@ def seed(conn: Conn, work_dir: str):
                  conn.create_coll(HEAL_COLL), "OK")
     for start in range(0, HEAL_SEEDED, 200):
         conn.send({"type": "BULK_SAVE", "project": PROJECT, "collection": HEAL_COLL,
-                   "objects": [{"_id": f"seed{i:05d}", "pad": "x"}
+                   "documents": [{"_id": f"seed{i:05d}", "pad": "x"}
                                for i in range(start, min(start + 200, HEAL_SEEDED))]})
     check("it holds every seeded document", conn.count_via_pk(coll=HEAL_COLL) == HEAL_SEEDED,
           f"got {conn.count_via_pk(coll=HEAL_COLL)} of {HEAL_SEEDED}")
@@ -487,7 +487,7 @@ def test_a_bulk_save_does_not_place_inserts_against_a_stale_page_size(conn: Conn
     grown = [{"_id": f"bg{i}", "pad": "g" * 350} for i in range(BULK_GROWTH_DOCS)]
     check_status("one BULK_SAVE grows every seeded document and inserts one more",
                  conn.send({"type": "BULK_SAVE", "project": PROJECT, "collection": BULK_GROWTH_COLL,
-                            "objects": grown + [{"_id": "bg_fresh", "pad": "f" * 600}]}), "OK")
+                            "documents": grown + [{"_id": "bg_fresh", "pad": "f" * 600}]}), "OK")
 
     rows = {row[0]: row for row in bu.read_pk_rows(pk_index_file(work_dir, PROJECT, BULK_GROWTH_COLL))}
     check("the insert did not land on the page its own updates grew past the cap",
@@ -510,20 +510,20 @@ def test_repeated_growing_bulk_updates_vacuum_without_losing_documents(conn: Con
     ids = [f"bv{i:02d}" for i in range(BULK_VACUUM_DOCS)]
     check_status("seed the documents in one BULK_SAVE",
                  conn.send({"type": "BULK_SAVE", "project": PROJECT, "collection": BULK_VACUUM_COLL,
-                            "objects": [{"_id": doc_id, "pad": "s" * 100} for doc_id in ids]}), "OK")
+                            "documents": [{"_id": doc_id, "pad": "s" * 100} for doc_id in ids]}), "OK")
     refused = []
     for round_index, size in enumerate(BULK_VACUUM_PADS):
         objects = [{"_id": doc_id, "pad": chr(ord("a") + round_index) * size, "round": round_index}
                    for doc_id in ids]
         response = conn.send({"type": "BULK_SAVE", "project": PROJECT, "collection": BULK_VACUUM_COLL,
-                              "objects": objects})
+                              "documents": objects})
         if response.get("status") != "OK":
             refused.append(response)
     check("every bulk update is acknowledged", not refused, f"first refusal: {refused[:1]}")
     last = len(BULK_VACUUM_PADS) - 1
     expected_pad = chr(ord("a") + last) * BULK_VACUUM_PADS[last]
     stale = [doc_id for doc_id in ids
-             if (conn.find(doc_id, coll=BULK_VACUUM_COLL).get("object") or {}).get("pad") != expected_pad]
+             if (conn.find(doc_id, coll=BULK_VACUUM_COLL).get("document") or {}).get("pad") != expected_pad]
     check("FIND_BY_ID reads the last round of every document", not stale, f"stale: {stale}")
     scanned = conn.ids(BULK_VACUUM_COLL, [bu.filter_step("round", "EQUALS", last)])
     check("a scan finds every document at the last round exactly once", sorted(scanned) == ids, f"got {scanned}")
@@ -723,7 +723,7 @@ def test_a_stray_copy_of_a_held_id_is_cut_at_startup(conn: Conn, work_dir: str):
 
 
 def pad_of(response: dict):
-    return (response.get("object") or {}).get("pad")
+    return (response.get("document") or {}).get("pad")
 
 
 def test_reindex_primary_key_rebuilds_an_unrecognised_pk_index(conn: Conn):
@@ -1013,7 +1013,7 @@ def test_a_half_built_index_is_answered_by_a_scan_until_rebuilt(conn: Conn, work
           f"expected {expected} got {found}")
     check_status("REINDEX the half-built field",
                  conn.send({"type": "REINDEX", "project": PROJECT, "collection": HALF_BUILT_COLL,
-                            "fieldNames": [HALF_BUILT_FIELD]}), "OK")
+                            "fields": [HALF_BUILT_FIELD]}), "OK")
     marker = os.path.join(work_dir, "db", PROJECT, HALF_BUILT_COLL, f"{HALF_BUILT_COLL}-{HALF_BUILT_FIELD}.building")
     check("REINDEX clears the half-built marker", not os.path.exists(marker), marker)
     found = conn.ids(HALF_BUILT_COLL, [bu.filter_step(HALF_BUILT_FIELD, "EQUALS", "same")])
@@ -1340,7 +1340,7 @@ def test_writers_racing_for_one_unique_value_admit_exactly_one(conn: Conn):
     section(f"{UNIQUE_WRITERS} connections racing for one unique value")
     check_status("create the collection", conn.create_coll(UNIQUE_COLL), "OK")
     check_status("CREATE_INDEX tenant,email unique", conn.send({
-        "type": "CREATE_INDEX", "project": PROJECT, "collection": UNIQUE_COLL, "fieldName": "tenant,email",
+        "type": "CREATE_INDEX", "project": PROJECT, "collection": UNIQUE_COLL, "field": "tenant,email",
         "unique": True}), "OK")
     answers: list[list[dict]] = [[{} for _ in range(UNIQUE_WRITERS)] for _ in range(UNIQUE_ROUNDS)]
     gate = threading.Barrier(UNIQUE_WRITERS)
@@ -1440,8 +1440,8 @@ def test_drop_and_recreate_a_project_does_not_serve_stale_documents(conn: Conn):
     found = conn.find("shared", project=RECREATE_PROJECT)
     check_status("the recreated document is readable", found, "OK")
     check("the recreated document is the new one, not a stale read at a dead offset",
-          (found.get("object") or {}).get("pad") == "after",
-          f"got {(found.get('object') or {}).get('pad')!r}")
+          (found.get("document") or {}).get("pad") == "after",
+          f"got {(found.get('document') or {}).get('pad')!r}")
     check("the recreated collection holds exactly one document", conn.count_via_pk(project=RECREATE_PROJECT) == 1,
           f"got {conn.count_via_pk(project=RECREATE_PROJECT)}")
 
@@ -1467,7 +1467,7 @@ def test_a_bulk_insert_leaves_no_document_the_pk_index_cannot_reach(conn: Conn):
     objects = [{"_id": f"bulk_{i:04d}", "pad": PAD} for i in range(60)]
     check_status("bulk insert across several pages",
                  conn.send({"type": "BULK_SAVE", "project": PROJECT, "collection": BULK_COLL,
-                            "objects": objects}), "OK")
+                            "documents": objects}), "OK")
 
     scan_ids = conn.ids(BULK_COLL, [])
     missing = [i for i in scan_ids
@@ -1489,7 +1489,7 @@ def test_a_bulk_update_of_many_entries_leaves_every_document_consistent(conn: Co
     objects = [{"_id": f"bulk_{i:04d}", "pad": "updated-" + PAD} for i in range(60)]
     check_status("bulk update across several pages",
                  conn.send({"type": "BULK_SAVE", "project": PROJECT, "collection": BULK_COLL,
-                            "objects": objects}), "OK")
+                            "documents": objects}), "OK")
 
     scan_by_id = {d.get("_id"): d.get("pad") for d in (conn.aggregate(BULK_COLL, []).get("results") or [])}
     check("every entry the scan returns reflects the bulk update",
@@ -1498,7 +1498,7 @@ def test_a_bulk_update_of_many_entries_leaves_every_document_consistent(conn: Co
           f" stale={[k for k, v in scan_by_id.items() if v != 'updated-' + PAD][:5]}")
 
     stale_by_find = [i for i in scan_by_id
-                     if (conn.find(i, coll=BULK_COLL).get("object") or {}).get("pad") != "updated-" + PAD]
+                     if (conn.find(i, coll=BULK_COLL).get("document") or {}).get("pad") != "updated-" + PAD]
     check("FIND_BY_ID answers the same updated value the scan does, for every entry",
           not stale_by_find, f"stale under FIND_BY_ID: {stale_by_find[:5]}")
 
@@ -1568,7 +1568,7 @@ def release_the_replay_fence(work_dir: str):
 
 def test_a_killed_commit_with_repeated_ids_replays_to_its_last_value(conn: Conn, work_dir: str):
     r1 = conn.find("r1", coll=REPLAY_COLL)
-    check_field("an id saved three times ends at its last value", r1, "object.v", 3)
+    check_field("an id saved three times ends at its last value", r1, "document.v", 3)
     check_status("an id saved then deleted ends deleted", conn.find("r2", coll=REPLAY_COLL), "NOT_FOUND")
     check_status("the op that could not apply before the kill landed", conn.find("blocker", coll=REPLAY_FENCE_COLL), "OK")
     check("the replay retired its commit marker", bu.local_commit_markers(work_dir) == 0,
@@ -1579,9 +1579,9 @@ def test_writes_to_an_unknown_collection_are_refused_cleanly(conn: Conn):
     section("writes naming a collection that does not exist")
     for op, request in (
         ("SAVE", {"type": "SAVE", "project": PROJECT, "collection": "ghost",
-                  "object": {"_id": "a", "pad": "x"}}),
+                  "document": {"_id": "a", "pad": "x"}}),
         ("BULK_SAVE", {"type": "BULK_SAVE", "project": PROJECT, "collection": "ghost",
-                       "objects": [{"_id": "b", "pad": "x"}]}),
+                       "documents": [{"_id": "b", "pad": "x"}]}),
         ("DELETE", {"type": "DELETE", "project": PROJECT, "collection": "ghost", "_id": "a"}),
     ):
         bu.check_code(f"{op} answers 404-11 rather than leaking the I/O failure as a 5xx",
@@ -1617,8 +1617,8 @@ def test_blocking_steps_over_an_unwritten_collection_do_not_exhaust_descriptors(
     check_status("the collection is created",
                  conn.create_coll(UNWRITTEN_COLL), "OK")
     blocking_pipelines = (
-        ("SORT", [{"type": "SORT", "fieldName": "score", "ascending": True}]),
-        ("GROUP_BY", [{"type": "GROUP_BY", "fieldName": "score"}]),
+        ("SORT", [{"type": "SORT", "field": "score", "ascending": True}]),
+        ("GROUP_BY", [{"type": "GROUP_BY", "field": "score"}]),
         ("JOIN", [{"type": "JOIN", "joinCollection": COLL, "localField": "score",
                    "remoteField": "score", "asField": "joined"}]),
     )
@@ -1633,7 +1633,7 @@ def test_blocking_steps_over_an_unwritten_collection_do_not_exhaust_descriptors(
                      fresh.save({"_id": "after_scans", "score": 1}, coll=UNWRITTEN_COLL), "OK")
         check_field("the document written after the scans reads back",
                     fresh.find("after_scans", coll=UNWRITTEN_COLL),
-                    "object.score", 1)
+                    "document.score", 1)
 
 
 def test_index_operations_cannot_destroy_the_pk_index(conn: Conn, work_dir: str):
@@ -1646,7 +1646,7 @@ def test_index_operations_cannot_destroy_the_pk_index(conn: Conn, work_dir: str)
 
     bu.check_code("DROP_INDEX on _id is refused",
                   conn.send({"type": "DROP_INDEX", "project": PROJECT, "collection": coll,
-                             "fieldName": "_id"}), "ERROR", "400-1")
+                             "field": "_id"}), "ERROR", "400-1")
     bu.check_code("CREATE_INDEX on _id is refused",
                   conn.create_index("_id", coll=coll), "ERROR", "400-1")
 
@@ -1759,7 +1759,7 @@ def test_a_text_index_reads_its_own_writes(conn: Conn):
     for i in range(20):
         conn.save({"_id": f"t{i}", "title": f"Quiet title {i}"}, coll=TEXT_INDEX_COLL)
     bu.check_status("create the text index", conn.send({
-        "type": "CREATE_INDEX", "project": PROJECT, "collection": TEXT_INDEX_COLL, "fieldName": "title",
+        "type": "CREATE_INDEX", "project": PROJECT, "collection": TEXT_INDEX_COLL, "field": "title",
         "text": True}), "OK")
     mismatches = []
     for round_number in range(30):
@@ -1796,7 +1796,7 @@ def test_a_filter_on_id_agrees_with_find_by_id_on_case(conn: Conn):
         bu.check(f"FILTER _id EQUALS {doc_id} names exactly that document", filtered == [doc_id],
                  detail=f"got {filtered}")
         bu.check(f"FIND_BY_ID {doc_id} agrees with the filter",
-                 (found.get("object") or {}).get("_id") == doc_id, detail=str(found)[:200])
+                 (found.get("document") or {}).get("_id") == doc_id, detail=str(found)[:200])
 
 
 def test_a_filter_on_id_reads_only_the_matching_document(conn: Conn):
@@ -1917,7 +1917,7 @@ def kill_while_an_index_batch_is_half_flushed(conn: Conn, work_dir: str, proc) -
                             "match": f"{PROJECT}|{DIRTY_COLL}"}), "OK")
     check_status("write a batch the parked worker will be indexing",
                  conn.send({"type": "BULK_SAVE", "project": PROJECT, "collection": DIRTY_COLL,
-                            "objects": [{"_id": f"d0000-{i:03d}", "n": i, "pad": PAD}
+                            "documents": [{"_id": f"d0000-{i:03d}", "n": i, "pad": PAD}
                                         for i in range(DIRTY_BATCH)]}), "OK")
     check_status("the worker reached the flush point and is parked there",
                  conn.send({"type": "AWAIT_FAULT", "point": "INDEX_BATCH_FLUSHED", "timeoutMs": 30000}), "OK")
@@ -1966,7 +1966,7 @@ def test_bulk_insert_with_two_indexes_converges_quickly(conn: Conn, work_dir: st
     for start in range(0, CONVERGE_DOCS, CONVERGE_BULK):
         check_status(f"bulk insert {start}..{start + CONVERGE_BULK - 1}",
                      conn.send({"type": "BULK_SAVE", "project": PROJECT, "collection": CONVERGE_COLL,
-                                "objects": [{"_id": f"v{i:05d}", "cat": f"c{i % 20}", "email": f"u{i}@x.io"}
+                                "documents": [{"_id": f"v{i:05d}", "cat": f"c{i % 20}", "email": f"u{i}@x.io"}
                                             for i in range(start, start + CONVERGE_BULK)]}), "OK")
     drained_after = wait_for_drained_markers(work_dir, CONVERGE_COLL, CONVERGE_DEADLINE_S)
     check("field-index maintenance drained the pending marker in time", drained_after >= 0,
@@ -2037,7 +2037,7 @@ def test_reindex_clears_the_marker_only_once_every_index_was_rebuilt(conn: Conn,
 
     check_status("rebuild only one of the two indexes",
                  conn.send({"type": "REINDEX", "project": PROJECT, "collection": DIRTY_COLL,
-                            "fieldNames": ["n"]}), "OK")
+                            "fields": ["n"]}), "OK")
     check("a partial rebuild leaves the marker in place", bool(dirty_markers(work_dir)),
           "the fields that run skipped were never re-derived, so the collection is still suspect")
 
@@ -2059,7 +2059,7 @@ def test_a_conjunction_counts_exactly_the_rows_it_returns(conn: Conn):
                  conn.create_coll(coll), "OK")
     docs = [{"_id": f"c{i}", "n": i, "tag": "even" if i % 2 == 0 else "odd"} for i in range(20)]
     check_status("load the conjunction corpus",
-                 conn.send({"type": "BULK_SAVE", "project": PROJECT, "collection": coll, "objects": docs}),
+                 conn.send({"type": "BULK_SAVE", "project": PROJECT, "collection": coll, "documents": docs}),
                  "OK")
     for field in ("n", "tag"):
         check_status(f"index {field}",
@@ -2211,7 +2211,7 @@ def test_a_self_heal_never_erases_a_committed_write(conn: Conn, work_dir: str, l
 
 def save_raw_number(conn: Conn, coll: str, doc_id: str, literal: str) -> dict:
     return conn.send_raw('{"type":"SAVE","project":"%s","collection":"%s",'
-                         '"object":{"_id":"%s","v":%s}}' % (PROJECT, coll, doc_id, literal), strict=True)
+                         '"document":{"_id":"%s","v":%s}}' % (PROJECT, coll, doc_id, literal), strict=True)
 
 
 def test_non_finite_numbers_are_refused(conn: Conn):
@@ -2247,7 +2247,7 @@ def test_non_finite_numbers_stay_refused_after_a_restart(conn: Conn):
     coll = NON_FINITE_COLL
     stored = conn.find("big", coll=coll)
     bu.check("the largest representable double reads back unchanged",
-             (stored.get("object") or {}).get("v") == 1.7976931348623157e308, detail=str(stored)[:200])
+             (stored.get("document") or {}).get("v") == 1.7976931348623157e308, detail=str(stored)[:200])
     bu.check("the refused document was never stored",
              conn.find("refused", coll=coll).get("status") != "OK")
     assert_count_agrees_with_rows(conn, coll, "cold")
@@ -2330,7 +2330,7 @@ def sized_doc(prefix: str, i: int, value: int) -> dict:
 def bulk_insert(conn: Conn, coll: str, prefix: str, count: int) -> bool:
     for start in range(0, count, LARGE_BATCH):
         objects = [sized_doc(prefix, i, 0) for i in range(start, min(start + LARGE_BATCH, count))]
-        response = conn.send({"type": "BULK_SAVE", "project": PROJECT, "collection": coll, "objects": objects})
+        response = conn.send({"type": "BULK_SAVE", "project": PROJECT, "collection": coll, "documents": objects})
         if response.get("status") != "OK":
             return check_status(f"bulk insert {coll} from {start}", response, "OK")
     return True
@@ -2395,7 +2395,7 @@ def test_a_paused_group_force_lets_point_reads_through_and_holds_scans(conn: Con
         started = time.monotonic()
         found = reader.find("g2", coll=GROUP_FORCE_COLL)
         check("FIND_BY_ID answers the grouped value while the force is paused",
-              (found.get("object") or {}).get("v") == "new", f"got {found}")
+              (found.get("document") or {}).get("v") == "new", f"got {found}")
         check("and does not wait for the force", time.monotonic() - started < 5.0)
     scanned = {}
 
@@ -2415,7 +2415,7 @@ def test_a_paused_group_force_lets_point_reads_through_and_holds_scans(conn: Con
     check("the scan then lists every document once", scanned.get("ids") == [f"g{i}" for i in range(4)],
           f"got {scanned}")
     check("each document holds its grouped value",
-          all((conn.find(f"g{i}", coll=GROUP_FORCE_COLL).get("object") or {}).get("v") == "new" for i in range(4)))
+          all((conn.find(f"g{i}", coll=GROUP_FORCE_COLL).get("document") or {}).get("v") == "new" for i in range(4)))
     check_status("park a lone write at its log force",
                  conn.send({"type": "ARM_FAULT", "point": "WAL_GROUP_APPENDED", "action": "PAUSE",
                             "match": subject}), "OK")
@@ -2427,7 +2427,7 @@ def test_a_paused_group_force_lets_point_reads_through_and_holds_scans(conn: Con
         started = time.monotonic()
         found = reader.find("g1", coll=GROUP_FORCE_COLL)
         check("FIND_BY_ID answers the lone write's value while its force is paused",
-              (found.get("object") or {}).get("v") == "lone", f"got {found}")
+              (found.get("document") or {}).get("v") == "lone", f"got {found}")
         check("and does not wait for that force", time.monotonic() - started < 5.0)
     check_status("release the lone write", conn.send({"type": "RELEASE_FAULT", "point": "WAL_GROUP_APPENDED"}), "OK")
     lone.join(30)
@@ -2475,13 +2475,13 @@ def test_updates_by_id_join_a_write_group(conn: Conn):
     with admin_conn() as reader:
         found = reader.find("u2", coll=GROUP_UPDATE_COLL)
         check("FIND_BY_ID answers the grouped increment while the force is paused",
-              (found.get("object") or {}).get("n") == 1, f"got {found}")
+              (found.get("document") or {}).get("n") == 1, f"got {found}")
     check_status("release the group", conn.send({"type": "RELEASE_FAULT", "point": "WAL_GROUP_APPENDED"}), "OK")
     for writer in writers:
         writer.join(30)
     check("every increment answered updatedCount 1", answers == {slot: 1 for slot in range(len(targets))},
           f"got {answers}")
-    stored = {f"u{i}": (conn.find(f"u{i}", coll=GROUP_UPDATE_COLL).get("object") or {}).get("n") for i in range(4)}
+    stored = {f"u{i}": (conn.find(f"u{i}", coll=GROUP_UPDATE_COLL).get("document") or {}).get("n") for i in range(4)}
     check("u0 took both increments and the others one each", stored == {"u0": 2, "u1": 1, "u2": 1, "u3": 1},
           f"got {stored}")
     check_status("drop the update collection", conn.send({"type": "DROP_COLLECTION", "project": PROJECT,
@@ -2533,7 +2533,7 @@ def test_a_low_cardinality_index_stays_exact_under_churn(conn: Conn) -> dict:
                                                                                           CHURN_DOCS))]
         check_status(f"bulk insert {CHURN_COLL} from {start}",
                      conn.send({"type": "BULK_SAVE", "project": PROJECT, "collection": CHURN_COLL,
-                                "objects": objects}), "OK")
+                                "documents": objects}), "OK")
         flags.update({obj["_id"]: obj["flag"] for obj in objects})
     refused = []
     for flip in range(CHURN_FLIPS):
@@ -2639,7 +2639,7 @@ def test_pk_index_rewritten_from_memory_survives_restart(conn: Conn, written: tu
     section("A pk.idx rewritten from memory serves every id after an unclean restart")
     expected, deleted = written
     wrong = [i for i, v in expected.items()
-             if (conn.find(i, coll=MEMORY_PK_COLL).get("object") or {}).get("v") != v]
+             if (conn.find(i, coll=MEMORY_PK_COLL).get("document") or {}).get("v") != v]
     check("FIND_BY_ID answers every surviving id with its last value", not wrong, f"wrong: {wrong[:5]}")
     resurrected = [i for i in deleted if conn.find(i, coll=MEMORY_PK_COLL).get("status") == "OK"]
     check("no deleted id is found", not resurrected, f"found: {resurrected[:5]}")
@@ -2851,7 +2851,7 @@ def test_every_document_and_index_answers_after_the_bounded_stop(conn: Conn):
     for index in range(SHUTDOWN_COLLECTIONS):
         coll = shutdown_coll(index)
         found = conn.find("only", project=SHUTDOWN_PROJECT, coll=coll)
-        if found.get("status") != "OK" or (found.get("object") or {}).get("k") != f"v{index}":
+        if found.get("status") != "OK" or (found.get("document") or {}).get("k") != f"v{index}":
             missing.append(coll)
         if conn.ids(coll, [bu.filter_step("k", "EQUALS", f"v{index}")], project=SHUTDOWN_PROJECT) != ["only"]:
             unindexed.append(coll)
@@ -2905,7 +2905,7 @@ def test_a_reindex_killed_between_fields_scans_until_rebuilt(conn: Conn, work_di
     check_status("create the collection", conn.create_coll(REINDEX_KILL_COLL), "OK")
     check_status("write its documents",
                  conn.send({"type": "BULK_SAVE", "project": PROJECT, "collection": REINDEX_KILL_COLL,
-                            "objects": [{"_id": f"r{i:04d}", "first": i % 7, "second": i % 9}
+                            "documents": [{"_id": f"r{i:04d}", "first": i % 7, "second": i % 9}
                                         for i in range(REINDEX_KILL_DOCS)]}), "OK")
     for field in REINDEX_KILL_FIELDS:
         check_status(f"index {field}", conn.create_index(field, coll=REINDEX_KILL_COLL), "OK")
@@ -2914,7 +2914,7 @@ def test_a_reindex_killed_between_fields_scans_until_rebuilt(conn: Conn, work_di
                  conn.send({"type": "ARM_FAULT", "point": "INDEX_BUILD_FIELD_WRITTEN", "action": "HALT",
                             "match": f"{PROJECT}|{REINDEX_KILL_COLL}"}), "OK")
     conn.send({"type": "REINDEX", "project": PROJECT, "collection": REINDEX_KILL_COLL,
-               "fieldNames": list(REINDEX_KILL_FIELDS)}, timeout=30)
+               "fields": list(REINDEX_KILL_FIELDS)}, timeout=30)
     check("the server halted inside the REINDEX", proc.wait(timeout=30) is not None)
     check("both fields are still marked unfinished", len(index_markers(work_dir)) == len(REINDEX_KILL_FIELDS),
           str(index_markers(work_dir)))
@@ -2925,7 +2925,7 @@ def test_the_killed_reindex_is_repaired_by_the_next_one(conn: Conn, work_dir: st
     check("after the restart both unfinished fields answer exactly like a scan", not mismatched, str(mismatched))
     check_status("REINDEX both fields",
                  conn.send({"type": "REINDEX", "project": PROJECT, "collection": REINDEX_KILL_COLL,
-                            "fieldNames": list(REINDEX_KILL_FIELDS)}), "OK")
+                            "fields": list(REINDEX_KILL_FIELDS)}), "OK")
     check("the REINDEX clears both markers", not index_markers(work_dir), str(index_markers(work_dir)))
     mismatched = reindex_kill_probes(conn)
     check("the rebuilt indexes answer exactly like a scan", not mismatched, str(mismatched))
@@ -2998,7 +2998,7 @@ def test_restart_after_pending_frame_is_clean(work_dir: str, log_path: str):
             objects = [{"_id": f"p{i}", "cat": f"c{i % PENDING_CATEGORIES}"} for i in range(PENDING_DOCS)]
             check_status("one BULK_SAVE fills the log past twice its checkpoint size",
                          conn.send({"type": "BULK_SAVE", "project": PENDING_PROJECT, "collection": PENDING_COLL,
-                                    "objects": objects}), "OK")
+                                    "documents": objects}), "OK")
             check("the checkpoint after the BULK_SAVE logged its still-pending ids", pending_frames(work_dir) == 1,
                   f"{pending_frames(work_dir)} frame(s)")
             bu.wait_until(lambda: pending_index_agrees_with_scan(conn), timeout_s=15, interval_s=0.2)
@@ -3069,7 +3069,7 @@ def checkpoint_with_pending_ids_then_kill(work_dir: str, log_path: str):
             def bulk():
                 with admin_conn() as writer:
                     outcome["response"] = writer.send({"type": "BULK_SAVE", "project": STALE_PROJECT,
-                                                       "collection": STALE_COLL, "objects": objects})
+                                                       "collection": STALE_COLL, "documents": objects})
 
             writer_thread = threading.Thread(target=bulk, daemon=True)
             writer_thread.start()
@@ -3208,7 +3208,7 @@ def fold_log_file(work_dir: str) -> str:
 def save_fold_round(conn: Conn, round_number: int) -> dict:
     objects = [{"_id": f"f{i}", "n": round_number * FOLD_ROUND_STRIDE + i} for i in range(FOLD_DOCS)]
     return conn.send({"type": "BULK_SAVE", "project": FOLD_PROJECT, "collection": FOLD_COLL,
-                      "objects": objects})
+                      "documents": objects})
 
 
 def fold_index_equals_scan(conn: Conn, round_number: int) -> bool:
@@ -3296,7 +3296,7 @@ def latest_versions(conn: Conn, coll: str, count: int) -> dict:
     for i in range(count):
         response = conn.find(f"d{i}", project=PLACEMENT_PROJECT, coll=coll)
         if response.get("status") == "OK":
-            found[f"d{i}"] = (response.get("object") or {}).get("v")
+            found[f"d{i}"] = (response.get("document") or {}).get("v")
     return found
 
 
@@ -3419,7 +3419,7 @@ def test_many_page_relocations_read_back(conn: Conn, work_dir: str, expected: di
     section(f"Relocating updates over many pages read back exactly {when}")
     wrong = [doc_id for doc_id, value in sorted(expected.items())
              if (conn.find(doc_id, project=RELOCATION_PROJECT,
-                           coll=RELOCATION_COLL).get("object") or {}).get("v") != value]
+                           coll=RELOCATION_COLL).get("document") or {}).get("v") != value]
     check("FIND_BY_ID answers every surviving id with its last acknowledged value", not wrong, f"wrong: {wrong[:5]}")
     by_scan = conn.ids(RELOCATION_COLL, FULL_SCAN, project=RELOCATION_PROJECT)
     check("a scan returns exactly the surviving ids", by_scan == sorted(expected),
@@ -3458,7 +3458,7 @@ def run_many_page_relocation_kill_phase():
                 objects = [relocation_doc(i, 0) for i in range(start, min(start + 500, RELOCATION_DOCS))]
                 check_status(f"bulk insert from {start}", conn.send({
                     "type": "BULK_SAVE", "project": RELOCATION_PROJECT, "collection": RELOCATION_COLL,
-                    "objects": objects}), "OK")
+                    "documents": objects}), "OK")
             expected.update({f"rel_{i:05d}": 0 for i in range(RELOCATION_DOCS)})
             refused = churn_many_page_relocations(conn, expected, 0)
             check("every churned write was acknowledged", not refused, f"refused: {refused[:5]}")
@@ -3498,7 +3498,7 @@ def stream_bulk_saves_until_killed(proc) -> int:
                 while not stop.is_set():
                     response = writer.send({"type": "BULK_SAVE", "project": REPAIR_PROJECT,
                                             "collection": REPAIR_COLL,
-                                            "objects": [{"_id": f"b{i:07d}", "cat": f"c{i % 37}", "n": i % 101}
+                                            "documents": [{"_id": f"b{i:07d}", "cat": f"c{i % 37}", "n": i % 101}
                                                         for i in range(start, start + REPAIR_BULK)]})
                     if response.get("status") != "OK":
                         return

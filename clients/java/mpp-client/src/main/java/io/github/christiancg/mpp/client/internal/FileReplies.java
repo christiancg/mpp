@@ -26,11 +26,12 @@ public final class FileReplies {
     }
 
     public static FileMoved moved(ObjectNode reply, String requestedPath) {
-        return new FileMoved(pathOf(reply, requestedPath), versionOf(reply), reply.path("moved").asLong(0));
+        return new FileMoved(pathOf(reply, requestedPath), versionOf(reply), reply.path("movedCount").asLong(0));
     }
 
     public static DirectoryCreated directory(ObjectNode reply, String requestedPath) {
-        return new DirectoryCreated(pathOf(reply, requestedPath), versionOf(reply), reply.path("created").asLong(0));
+        return new DirectoryCreated(pathOf(reply, requestedPath), versionOf(reply),
+                reply.path("createdCount").asLong(0));
     }
 
     public static FileRange range(ObjectNode reply, String requestedPath) {

@@ -42,7 +42,7 @@ def send(conn, payload: dict) -> dict:
 
 
 def save(conn, doc_id: str) -> dict:
-    return send(conn, {"type": "SAVE", "project": PROJECT, "collection": COLL, "object": {"_id": doc_id,
+    return send(conn, {"type": "SAVE", "project": PROJECT, "collection": COLL, "document": {"_id": doc_id,
                                                                                                   "v": 1}})
 
 
@@ -161,7 +161,7 @@ def open_transaction_with_saves(conn_factory, doc_ids: list, value: int):
     tx_id = str(send(conn, {"type": "START_TRANSACTION"}).get("transactionId"))
     for doc_id in doc_ids:
         check_status(f"buffer {doc_id}", send(conn, {"type": "SAVE", "project": PROJECT, "collection": COLL,
-                                                      "object": {"_id": doc_id, "v": value}}), "OK")
+                                                      "document": {"_id": doc_id, "v": value}}), "OK")
     return conn, tx_id
 
 
@@ -203,7 +203,7 @@ def test_a_grouped_commit_halted_after_its_force_keeps_one_copy_of_each_document
     with conn_factory() as after:
         for doc_id in doc_ids:
             found = find(after, doc_id)
-            check(f"{doc_id} holds the committed value", (found.get("object") or {}).get("v") == 2, f"got {found}")
+            check(f"{doc_id} holds the committed value", (found.get("document") or {}).get("v") == 2, f"got {found}")
     for doc_id in doc_ids:
         check(f"{doc_id} has exactly one live copy on disk", live_copies(work_dir, doc_id) == 1,
               f"copies={live_copies(work_dir, doc_id)}")

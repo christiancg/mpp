@@ -123,7 +123,7 @@ public class PipelineContextTest {
     @Test
     public void sourceCountsScannedDocumentsOnlyWhenAnalyzing() throws Exception {
         final var bulk = new BulkSaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        bulk.setObjects(List.of(document(), document(), document()));
+        bulk.setDocuments(List.of(document(), document(), document()));
         IocContainer.get(OperationProcessor.class).processMessage(bulk);
         final var analyze = new AnalyzeContext();
         try (var context = unbounded(analyze); var plain = unbounded(null)) {

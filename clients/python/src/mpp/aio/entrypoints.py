@@ -34,4 +34,4 @@ class AsyncEntrypoints:
         reply = await self._context.channel.send(
             "CLOSE_LIVE_STREAMS", self._context.scripts.close_live_streams(self._project, name)
         )
-        return int(number_of(reply.get("closed")) or 0)
+        return int(number_of(reply.get("closedCount")) or 0)

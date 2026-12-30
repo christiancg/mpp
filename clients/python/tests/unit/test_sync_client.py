@@ -31,7 +31,7 @@ class Answers(ListenServer):
         if kind == "START_TRANSACTION":
             session.send(ok(request, transactionId="tx-1"))
         elif kind == "FIND_BY_ID":
-            session.send(ok(request, object={"_id": request["_id"], "at": "#time(10:00)"}))
+            session.send(ok(request, document={"_id": request["_id"], "at": "#time(10:00)"}))
         else:
             super().__call__(request, session)
 

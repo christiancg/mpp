@@ -33,7 +33,7 @@ public class ServiceInstancesLifecycleTest extends ServiceInstancesFixture {
         instances().sweepIdle();
 
         assertEquals(0, instances().running());
-        assertEquals("stopped", echoPoolState());
+        assertEquals("STOPPED", echoPoolState());
         assertEquals(1.0, answer("echoPool", "count").asJsonNumber().getValue().doubleValue(),
                 "a new instance starts with fresh state");
     }

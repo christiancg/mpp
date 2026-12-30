@@ -50,13 +50,13 @@ public class ServiceInstancesTest extends ServiceInstancesFixture {
                     .asJsonNumber().getValue().doubleValue());
         }
         assertEquals(1, instances().running());
-        assertEquals("running", echoPoolState());
+        assertEquals("RUNNING", echoPoolState());
     }
 
     @Test
     public void test_a_failed_start_rejects_and_stays_failed_until_the_backoff_passes() throws Exception {
         override(ConfigKey.SERVICE_RESTART_BACKOFF_MS, "400");
-        ResourceFixtures.save(PROJECT, "svcMode", "config", "{\"fail\":true}");
+        ResourceFixtures.save(PROJECT, "svcMode", "CONFIG", "{\"fail\":true}");
         save("echoPool", """
                 import resources from "resources";
                 export function start() { if (resources.get("svcMode").fail) { throw new Error("no backend"); } }
@@ -65,13 +65,13 @@ public class ServiceInstancesTest extends ServiceInstancesFixture {
 
         final var first = failureOf(call("echoPool", "ping"));
         assertEquals("resources: service 'echoPool' failed to start: Error: no backend", first.getMessage());
-        assertEquals("failed", echoPoolState());
-        ResourceFixtures.save(PROJECT, "svcMode", "config", "{\"fail\":false}");
+        assertEquals("FAILED", echoPoolState());
+        ResourceFixtures.save(PROJECT, "svcMode", "CONFIG", "{\"fail\":false}");
         assertEquals(first.getMessage(), failureOf(call("echoPool", "ping")).getMessage());
         Thread.sleep(500);
 
         assertEquals("pong", answer("echoPool", "ping").asJsonString().getValue());
-        assertEquals("running", echoPoolState());
+        assertEquals("RUNNING", echoPoolState());
     }
 
     @Test
@@ -175,7 +175,7 @@ public class ServiceInstancesTest extends ServiceInstancesFixture {
             assertTrue(failure.getMessage().startsWith("resources: service 'echoPool' failed: ScriptLimitError"),
                     failure.getMessage());
         }
-        assertEquals("failed", echoPoolState());
+        assertEquals("FAILED", echoPoolState());
         assertTrue(instances().instanceOf(PROJECT, "echoPool").get("lastError").asJsonString().getValue()
                 .startsWith("ScriptLimitError"));
         assertEquals("pong", answer("echoPool", "ping").asJsonString().getValue());

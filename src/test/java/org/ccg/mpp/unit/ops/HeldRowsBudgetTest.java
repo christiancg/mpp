@@ -46,7 +46,7 @@ public class HeldRowsBudgetTest {
             documents.append(i == 0 ? "" : ",").append("{\"_id\":\"d").append(i).append("\",\"n\":").append(i)
                     .append(",\"k\":\"g").append(i % 4).append("\",\"pad\":\"").repeat("x", 200).append("\"}");
         }
-        assertOk(run(write("BULK_SAVE", TestGlobals.COLL, "\"objects\":[" + documents + "]")));
+        assertOk(run(write("BULK_SAVE", TestGlobals.COLL, "\"documents\":[" + documents + "]")));
     }
 
     @AfterEach
@@ -102,11 +102,11 @@ public class HeldRowsBudgetTest {
     }
 
     private static String groupBy(String field) {
-        return "{\"type\":\"GROUP_BY\",\"fieldName\":\"" + field + "\"}";
+        return "{\"type\":\"GROUP_BY\",\"field\":\"" + field + "\"}";
     }
 
     private void index(String collection, String field) {
-        assertOk(run(write("CREATE_INDEX", collection, "\"fieldName\":\"" + field + "\"")));
+        assertOk(run(write("CREATE_INDEX", collection, "\"field\":\"" + field + "\"")));
         IocContainer.get(PendingIndexWrites.class).clearCollection(TestGlobals.PROJECT, collection);
     }
 
@@ -128,9 +128,8 @@ public class HeldRowsBudgetTest {
         final var client = BeforeTriggerTestSupport.newClient();
         try {
             assertOk(processor.processMessage(new StartTransactionRequest(), client));
-            assertOk(processor.processMessage(
-                    RequestParser.parseRequest(write("SAVE", TestGlobals.COLL, "\"object\":{\"_id\":\"tx\",\"n\":-1}")),
-                    client));
+            assertOk(processor.processMessage(RequestParser
+                    .parseRequest(write("SAVE", TestGlobals.COLL, "\"document\":{\"_id\":\"tx\",\"n\":-1}")), client));
             capAt(TIGHT);
             final var steps = groupBy("n") + ",{\"type\":\"LIMIT\",\"limit\":1}";
             assertRefused(
@@ -147,12 +146,12 @@ public class HeldRowsBudgetTest {
 
     @Test
     public void unboundedSortOverBudgetAnswersResultTooLarge() throws Exception {
-        final var unbounded = "{\"type\":\"SORT\",\"fieldName\":\"n\",\"ascending\":true},"
-                + "{\"type\":\"SKIP\",\"skip\":" + (DOCUMENTS - 1) + "}";
+        final var unbounded = "{\"type\":\"SORT\",\"field\":\"n\",\"ascending\":true}," + "{\"type\":\"SKIP\",\"skip\":"
+                + (DOCUMENTS - 1) + "}";
         assertEquals(1, results(run(aggregate(TestGlobals.COLL, unbounded))).size());
         capAt(TIGHT);
         assertRefused(run(aggregate(TestGlobals.COLL, unbounded)));
-        final var bounded = "{\"type\":\"SORT\",\"fieldName\":\"n\",\"ascending\":false},"
+        final var bounded = "{\"type\":\"SORT\",\"field\":\"n\",\"ascending\":false},"
                 + "{\"type\":\"LIMIT\",\"limit\":1}";
         final var top = results(run(aggregate(TestGlobals.COLL, bounded)));
         assertEquals(DOCUMENTS - 1, top.getFirst().get("n").asJsonNumber().getValue().intValue());
@@ -169,7 +168,7 @@ public class HeldRowsBudgetTest {
             remote.append(",{\"_id\":\"r").append(i).append("\",\"key\":\"g").append(i).append("\",\"pad\":\"")
                     .repeat("y", 2_000).append("\"}");
         }
-        assertOk(run(write("BULK_SAVE", REMOTE, "\"objects\":[" + remote + "]")));
+        assertOk(run(write("BULK_SAVE", REMOTE, "\"documents\":[" + remote + "]")));
         final var steps = "{\"type\":\"FILTER\",\"operator\":{\"fieldOperatorType\":\"SMALLER_THAN\",\"field\":\"n\","
                 + "\"value\":3}},{\"type\":\"JOIN\",\"joinCollection\":\"" + REMOTE
                 + "\",\"localField\":\"k\",\"remoteField\":\"key\",\"asField\":\"m\"}";
@@ -202,7 +201,7 @@ public class HeldRowsBudgetTest {
             remote.append(",{\"_id\":\"v").append(i).append("\",\"key\":\"G1\",\"pad\":\"").repeat("y", 2_000)
                     .append("\"}");
         }
-        assertOk(run(write("BULK_SAVE", REMOTE, "\"objects\":[" + remote + "]")));
+        assertOk(run(write("BULK_SAVE", REMOTE, "\"documents\":[" + remote + "]")));
         final var steps = "{\"type\":\"FILTER\",\"operator\":{\"fieldOperatorType\":\"EQUALS\",\"field\":\"_id\","
                 + "\"value\":\"d1\"}},{\"type\":\"JOIN\",\"joinCollection\":\"" + REMOTE
                 + "\",\"localField\":\"k\",\"remoteField\":\"key\",\"asField\":\"m\"}";
@@ -246,7 +245,7 @@ public class HeldRowsBudgetTest {
                 + "{\"_id\":\"m10\",\"v\":\"A\"}";
         assertOk(run("{\"type\":\"CREATE_COLLECTION\",\"project\":\"" + TestGlobals.PROJECT + "\",\"collection\":\""
                 + MIXED + "\"}"));
-        assertOk(run(write("BULK_SAVE", MIXED, "\"objects\":[" + mixed + "]")));
+        assertOk(run(write("BULK_SAVE", MIXED, "\"documents\":[" + mixed + "]")));
         final var scanFirst = "{\"type\":\"SKIP\",\"skip\":0}," + groupBy("v");
         final var scanGroups = results(run(aggregate(MIXED, scanFirst))).size();
         assertEquals(scanGroups, countOf(run(aggregate(MIXED, scanFirst + "," + COUNT))));

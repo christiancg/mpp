@@ -156,7 +156,7 @@ async def test_attach_opens_its_own_connection_and_delivers_events_in_order(
     assert thrown.exception_name == "TypeError"
     assert thrown.holds_locks
     assert events.events[3] == DebugOutput(SESSION_ID, RUN_ID, "logpoint", "total is 42")
-    assert events.events[4] == DebugRunEnded(SESSION_ID, RUN_ID, "ok")
+    assert events.events[4] == DebugRunEnded(SESSION_ID, RUN_ID, "OK")
     assert events.events[5] == DebugReleased(SESSION_ID, RUN_ID, "pauseLimit")
     await session.detach()
     await session.detach()

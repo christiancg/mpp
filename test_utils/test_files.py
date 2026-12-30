@@ -149,8 +149,8 @@ def test_modes_and_versions(conn: Conn):
 def test_folders_listing_moves_and_deletes(conn: Conn):
     section("Directories, listing, moves and deletes")
     made = conn.mkdir("/site/assets/img")
-    check_field("MAKE_DIRECTORY creates the missing levels", made, "created", 3)
-    check_field("an existing directory creates nothing", conn.mkdir("/site/assets"), "created", 0)
+    check_field("MAKE_DIRECTORY creates the missing levels", made, "createdCount", 3)
+    check_field("an existing directory creates nothing", conn.mkdir("/site/assets"), "createdCount", 0)
     check_code("without recursive an existing directory is refused", conn.mkdir("/site", recursive=False), "ERROR",
                "409-20")
     for name in ("index.html", "app.js", "style.css"):
@@ -169,14 +169,14 @@ def test_folders_listing_moves_and_deletes(conn: Conn):
     check_code("a file where a directory is", conn.write("/site/assets", "x"), "ERROR", "409-21")
     check_code("a name differing only by case", conn.write("/SITE/x", "x"), "ERROR", "409-11")
     moved = conn.move("/site", "/www")
-    check_field("the directory moves with everything in it", moved, "moved", 6)
+    check_field("the directory moves with everything in it", moved, "movedCount", 6)
     check("the old path is gone", conn.stat("/site").get("errorCode") == "404-14", "")
     check_code("moving onto an existing file needs overwrite", conn.move("/log.txt", "/new.log"), "ERROR", "409-20")
     check_status("with overwrite it replaces it", conn.move("/log.txt", "/new.log", overwrite=True), "OK")
     check_code("a directory can't move into itself", conn.move("/www", "/www/inner"), "ERROR", "400-51")
     check_code("a non-empty directory needs recursive", conn.delete("/www"), "ERROR", "409-22")
-    check_field("recursive delete removes the subtree", conn.delete("/www", recursive=True), "deleted", 6)
-    check_field("deleting nothing answers OK", conn.delete("/www", recursive=True), "deleted", 0)
+    check_field("recursive delete removes the subtree", conn.delete("/www", recursive=True), "deletedCount", 6)
+    check_field("deleting nothing answers OK", conn.delete("/www", recursive=True), "deletedCount", 0)
 
 
 def test_path_refusals(conn: Conn):

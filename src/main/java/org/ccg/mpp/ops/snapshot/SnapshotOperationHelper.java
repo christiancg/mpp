@@ -87,7 +87,7 @@ public final class SnapshotOperationHelper {
             return aborted(snapshot);
         }
         try {
-            final var page = SnapshotReader.read(snapshot, request.getCollectionName(), request.getAfterId(),
+            final var page = SnapshotReader.read(snapshot, request.getCollectionName(), request.getAfter(),
                     request.getLimit());
             return new ReadSnapshotResponse("Ok", page.results(), page.lastId(), page.done());
         } catch (IOException e) {

@@ -103,7 +103,7 @@ public final class EnforcingProjectAccess implements ProjectAccess, ScriptSessio
         request.set_id(id);
         final var response = dispatch(request);
         if (response instanceof FindByIdResponse findByIdResponse) {
-            return findByIdResponse.getObject();
+            return findByIdResponse.getDocument();
         }
         if (isNotFound(response)) {
             return null;
@@ -179,7 +179,7 @@ public final class EnforcingProjectAccess implements ProjectAccess, ScriptSessio
 
     private JsonObject saveDocument(String db, String coll, JsonObject document, boolean failOnUpdate) {
         final var request = new SaveRequest(db, coll);
-        request.setObject(document);
+        request.setDocument(document);
         request.setFailOnUpdate(failOnUpdate);
         if (document.get(Globals.PK_FIELD) instanceof JsonString objectId) {
             request.set_id(objectId.getValue());
@@ -203,7 +203,7 @@ public final class EnforcingProjectAccess implements ProjectAccess, ScriptSessio
 
     private BulkSaveOutcome saveDocuments(String db, String coll, List<JsonObject> documents, boolean failOnUpdate) {
         final var request = new BulkSaveRequest(db, coll);
-        request.setObjects(documents);
+        request.setDocuments(documents);
         request.setFailOnUpdate(failOnUpdate);
         final var response = dispatch(request);
         if (response instanceof BulkSaveResponse bulkSaveResponse) {
@@ -240,7 +240,7 @@ public final class EnforcingProjectAccess implements ProjectAccess, ScriptSessio
     public long updateWhere(String db, String coll, JsonObject condition, JsonObject patch) {
         final var message = saveMessage(db, coll);
         message.add("condition", condition);
-        message.add("object", patch);
+        message.add("document", patch);
         return updatedCount(dispatchMessage(message));
     }
 

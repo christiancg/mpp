@@ -23,7 +23,7 @@ Internal: use `Collection.triggers()`.
 
 ## test(String, TriggerEvent, Document)
 
-Runs a `before` trigger against a document without writing it.
+Runs a `BEFORE` trigger against a document without writing it.
 
 @param name the trigger
 @param event the event to simulate

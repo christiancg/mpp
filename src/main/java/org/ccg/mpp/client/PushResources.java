@@ -1,6 +1,7 @@
 package org.ccg.mpp.client;
 
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import org.ccg.mpp.ejson.EJson;
@@ -23,9 +24,9 @@ final class PushResources {
     private static final String OPTIONS = "options";
     private static final String DESCRIPTION = "description";
     private static final String ENABLED = "enabled";
-    private static final String CONFIG = "config";
-    private static final String SECRET = "secret";
-    private static final String SERVICE = "service";
+    private static final String CONFIG = "CONFIG";
+    private static final String SECRET = "SECRET";
+    private static final String SERVICE = "SERVICE";
     private static final Map<String, Set<String>> FIELDS = Map.of(CONFIG,
             Set.of(Requests.NAME, KIND, DESCRIPTION, ENABLED, VALUE), SECRET,
             Set.of(Requests.NAME, KIND, DESCRIPTION, ENABLED), SERVICE,
@@ -51,7 +52,7 @@ final class PushResources {
         final var kind = fields.get(KIND);
         final var known = kind != null && kind.isJsonString() ? FIELDS.get(kind.asJsonString().getValue()) : null;
         if (known == null) {
-            throw PushDefinitions.invalid(item, "\"kind\" must be one of config, secret, service");
+            throw PushDefinitions.invalid(item, "\"kind\" must be one of CONFIG, SECRET, SERVICE");
         }
         final var kindName = kind.asJsonString().getValue();
         if (SECRET.equals(kindName) && fields.has(VALUE)) {
@@ -110,7 +111,7 @@ final class PushResources {
         if (definition == null) {
             throw PushDefinitions.invalid(item,
                     "create " + MirrorLayout.resourcePathOf(MirrorItem.Kind.RESOURCE, item.name())
-                            + " with \"kind\": \"service\" first");
+                            + " with \"kind\": \"SERVICE\" first");
         }
         requireService(item, Connection.stringOf(definition, KIND));
         return save(project, item.name(), SERVICE, definition, source);
@@ -138,7 +139,7 @@ final class PushResources {
     private static void requireService(MirrorItem item, String kind) {
         if (!SERVICE.equals(kind)) {
             throw PushDefinitions.invalid(item,
-                    item.name() + " is a " + kind + ", and only a service has a .js source");
+                    item.name() + " is a " + kind.toLowerCase(Locale.ROOT) + ", and only a service has a .js source");
         }
     }
 

@@ -24,7 +24,7 @@ public final class Scripts {
     }
 
     public long closeLiveStreams() {
-        return context.channel().send(Operation.CLOSE_LIVE_STREAMS, context.scripts().closeLiveStreams()).path("closed")
-                .asLong(0);
+        return context.channel().send(Operation.CLOSE_LIVE_STREAMS, context.scripts().closeLiveStreams())
+                .path("closedCount").asLong(0);
     }
 }

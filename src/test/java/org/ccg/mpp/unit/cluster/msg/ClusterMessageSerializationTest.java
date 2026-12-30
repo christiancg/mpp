@@ -47,7 +47,7 @@ public class ClusterMessageSerializationTest {
 
     @Test
     public void test_a_forward_body_with_quotes_newlines_and_surrogates_round_trips() {
-        final var body = "{\"type\":\"SAVE\",\"object\":{\"_id\":\"q\\\"x\",\"t\":\"line\\nbreak \u0001 \\ud83d\"}}"
+        final var body = "{\"type\":\"SAVE\",\"document\":{\"_id\":\"q\\\"x\",\"t\":\"line\\nbreak \u0001 \\ud83d\"}}"
                 + "\n\t\u0000 \ud83d\ude00 \udc00 \"\\";
         final var message = new ClusterMessage();
         message.setType(ClusterMessageType.FORWARD_REQUEST);

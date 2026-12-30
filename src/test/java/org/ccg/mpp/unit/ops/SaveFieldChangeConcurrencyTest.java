@@ -62,17 +62,16 @@ public class SaveFieldChangeConcurrencyTest {
     }
 
     private void seed(int stock) {
-        assertEquals(OperationStatus.OK,
-                processor
-                        .processMessage(
-                                RequestParser.parseRequest(saveMessage("'object':{'_id':'hot','stock':" + stock + "}")))
-                        .getStatus());
+        assertEquals(OperationStatus.OK, processor
+                .processMessage(
+                        RequestParser.parseRequest(saveMessage("'document':{'_id':'hot','stock':" + stock + "}")))
+                .getStatus());
     }
 
     private double stock() {
         final var request = new FindByIdRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         request.set_id("hot");
-        return assertInstanceOf(FindByIdResponse.class, processor.processMessage(request)).getObject().get("stock")
+        return assertInstanceOf(FindByIdResponse.class, processor.processMessage(request)).getDocument().get("stock")
                 .asJsonNumber().doubleValue();
     }
 

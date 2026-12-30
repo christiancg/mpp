@@ -41,7 +41,7 @@ FILTER_DOC: Document = {
     "type": "FILTER",
     "operator": {"fieldOperatorType": "EQUALS", "field": "status", "value": "active"},
 }
-SORT_DOC: Document = {"type": "SORT", "fieldName": "createdAt", "ascending": False}
+SORT_DOC: Document = {"type": "SORT", "field": "createdAt", "ascending": False}
 
 COMPARISONS: list[tuple[str, Callable[[FieldCondition, object], Filter]]] = [
     ("equals", lambda condition, value: condition.eq(value)),

@@ -72,7 +72,7 @@ public class AggregationSortIndexLazinessTest {
             documents.add(obj);
         }
         final var bulk = new BulkSaveRequest(TestGlobals.PROJECT, COLL);
-        bulk.setObjects(documents);
+        bulk.setDocuments(documents);
         processor.processMessage(bulk);
         processor.processMessage(new CreateIndexRequest(TestGlobals.PROJECT, COLL, FIELD));
         drainBackgroundWrites();
@@ -181,7 +181,7 @@ public class AggregationSortIndexLazinessTest {
         document.add(Globals.PK_FIELD, new JsonString(id));
         document.add(FIELD, value);
         final var request = new SaveRequest(TestGlobals.PROJECT, COLL);
-        request.setObject(document);
+        request.setDocument(document);
         processor.processMessage(request);
     }
 

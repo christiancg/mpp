@@ -102,7 +102,7 @@ class CollectionOps(Generic[T, R]):
         request = self.context.encoder.find_by_id(self.project, self.collection, document_id(value), dirty_read)
 
         async def read() -> R | None:
-            found = document_at(await self.context.channel.send("FIND_BY_ID", request), "object")
+            found = document_at(await self.context.channel.send("FIND_BY_ID", request), "document")
             return None if found is None else self.codec.decode(found)
 
         return await empty_on(ErrorCode.DOCUMENT_NOT_FOUND, None, read)

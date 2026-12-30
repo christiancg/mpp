@@ -67,7 +67,7 @@ public class ComplementIndexAgreementTest {
             objects.add(doc);
         }
         final var bulk = new BulkSaveRequest(TestGlobals.PROJECT, COLL);
-        bulk.setObjects(objects);
+        bulk.setDocuments(objects);
         assertEquals(OperationStatus.OK, processor.processMessage(bulk).getStatus());
         for (final var field : FIELDS) {
             assertEquals(OperationStatus.OK,

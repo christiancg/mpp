@@ -123,7 +123,7 @@ public class ListenOperationTest {
         final var saveReq = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         final var obj = new JsonObject();
         obj.add("_id", new JsonString("listen-doc-1"));
-        saveReq.setObject(obj);
+        saveReq.setDocument(obj);
         processor.processMessage(saveReq);
 
         final var req = new ListenRequest(TestGlobals.PROJECT, TestGlobals.COLL);

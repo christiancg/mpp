@@ -4,29 +4,29 @@ import java.util.List;
 import org.ccg.mpp.ops.OperationType;
 
 public class ReindexRequest extends OperationRequest {
-    private List<String> fieldNames;
+    private List<String> fields;
     private boolean primaryKey;
 
     public ReindexRequest() {
         super(OperationType.REINDEX, null, null);
     }
 
-    public ReindexRequest(String projectName, String collectionName, List<String> fieldNames) {
-        this(projectName, collectionName, fieldNames, false);
+    public ReindexRequest(String projectName, String collectionName, List<String> fields) {
+        this(projectName, collectionName, fields, false);
     }
 
-    public ReindexRequest(String projectName, String collectionName, List<String> fieldNames, boolean primaryKey) {
+    public ReindexRequest(String projectName, String collectionName, List<String> fields, boolean primaryKey) {
         super(OperationType.REINDEX, projectName, collectionName);
-        this.fieldNames = fieldNames;
+        this.fields = fields;
         this.primaryKey = primaryKey;
     }
 
-    public List<String> getFieldNames() {
-        return fieldNames != null ? fieldNames : List.of();
+    public List<String> getFields() {
+        return fields != null ? fields : List.of();
     }
 
-    public void setFieldNames(List<String> fieldNames) {
-        this.fieldNames = fieldNames;
+    public void setFields(List<String> fields) {
+        this.fields = fields;
     }
 
     public boolean isPrimaryKey() {

@@ -125,7 +125,7 @@ public class ScriptRunHistoryTest {
         assertNotNull(document);
         assertEquals("TRIGGER", document.get("kind").asJsonString().getValue());
         assertEquals("job", document.get("name").asJsonString().getValue());
-        assertEquals("proc", document.get("procedure").asJsonString().getValue());
+        assertEquals("proc", document.get("procedureName").asJsonString().getValue());
         assertEquals(TestGlobals.COLL, document.get("collection").asJsonString().getValue());
         assertEquals("CREATED", document.get("event").asJsonString().getValue());
         assertEquals("u1", document.get("username").asJsonString().getValue());
@@ -303,7 +303,7 @@ public class ScriptRunHistoryTest {
                 "job", null, null, null, "u1", "u2", System.currentTimeMillis(), 1L, 1, ScriptRunRecord.OUTCOME_OK,
                 null, null, null, new ScriptRunMetrics(1L, 1L, 1L, 1L, 1L, 1L), null, false));
         final var document = Objects.requireNonNull(readRow("run-absent-fields"));
-        assertSame(JsonNull.INSTANCE, document.get("procedure"));
+        assertSame(JsonNull.INSTANCE, document.get("procedureName"));
         assertSame(JsonNull.INSTANCE, document.get("collection"));
         assertSame(JsonNull.INSTANCE, document.get("event"));
         assertSame(JsonNull.INSTANCE, document.get("errorName"));

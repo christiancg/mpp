@@ -135,7 +135,7 @@ describe("projects and collections", () => {
         ]);
         await orders.indexes().create("total");
         const indexed = indexesIn(await it.client.project(PROJECT).stats(), PROJECT).get("orders");
-        expect(indexed?.map((index) => index.fieldName)).toEqual(["total"]);
+        expect(indexed?.map((index) => index.field)).toEqual(["total"]);
         expect((await orders.indexes().reindex()).rebuiltFields).toEqual(["total"]);
         expect((await orders.indexes().reindex("total")).rebuiltFields).toEqual(["total"]);
         expect((await orders.indexes().reindexPrimaryKey()).primaryKeyEntries).toBe(2);

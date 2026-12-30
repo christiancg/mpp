@@ -135,9 +135,9 @@ public class DerivedQueryTest {
         final var top = filterOf(r -> r.findTop3ByName("a"));
         assertTrue(top.contains("{\"type\":\"LIMIT\",\"limit\":3}"), top);
         assertTrue(filterOf(r -> r.findFirstByNameOrderBySizeDesc("a"))
-                .contains("{\"type\":\"SORT\",\"fieldName\":\"size\",\"ascending\":false}"));
+                .contains("{\"type\":\"SORT\",\"field\":\"size\",\"ascending\":false}"));
         final var sorted = filterOf(r -> r.findByName("a", Sort.by("title")));
-        assertTrue(sorted.contains("\"fieldName\":\"label\""), sorted);
+        assertTrue(sorted.contains("\"field\":\"label\""), sorted);
         assertTrue(filterOf(r -> r.findByName("a", Limit.of(4))).contains("{\"type\":\"LIMIT\",\"limit\":4}"));
         final var paged = filterOf(r -> r.findByName("a", PageRequest.of(2, 5)));
         assertTrue(paged.contains("{\"type\":\"SKIP\",\"skip\":10}"), paged);

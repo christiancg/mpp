@@ -60,7 +60,7 @@ public final class ResourceFixtures {
     }
 
     public static OperationResponse saveService(String projectName, String name, String source) {
-        final var request = new SaveResourceRequest(projectName, name, "service");
+        final var request = new SaveResourceRequest(projectName, name, "SERVICE");
         request.setSource(source);
         return ResourceOperationHelper.process(request, ADMIN);
     }

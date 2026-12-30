@@ -23,7 +23,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 public class FieldChangeValidatorTest {
     private static final String CONDITION = "'condition':{'fieldOperatorType':'EQUALS','field':'n','value':1}";
-    private static final String SET_A = "'set':[{'fieldName':'a','value':1}]";
+    private static final String SET_A = "'set':[{'field':'a','value':1}]";
     private final Configuration configuration = Configuration.getInstance();
 
     @AfterEach
@@ -43,11 +43,11 @@ public class FieldChangeValidatorTest {
     }
 
     private static String setPath(String path) {
-        return "'_id':'a','set':[{'fieldName':'" + path + "','value':1}]";
+        return "'_id':'a','set':[{'field':'" + path + "','value':1}]";
     }
 
     private static String setOperator(String operator) {
-        return "'_id':'a','set':[{'fieldName':'x','operator':" + operator + "}]";
+        return "'_id':'a','set':[{'field':'x','operator':" + operator + "}]";
     }
 
     @Test
@@ -65,11 +65,11 @@ public class FieldChangeValidatorTest {
         assertRefused("'_id':'a'," + CONDITION + "," + SET_A, "either an _id or a condition");
         assertRefused("'_id':'not an id'," + SET_A, "_id must be");
         assertRefused("'_id':''," + SET_A, "_id must be");
-        assertRefused("'_id':'a','object':{'b':1}," + SET_A, "either an object or set and unset");
+        assertRefused("'_id':'a','document':{'b':1}," + SET_A, "either a document or set and unset");
         assertRefused("'_id':'a','failOnUpdate':true," + SET_A, "failOnUpdate");
         assertRefused("'_id':'a','set':[]", "at least one field");
         assertRefused("'_id':'a','set':[],'unset':[]", "at least one field");
-        assertRefused("'_id':'a'", "requires an object");
+        assertRefused("'_id':'a'", "requires a document");
     }
 
     @Test
@@ -79,10 +79,10 @@ public class FieldChangeValidatorTest {
 
     @Test
     public void test_an_entry_needs_exactly_one_source_and_a_name() {
-        assertRefused("'_id':'a','set':[{'fieldName':'x'}]", "exactly one of value, fromField or operator");
-        assertRefused("'_id':'a','set':[{'fieldName':'x','value':1,'fromField':'y'}]", "exactly one of");
+        assertRefused("'_id':'a','set':[{'field':'x'}]", "exactly one of value, fromField or operator");
+        assertRefused("'_id':'a','set':[{'field':'x','value':1,'fromField':'y'}]", "exactly one of");
         assertRefused("'_id':'a','set':[{'value':1}]", "non-blank");
-        assertRefused("'_id':'a','set':[{'fieldName':'x','fromField':''}]", "non-blank");
+        assertRefused("'_id':'a','set':[{'field':'x','fromField':''}]", "non-blank");
         assertRefused("'_id':'a','unset':['']", "non-blank");
         assertRefused("'_id':'a','unset':[null]", "non-blank");
     }
@@ -93,7 +93,7 @@ public class FieldChangeValidatorTest {
         final var target = path.endsWith(".") ? "empty path segment" : "cannot change _id";
         assertRefused(setPath(path), target);
         assertRefused("'_id':'a','unset':['" + path + "']", target);
-        assertTrue(validate("'_id':'a','set':[{'fieldName':'x','fromField':'_id'}]").isValid());
+        assertTrue(validate("'_id':'a','set':[{'field':'x','fromField':'_id'}]").isValid());
     }
 
     @ParameterizedTest
@@ -101,14 +101,14 @@ public class FieldChangeValidatorTest {
     public void test_empty_path_segments_are_refused(String path) {
         assertRefused(setPath(path), "empty path segment");
         assertRefused("'_id':'a','unset':['" + path + "']", "empty path segment");
-        assertRefused("'_id':'a','set':[{'fieldName':'x','fromField':'" + path + "'}]", "empty path segment");
+        assertRefused("'_id':'a','set':[{'field':'x','fromField':'" + path + "'}]", "empty path segment");
     }
 
     @ParameterizedTest
     @CsvSource({"a,a", "a,a.b", "a.b,a", "a.b,a.b.c.d", "a.b.c,a.b"})
     public void test_overlapping_paths_are_refused_across_both_lists(String first, String second) {
-        assertRefused("'_id':'i','set':[{'fieldName':'" + first + "','value':1},{'fieldName':'z','value':1},"
-                + "{'fieldName':'" + second + "','value':2}]", "overlapping");
+        assertRefused("'_id':'i','set':[{'field':'" + first + "','value':1},{'field':'z','value':1}," + "{'field':'"
+                + second + "','value':2}]", "overlapping");
         assertRefused(setPath(first) + ",'unset':['m','" + second + "']", "overlapping");
     }
 
@@ -130,13 +130,13 @@ public class FieldChangeValidatorTest {
 
         assertTrue(validate(setPath(deepest)).isValid());
         assertRefused(setPath(deepest + ".x"), "nests deeper");
-        assertRefused("'_id':'a','set':[{'fieldName':'" + deepest + "','value':{}}]", "must not nest deeper");
+        assertRefused("'_id':'a','set':[{'field':'" + deepest + "','value':{}}]", "must not nest deeper");
     }
 
     @Test
     public void test_a_geo_literal_must_be_finite() {
-        assertTrue(validate("'_id':'a','set':[{'fieldName':'at','value':'#geo(1.0,2.0)'}]").isValid());
-        assertRefused("'_id':'a','set':[{'fieldName':'at','value':{'p':'#geo(NaN,2.0)'}}]", "finite");
+        assertTrue(validate("'_id':'a','set':[{'field':'at','value':'#geo(1.0,2.0)'}]").isValid());
+        assertRefused("'_id':'a','set':[{'field':'at','value':{'p':'#geo(NaN,2.0)'}}]", "finite");
     }
 
     @Test
@@ -145,7 +145,7 @@ public class FieldChangeValidatorTest {
         assertRefused(setOperator("{'type':'SUM','operands':[]}"), "at least one operand");
         assertRefused(setOperator("{'type':'ABS','operand':''}"), "non-blank operand");
         assertTrue(validate(setOperator("{'type':'CONCAT','operands':['x',true,null,['y']]}")).isValid());
-        assertTrue(validate(setOperator("{'type':'CAST','fieldName':'x','toType':'NUMBER'}")).isValid());
+        assertTrue(validate(setOperator("{'type':'CAST','field':'x','toType':'NUMBER'}")).isValid());
     }
 
     @ParameterizedTest

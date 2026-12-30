@@ -58,7 +58,7 @@ public class MessageProcessorTimeoutTest {
 
     private static String save(String id) {
         return "{\"type\":\"SAVE\",\"project\":\"" + TestGlobals.PROJECT + "\",\"collection\":\"" + TestGlobals.COLL
-                + "\",\"object\":{\"_id\":\"" + id + "\"}}";
+                + "\",\"document\":{\"_id\":\"" + id + "\"}}";
     }
 
     private static String findById(String id) {

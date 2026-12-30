@@ -20,11 +20,11 @@ The procedure it calls.
 
 ## timing
 
-`after` or `before`.
+`AFTER` or `BEFORE`.
 
 ## mode
 
-`document` or `batch`.
+`DOCUMENT` or `BATCH`.
 
 ## timeoutMs
 

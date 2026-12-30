@@ -51,7 +51,7 @@ public final class IndexOperationHelper {
         final var collName = dropIndexRequest.getCollectionName();
         final var fieldName = dropIndexRequest.indexName();
         final var label = dropIndexRequest.isText()
-                ? "text index: " + dropIndexRequest.getFieldName()
+                ? "text index: " + dropIndexRequest.getField()
                 : "index: " + fieldName;
         // The collection write lock makes the file deletion and the unregistration atomic with respect to
         // saves and the background indexer.
@@ -83,7 +83,7 @@ public final class IndexOperationHelper {
                 ErrorCode.ERROR_REINDEXING, bounded, () -> {
                     final var registeredIndexes = cache.getIndexesForCollection(projectName, collName);
                     final var requested = new ArrayList<String>();
-                    for (var fieldName : request.getFieldNames()) {
+                    for (var fieldName : request.getFields()) {
                         final var indexesOfField = indexesOf(fieldName, registeredIndexes);
                         if (indexesOfField.isEmpty()) {
                             return new OperationResponse(OperationType.REINDEX, ErrorCode.INDEX_NOT_FOUND, fieldName);

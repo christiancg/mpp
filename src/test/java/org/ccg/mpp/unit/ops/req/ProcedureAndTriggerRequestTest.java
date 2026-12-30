@@ -76,12 +76,12 @@ public class ProcedureAndTriggerRequestTest {
         request.setName("t");
         request.setEvents(List.of("CREATED", "DELETED"));
         request.setProcedureName("p");
-        request.setMode("batch");
+        request.setMode("BATCH");
         request.setIfVersion(2L);
         assertEquals("t", request.getName());
         assertEquals(List.of("CREATED", "DELETED"), request.getEvents());
         assertEquals("p", request.getProcedureName());
-        assertEquals("batch", request.getMode());
+        assertEquals("BATCH", request.getMode());
         assertEquals(2L, request.getIfVersion());
         assertFalse(request.isAllowCascade());
         assertTrue(request.isEnabled());

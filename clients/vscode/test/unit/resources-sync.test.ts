@@ -50,9 +50,9 @@ beforeEach(async () => {
     remote = new FakeProject();
     gateway = new ClientGateway(remote.asProject(), remote.asSharedModules());
     state = { connection: "local", project: "shop", items: {} };
-    remote.resources$.put("flags", "config", { value: { beta: true } }, 1);
-    remote.resources$.put("stripeKey", "secret", { value: "sk_live_123", description: "Stripe" }, 1);
-    remote.resources$.put("pool", "service", { source: SOURCE }, 1);
+    remote.resources$.put("flags", "CONFIG", { value: { beta: true } }, 1);
+    remote.resources$.put("stripeKey", "SECRET", { value: "sk_live_123", description: "Stripe" }, 1);
+    remote.resources$.put("pool", "SERVICE", { source: SOURCE }, 1);
     await pullAll();
 });
 
@@ -70,14 +70,14 @@ describe("pulling resources", () => {
         ]);
         expect(JSON.parse(local("resources/flags.json"))).toEqual({
             name: "flags",
-            kind: "config",
+            kind: "CONFIG",
             enabled: true,
             value: { beta: true },
         });
         expect(local("resources/pool.js")).toBe(SOURCE);
         expect(JSON.parse(local("resources/stripeKey.json"))).toEqual({
             name: "stripeKey",
-            kind: "secret",
+            kind: "SECRET",
             description: "Stripe",
             enabled: true,
         });
@@ -89,7 +89,7 @@ describe("pulling resources", () => {
     });
 
     test("a change to one file of a service leaves the other one unchanged", async () => {
-        remote.resources$.put("pool", "service", { source: "export function ping() {}" }, 2);
+        remote.resources$.put("pool", "SERVICE", { source: "export function ping() {}" }, 2);
         expect(await pullAll()).toEqual(["resources/pool.js"]);
         expect(await statuses()).toMatchObject({ "resources/pool.json": ItemStatus.UNCHANGED });
     });
@@ -114,7 +114,7 @@ describe("pushing resources", () => {
     });
 
     test("a new service written as two files is created by one save and both files are synced", async () => {
-        await edit("resources/cache.json", '{ "kind": "service", "description": "memo" }');
+        await edit("resources/cache.json", '{ "kind": "SERVICE", "description": "memo" }');
         await edit("resources/cache.js", "export function get(key) { return key; }\n");
         const result = await pushAll();
         expect(result.outcomes.map((outcome) => `${outcome.kind} ${outcome.path}`)).toEqual([
@@ -124,7 +124,7 @@ describe("pushing resources", () => {
         expect(remote.resources$.saved).toHaveLength(1);
         expect(remote.resources$.saved[0]).toMatchObject({
             name: "cache",
-            kind: "service",
+            kind: "SERVICE",
             description: "memo",
             ifVersion: 0,
         });
@@ -132,7 +132,7 @@ describe("pushing resources", () => {
     });
 
     test("pushing only the source of a new service also syncs its definition", async () => {
-        await edit("resources/cache.json", '{ "kind": "service" }');
+        await edit("resources/cache.json", '{ "kind": "SERVICE" }');
         await edit("resources/cache.js", "export function get() {}\n");
         const result = await push(
             root,
@@ -142,14 +142,14 @@ describe("pushing resources", () => {
         );
         state = result.state;
         expect((await inspectOne(root, state, gateway, "resources/cache.json"))?.status).toBe(ItemStatus.UNCHANGED);
-        await edit("resources/cache.json", '{ "kind": "service", "enabled": false }');
+        await edit("resources/cache.json", '{ "kind": "SERVICE", "enabled": false }');
         await pushAll();
         expect(remote.resources$.rows.get("cache")?.enabled).toBe(false);
         expect(remote.resources$.rows.get("cache")?.source).toBe("export function get() {}\n");
     });
 
     test("a new config is created from its definition alone", async () => {
-        await edit("resources/limits.json", '{ "kind": "config", "value": { "max": 3 } }');
+        await edit("resources/limits.json", '{ "kind": "CONFIG", "value": { "max": 3 } }');
         const result = await pushAll();
         expect(result.outcomes).toEqual([
             { path: "resources/limits.json", kind: "pushed", version: expect.stringMatching(/^sha:/) as unknown },
@@ -158,8 +158,8 @@ describe("pushing resources", () => {
     });
 
     test("a secret's description is pushed without its value, and a new secret is refused", async () => {
-        await edit("resources/stripeKey.json", '{ "kind": "secret", "description": "live key" }');
-        await edit("resources/newKey.json", '{ "kind": "secret" }');
+        await edit("resources/stripeKey.json", '{ "kind": "SECRET", "description": "live key" }');
+        await edit("resources/newKey.json", '{ "kind": "SECRET" }');
         const result = await pushAll();
         expect(result.outcomes).toEqual(
             expect.arrayContaining([

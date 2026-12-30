@@ -148,7 +148,7 @@ public class RefusedFoldStallProbe {
         object.addProperty(Globals.PK_FIELD, id);
         object.addProperty(FIELD, value);
         final var request = new SaveRequest(PROJECT, COLL);
-        request.setObject(object);
+        request.setDocument(object);
         locks.lock(PROJECT, COLL);
         try {
             SaveOperationHelper.executeSave(request);

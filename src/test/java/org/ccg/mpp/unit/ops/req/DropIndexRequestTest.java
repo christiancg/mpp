@@ -18,7 +18,7 @@ public class DropIndexRequestTest {
         assertEquals(OperationType.DROP_INDEX, request.getType());
         assertEquals(projectName, request.getProjectName());
         assertEquals(collectionName, request.getCollectionName());
-        assertEquals(fieldName, request.getFieldName());
+        assertEquals(fieldName, request.getField());
     }
 
     @Test
@@ -32,10 +32,10 @@ public class DropIndexRequestTest {
         assertEquals(OperationType.DROP_INDEX, request.getType());
         assertEquals(projectName, request.getProjectName());
         assertEquals(collectionName, request.getCollectionName());
-        assertEquals(fieldName, request.getFieldName());
+        assertEquals(fieldName, request.getField());
 
         String newFieldName = "newTestField";
-        request.setFieldName(newFieldName);
-        assertEquals(newFieldName, request.getFieldName());
+        request.setField(newFieldName);
+        assertEquals(newFieldName, request.getField());
     }
 }

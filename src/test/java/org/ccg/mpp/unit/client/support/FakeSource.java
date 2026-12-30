@@ -149,7 +149,7 @@ public final class FakeSource {
     }
 
     public String page(JsonObject request) {
-        final var afterId = Connection.stringOf(request, "afterId");
+        final var afterId = Connection.stringOf(request, "after");
         final var limit = request.get("limit").asJsonNumber().getValue().intValue();
         final var sorted = sortedDocuments(project(request) + "." + collection(request));
         var start = 0;
@@ -162,8 +162,8 @@ public final class FakeSource {
             results.add(document);
         }
         final var lastId = end > start ? "\"" + idOf(sorted.get(end - 1)) + "\"" : "null";
-        return FakeLineServer.ok("READ_SNAPSHOT", "\"results\":" + eJson.toJson(results) + ",\"lastId\":" + lastId
-                + ",\"done\":" + (end == sorted.size()));
+        return FakeLineServer.ok("READ_SNAPSHOT",
+                "\"results\":" + eJson.toJson(results) + ",\"next\":" + lastId + ",\"done\":" + (end == sorted.size()));
     }
 
     public List<String> sortedIds(String project, String collection) {

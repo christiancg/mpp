@@ -48,12 +48,12 @@ public class ResourcesIT extends ServerIT {
         final var listed = project.resources().list();
         assertEquals(List.of("apiKey", "flags"), listed.stream().map(ResourceInfo::name).sorted().toList());
         final var secret = only(project.resources().list(List.of("apiKey"), true));
-        assertEquals("secret", secret.kind());
+        assertEquals("SECRET", secret.kind());
         assertTrue(secret.hasValue());
         assertTrue(secret.value().isEmpty());
         assertEquals(ServerProcess.ADMIN, secret.updatedBy().orElseThrow());
         final var flags = only(project.resources().list(List.of("flags"), false));
-        assertEquals("config", flags.kind());
+        assertEquals("CONFIG", flags.kind());
         assertEquals("flags", flags.description().orElseThrow());
         assertTrue(flags.value().isEmpty());
         assertEquals(Map.of("beta", true),
@@ -87,7 +87,7 @@ public class ResourcesIT extends ServerIT {
                 .idleTimeout(Duration.ofMinutes(1)).callTimeout(Duration.ofSeconds(2)).maxPendingCalls(4).build());
         assertEquals(1, saved.version());
         final var described = only(project.resources().list(List.of("adder"), false));
-        assertEquals("service", described.kind());
+        assertEquals("SERVICE", described.kind());
         assertEquals(List.of("add"), described.exports());
         assertEquals(ServerProcess.ADMIN, described.definer().orElseThrow());
         assertTrue(described.source().isEmpty());
@@ -101,7 +101,7 @@ public class ResourcesIT extends ServerIT {
                 return await resources.get("adder").add(2, 3);""").value()).intValue());
         final var running = only(project.resources().list(List.of("adder"), true));
         assertEquals(ADDER, running.source().orElseThrow());
-        assertEquals("running", running.instance().orElseThrow().state());
+        assertEquals("RUNNING", running.instance().orElseThrow().state());
         assertTrue(running.instance().orElseThrow().startedAt().isPresent());
 
         try (var dave = MppClient.connect(ItSettings.of(server).credentials("dave", DAVE_PASSWORD).build())) {

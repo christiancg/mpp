@@ -157,7 +157,7 @@ public class ResourceRecordsTest extends AdminRecordTestBase {
         assertNull(AdminRecordNames.parse("resource|" + TestGlobals.PROJECT + "|../x"));
         assertNull(AdminRecordNames.parse("resource|admin|" + NAME));
         assertEquals(List.of(key),
-                AdminRecordKey.touchedBy(new SaveResourceRequest(TestGlobals.PROJECT, NAME, "service")));
+                AdminRecordKey.touchedBy(new SaveResourceRequest(TestGlobals.PROJECT, NAME, "SERVICE")));
         assertEquals(List.of(key), AdminRecordKey.touchedBy(new DeleteResourceRequest(TestGlobals.PROJECT, NAME)));
         assertEquals(AdminRecordKey.Kind.values().length - 1, AdminRecordKey.Kind.RESOURCE.ordinal(),
                 "a definition kind sorts after its parents");

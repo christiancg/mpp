@@ -36,7 +36,7 @@ public class NameValidationsTest {
 
     @Test
     public void test_a_resource_name_is_reported_as_a_resource_name() {
-        final var saved = RequestValidator.validate(new SaveResourceRequest("mydb", "a/b", "config"));
+        final var saved = RequestValidator.validate(new SaveResourceRequest("mydb", "a/b", "CONFIG"));
         final var deleted = RequestValidator.validate(new DeleteResourceRequest("mydb", null));
 
         assertEquals("resource name must be 3-64 alphanumeric characters, underscores, or hyphens",

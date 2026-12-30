@@ -130,7 +130,7 @@ class Workload:
                 conn.send({"type": "CREATE_COLLECTION", "project": schema.project, "collection": name})
                 for index_field in INDEXED_FIELDS:
                     conn.send({"type": "CREATE_INDEX", "project": schema.project, "collection": name,
-                               "fieldName": index_field})
+                               "field": index_field})
             for name in names:
                 seeded = schema.ids[name][:self.docs // 2]
                 for start in range(0, len(seeded), SETUP_BULK):
@@ -297,7 +297,7 @@ class Workload:
         token = self._token(client)
         entry = self._record(SAVE, coll, [doc_id], [token], client)
         return self._answer(entry, conn.send({"type": "SAVE", "project": schema.project, "collection": coll,
-                                              "object": self._document(rng, doc_id, token)}))
+                                              "document": self._document(rng, doc_id, token)}))
 
     def _delete(self, conn, schema, coll, doc_id, client) -> HistoryEntry:
         entry = self._record(DELETE, coll, [doc_id], [None], client)
@@ -327,9 +327,9 @@ class Workload:
     @staticmethod
     def _changes(token: str, number) -> dict:
         if random.Random(token).random() >= SET_SHARE:
-            return {"object": {"w": token, "n": number}}
-        return {"set": [{"fieldName": "w", "value": token},
-                        {"fieldName": "n", "operator": {"type": "SUM", "operands": ["n", 1]}}],
+            return {"document": {"w": token, "n": number}}
+        return {"set": [{"field": "w", "value": token},
+                        {"field": "n", "operator": {"type": "SUM", "operands": ["n", 1]}}],
                 "unset": [CHURNED_INDEX]}
 
     def _last_written(self, coll, ids) -> list:
@@ -348,7 +348,7 @@ class Workload:
         docs = [self._document(rng, doc_id, token) for doc_id, token in zip(ids, tokens)]
         return self._answer(entry, conn.send({"type": "BULK_SAVE", "project": schema.project,
                                               "collection": coll,
-                                              "objects": docs}))
+                                              "documents": docs}))
 
     def _transaction(self, conn, schema, rng, coll, steps, client) -> HistoryEntry:
         effects = {}
@@ -362,7 +362,7 @@ class Workload:
             if kind == SAVE:
                 token = effects[doc_id]
                 response = conn.send({"type": "SAVE", "project": schema.project, "collection": coll,
-                                      "object": self._document(rng, doc_id, token)})
+                                      "document": self._document(rng, doc_id, token)})
             else:
                 response = conn.send({"type": "DELETE", "project": schema.project, "collection": coll,
                                       "_id": doc_id})
@@ -380,7 +380,7 @@ class Workload:
         if kind == REINDEX:
             request["primaryKey"] = primary_key
         else:
-            request["fieldName"] = index_field
+            request["field"] = index_field
         return self._answer(entry, conn.send(request))
 
 

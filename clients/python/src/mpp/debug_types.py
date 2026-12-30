@@ -115,7 +115,7 @@ class DebugStopped:
     run_id: str
     node: str
     kind: str
-    procedure: str
+    procedure_name: str
     reason: str
     breakpoint_ids: tuple[int, ...]
     module: str

@@ -31,8 +31,8 @@ export function indexesIn(stats: Document, project: string): Map<string, IndexSp
                 found.set(
                     name,
                     sortedIndexes([
-                        ...fields.map((fieldName) => ({ fieldName, unique: unique.includes(fieldName), text: false })),
-                        ...text.map((fieldName) => ({ fieldName, unique: false, text: true })),
+                        ...fields.map((field) => ({ field, unique: unique.includes(field), text: false })),
+                        ...text.map((field) => ({ field, unique: false, text: true })),
                     ]),
                 );
             }
@@ -64,11 +64,11 @@ function describe(drop: IndexDrop): string {
 
 function dropsOf(item: MirrorItem, path: string, indexes: readonly IndexSpec[]): IndexDrop[] {
     const collection = item.collection ?? "";
-    return indexes.map(({ fieldName, text }) => ({ path, collection, field: fieldName, text }));
+    return indexes.map(({ field, text }) => ({ path, collection, field, text }));
 }
 
 function sameIndex(a: IndexSpec, b: IndexSpec): boolean {
-    return a.fieldName === b.fieldName && a.text === b.text;
+    return a.field === b.field && a.text === b.text;
 }
 
 function keeps(wanted: readonly IndexSpec[], held: IndexSpec): boolean {
@@ -80,7 +80,7 @@ function satisfies(held: readonly IndexSpec[], wanted: IndexSpec): boolean {
 }
 
 async function drop(indexes: Indexes, index: IndexSpec): Promise<void> {
-    await (index.text ? indexes.dropText(index.fieldName) : indexes.drop(index.fieldName));
+    await (index.text ? indexes.dropText(index.field) : indexes.drop(index.field));
 }
 
 export function syncedHash(item: MirrorItem, content: Uint8Array, version: Version): string {
@@ -162,17 +162,15 @@ export class IndexMirror {
     }
 
     async #create(indexes: Indexes, missing: readonly IndexSpec[]): Promise<void> {
-        const [first, ...rest] = missing
-            .filter((index) => !index.unique && !index.text)
-            .map((index) => index.fieldName);
+        const [first, ...rest] = missing.filter((index) => !index.unique && !index.text).map((index) => index.field);
         if (first !== undefined) {
             await indexes.create(first, ...rest);
         }
         for (const unique of missing.filter((index) => index.unique)) {
-            await indexes.createUnique(unique.fieldName);
+            await indexes.createUnique(unique.field);
         }
         for (const text of missing.filter((index) => index.text)) {
-            await indexes.createText(text.fieldName);
+            await indexes.createText(text.field);
         }
     }
 

@@ -83,7 +83,7 @@ internal static class DebugDecoder
         run,
         Optional(frame, "node"),
         Optional(frame, "kind"),
-        Optional(frame, "procedure"),
+        Optional(frame, "procedureName"),
         Text(frame, "reason"),
         [.. (frame["breakpointIds"] as JsonArray ?? []).Select(id => (int)(ResponseDecoder.WholeOf(id) ?? 0))],
         Optional(frame, "module"),

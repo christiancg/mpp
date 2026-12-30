@@ -34,7 +34,7 @@ public class SaveConditionValidationTest {
     private static SaveRequest save(String id, JsonObject object, BaseOperator condition) {
         final var request = new SaveRequest("testProject", "testColl");
         request.set_id(id);
-        request.setObject(object);
+        request.setDocument(object);
         request.setCondition(condition);
         return request;
     }
@@ -98,7 +98,7 @@ public class SaveConditionValidationTest {
     @Test
     public void test_a_missing_object_is_still_refused() {
         assertRefused(RequestValidator.validate(save(null, null, statusIsPending())),
-                "SAVE request requires an object");
+                "SAVE request requires a document");
     }
 
     @Test

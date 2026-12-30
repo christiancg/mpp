@@ -17,7 +17,7 @@ const STOP_REASONS: Readonly<Record<string, string>> = {
 };
 
 export function threadName(event: DebugStoppedEvent): string {
-    return `${event.procedure} (${event.kind.toLowerCase()}, ${event.runId.slice(0, 8)})`;
+    return `${event.procedureName} (${event.kind.toLowerCase()}, ${event.runId.slice(0, 8)})`;
 }
 
 export function stoppedBody(event: DebugStoppedEvent, threadId: number): StoppedEventBody {
@@ -40,7 +40,7 @@ export function stoppedNotes(event: DebugStoppedEvent): OutputEventBody[] {
     if (event.holdsLocks) {
         notes.push({
             category: "important",
-            output: `${event.procedure} holds collection locks while it is paused; writes to them wait until it resumes\n`,
+            output: `${event.procedureName} holds collection locks while it is paused; writes to them wait until it resumes\n`,
         });
     }
     return notes;

@@ -31,7 +31,7 @@ public final class RunDirectoryHelper {
 
     public static OperationResponse processResolveTransaction(ResolveTransactionRequest request) {
         final var commit = ResolveTransactionRequest.DECISION_COMMIT.equals(request.getDecision());
-        return tx2pcCoordinator.forceResolve(request.getDtxId(), commit);
+        return tx2pcCoordinator.forceResolve(request.getTransactionId(), commit);
     }
 
     public static OperationResponse processListScriptRuns() {

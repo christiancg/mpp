@@ -77,7 +77,7 @@ public class PkIndexPointWriteTest {
 
     private OperationResponse save(String id, int payload) {
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObject(document(id, payload));
+        request.setDocument(document(id, payload));
         request.set_id(id);
         return processor.processMessage(request);
     }

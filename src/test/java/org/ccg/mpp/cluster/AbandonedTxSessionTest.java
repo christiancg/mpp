@@ -58,7 +58,7 @@ public class AbandonedTxSessionTest {
             object.addProperty("_id", "buffered");
             object.addProperty("v", 1);
             final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-            request.setObject(object);
+            request.setDocument(object);
             request.set_id("buffered");
             return TransactionOperationHelper.bufferSave(request, clientTracker.getActiveTransaction(clientId));
         }).get();

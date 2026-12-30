@@ -88,7 +88,7 @@ export function indexKindOf(index: IndexSpec): string {
     if (index.text) {
         return "text index";
     }
-    const compound = index.fieldName.includes(",") ? "compound " : "";
+    const compound = index.field.includes(",") ? "compound " : "";
     return index.unique ? `unique ${compound}index` : `${compound}index`;
 }
 

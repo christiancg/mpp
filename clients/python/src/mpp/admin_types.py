@@ -24,8 +24,8 @@ class ScriptPermission(StrEnum):
 
 
 class TransactionDecision(StrEnum):
-    COMMIT = "commit"
-    ABORT = "abort"
+    COMMIT = "COMMIT"
+    ABORT = "ABORT"
 
 
 class TriggerRunStatus(StrEnum):
@@ -35,8 +35,8 @@ class TriggerRunStatus(StrEnum):
 
 
 class TriggerRunDecision(StrEnum):
-    REPLAY = "replay"
-    DISCARD = "discard"
+    REPLAY = "REPLAY"
+    DISCARD = "DISCARD"
 
 
 @dataclass(frozen=True, slots=True)
@@ -66,7 +66,7 @@ class UserInfo:
 
 @dataclass(frozen=True, slots=True)
 class TransactionInfo:
-    dtx_id: str
+    transaction_id: str
     coordinator: str | None
     coordinator_reachable: bool
     participants: tuple[str, ...]
@@ -93,7 +93,7 @@ class TriggerRun:
     project: str | None
     collection: str | None
     trigger: str | None
-    procedure: str | None
+    procedure_name: str | None
     event: str | None
     attempts: float
     last_error: str | None

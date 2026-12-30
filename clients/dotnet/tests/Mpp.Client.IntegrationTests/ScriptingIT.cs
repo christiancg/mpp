@@ -55,10 +55,10 @@ public sealed class ScriptingIT(ScriptingIT.Server fixture) : IClassFixture<Scri
         Assert.Equal(2, (await orders.Triggers().ListAsync()).Count);
         Assert.Contains("guard", (await Shop.ListTriggersAsync()).Select(trigger => trigger.Name));
         var rejected = await orders.Triggers().TestAsync("guard", TriggerEvent.Created, Document.Of("_id", "t1"));
-        Assert.Equal("reject", rejected.Decision);
+        Assert.Equal("REJECT", rejected.Decision);
         Assert.Contains("total missing", rejected.Reason, StringComparison.Ordinal);
         var accepted = await orders.Triggers().TestAsync("guard", TriggerEvent.Created, Document.Of("_id", "t2", "total", 1));
-        Assert.Equal(("accept", null), (accepted.Decision, accepted.Reason));
+        Assert.Equal(("ACCEPT", null), (accepted.Decision, accepted.Reason));
         Assert.Empty(accepted.Stack);
         var refused = await Assert.ThrowsAnyAsync<MppException>(() => orders.SaveAsync(Document.Of("_id", "o1")));
         Assert.Equal("400-21", refused.RawCode);

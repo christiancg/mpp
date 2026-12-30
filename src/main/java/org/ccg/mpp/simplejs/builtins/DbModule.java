@@ -237,7 +237,7 @@ public final class DbModule {
         private static JsonArray sortedByIdAt(JsonArray steps, int index) {
             final var sort = new JsonObject();
             sort.add("type", new JsonString("SORT"));
-            sort.add("fieldName", new JsonString(PK_FIELD));
+            sort.add("field", new JsonString(PK_FIELD));
             sort.add("ascending", JsonBoolean.of(true));
             final var ordered = new JsonArray();
             for (var i = 0; i < steps.size(); i++) {

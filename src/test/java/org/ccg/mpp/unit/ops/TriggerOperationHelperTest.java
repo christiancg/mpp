@@ -131,7 +131,7 @@ public class TriggerOperationHelperTest {
         request.setMode("sometimes");
         final var response = TriggerOperationHelper.executeSave(request, ACTOR);
         assertEquals(ErrorCode.INVALID_TRIGGER.getCode(), response.getErrorCode());
-        assertTrue(response.getMessage().contains("document"));
+        assertTrue(response.getMessage().contains("DOCUMENT"));
     }
 
     @Test

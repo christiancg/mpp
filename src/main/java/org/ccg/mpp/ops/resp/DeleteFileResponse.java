@@ -4,14 +4,14 @@ import org.ccg.mpp.ops.OperationStatus;
 import org.ccg.mpp.ops.OperationType;
 
 public class DeleteFileResponse extends OperationResponse {
-    private final int deleted;
+    private final int deletedCount;
 
-    public DeleteFileResponse(int deleted) {
+    public DeleteFileResponse(int deletedCount) {
         super(OperationType.DELETE_FILE, OperationStatus.OK, "Files deleted");
-        this.deleted = deleted;
+        this.deletedCount = deletedCount;
     }
 
-    public int getDeleted() {
-        return deleted;
+    public int getDeletedCount() {
+        return deletedCount;
     }
 }

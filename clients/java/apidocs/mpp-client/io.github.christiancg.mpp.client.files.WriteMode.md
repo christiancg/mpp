@@ -7,7 +7,7 @@ is missing.
 
 ## CREATE
 
-Creates the file, and fails with `409-20` (`FILE_EXISTS`) when the path already exists.
+Creates the file, and fails with `409-20` (`FILE_ALREADY_EXISTS`) when the path already exists.
 
 ## APPEND
 

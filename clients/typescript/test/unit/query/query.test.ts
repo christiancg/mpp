@@ -82,7 +82,7 @@ describe("Query", () => {
 
     test("raw sends its steps as written, after the typed ones", async () => {
         const channel = new RecordingChannel();
-        const sort = { type: "SORT", fieldName: "createdAt", ascending: false };
+        const sort = { type: "SORT", field: "createdAt", ascending: false };
         const where = {
             type: "FILTER",
             operator: { fieldOperatorType: "EQUALS", field: "at", value: GeoPoint.of(1, 2) },
@@ -98,7 +98,7 @@ describe("Query", () => {
         expect(base.raw().steps).toEqual([]);
         expect(() => base.raw(null as never)).toThrow(/JSON object/);
         expect(() => base.raw([] as never)).toThrow(/JSON object/);
-        expect(() => base.raw({ fieldName: "a" })).toThrow(/string "type"/);
+        expect(() => base.raw({ field: "a" })).toThrow(/string "type"/);
     });
 
     test("reduce with a null seed sends a null initialValue", async () => {

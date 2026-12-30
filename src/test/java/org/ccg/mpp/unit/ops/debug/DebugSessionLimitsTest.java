@@ -178,7 +178,7 @@ public class DebugSessionLimitsTest {
 
         assertEquals(ErrorCode.SCRIPT_CANCELLED.getCode(), call.get(15, TimeUnit.SECONDS).getErrorCode());
         final var ended = debugger.frames().nextEvent("ended");
-        assertEquals("cancelled", ended.get("outcome").asJsonString().getValue());
+        assertEquals("CANCELLED", ended.get("outcome").asJsonString().getValue());
     }
 
     @Test

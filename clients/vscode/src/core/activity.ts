@@ -38,7 +38,7 @@ export function runRowOf(row: Document): RunRow {
     return {
         runId: text(row, "runId") ?? text(row, "_id") ?? "",
         kind: text(row, "kind") ?? "RUN",
-        name: text(row, "name") ?? text(row, "procedure") ?? "",
+        name: text(row, "name") ?? text(row, "procedureName") ?? "",
         outcome: text(row, "outcome") ?? "unknown",
         startedAt: count(row, RUN_STARTED_FIELD),
         durationMs: count(row, "durationMs"),

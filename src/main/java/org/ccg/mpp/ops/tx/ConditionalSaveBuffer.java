@@ -58,7 +58,7 @@ public final class ConditionalSaveBuffer {
         final var matches = ConditionMatches.of(request.getProjectName(), request.getCollectionName(),
                 request.matchCondition(), transaction);
         if (matches.size() > configuration.intValue(ConfigKey.UPDATE_MAX_MATCHES)) {
-            throw new AggregateLimitException(ErrorCode.UPDATE_MATCHES_TOO_MANY);
+            throw new AggregateLimitException(ErrorCode.TOO_MANY_UPDATE_MATCHES);
         }
         final var change = DocumentChange.of(request);
         final var merged = new ArrayList<JsonObject>(matches.size());

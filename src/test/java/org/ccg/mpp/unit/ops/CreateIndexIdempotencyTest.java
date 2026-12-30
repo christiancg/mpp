@@ -48,7 +48,7 @@ public class CreateIndexIdempotencyTest {
         object.addProperty("_id", id);
         object.addProperty("status", status);
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObject(object);
+        request.setDocument(object);
         processor.processMessage(request);
     }
 
@@ -112,7 +112,7 @@ public class CreateIndexIdempotencyTest {
         object.addProperty("_id", "n1");
         object.add("address", nested);
         final var save = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        save.setObject(object);
+        save.setDocument(object);
         save.set_id("n1");
         assertEquals(OperationStatus.OK, processor.processMessage(save).getStatus());
 

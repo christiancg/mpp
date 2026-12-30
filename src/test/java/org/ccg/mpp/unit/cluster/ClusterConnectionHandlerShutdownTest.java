@@ -28,7 +28,7 @@ public class ClusterConnectionHandlerShutdownTest extends ClusterConnectionHandl
 
     private ClusterMessage forwardedSave(String id) {
         final var raw = "{\"type\":\"SAVE\",\"project\":\"" + TestGlobals.PROJECT + "\",\"collection\":\""
-                + TestGlobals.COLL + "\",\"object\":{\"_id\":\"" + id + "\",\"v\":1}}";
+                + TestGlobals.COLL + "\",\"document\":{\"_id\":\"" + id + "\",\"v\":1}}";
         final var message = envelope(ClusterMessageType.FORWARD_REQUEST);
         message.setForwardBody(raw);
         return message;

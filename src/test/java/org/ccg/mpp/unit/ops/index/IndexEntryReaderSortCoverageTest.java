@@ -69,7 +69,7 @@ public class IndexEntryReaderSortCoverageTest {
             documents.add(document("d" + i, i % 50));
         }
         final var bulk = new BulkSaveRequest(PROJECT, COLL);
-        bulk.setObjects(documents);
+        bulk.setDocuments(documents);
         assertEquals(OperationStatus.OK, processor.processMessage(bulk).getStatus());
         processor.processMessage(new CreateIndexRequest(PROJECT, COLL, FIELD));
         drain();
@@ -92,7 +92,7 @@ public class IndexEntryReaderSortCoverageTest {
 
     private void save(JsonObject document) {
         final var request = new SaveRequest(PROJECT, COLL);
-        request.setObject(document);
+        request.setDocument(document);
         assertEquals(OperationStatus.OK, processor.processMessage(request).getStatus());
     }
 

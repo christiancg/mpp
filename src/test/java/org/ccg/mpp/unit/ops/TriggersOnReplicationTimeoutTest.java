@@ -111,7 +111,7 @@ public class TriggersOnReplicationTimeoutTest {
 
     private org.ccg.mpp.ops.resp.OperationResponse save(String id) {
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObject(document(id));
+        request.setDocument(document(id));
         request.set_id(id);
         return processor.processMessage(request);
     }
@@ -146,7 +146,7 @@ public class TriggersOnReplicationTimeoutTest {
     @Test
     public void test_bulk_save_triggers_fire_when_replication_times_out() {
         final var request = new BulkSaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObjects(List.of(document("b1"), document("b2")));
+        request.setDocuments(List.of(document("b1"), document("b2")));
 
         final var response = processor.processMessage(request);
 

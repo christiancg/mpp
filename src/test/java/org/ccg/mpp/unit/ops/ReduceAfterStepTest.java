@@ -76,7 +76,7 @@ public class ReduceAfterStepTest extends FilterResolutionSupport {
     private static void save(String id, String tag) {
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         request.set_id(id);
-        request.setObject(doc(id, tag));
+        request.setDocument(doc(id, tag));
         IocContainer.get(OperationProcessor.class).processMessage(request);
         IocContainer.get(PendingIndexWrites.class).clear(TestGlobals.PROJECT, TestGlobals.COLL, id, 0L);
     }

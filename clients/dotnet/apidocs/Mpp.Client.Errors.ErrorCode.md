@@ -131,11 +131,11 @@ Code `400-42` (`TOO_MANY_INDEXES_FOR_COLLECTION`). The collection has the maximu
 ## InvalidRequest
 Code `400-43` (`INVALID_REQUEST`). The request is not valid.
 
-## DeleteMatchesTooMany
-Code `400-44` (`DELETE_MATCHES_TOO_MANY`). The delete condition matches more documents than allowed.
+## TooManyDeleteMatches
+Code `400-44` (`TOO_MANY_DELETE_MATCHES`). The delete condition matches more documents than allowed.
 
-## UpdateMatchesTooMany
-Code `400-45` (`UPDATE_MATCHES_TOO_MANY`). The update condition matches more documents than allowed.
+## TooManyUpdateMatches
+Code `400-45` (`TOO_MANY_UPDATE_MATCHES`). The update condition matches more documents than allowed.
 
 ## InvalidEntrypoint
 Code `400-46` (`INVALID_ENTRYPOINT`). The entrypoint definition is not valid.
@@ -347,8 +347,8 @@ Code `409-18` (`DOCUMENT_ALREADY_EXISTS`). A document with this _id already exis
 ## EntrypointRouteConflict
 Code `409-19` (`ENTRYPOINT_ROUTE_CONFLICT`). Another entrypoint of the project already serves this method and path.
 
-## FileExists
-Code `409-20` (`FILE_EXISTS`). The file or directory already exists.
+## FileAlreadyExists
+Code `409-20` (`FILE_ALREADY_EXISTS`). The file or directory already exists.
 
 ## FileKindMismatch
 Code `409-21` (`FILE_KIND_MISMATCH`). A directory is where a file is expected, or a file where a directory is.

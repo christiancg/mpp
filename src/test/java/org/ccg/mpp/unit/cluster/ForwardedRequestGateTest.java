@@ -57,7 +57,7 @@ public class ForwardedRequestGateTest {
 
     private static OperationRequest save(String db, String coll) {
         return RequestParser.parseRequest("{\"type\":\"SAVE\",\"project\":\"" + db + "\",\"collection\":\"" + coll
-                + "\",\"object\":{\"_id\":\"g1\",\"v\":1}}");
+                + "\",\"document\":{\"_id\":\"g1\",\"v\":1}}");
     }
 
     private static OperationRequest parse(String json) {
@@ -132,7 +132,7 @@ public class ForwardedRequestGateTest {
         assertNull(ForwardedRequestGate.check(parse("{\"type\":\"DELETE\",\"project\":\"" + TestGlobals.PROJECT
                 + "\",\"collection\":\"script_runs\",\"_id\":\"r1\"}"), READER));
         assertNull(ForwardedRequestGate.check(parse("{\"type\":\"BULK_SAVE\",\"project\":\"" + TestGlobals.PROJECT
-                + "\",\"collection\":\"script_runs\",\"objects\":[{\"_id\":\"r1\"}]}"), null));
+                + "\",\"collection\":\"script_runs\",\"documents\":[{\"_id\":\"r1\"}]}"), null));
     }
 
     @Test

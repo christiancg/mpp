@@ -56,11 +56,11 @@ public class OperationProcessorErrorPathsTest {
     @Test
     public void test_writes_to_missing_collection_return_errors() {
         final var save = new SaveRequest(MISSING_PROJECT, MISSING_COLL);
-        save.setObject(doc("x"));
+        save.setDocument(doc("x"));
         assertNotOk(processor.processMessage(save));
 
         final var bulk = new BulkSaveRequest(MISSING_PROJECT, MISSING_COLL);
-        bulk.setObjects(List.of(doc("y")));
+        bulk.setDocuments(List.of(doc("y")));
         assertNotOk(processor.processMessage(bulk));
 
         final var delete = new DeleteRequest(MISSING_PROJECT, MISSING_COLL);

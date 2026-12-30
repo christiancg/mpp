@@ -101,7 +101,7 @@ describe("debugging", () => {
         expect(stopped).toMatchObject({
             reason: "breakpoint",
             kind: "CALL_PROCEDURE",
-            procedure: "quote",
+            procedureName: "quote",
             module: "procedures/quote",
             line: 4,
             breakpointIds: [placed.breakpoints[0]?.id],
@@ -131,7 +131,7 @@ describe("debugging", () => {
         await session.control(runId, "CONTINUE");
         expect((await events.next()).event).toBe("continued");
         expect((await call).value).toBe(11);
-        expect(await events.next()).toMatchObject({ event: "ended", runId, outcome: "ok" });
+        expect(await events.next()).toMatchObject({ event: "ended", runId, outcome: "OK" });
         await expect(session.scopes(runId, 0)).rejects.toBeInstanceOf(ConflictError);
 
         await session.detach();

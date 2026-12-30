@@ -17,7 +17,7 @@ export type FileTarget = Extract<TreeNode, { type: "group" } | { type: "director
 
 export type MoveTarget = Extract<TreeNode, { type: "directory" } | { type: "item" }>;
 
-const FILE_EXISTS = "409-20";
+const FILE_ALREADY_EXISTS = "409-20";
 
 function movable(argument: unknown): MoveTarget | undefined {
     if (typeof argument !== "object" || argument === null) {
@@ -113,7 +113,7 @@ export class FileCommands {
                 files(client).move(from, to, { createParents: true }),
             );
         } catch (failure) {
-            if (!(failure instanceof MppError && failure.rawCode === FILE_EXISTS)) {
+            if (!(failure instanceof MppError && failure.rawCode === FILE_ALREADY_EXISTS)) {
                 throw failure;
             }
             const replace = await vscode.window.showWarningMessage(

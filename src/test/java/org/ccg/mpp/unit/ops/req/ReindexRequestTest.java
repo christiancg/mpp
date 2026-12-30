@@ -20,28 +20,28 @@ public class ReindexRequestTest {
     public void test_no_arg_constructor_returns_empty_field_names() {
         ReindexRequest request = new ReindexRequest();
         assertEquals(OperationType.REINDEX, request.getType());
-        assertTrue(request.getFieldNames().isEmpty());
+        assertTrue(request.getFields().isEmpty());
     }
 
     @Test
     public void test_full_constructor_sets_field_names() {
         List<String> fields = List.of("email", "status");
         ReindexRequest request = new ReindexRequest("myProject", "myColl", fields);
-        assertEquals(fields, request.getFieldNames());
+        assertEquals(fields, request.getFields());
     }
 
     @Test
     public void test_null_field_names_returns_empty_list() {
         ReindexRequest request = new ReindexRequest("myProject", "myColl", null);
-        assertTrue(request.getFieldNames().isEmpty());
+        assertTrue(request.getFields().isEmpty());
     }
 
     @Test
     public void test_setter_updates_field_names() {
         ReindexRequest request = new ReindexRequest("myProject", "myColl", null);
         List<String> fields = List.of("age");
-        request.setFieldNames(fields);
-        assertEquals(fields, request.getFieldNames());
+        request.setFields(fields);
+        assertEquals(fields, request.getFields());
     }
 
     @Test

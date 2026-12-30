@@ -71,7 +71,7 @@ public class LazyIndexSourcesTest {
             documents.add(document(String.format("d%04d", i), i % CATEGORIES, i % REGIONS, (i * 7919) % DOCUMENTS));
         }
         final var bulk = new BulkSaveRequest(TestGlobals.PROJECT, COLL);
-        bulk.setObjects(documents);
+        bulk.setDocuments(documents);
         processor.processMessage(bulk);
         for (final var field : List.of("cat", "ts", "uid")) {
             processor.processMessage(new CreateIndexRequest(TestGlobals.PROJECT, COLL, field));
@@ -155,7 +155,7 @@ public class LazyIndexSourcesTest {
 
     private void save(JsonObject document, UUID client) {
         final var request = new SaveRequest(TestGlobals.PROJECT, COLL);
-        request.setObject(document);
+        request.setDocument(document);
         final var response = client == null
                 ? processor.processMessage(request)
                 : processor.processMessage(request, client);

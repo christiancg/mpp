@@ -67,14 +67,14 @@ public class TransactionBeforeTriggerSizeTest {
 
     private OperationResponse save(String id, UUID clientId) {
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObject(oversized(id));
+        request.setDocument(oversized(id));
         request.set_id(id);
         return clientId == null ? processor.processMessage(request) : processor.processMessage(request, clientId);
     }
 
     private OperationResponse bulkSave(UUID clientId, String... ids) {
         final var request = new BulkSaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObjects(java.util.Arrays.stream(ids).map(TransactionBeforeTriggerSizeTest::oversized).toList());
+        request.setDocuments(java.util.Arrays.stream(ids).map(TransactionBeforeTriggerSizeTest::oversized).toList());
         return processor.processMessage(request, clientId);
     }
 

@@ -35,11 +35,11 @@ def create_collection(conn: Conn, project: str, coll: str) -> dict:
 
 
 def create_index(conn: Conn, project: str, coll: str, field: str) -> dict:
-    return conn.send({"type": "CREATE_INDEX", "project": project, "collection": coll, "fieldName": field})
+    return conn.send({"type": "CREATE_INDEX", "project": project, "collection": coll, "field": field})
 
 
 def save(conn: Conn, project: str, coll: str, obj: dict) -> dict:
-    return conn.send({"type": "SAVE", "project": project, "collection": coll, "object": obj})
+    return conn.send({"type": "SAVE", "project": project, "collection": coll, "document": obj})
 
 
 def aggregate(conn: Conn, project: str, coll: str, steps: list) -> dict:
@@ -120,13 +120,13 @@ def test_a_collection_outgrowing_maxmemory_is_logged():
         for start in range(0, OUTGROW_DOCS, OUTGROW_BATCH):
             objects = [{"_id": f"d{i:06d}", "n": i} for i in range(start, start + OUTGROW_BATCH)]
             if not check_status(f"bulk {start}", conn.send({"type": "BULK_SAVE", "project": OUTGROW_PROJECT,
-                                                             "collection": OUTGROW_COLL, "objects": objects},
+                                                             "collection": OUTGROW_COLL, "documents": objects},
                                                             timeout=120), "OK"):
                 return
         found = conn.send({"type": "FIND_BY_ID", "project": OUTGROW_PROJECT, "collection": OUTGROW_COLL,
                            "_id": "d012345"})
         check("a keyed read still answers from pk.idx", found.get("status") == "OK"
-              and (found.get("object") or {}).get("n") == 12345, f"resp={found}")
+              and (found.get("document") or {}).get("n") == 12345, f"resp={found}")
         absent = conn.send({"type": "FIND_BY_ID", "project": OUTGROW_PROJECT, "collection": OUTGROW_COLL,
                             "_id": "missing"})
         check_code("an absent id is still not found", absent, "NOT_FOUND", "404-2")

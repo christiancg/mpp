@@ -174,7 +174,7 @@ def test_resource_doubles(conn: bu.Conn, project: str):
     check("mock.resource answers a config and a service stub that neither exists",
           statuses(response.get("result") or {}) == {"doubles a config and a service": "passed"}, repr(response))
     check_status("save a service that talks over net", conn.send({
-        "type": "SAVE_RESOURCE", "project": project, "name": "testingEcho", "kind": "service",
+        "type": "SAVE_RESOURCE", "project": project, "name": "testingEcho", "kind": "SERVICE",
         "source": ECHO_SERVICE}), "OK")
     response = run(conn, project, INSTANTIATE_TEST)
     check("resources.instantiate runs the service's code with the test's net double",

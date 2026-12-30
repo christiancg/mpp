@@ -27,12 +27,12 @@ import org.junit.jupiter.api.io.TempDir;
 
 public class PushResourcesTest {
     private static final String SOURCE = "export async function query(sql) { return sql; }";
-    private static final String STORED_POOL = "{\"name\":\"pgPool\",\"kind\":\"service\",\"description\":\"old\","
+    private static final String STORED_POOL = "{\"name\":\"pgPool\",\"kind\":\"SERVICE\",\"description\":\"old\","
             + "\"enabled\":false,\"version\":3,\"disabledReason\":null,\"options\":{\"callTimeoutMs\":100},"
             + "\"exports\":[\"query\"],\"definer\":\"bob\",\"source\":\"export function old() {}\",\"instance\":null}";
-    private static final String STORED_SECRET = "{\"name\":\"stripeKey\",\"kind\":\"secret\",\"description\":null,"
+    private static final String STORED_SECRET = "{\"name\":\"stripeKey\",\"kind\":\"SECRET\",\"description\":null,"
             + "\"enabled\":true,\"version\":1,\"disabledReason\":null,\"hasValue\":true}";
-    private static final String STORED_CONFIG = "{\"name\":\"flags\",\"kind\":\"config\",\"description\":null,"
+    private static final String STORED_CONFIG = "{\"name\":\"flags\",\"kind\":\"CONFIG\",\"description\":null,"
             + "\"enabled\":true,\"version\":1,\"disabledReason\":null,\"value\":1}";
     private final EJson eJson = IocContainer.get(EJson.class);
     @TempDir
@@ -92,8 +92,8 @@ public class PushResourcesTest {
         write("procedures/use.js", "export default 1;");
         write("resources/pgPool.js", SOURCE);
         write("resources/pgPool.json",
-                "{\"kind\":\"service\",\"description\":\"pool\",\"options\":{\"maxPendingCalls\":8}}");
-        write("resources/flags.json", "{\"name\":\"flags\",\"kind\":\"config\",\"value\":{\"beta\":true}}");
+                "{\"kind\":\"SERVICE\",\"description\":\"pool\",\"options\":{\"maxPendingCalls\":8}}");
+        write("resources/flags.json", "{\"name\":\"flags\",\"kind\":\"CONFIG\",\"value\":{\"beta\":true}}");
         stored();
 
         assertEquals(ClientException.OK, push());
@@ -101,9 +101,9 @@ public class PushResourcesTest {
         assertEquals(List.of("LIST_PROJECTS", "LIST_RESOURCES", "LIST_PROCEDURES", "SAVE_PROCEDURE", "SAVE_RESOURCE",
                 "SAVE_RESOURCE", "CLOSE_CONNECTION"), server.types());
         assertEquals(List.of(
-                "{\"type\":\"SAVE_RESOURCE\",\"project\":\"shop\",\"name\":\"pgPool\",\"kind\":\"service\","
+                "{\"type\":\"SAVE_RESOURCE\",\"project\":\"shop\",\"name\":\"pgPool\",\"kind\":\"SERVICE\","
                         + "\"description\":\"pool\",\"source\":\"" + SOURCE + "\",\"options\":{\"maxPendingCalls\":8}}",
-                "{\"type\":\"SAVE_RESOURCE\",\"project\":\"shop\",\"name\":\"flags\",\"kind\":\"config\","
+                "{\"type\":\"SAVE_RESOURCE\",\"project\":\"shop\",\"name\":\"flags\",\"kind\":\"CONFIG\","
                         + "\"value\":{\"beta\":true}}"),
                 saved());
         assertTrue(
@@ -119,13 +119,13 @@ public class PushResourcesTest {
         stored(STORED_POOL);
         assertEquals(ClientException.OK, push());
         assertEquals(List.of("{\"type\":\"SAVE_RESOURCE\",\"project\":\"shop\",\"name\":\"pgPool\","
-                + "\"kind\":\"service\",\"description\":\"old\",\"enabled\":false,\"source\":\"" + SOURCE + "\","
+                + "\"kind\":\"SERVICE\",\"description\":\"old\",\"enabled\":false,\"source\":\"" + SOURCE + "\","
                 + "\"options\":{\"callTimeoutMs\":100}}"), saved());
 
         Files.delete(mirror.resolve("resources/pgPool.js"));
-        write("resources/pgPool.json", "{\"kind\":\"service\",\"enabled\":true}");
+        write("resources/pgPool.json", "{\"kind\":\"SERVICE\",\"enabled\":true}");
         assertEquals(ClientException.OK, push());
-        assertEquals("{\"type\":\"SAVE_RESOURCE\",\"project\":\"shop\",\"name\":\"pgPool\",\"kind\":\"service\","
+        assertEquals("{\"type\":\"SAVE_RESOURCE\",\"project\":\"shop\",\"name\":\"pgPool\",\"kind\":\"SERVICE\","
                 + "\"enabled\":true,\"source\":\"export function old() {}\"}", saved().get(1));
     }
 
@@ -133,7 +133,7 @@ public class PushResourcesTest {
     public void test_both_files_of_an_existing_service_send_the_local_source_with_the_local_definition()
             throws IOException {
         write("resources/pgPool.js", SOURCE);
-        write("resources/pgPool.json", "{\"kind\":\"service\",\"description\":\"new\"}");
+        write("resources/pgPool.json", "{\"kind\":\"SERVICE\",\"description\":\"new\"}");
         stored(STORED_POOL);
 
         assertEquals(ClientException.OK, push());
@@ -144,19 +144,19 @@ public class PushResourcesTest {
 
     @Test
     public void test_an_existing_secret_pushes_only_its_description_and_enabled() throws IOException {
-        write("resources/stripeKey.json", "{\"kind\":\"secret\",\"description\":\"live key\",\"enabled\":false}");
+        write("resources/stripeKey.json", "{\"kind\":\"SECRET\",\"description\":\"live key\",\"enabled\":false}");
         stored(STORED_SECRET);
 
         assertEquals(ClientException.OK, push());
 
         assertEquals(List.of("{\"type\":\"SAVE_RESOURCE\",\"project\":\"shop\",\"name\":\"stripeKey\","
-                + "\"kind\":\"secret\",\"description\":\"live key\",\"enabled\":false}"), saved());
+                + "\"kind\":\"SECRET\",\"description\":\"live key\",\"enabled\":false}"), saved());
     }
 
     @Test
     public void test_a_new_secret_is_refused_and_a_new_project_is_not_listed() throws IOException {
         server.reply("LIST_PROJECTS", FakeLineServer.ok("LIST_PROJECTS", "\"projects\":[]"));
-        write("resources/stripeKey.json", "{\"kind\":\"secret\"}");
+        write("resources/stripeKey.json", "{\"kind\":\"SECRET\"}");
 
         assertRefusedBeforeAnyWrite("resources/stripeKey.json: a secret is created with a client (SAVE_RESOURCE with"
                 + " its value), never from the mirror");
@@ -165,7 +165,7 @@ public class PushResourcesTest {
 
     @Test
     public void test_a_secret_value_in_the_mirror_is_refused_before_anything_is_sent() throws IOException {
-        write("resources/stripeKey.json", "{\"kind\":\"secret\",\"value\":\"sk_live\"}");
+        write("resources/stripeKey.json", "{\"kind\":\"SECRET\",\"value\":\"sk_live\"}");
 
         assertRefusedBeforeAnyWrite("resources/stripeKey.json: a secret's value never goes in the mirror: set it with"
                 + " a client (SAVE_RESOURCE, or MPP: Set Secret Value... in VS Code)");
@@ -179,15 +179,15 @@ public class PushResourcesTest {
         assertRefusedBeforeAnyWrite("resources/flags.js: flags is a config, and only a service has a .js source");
 
         stored();
-        assertRefusedBeforeAnyWrite("resources/flags.js: create resources/flags.json with \"kind\": \"service\" first");
+        assertRefusedBeforeAnyWrite("resources/flags.js: create resources/flags.json with \"kind\": \"SERVICE\" first");
 
-        write("resources/flags.json", "{\"kind\":\"config\",\"value\":1}");
+        write("resources/flags.json", "{\"kind\":\"CONFIG\",\"value\":1}");
         assertRefusedBeforeAnyWrite("resources/flags.js: flags is a config, and only a service has a .js source");
     }
 
     @Test
     public void test_a_new_service_without_its_source_is_refused() throws IOException {
-        write("resources/pgPool.json", "{\"kind\":\"service\"}");
+        write("resources/pgPool.json", "{\"kind\":\"SERVICE\"}");
         stored(STORED_CONFIG);
 
         assertRefusedBeforeAnyWrite("resources/pgPool.json: a service needs its source in resources/pgPool.js");
@@ -195,19 +195,19 @@ public class PushResourcesTest {
 
     @Test
     public void test_a_definition_the_extension_would_refuse_is_refused_before_anything_is_sent() throws IOException {
-        assertDefinitionRefused("{\"kind\":\"cache\"}", "\"kind\" must be one of config, secret, service");
-        assertDefinitionRefused("{\"value\":1}", "\"kind\" must be one of config, secret, service");
-        assertDefinitionRefused("{\"kind\":\"config\"}", "\"value\" is required");
-        assertDefinitionRefused("{\"kind\":\"config\",\"value\":1,\"options\":{}}", "unknown field(s) \"options\"");
-        assertDefinitionRefused("{\"kind\":\"service\",\"version\":3,\"source\":\"x\"}",
+        assertDefinitionRefused("{\"kind\":\"cache\"}", "\"kind\" must be one of CONFIG, SECRET, SERVICE");
+        assertDefinitionRefused("{\"value\":1}", "\"kind\" must be one of CONFIG, SECRET, SERVICE");
+        assertDefinitionRefused("{\"kind\":\"CONFIG\"}", "\"value\" is required");
+        assertDefinitionRefused("{\"kind\":\"CONFIG\",\"value\":1,\"options\":{}}", "unknown field(s) \"options\"");
+        assertDefinitionRefused("{\"kind\":\"SERVICE\",\"version\":3,\"source\":\"x\"}",
                 "unknown field(s) \"version\", \"source\"");
-        assertDefinitionRefused("{\"kind\":\"config\",\"value\":1,\"name\":\"other\"}",
+        assertDefinitionRefused("{\"kind\":\"CONFIG\",\"value\":1,\"name\":\"other\"}",
                 "\"name\" is \"other\" but the file name says \"flags\"");
-        assertDefinitionRefused("{\"kind\":\"config\",\"value\":1,\"description\":5}",
+        assertDefinitionRefused("{\"kind\":\"CONFIG\",\"value\":1,\"description\":5}",
                 "\"description\" must be a string");
-        assertDefinitionRefused("{\"kind\":\"config\",\"value\":1,\"enabled\":\"yes\"}",
+        assertDefinitionRefused("{\"kind\":\"CONFIG\",\"value\":1,\"enabled\":\"yes\"}",
                 "\"enabled\" must be a boolean");
-        assertDefinitionRefused("{\"kind\":\"service\",\"options\":[1]}", "\"options\" must be an object");
+        assertDefinitionRefused("{\"kind\":\"SERVICE\",\"options\":[1]}", "\"options\" must be an object");
     }
 
     private void assertDefinitionRefused(String content, String problem) throws IOException {
@@ -218,18 +218,18 @@ public class PushResourcesTest {
 
     @Test
     public void test_null_optional_fields_are_left_out_and_a_null_config_value_is_kept() throws IOException {
-        write("resources/flags.json", "{\"kind\":\"config\",\"value\":null,\"description\":null,\"enabled\":null}");
+        write("resources/flags.json", "{\"kind\":\"CONFIG\",\"value\":null,\"description\":null,\"enabled\":null}");
         stored();
 
         assertEquals(ClientException.OK, push());
 
         assertEquals(List.of("{\"type\":\"SAVE_RESOURCE\",\"project\":\"shop\",\"name\":\"flags\","
-                + "\"kind\":\"config\",\"value\":null}"), saved());
+                + "\"kind\":\"CONFIG\",\"value\":null}"), saved());
     }
 
     @Test
     public void test_a_refused_resource_save_stops_the_push_naming_its_file() throws IOException {
-        write("resources/flags.json", "{\"kind\":\"config\",\"value\":1}");
+        write("resources/flags.json", "{\"kind\":\"CONFIG\",\"value\":1}");
         stored(STORED_SECRET.replace("stripeKey", "flags"));
         server.reply("SAVE_RESOURCE", FakeLineServer.error("SAVE_RESOURCE", "ERROR", "400-58"));
 

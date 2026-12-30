@@ -3,7 +3,7 @@
   "tools": [
     {
       "name": "create_index", "operation": "CREATE_INDEX", "title": "Create indexes",
-      "description": "Indexes one field (fieldName) or several, each on its own (fieldNames); already indexed fields are left alone. Joining up to 4 fields with commas in one name (\"tenantId,email\") makes a single compound index. unique refuses a second document with the same value, ignoring case and documents where a field is null or missing; it takes one name. text builds a word index on one field, which TEXT filters read. Needs READ_WRITE on the collection.",
+      "description": "Indexes one field (field) or several, each on its own (fields); already indexed fields are left alone. Joining up to 4 fields with commas in one name (\"tenantId,email\") makes a single compound index. unique refuses a second document with the same value, ignoring case and documents where a field is null or missing; it takes one name. text builds a word index on one field, which TEXT filters read. Needs READ_WRITE on the collection.",
       "reference": "mpp://protocol/create_index",
       "annotations": {"readOnlyHint": false, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false},
       "inputSchema": {
@@ -11,8 +11,8 @@
         "properties": {
           "project": {"type": "string"},
           "collection": {"type": "string"},
-          "fieldName": {"type": "string"},
-          "fieldNames": {"type": "array", "items": {"type": "string"}},
+          "field": {"type": "string"},
+          "fields": {"type": "array", "items": {"type": "string"}},
           "unique": {"type": "boolean"},
           "text": {"type": "boolean"}
         }
@@ -24,13 +24,13 @@
       "reference": "mpp://protocol/drop_index",
       "annotations": {"readOnlyHint": false, "destructiveHint": true, "idempotentHint": true, "openWorldHint": false},
       "inputSchema": {
-        "type": "object", "required": ["project", "collection", "fieldName"],
-        "properties": {"project": {"type": "string"}, "collection": {"type": "string"}, "fieldName": {"type": "string"}, "text": {"type": "boolean"}}
+        "type": "object", "required": ["project", "collection", "field"],
+        "properties": {"project": {"type": "string"}, "collection": {"type": "string"}, "field": {"type": "string"}, "text": {"type": "boolean"}}
       }
     },
     {
       "name": "reindex", "operation": "REINDEX", "title": "Rebuild indexes",
-      "description": "Rebuilds field indexes from the documents, optionally only fieldNames (each with all its indexes, its word index included), and with primaryKey the primary-key index first. Needs READ_WRITE on the collection.",
+      "description": "Rebuilds field indexes from the documents, optionally only fields (each with all its indexes, its word index included), and with primaryKey the primary-key index first. Needs READ_WRITE on the collection.",
       "reference": "mpp://protocol/reindex",
       "annotations": {"readOnlyHint": false, "destructiveHint": true, "idempotentHint": true, "openWorldHint": false},
       "inputSchema": {
@@ -38,7 +38,7 @@
         "properties": {
           "project": {"type": "string"},
           "collection": {"type": "string"},
-          "fieldNames": {"type": "array", "items": {"type": "string"}},
+          "fields": {"type": "array", "items": {"type": "string"}},
           "primaryKey": {"type": "boolean"}
         }
       }

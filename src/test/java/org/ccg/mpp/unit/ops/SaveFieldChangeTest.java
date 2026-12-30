@@ -44,7 +44,7 @@ public class SaveFieldChangeTest {
         TestUtils.standardInitialSetup();
         TestUtils.createTestProjectAndCollection();
         for (var i = 0; i < DOCUMENTS; i++) {
-            assertEquals(OperationStatus.OK, save("'object':" + seeded(i)).getStatus());
+            assertEquals(OperationStatus.OK, save("'document':" + seeded(i)).getStatus());
         }
     }
 
@@ -71,7 +71,7 @@ public class SaveFieldChangeTest {
 
     private JsonObject find(int i) {
         return assertInstanceOf(FindByIdResponse.class,
-                send("{'type':'FIND_BY_ID'," + COLLECTION + ",'_id':'d" + i + "'}")).getObject();
+                send("{'type':'FIND_BY_ID'," + COLLECTION + ",'_id':'d" + i + "'}")).getDocument();
     }
 
     private Set<String> ids(String steps) {
@@ -102,8 +102,8 @@ public class SaveFieldChangeTest {
 
     @Test
     public void test_one_document_by_id() {
-        assertUpdated(1, save("'_id':'d1','unset':['meta.drop','group'],'set':[{'fieldName':'state','value':'x'},"
-                + "{'fieldName':'n','operator':{'type':'SUBS','operands':['n',5]}}]"));
+        assertUpdated(1, save("'_id':'d1','unset':['meta.drop','group'],'set':[{'field':'state','value':'x'},"
+                + "{'field':'n','operator':{'type':'SUBS','operands':['n',5]}}]"));
 
         assertEquals(document("{'_id':'d1','n':-4,'code':'c1','meta':{'keep':1},'state':'x'}"), find(1));
         assertEquals(document(seeded(2)), find(2));
@@ -152,8 +152,7 @@ public class SaveFieldChangeTest {
 
     @Test
     public void test_index_and_scan_agree_after_an_update() {
-        assertEquals(OperationStatus.OK,
-                send("{'type':'CREATE_INDEX'," + COLLECTION + ",'fieldName':'n'}").getStatus());
+        assertEquals(OperationStatus.OK, send("{'type':'CREATE_INDEX'," + COLLECTION + ",'field':'n'}").getStatus());
         assertUpdated(4, save("'condition':" + compare("group", "EQUALS", "'a'") + "," + increment("n", 100)));
         assertUpdated(1, save("'_id':'d1','unset':['n']"));
 
@@ -165,7 +164,7 @@ public class SaveFieldChangeTest {
 
     @Test
     public void test_one_bad_document_among_many_writes_nothing() {
-        assertEquals(OperationStatus.OK, save("'object':{'_id':'odd','n':'many','group':'a'}").getStatus());
+        assertEquals(OperationStatus.OK, save("'document':{'_id':'odd','n':'many','group':'a'}").getStatus());
 
         final var response = save("'condition':" + compare("group", "EQUALS", "'a'") + "," + increment("n", 1));
 
@@ -191,25 +190,25 @@ public class SaveFieldChangeTest {
     public void test_max_document_size_and_the_match_cap() throws Exception {
         TestUtils.setPrivateField(configuration, "maxDocumentSize", "1Kb");
         assertRefusedWhole(ErrorCode.DOCUMENT_TOO_LARGE,
-                save("'_id':'d1','set':[{'fieldName':'x','value':'" + "x".repeat(2048) + "'}]"));
+                save("'_id':'d1','set':[{'field':'x','value':'" + "x".repeat(2048) + "'}]"));
 
         TestUtils.setPrivateField(configuration, "updateMaxMatches", "3");
-        assertRefusedWhole(ErrorCode.UPDATE_MATCHES_TOO_MANY,
+        assertRefusedWhole(ErrorCode.TOO_MANY_UPDATE_MATCHES,
                 save("'condition':" + compare("group", "EQUALS", "'a'") + "," + increment("n", 1)));
     }
 
     @Test
     public void test_a_unique_index_refuses_a_duplicate_made_by_an_update() {
         assertEquals(OperationStatus.OK,
-                send("{'type':'CREATE_INDEX'," + COLLECTION + ",'fieldName':'code','unique':true}").getStatus());
+                send("{'type':'CREATE_INDEX'," + COLLECTION + ",'field':'code','unique':true}").getStatus());
 
-        assertRefusedWhole(ErrorCode.DUPLICATE_KEY, save("'_id':'d1','set':[{'fieldName':'code','value':'c2'}]"));
-        assertUpdated(1, save("'_id':'d1','set':[{'fieldName':'code','value':'fresh'}]"));
+        assertRefusedWhole(ErrorCode.DUPLICATE_KEY, save("'_id':'d1','set':[{'field':'code','value':'c2'}]"));
+        assertUpdated(1, save("'_id':'d1','set':[{'field':'code','value':'fresh'}]"));
     }
 
     @Test
     public void test_a_script_that_throws_writes_nothing() {
-        assertRefusedWhole(ErrorCode.SCRIPT_FAILED, save("'_id':'d1','set':[{'fieldName':'n','operator':"
+        assertRefusedWhole(ErrorCode.SCRIPT_FAILED, save("'_id':'d1','set':[{'field':'n','operator':"
                 + "{'type':'SCRIPT','script':'export default d => { throw new Error(1); }'}}]"));
     }
 

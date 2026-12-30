@@ -17,10 +17,10 @@ import org.ccg.mpp.ejson.elements.JsonObject;
 import org.ccg.mpp.ejson.elements.JsonString;
 
 public class TriggerDefinition extends StoredDefinition {
-    public static final String MODE_DOCUMENT = "document";
-    public static final String MODE_BATCH = "batch";
-    public static final String TIMING_AFTER = "after";
-    public static final String TIMING_BEFORE = "before";
+    public static final String MODE_DOCUMENT = "DOCUMENT";
+    public static final String MODE_BATCH = "BATCH";
+    public static final String TIMING_AFTER = "AFTER";
+    public static final String TIMING_BEFORE = "BEFORE";
 
     private static final String TRIGGERS_FIELD = "triggers";
     private static final String EVENTS_FIELD = "events";

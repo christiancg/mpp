@@ -50,7 +50,7 @@ function versionOf(content: Uint8Array | undefined): Version | undefined {
 }
 
 function notASource(path: string, name: string, kind: string): CodecError {
-    return new CodecError(path, `${name} is a ${kind}, and only a service has a .js source`);
+    return new CodecError(path, `${name} is a ${kind.toLowerCase()}, and only a service has a .js source`);
 }
 
 function common(resource: ResourceInfo): { description?: string; enabled: boolean } {
@@ -287,7 +287,7 @@ export class ResourceMirror {
         }
         const definitionItem = companionOf(item) ?? item;
         if (companion === undefined) {
-            throw new CodecError(path, `create ${pathOf(definitionItem)} with "kind": "service" first`);
+            throw new CodecError(path, `create ${pathOf(definitionItem)} with "kind": "SERVICE" first`);
         }
         const decoded = decodeResource(definitionItem, textOf(pathOf(definitionItem), companion));
         if (decoded.kind !== ResourceFileKind.SERVICE) {

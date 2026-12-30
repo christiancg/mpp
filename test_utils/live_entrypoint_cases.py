@@ -34,7 +34,7 @@ class Live:
 
     def save(self, doc_id: str, coll: str | None = None, **fields) -> dict:
         return self.conn.send({"type": "SAVE", "project": self.project, "collection": coll or self.coll,
-                               "object": {"_id": doc_id, **fields}})
+                               "document": {"_id": doc_id, **fields}})
 
     def delete(self, doc_id: str) -> dict:
         return self.conn.send({"type": "DELETE", "project": self.project, "collection": self.coll,
@@ -47,7 +47,7 @@ class Live:
     def run_row(self, run_id: str) -> dict:
         def found():
             return self.conn.send({"type": "FIND_BY_ID", "project": self.project, "collection": "script_runs",
-                                   "_id": run_id}).get("object") or None
+                                   "_id": run_id}).get("document") or None
 
         return bu.wait_until(found, 20, 0.3) or {}
 
@@ -180,7 +180,7 @@ def test_a_query_reads_only_its_own_project(live: Live):
               and not stream.headers.get("content-type", "").startswith("text/event-stream"), f"got {stream.status}")
         run_id = json.loads(stream.body or b"{}").get("runId", "")
     row = live.run_row(run_id)
-    check("its runId finds a LiveStreamRefused row naming the refusal", row.get("outcome") == "error"
+    check("its runId finds a LiveStreamRefused row naming the refusal", row.get("outcome") == "ERROR"
           and row.get("errorName") == "LiveStreamRefused"
           and "may only read project" in (row.get("errorMessage") or ""), f"got {row}")
     check_status("expose one with a malformed step", live.expose(
@@ -314,19 +314,19 @@ def test_close_live_streams(live: Live):
             check_code("a reader may not close", live.close_streams(reader, "orderLive"), "FORBIDDEN", "403-1")
         with live.user_conn(LIVE_MANAGER) as manager:
             closed = live.close_streams(manager, "orderLive")
-            check("a manager closes one entrypoint's streams", closed.get("closed") == 1, f"got {closed}")
+            check("a manager closes one entrypoint's streams", closed.get("closedCount") == 1, f"got {closed}")
             check_code("but not without a project", live.close_streams(manager, project=None), "FORBIDDEN", "403-1")
         end = orders.next_event()
         check("its stream gets end with the operator reason",
               end is not None and end["event"] == "end" and end["data"].get("reason") == CLOSED_BY_OPERATOR,
               f"got {end}")
         check("the other entrypoint's stream stays", pair.next_event(QUIET_S) is None and not pair.closed, "")
-        check("an unknown entrypoint closes nothing", live.close_streams(live.conn, "noSuchOne").get("closed") == 0,
+        check("an unknown entrypoint closes nothing", live.close_streams(live.conn, "noSuchOne").get("closedCount") == 0,
               "")
         check_code("an unknown project is 404", live.close_streams(live.conn, project="noSuchProject"),
                    "NOT_FOUND", "404-4")
         closed = live.close_streams(live.conn)
-        check("the project's streams close", closed.get("closed") == 1, f"got {closed}")
+        check("the project's streams close", closed.get("closedCount") == 1, f"got {closed}")
         check("and that stream ends too", pair.wait_closed(), "")
     with live.open("/orders/o-live/live") as reopened:
         check("a new GET opens again", reopened.next_event() is not None, "")

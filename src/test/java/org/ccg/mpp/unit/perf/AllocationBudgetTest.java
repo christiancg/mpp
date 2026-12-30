@@ -141,7 +141,7 @@ public class AllocationBudgetTest {
             objects.add(document(i, i % 97));
         }
         final var request = new BulkSaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObjects(objects);
+        request.setDocuments(objects);
         return request;
     }
 
@@ -161,7 +161,7 @@ public class AllocationBudgetTest {
     private static void saveUpdate(int i) throws Exception {
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         request.set_id("d" + i);
-        request.setObject(document(i, 1 + i % 5));
+        request.setDocument(document(i, 1 + i % 5));
         holdingTheCollection(() -> SaveOperationHelper.executeSave(request));
     }
 
@@ -212,7 +212,7 @@ public class AllocationBudgetTest {
                 objects.add(document(i, 100 + round));
             }
             final var request = new BulkSaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-            request.setObjects(objects);
+            request.setDocuments(objects);
             cheapest = Math.min(cheapest,
                     allocatedBy(() -> holdingTheCollection(() -> SaveOperationHelper.executeBulkSave(request))));
         }
@@ -409,7 +409,7 @@ public class AllocationBudgetTest {
     @Test
     void parsingASaveRequestStaysSmall() throws Exception {
         final var line = "{\"type\":\"SAVE\",\"project\":\"" + TestGlobals.PROJECT + "\",\"collection\":\""
-                + TestGlobals.COLL + "\",\"object\":" + new EJson().toJson(document(1, 1)) + "}";
+                + TestGlobals.COLL + "\",\"document\":" + new EJson().toJson(document(1, 1)) + "}";
         final var measured = cheapestOf(() -> RequestParser.parseRequest(line));
         assertTrue(measured <= SAVE_REQUEST_PARSE_BUDGET,
                 report("parsing a " + line.length() + "-char SAVE request", measured, SAVE_REQUEST_PARSE_BUDGET));
@@ -423,7 +423,7 @@ public class AllocationBudgetTest {
                 final var i = next[0]++ * 41 % DOCS;
                 final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
                 request.set_id("d" + i);
-                request.setObject(document(i, 7));
+                request.setDocument(document(i, 7));
                 assertEquals(OperationStatus.OK,
                         TransactionOperationHelper.bufferSave(request, transaction).getStatus());
             });
@@ -436,7 +436,7 @@ public class AllocationBudgetTest {
         inTransaction(transaction -> {
             final var buffered = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
             buffered.set_id("d3");
-            buffered.setObject(document(3, 9));
+            buffered.setDocument(document(3, 9));
             assertEquals(OperationStatus.OK, TransactionOperationHelper.bufferSave(buffered, transaction).getStatus());
             final var request = (AggregateRequest) RequestParser
                     .parseRequest(INDEXED_FILTER_LIMIT.formatted(TestGlobals.PROJECT, TestGlobals.COLL));

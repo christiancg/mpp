@@ -94,7 +94,7 @@ public class AntiEntropyServiceTest extends AntiEntropyTestBase {
                 object.addProperty("_id", "w" + i);
                 object.addProperty("v", i);
                 final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-                request.setObject(object);
+                request.setDocument(object);
                 request.set_id("w" + i);
                 processor.processMessage(request);
             }
@@ -395,8 +395,8 @@ public class AntiEntropyServiceTest extends AntiEntropyTestBase {
         final var request = new org.ccg.mpp.ops.req.FindByIdRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         request.set_id("a");
         final var response = processor.processMessage(request);
-        if (response instanceof org.ccg.mpp.ops.resp.FindByIdResponse found && found.getObject() != null) {
-            return String.valueOf(found.getObject().get("v").asJsonNumber().asInteger());
+        if (response instanceof org.ccg.mpp.ops.resp.FindByIdResponse found && found.getDocument() != null) {
+            return String.valueOf(found.getDocument().get("v").asJsonNumber().asInteger());
         }
         return null;
     }

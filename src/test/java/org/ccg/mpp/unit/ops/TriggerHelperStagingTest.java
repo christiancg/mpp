@@ -121,7 +121,7 @@ public class TriggerHelperStagingTest {
 
     private static SaveRequest saveRequest(String id) {
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObject(document(id));
+        request.setDocument(document(id));
         request.set_id(id);
         return request;
     }
@@ -174,7 +174,7 @@ public class TriggerHelperStagingTest {
     public void test_stage_save_assigns_an_id_to_an_object_without_one() throws Exception {
         install(Set.of(EventType.CREATED), TriggerDefinition.MODE_DOCUMENT);
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObject(new JsonObject());
+        request.setDocument(new JsonObject());
 
         TriggerHelper.stageSave(request, USER);
 
@@ -268,7 +268,7 @@ public class TriggerHelperStagingTest {
     public void test_a_partial_bulk_save_submits_and_keeps_only_the_committed_ids() throws Exception {
         install(Set.of(EventType.CREATED), TriggerDefinition.MODE_BATCH);
         final var bulk = new BulkSaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        bulk.setObjects(List.of(document("kept"), document("lost")));
+        bulk.setDocuments(List.of(document("kept"), document("lost")));
         final var staged = TriggerHelper.stageBulkSave(bulk, USER);
         final var committed = new BulkSaveResponse("partial", List.of("kept"), List.of());
 

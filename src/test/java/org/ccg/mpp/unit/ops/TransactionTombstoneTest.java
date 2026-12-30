@@ -80,7 +80,7 @@ public class TransactionTombstoneTest {
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         final var object = new JsonObject();
         object.add(Globals.PK_FIELD, new JsonString("gone"));
-        request.setObject(object);
+        request.setDocument(object);
         request.set_id("gone");
         assertEquals(OperationStatus.OK, processor.processMessage(request).getStatus());
     }
@@ -120,7 +120,7 @@ public class TransactionTombstoneTest {
         final var object = new JsonObject();
         object.add(Globals.PK_FIELD, new JsonString(id));
         object.add("v", new JsonString(value));
-        request.setObject(object);
+        request.setDocument(object);
         request.set_id(id);
         assertEquals(OperationStatus.OK, processor.processMessage(request).getStatus());
     }

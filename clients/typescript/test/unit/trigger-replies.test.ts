@@ -20,7 +20,7 @@ describe("trigger replies", () => {
                 default:
                     return request.name === "guard"
                         ? {
-                              decision: "reject",
+                              decision: "REJECT",
                               document: null,
                               reason: "total missing",
                               logs: [],
@@ -28,7 +28,7 @@ describe("trigger replies", () => {
                               stack: ["default (main:2:33)", "main"],
                           }
                         : {
-                              decision: "accept",
+                              decision: "ACCEPT",
                               document: { _id: "o-1" },
                               logs: ["hi"],
                               logsTruncated: true,
@@ -46,8 +46,8 @@ describe("trigger replies", () => {
                 collection: undefined,
                 events: ["CREATED"],
                 procedureName: "p",
-                timing: "after",
-                mode: "document",
+                timing: "AFTER",
+                mode: "DOCUMENT",
                 timeoutMs: 0,
                 enabled: true,
                 version: 2,
@@ -56,7 +56,7 @@ describe("trigger replies", () => {
             },
         ]);
         expect(await orders.triggers().test("audit", TriggerEvent.CREATED, { _id: "o-1" })).toEqual({
-            decision: "accept",
+            decision: "ACCEPT",
             document: { _id: "o-1" },
             logs: ["hi"],
             logsTruncated: true,
@@ -64,7 +64,7 @@ describe("trigger replies", () => {
             stack: [],
         });
         expect(await orders.triggers().test("guard", TriggerEvent.UPDATED, { _id: "o-2" })).toEqual({
-            decision: "reject",
+            decision: "REJECT",
             document: undefined,
             logs: [],
             logsTruncated: false,

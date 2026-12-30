@@ -2,7 +2,7 @@
 
 A distributed transaction waiting for a decision.
 
-## dtxId
+## transactionId
 
 Its id.
 

@@ -74,7 +74,7 @@ final class ConditionalSave {
                 while (iterator.hasNext()) {
                     final var document = iterator.next();
                     if (documents.size() == limit) {
-                        throw new AggregateLimitException(ErrorCode.UPDATE_MATCHES_TOO_MANY);
+                        throw new AggregateLimitException(ErrorCode.TOO_MANY_UPDATE_MATCHES);
                     }
                     held.hold(document);
                     documents.add(change.apply(document, context));

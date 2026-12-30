@@ -189,7 +189,7 @@ public class MppTemplate implements MppOperations {
         try {
             deleted = store(type).deleteWhere(spec.filter().orElse(EVERY_DOCUMENT));
         } catch (MppException e) {
-            if (e.hasCode(ErrorCode.DELETE_MATCHES_TOO_MANY)) {
+            if (e.hasCode(ErrorCode.TOO_MANY_DELETE_MATCHES)) {
                 return delete(type, spec).size();
             }
             final var translated = translator.translateExceptionIfPossible(e);

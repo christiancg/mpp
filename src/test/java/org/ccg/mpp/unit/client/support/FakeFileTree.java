@@ -183,6 +183,6 @@ public final class FakeFileTree {
             versions.remove(p);
             folders.remove(p);
         });
-        return FakeLineServer.ok("DELETE_FILE", "\"deleted\":" + gone.size());
+        return FakeLineServer.ok("DELETE_FILE", "\"deletedCount\":" + gone.size());
     }
 }

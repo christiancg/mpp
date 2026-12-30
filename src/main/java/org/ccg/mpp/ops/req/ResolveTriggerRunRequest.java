@@ -3,8 +3,8 @@ package org.ccg.mpp.ops.req;
 import org.ccg.mpp.ops.OperationType;
 
 public class ResolveTriggerRunRequest extends OperationRequest {
-    public static final String DECISION_REPLAY = "replay";
-    public static final String DECISION_DISCARD = "discard";
+    public static final String DECISION_REPLAY = "REPLAY";
+    public static final String DECISION_DISCARD = "DISCARD";
 
     private String runId;
     private String decision;

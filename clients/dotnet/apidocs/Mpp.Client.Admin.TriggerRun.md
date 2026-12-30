@@ -5,7 +5,7 @@ A pending or dead-lettered trigger run.
 @param Project the project
 @param Collection the collection
 @param Trigger the trigger's name
-@param Procedure the procedure it runs
+@param ProcedureName the procedure it runs
 @param Event the write event
 @param Attempts the attempts made so far
 @param LastError the last failure
@@ -19,7 +19,7 @@ Creates the description.
 @param Project the project
 @param Collection the collection
 @param Trigger the trigger's name
-@param Procedure the procedure it runs
+@param ProcedureName the procedure it runs
 @param Event the write event
 @param Attempts the attempts made so far
 @param LastError the last failure
@@ -40,7 +40,7 @@ The write event that fired the trigger, or null.
 ## LastError
 The last failure, or null.
 
-## Procedure
+## ProcedureName
 The procedure the trigger runs, or null.
 
 ## Raw

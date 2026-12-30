@@ -206,7 +206,7 @@ def logs_full(run: Run):
             k += 1
             for label, request in (
                     ("SAVE", {"type": "SAVE", "project": project, "collection": coll,
-                              "object": d5_document(rng, f"d5-{k}")}),
+                              "document": d5_document(rng, f"d5-{k}")}),
                     ("FIND_BY_ID", {"type": "FIND_BY_ID", "project": project, "collection": coll,
                                     "_id": f"d5-{k}"}),
                     ("GET_PROJECT_STATS", {"type": "GET_PROJECT_STATS"})):
@@ -219,7 +219,7 @@ def logs_full(run: Run):
             for sock in idle:
                 sock.close()
         conn.send({"type": "SAVE", "project": project, "collection": coll,
-                   "object": d5_document(rng, "d5-listened")})
+                   "document": d5_document(rng, "d5-listened")})
     if not pushed(listener, 5.0):
         found.append(Divergence("D5", run.seed, "no LISTEN push arrived within 5 s of a matching write"))
     listener.close()
@@ -330,7 +330,7 @@ def files_full(run: Run):
         run.container.fill_to(FILES, FILES_BALLAST, 0)
         for k in range(20):
             saved = conn.send({"type": "SAVE", "project": project, "collection": coll,
-                               "object": d5_document(rng, f"d8-{k}")}, timeout=15.0)
+                               "document": d5_document(rng, f"d8-{k}")}, timeout=15.0)
             if saved.get("status") != "OK":
                 found.append(Divergence("D8", run.seed, f"SAVE #{k} answered {saved.get('errorCode')} while only the"
                                                         f" files volume was full"))

@@ -94,7 +94,7 @@ public class RequestParserAggregationTest {
 
     @Test
     public void test_parse_map_operations_with_add_and_remove_field_operators() {
-        String message = "{ \"type\": \"AGGREGATE\", \"project\": \"testProject\", \"collection\": \"testCollection\", \"pipeline\": [{ \"type\": \"MAP\", \"operators\": [{ \"fieldName\": \"newField\", \"operator\": { \"type\": \"SUM\", \"operands\": [\"a_field\", 30] }}] }] }";
+        String message = "{ \"type\": \"AGGREGATE\", \"project\": \"testProject\", \"collection\": \"testCollection\", \"pipeline\": [{ \"type\": \"MAP\", \"operators\": [{ \"field\": \"newField\", \"operator\": { \"type\": \"SUM\", \"operands\": [\"a_field\", 30] }}] }] }";
         OperationRequest request = RequestParser.parseRequest(message);
         assertInstanceOf(AggregateRequest.class, request);
         AggregateRequest aggRequest = (AggregateRequest) request;
@@ -106,7 +106,7 @@ public class RequestParserAggregationTest {
         assertEquals(1, operators.size());
         assertInstanceOf(AddFieldMapOperator.class, operators.getFirst());
         AddFieldMapOperator addOp = (AddFieldMapOperator) operators.getFirst();
-        assertEquals("newField", addOp.getFieldName());
+        assertEquals("newField", addOp.getField());
         assertInstanceOf(ArrayParamMidOperator.class, addOp.getOperator());
         ArrayParamMidOperator addParamOperator = (ArrayParamMidOperator) addOp.getOperator();
         assertEquals("a_field", addParamOperator.getOperands().asList().getFirst().asJsonString().getValue());
@@ -151,7 +151,7 @@ public class RequestParserAggregationTest {
                                 "type": "MAP",
                                 "operators": [
                                     {
-                                        "fieldName": "result",
+                                        "field": "result",
                                         "operator": {
                                             "type": "SUM",
                                             "operands": [1, 2, 3]
@@ -173,7 +173,7 @@ public class RequestParserAggregationTest {
         assertEquals(1, operators.size());
         assertInstanceOf(AddFieldMapOperator.class, operators.getFirst());
         AddFieldMapOperator addFieldOperator = (AddFieldMapOperator) operators.getFirst();
-        assertEquals("result", addFieldOperator.getFieldName());
+        assertEquals("result", addFieldOperator.getField());
         assertInstanceOf(ArrayParamMidOperator.class, addFieldOperator.getOperator());
         ArrayParamMidOperator midOperator = (ArrayParamMidOperator) addFieldOperator.getOperator();
         assertEquals(MidOperationType.SUM, midOperator.getType());
@@ -197,7 +197,7 @@ public class RequestParserAggregationTest {
         String msg = """
                 {"type":"AGGREGATE","project":"db","collection":"coll","pipeline":[
                   {"type":"MAP","operators":[{
-                    "fieldName":"result",
+                    "field":"result",
                     "condition":{"conjunctionType":"AND","operators":[
                       {"fieldOperatorType":"EQUALS","field":"x","value":1}
                     ]},
@@ -213,13 +213,13 @@ public class RequestParserAggregationTest {
     public void test_parse_aggregation_with_all_step_types() {
         String msg = """
                 {"type":"AGGREGATE","project":"db","collection":"coll","pipeline":[
-                  {"type":"GROUP_BY","fieldName":"category"},
+                  {"type":"GROUP_BY","field":"category"},
                   {"type":"COUNT"},
-                  {"type":"DISTINCT","fieldName":"name"},
+                  {"type":"DISTINCT","field":"name"},
                   {"type":"JOIN","joinCollection":"other","localField":"id","remoteField":"refId","asField":"joined"},
                   {"type":"LIMIT","limit":10},
                   {"type":"SKIP","skip":5},
-                  {"type":"SORT","fieldName":"score","ascending":true}
+                  {"type":"SORT","field":"score","ascending":true}
                 ]}""";
         AggregateRequest result = (AggregateRequest) RequestParser.parseRequest(msg);
         assertNotNull(result);
@@ -230,7 +230,7 @@ public class RequestParserAggregationTest {
     public void test_parse_map_with_abs_operator() {
         String msg = """
                 {"type":"AGGREGATE","project":"db","collection":"coll","pipeline":[
-                  {"type":"MAP","operators":[{"fieldName":"absVal","condition":null,"operator":{"type":"ABS","operand":"n"}}]}
+                  {"type":"MAP","operators":[{"field":"absVal","condition":null,"operator":{"type":"ABS","operand":"n"}}]}
                 ]}""";
         AggregateRequest result = (AggregateRequest) RequestParser.parseRequest(msg);
         assertNotNull(result);
@@ -241,7 +241,7 @@ public class RequestParserAggregationTest {
     public void test_parse_map_with_cast_operator() {
         String msg = """
                 {"type":"AGGREGATE","project":"db","collection":"coll","pipeline":[
-                  {"type":"MAP","operators":[{"fieldName":"casted","condition":null,"operator":{"type":"CAST","fieldName":"score","toType":"STRING"}}]}
+                  {"type":"MAP","operators":[{"field":"casted","condition":null,"operator":{"type":"CAST","field":"score","toType":"STRING"}}]}
                 ]}""";
         AggregateRequest result = (AggregateRequest) RequestParser.parseRequest(msg);
         assertNotNull(result);
@@ -252,14 +252,14 @@ public class RequestParserAggregationTest {
     public void test_every_step_type_parses_without_a_rough_bind() {
         final var steps = """
                 [{"type":"FILTER","operator":{"fieldOperatorType":"EQUALS","field":"a","value":1}},
-                 {"type":"MAP","operators":[{"fieldName":"b"}]},
-                 {"type":"GROUP_BY","fieldName":"c"},
+                 {"type":"MAP","operators":[{"field":"b"}]},
+                 {"type":"GROUP_BY","field":"c"},
                  {"type":"JOIN","joinCollection":"other","localField":"l","remoteField":"r","asField":"j"},
                  {"type":"COUNT"},
-                 {"type":"DISTINCT","fieldName":"d"},
+                 {"type":"DISTINCT","field":"d"},
                  {"type":"LIMIT","limit":5},
                  {"type":"SKIP","skip":2},
-                 {"type":"SORT","fieldName":"e","ascending":true},
+                 {"type":"SORT","field":"e","ascending":true},
                  {"type":"REDUCE","script":"acc","initialValue":0,"resultField":"sum"}]""";
         final var request = (AggregateRequest) RequestParser.parseRequest(
                 "{\"type\":\"AGGREGATE\",\"project\":\"testProject\",\"collection\":\"c\",\"analyze\":true,\"pipeline\":"
@@ -269,7 +269,7 @@ public class RequestParserAggregationTest {
         assertEquals(List.of(AggregationStepType.values()), parsed.stream().map(BaseAggregationStep::getType).toList());
         assertInstanceOf(FilterAggregationStep.class, parsed.get(0));
         assertInstanceOf(MapAggregationStep.class, parsed.get(1));
-        assertEquals("c", ((GroupByAggregationStep) parsed.get(2)).getFieldName());
+        assertEquals("c", ((GroupByAggregationStep) parsed.get(2)).getField());
         assertEquals("j", ((JoinAggregationStep) parsed.get(3)).getAsField());
         assertEquals(5, ((LimitAggregationStep) parsed.get(6)).getLimit());
         assertEquals(2, ((SkipAggregationStep) parsed.get(7)).getSkip());

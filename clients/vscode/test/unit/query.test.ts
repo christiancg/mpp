@@ -5,9 +5,9 @@ import { PipelineTextError, pipelineSteps } from "../../src/core/query.js";
 describe("pipelineSteps", () => {
     test("reads a JSON array of steps, custom values included", () => {
         expect(
-            pipelineSteps('[{"type": "GROUP_BY", "fieldName": "status"}, {"type": "FILTER", "at": "#geo(1,2)"}]'),
+            pipelineSteps('[{"type": "GROUP_BY", "field": "status"}, {"type": "FILTER", "at": "#geo(1,2)"}]'),
         ).toEqual([
-            { type: "GROUP_BY", fieldName: "status" },
+            { type: "GROUP_BY", field: "status" },
             { type: "FILTER", at: GeoPoint.of(1, 2) },
         ]);
         expect(pipelineSteps("[]")).toEqual([]);

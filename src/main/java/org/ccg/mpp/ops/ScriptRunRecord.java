@@ -7,10 +7,10 @@ public record ScriptRunRecord(String runId, ScriptRunKind kind, String project, 
         String collection, String event, String username, String actingUser, long startedAt, long durationMs,
         int attempt, String outcome, String errorName, String errorMessage, List<String> stack,
         ScriptRunMetrics metrics, List<String> logs, boolean logsTruncated) {
-    public static final String OUTCOME_OK = "ok";
-    public static final String OUTCOME_ERROR = "error";
-    public static final String OUTCOME_SKIPPED = "skipped";
-    public static final String OUTCOME_DEAD_LETTER = "dead_letter";
+    public static final String OUTCOME_OK = "OK";
+    public static final String OUTCOME_ERROR = "ERROR";
+    public static final String OUTCOME_SKIPPED = "SKIPPED";
+    public static final String OUTCOME_DEAD_LETTER = "DEAD_LETTER";
 
     public ScriptRunRecord {
         stack = stack == null ? List.of() : List.copyOf(stack);

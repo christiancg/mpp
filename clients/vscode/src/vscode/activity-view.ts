@@ -42,7 +42,7 @@ const RETRY_MS = 10_000;
 function transactionItem(transaction: TransactionInfo): vscode.TreeItem {
     const coordinator = transaction.coordinator ?? "unknown coordinator";
     const reachable = transaction.coordinatorReachable ? "" : " (unreachable)";
-    return Object.assign(new vscode.TreeItem(transaction.dtxId), {
+    return Object.assign(new vscode.TreeItem(transaction.transactionId), {
         description: `${coordinator}${reachable} · ${Math.round(transaction.ageMs / 1000)} s`,
         tooltip: `participants: ${transaction.participants.join(", ")}`,
         contextValue: "inDoubtTransaction",
@@ -143,7 +143,7 @@ export class ActivityView implements vscode.TreeDataProvider<ActivityNode>, vsco
     async resolveTransaction(node: Extract<ActivityNode, { type: "transaction" }>, commit: boolean): Promise<void> {
         const verb = commit ? "Commit" : "Abort";
         const confirmed = await vscode.window.showWarningMessage(
-            `${verb} the distributed transaction ${node.transaction.dtxId}?`,
+            `${verb} the distributed transaction ${node.transaction.transactionId}?`,
             {
                 modal: true,
                 detail: `Every participant (${node.transaction.participants.join(", ")}) is told to ${verb.toLowerCase()} it.`,
@@ -154,7 +154,7 @@ export class ActivityView implements vscode.TreeDataProvider<ActivityNode>, vsco
             return;
         }
         const decision = commit ? TransactionDecision.COMMIT : TransactionDecision.ABORT;
-        await this.#admin((client) => client.admin().transactions().resolve(node.transaction.dtxId, decision));
+        await this.#admin((client) => client.admin().transactions().resolve(node.transaction.transactionId, decision));
         this.refresh();
     }
 

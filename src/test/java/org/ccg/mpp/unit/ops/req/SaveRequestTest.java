@@ -20,7 +20,7 @@ public class SaveRequestTest {
         assertEquals(projectName, saveRequest.getProjectName());
         assertEquals(collName, saveRequest.getCollectionName());
         assertNull(saveRequest.get_id());
-        assertNull(saveRequest.getObject());
+        assertNull(saveRequest.getDocument());
     }
 
     @Test
@@ -34,7 +34,7 @@ public class SaveRequestTest {
         assertEquals("", saveRequest.getProjectName());
         assertEquals(collName, saveRequest.getCollectionName());
         assertNull(saveRequest.get_id());
-        assertNull(saveRequest.getObject());
+        assertNull(saveRequest.getDocument());
     }
 
     @Test
@@ -47,12 +47,12 @@ public class SaveRequestTest {
 
         SaveRequest saveRequest = new SaveRequest(projectName, collName);
         saveRequest.set_id(id);
-        saveRequest.setObject(jsonObject);
+        saveRequest.setDocument(jsonObject);
 
         assertEquals(OperationType.SAVE, saveRequest.getType());
         assertEquals(projectName, saveRequest.getProjectName());
         assertEquals(collName, saveRequest.getCollectionName());
         assertEquals(id, saveRequest.get_id());
-        assertEquals(jsonObject, saveRequest.getObject());
+        assertEquals(jsonObject, saveRequest.getDocument());
     }
 }

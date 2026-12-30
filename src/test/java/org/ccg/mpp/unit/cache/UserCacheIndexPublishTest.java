@@ -49,7 +49,7 @@ public class UserCacheIndexPublishTest {
         object.add("_id", new JsonString(id));
         object.add("name", new JsonString(name));
         object.add("label", new JsonString(label));
-        request.setObject(object);
+        request.setDocument(object);
         processor.processMessage(request);
     }
 

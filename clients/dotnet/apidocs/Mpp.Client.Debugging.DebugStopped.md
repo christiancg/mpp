@@ -4,7 +4,7 @@ A run paused. While it stays paused, `StackTraceAsync`, `ScopesAsync`, `Variable
 @param RunId the run, which every inspection and control call takes
 @param Node the cluster node the run is on
 @param Kind the kind of run, such as `CALL_PROCEDURE` or `ENTRYPOINT`
-@param Procedure the procedure the run started from
+@param ProcedureName the procedure the run started from
 @param Reason `breakpoint`, `step`, `pause`, `debugger` or `exception`
 @param BreakpointIds the breakpoints that were hit
 @param Module the module it stopped in, such as `procedures/pricing`
@@ -23,7 +23,7 @@ Creates the event.
 @param RunId the run
 @param Node the cluster node the run is on
 @param Kind the kind of run
-@param Procedure the procedure the run started from
+@param ProcedureName the procedure the run started from
 @param Reason why it stopped
 @param BreakpointIds the breakpoints that were hit
 @param Module the module it stopped in
@@ -65,7 +65,7 @@ The module the run stopped in, such as `procedures/pricing`.
 ## Node
 The cluster node the run is on.
 
-## Procedure
+## ProcedureName
 The procedure the run started from, or null for an ad-hoc script.
 
 ## Reason

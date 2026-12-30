@@ -82,11 +82,11 @@ public class OperationProcessorCatchTest {
     @Test
     public void test_data_operation_catch_blocks() {
         final var save = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        save.setObject(doc());
+        save.setDocument(doc());
         assertErrors(save);
 
         final var bulk = new BulkSaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        bulk.setObjects(List.of(doc()));
+        bulk.setDocuments(List.of(doc()));
         assertErrors(bulk);
 
         final var find = new FindByIdRequest(TestGlobals.PROJECT, TestGlobals.COLL);

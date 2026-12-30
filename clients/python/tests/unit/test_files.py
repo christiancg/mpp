@@ -94,9 +94,9 @@ async def test_the_reply_fixtures_decode() -> None:
     assert (info.kind, info.size, info.modified_at, info.is_directory) == (FileKind.DIRECTORY, 0, 1795553577765, True)
     assert await files.delete("/public", recursive=True) == 2
     moved = await files.move("/public", "/www")
-    assert (moved.path, moved.version, moved.moved) == ("/www", "117673399272407040", 2)
+    assert (moved.path, moved.version, moved.moved_count) == ("/www", "117673399272407040", 2)
     made = await files.make_directory("/assets/img")
-    assert (made.path, made.created) == ("/assets/img", 2)
+    assert (made.path, made.created_count) == ("/assets/img", 2)
 
 
 async def test_missing_fields_decode_to_defaults() -> None:

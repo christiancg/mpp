@@ -22,7 +22,7 @@ The node the run is on.
 
 The run's kind, a `DebugRunKind`.
 
-## procedure
+## procedureName
 
 The procedure the run started in.
 

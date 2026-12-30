@@ -145,17 +145,17 @@ class Executor:
         if op.coll is not None:
             base["collection"] = op.coll
         if op.kind == op_kinds.SAVE:
-            base["object"] = op.docs[0]
+            base["document"] = op.docs[0]
         elif op.kind == op_kinds.BULK_SAVE:
-            base["objects"] = op.docs
+            base["documents"] = op.docs
         elif op.kind == op_kinds.UPDATE:
             base["_id"] = op.ids[0]
             base.update(op.changes)
         elif op.kind == op_kinds.DELETE:
             base["_id"] = op.ids[0]
         elif op.kind in (op_kinds.CREATE_INDEX, op_kinds.DROP_INDEX) and op.field.endswith(op_kinds.TEXT_INDEX_SUFFIX):
-            base["fieldName"] = op.field.removesuffix(op_kinds.TEXT_INDEX_SUFFIX)
+            base["field"] = op.field.removesuffix(op_kinds.TEXT_INDEX_SUFFIX)
             base["text"] = True
         elif op.kind in (op_kinds.CREATE_INDEX, op_kinds.DROP_INDEX):
-            base["fieldName"] = op.field
+            base["field"] = op.field
         return base

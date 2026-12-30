@@ -61,7 +61,7 @@ describe("finding the closed lists", () => {
     });
 
     test("hand-formatted text: one line, tabs and extra spacing", () => {
-        const text = '{\t"procedureName" :  "p",   "events":[ "CREATED" ,"DELETED"],\t"timing":"after" }';
+        const text = '{\t"procedureName" :  "p",   "events":[ "CREATED" ,"DELETED"],\t"timing":"AFTER" }';
         const [events] = listsIn("trigger", text);
         expect(events?.field.id).toBe("trigger.events");
         expect(events?.keyOffset).toBe(text.indexOf('"events"'));

@@ -152,7 +152,7 @@ describe("resources", () => {
     test("a config keeps its value and drops what the server owns", () => {
         const text = encodeResource({
             name: "flags",
-            kind: "config",
+            kind: "CONFIG",
             description: "toggles",
             enabled: true,
             version: 3,
@@ -161,14 +161,14 @@ describe("resources", () => {
         });
         expect(JSON.parse(text)).toEqual({
             name: "flags",
-            kind: "config",
+            kind: "CONFIG",
             description: "toggles",
             enabled: true,
             value: { beta: true, at: "#geo(1.5,2)" },
         });
         expect(decodeResource(FLAGS, text)).toEqual({
             name: "flags",
-            kind: "config",
+            kind: "CONFIG",
             description: "toggles",
             enabled: true,
             value: { beta: true, at: GeoPoint.of(1.5, 2) },
@@ -176,57 +176,57 @@ describe("resources", () => {
     });
 
     test("a config's null value is kept and a missing one is refused", () => {
-        expect(JSON.parse(encodeResource({ name: "flags", kind: "config" }))).toEqual({
+        expect(JSON.parse(encodeResource({ name: "flags", kind: "CONFIG" }))).toEqual({
             name: "flags",
-            kind: "config",
+            kind: "CONFIG",
             value: null,
         });
-        expect(decodeResource(FLAGS, '{"kind":"config","value":null}')).toEqual({
+        expect(decodeResource(FLAGS, '{"kind":"CONFIG","value":null}')).toEqual({
             name: "flags",
-            kind: "config",
+            kind: "CONFIG",
             value: null,
         });
-        expect(() => decodeResource(FLAGS, '{"kind":"config"}')).toThrow('"value" is required');
+        expect(() => decodeResource(FLAGS, '{"kind":"CONFIG"}')).toThrow('"value" is required');
     });
 
     test("a secret never holds a value, and one in the file is refused", () => {
-        const text = encodeResource({ name: "key", kind: "secret", hasValue: true, enabled: false });
-        expect(JSON.parse(text)).toEqual({ name: "key", kind: "secret", enabled: false });
+        const text = encodeResource({ name: "key", kind: "SECRET", hasValue: true, enabled: false });
+        expect(JSON.parse(text)).toEqual({ name: "key", kind: "SECRET", enabled: false });
         const item = { kind: ItemKind.RESOURCE, name: "key" };
-        expect(decodeResource(item, text)).toEqual({ name: "key", kind: "secret", enabled: false });
-        expect(() => decodeResource(item, '{"kind":"secret","value":"sk_live"}')).toThrow(SECRET_VALUE_REFUSAL);
+        expect(decodeResource(item, text)).toEqual({ name: "key", kind: "SECRET", enabled: false });
+        expect(() => decodeResource(item, '{"kind":"SECRET","value":"sk_live"}')).toThrow(SECRET_VALUE_REFUSAL);
     });
 
     test("a service keeps its options but not its source, exports, definer or instance", () => {
         const listed = {
             name: "pool",
-            kind: "service",
+            kind: "SERVICE",
             options: { callTimeoutMs: 5000 },
             exports: ["query"],
             definer: "alice",
             source: "export function query() {}",
-            instance: { state: "running" },
+            instance: { state: "RUNNING" },
         };
         expect(JSON.parse(encodeResource(listed))).toEqual({
             name: "pool",
-            kind: "service",
+            kind: "SERVICE",
             options: { callTimeoutMs: 5000 },
         });
-        expect(JSON.parse(encodeResource({ ...listed, options: {} }))).toEqual({ name: "pool", kind: "service" });
+        expect(JSON.parse(encodeResource({ ...listed, options: {} }))).toEqual({ name: "pool", kind: "SERVICE" });
         const item = { kind: ItemKind.RESOURCE, name: "pool" };
-        expect(decodeResource(item, '{"kind":"service","options":{"idleTimeoutMs":1}}')).toEqual({
+        expect(decodeResource(item, '{"kind":"SERVICE","options":{"idleTimeoutMs":1}}')).toEqual({
             name: "pool",
-            kind: "service",
+            kind: "SERVICE",
             options: { idleTimeoutMs: 1 },
         });
-        expect(() => decodeResource(item, '{"kind":"service","source":"x"}')).toThrow('unknown field(s) "source"');
-        expect(() => decodeResource(item, '{"kind":"service","options":[]}')).toThrow('"options" must be an object');
+        expect(() => decodeResource(item, '{"kind":"SERVICE","source":"x"}')).toThrow('unknown field(s) "source"');
+        expect(() => decodeResource(item, '{"kind":"SERVICE","options":[]}')).toThrow('"options" must be an object');
     });
 
     test("the kind is required and must be a known one", () => {
-        expect(() => decodeResource(FLAGS, "{}")).toThrow('"kind" must be one of config, secret, service');
+        expect(() => decodeResource(FLAGS, "{}")).toThrow('"kind" must be one of CONFIG, SECRET, SERVICE');
         expect(() => decodeResource(FLAGS, '{"kind":"cache"}')).toThrow(CodecError);
-        expect(() => decodeResource(FLAGS, '{"kind":"config","name":"other","value":1}')).toThrow(
+        expect(() => decodeResource(FLAGS, '{"kind":"CONFIG","name":"other","value":1}')).toThrow(
             'the file name says "flags"',
         );
     });
@@ -285,7 +285,7 @@ describe("helpers", () => {
 
 describe("indexes", () => {
     const item = { kind: ItemKind.INDEXES, name: "indexes", collection: "orders" };
-    const plain = (...names: string[]) => names.map((fieldName) => ({ fieldName, unique: false, text: false }));
+    const plain = (...names: string[]) => names.map((field) => ({ field, unique: false, text: false }));
 
     test("encode sorts and deduplicates, pretty-printed like the other JSON items", () => {
         expect(encodeIndexes(plain("status", "customerId", "status"))).toBe('[\n    "customerId",\n    "status"\n]\n');
@@ -308,21 +308,21 @@ describe("indexes", () => {
     );
 
     test("a text index is its own index, written as an object after the ordinary one on that field", () => {
-        const text = { fieldName: "title", unique: false, text: true };
+        const text = { field: "title", unique: false, text: true };
         const encoded = encodeIndexes([text, ...plain("title"), text]);
-        expect(encoded).toBe('[\n    "title",\n    {\n        "fieldName": "title",\n        "text": true\n    }\n]\n');
+        expect(encoded).toBe('[\n    "title",\n    {\n        "field": "title",\n        "text": true\n    }\n]\n');
         expect(decodeIndexes(item, encoded)).toEqual([...plain("title"), text]);
-        expect(decodeIndexes(item, '[{"fieldName":"title","text":false}]')).toEqual(plain("title"));
+        expect(decodeIndexes(item, '[{"field":"title","text":false}]')).toEqual(plain("title"));
     });
 
-    test('[{"fieldName":"a","text":"yes"}] is refused like the jar refuses it', () => {
-        expect(() => decodeIndexes(item, '[{"fieldName":"a","text":"yes"}]')).toThrow(
-            'collections/orders/indexes.json: must be a JSON array of field names or {"fieldName", "unique"} or {"fieldName", "text"} objects',
+    test('[{"field":"a","text":"yes"}] is refused like the jar refuses it', () => {
+        expect(() => decodeIndexes(item, '[{"field":"a","text":"yes"}]')).toThrow(
+            'collections/orders/indexes.json: must be a JSON array of field names or {"field", "unique"} or {"field", "text"} objects',
         );
     });
 
     test("a unique text index is refused saying the two cannot combine, like the jar", () => {
-        expect(() => decodeIndexes(item, '[{"fieldName":"a","unique":true,"text":true}]')).toThrow(
+        expect(() => decodeIndexes(item, '[{"field":"a","unique":true,"text":true}]')).toThrow(
             "collections/orders/indexes.json: a text index cannot be unique",
         );
     });

@@ -42,7 +42,7 @@ public class SecretKeyMismatchWarningTest {
     }
 
     private static void saveSecret(String name) {
-        assertEquals(OperationStatus.OK, save(valued(name, "secret", "\"s3cr3t-value\""), DEFINER).getStatus());
+        assertEquals(OperationStatus.OK, save(valued(name, "SECRET", "\"s3cr3t-value\""), DEFINER).getStatus());
     }
 
     private static void assertLogged(MockedStatic<LogWriter> logWriter, String expected) {
@@ -52,7 +52,7 @@ public class SecretKeyMismatchWarningTest {
     @Test
     public void test_only_secrets_sealed_with_another_key_are_listed() {
         saveSecret("apiKey");
-        assertEquals(OperationStatus.OK, save(valued("flags", "config", "{\"beta\":true}"), DEFINER).getStatus());
+        assertEquals(OperationStatus.OK, save(valued("flags", "CONFIG", "{\"beta\":true}"), DEFINER).getStatus());
         assertEquals(List.of(), ResourceOperationHelper.secretsSealedWithAnotherKey(ResourceFixture.KEY.keyId()));
         assertEquals(List.of(PROJECT + "/apiKey (key " + ResourceFixture.KEY.keyId() + ")"),
                 ResourceOperationHelper.secretsSealedWithAnotherKey(OTHER_KEY.keyId()));

@@ -116,7 +116,7 @@ def test_post_json_body_saves_document_and_returns_201_with_location(conn: Conn)
     check("and the saved document as JSON", reply.json().get("qty") == 2
           and reply.headers.get("content-type") == "application/json", f"got {reply.body!r}")
     found = conn.send({"type": "FIND_BY_ID", "project": PROJECT, "collection": COLL, "_id": "o1"})
-    check("the document is in the collection", found.get("object", {}).get("qty") == 2, f"got {found}")
+    check("the document is in the collection", found.get("document", {}).get("qty") == 2, f"got {found}")
 
 
 def test_an_entrypoint_stores_an_uploaded_body_as_a_file(conn: Conn):
@@ -192,7 +192,7 @@ def test_failures_are_500(conn: Conn, log_path: str):
 def run_row(conn: Conn, run_id: str):
     def found():
         row = conn.send({"type": "FIND_BY_ID", "project": PROJECT, "collection": "script_runs",
-                         "_id": run_id}).get("object")
+                         "_id": run_id}).get("document")
         return row or None
 
     return bu.wait_until(found, 20, 0.3) or {}
@@ -211,7 +211,7 @@ def test_failed_runs_are_recorded_by_default(conn: Conn):
     reply = request("GET", f"{BASE}/throw")
     run_id = reply.json().get("runId", "")
     row = run_row(conn, run_id)
-    check("the runId of a failed request finds its row", row.get("outcome") == "error"
+    check("the runId of a failed request finds its row", row.get("outcome") == "ERROR"
           and row.get("kind") == "ENTRYPOINT" and row.get("name") == "thrower", f"got {row}")
     check("with the error message", "very secret" in (row.get("errorMessage") or ""), f"got {row}")
     check_status("expose an unsendable envelope", conn.expose("badEnvelope", "GET", "/bad-envelope",
@@ -221,7 +221,7 @@ def test_failed_runs_are_recorded_by_default(conn: Conn):
           f"got {reply.status} {reply.body!r}")
     row = run_row(conn, reply.json().get("runId", ""))
     check("an unsendable envelope is recorded as InvalidEnvelope",
-          row.get("outcome") == "error" and row.get("errorName") == "InvalidEnvelope", f"got {row}")
+          row.get("outcome") == "ERROR" and row.get("errorName") == "InvalidEnvelope", f"got {row}")
     check("the successful run, written before both failures, left no row", entrypoint_rows(conn, "plainText") == [],
           f"got {entrypoint_rows(conn, 'plainText')}")
 
@@ -243,7 +243,7 @@ def test_routing(conn: Conn):
     check_status("expose latest", conn.expose("latest", "GET", "/items/latest", "return 'latest';"), "OK")
     check_status("expose a delete", conn.expose("removeItem", "DELETE", "/items/{id}", "return null;"), "OK")
     check_status("store an item whose id is latest", conn.send({
-        "type": "SAVE", "project": PROJECT, "collection": COLL, "object": {"_id": "latest"}}), "OK")
+        "type": "SAVE", "project": PROJECT, "collection": COLL, "document": {"_id": "latest"}}), "OK")
     check("the literal route wins even for a stored id equal to it",
           request("GET", f"{BASE}/items/latest").text() == "latest", "")
     check("other values reach the parameter route", request("GET", f"{BASE}/items/i9").text() == "item i9", "")
@@ -432,14 +432,14 @@ def test_history_rows_when_kind_enabled(conn: Conn):
 
     def rows():
         response = conn.send({"type": "AGGREGATE", "project": PROJECT, "collection": "script_runs",
-                              "pipeline": [{"type": "SORT", "fieldName": "startedAt", "ascending": False}]})
+                              "pipeline": [{"type": "SORT", "field": "startedAt", "ascending": False}]})
         return [row for row in (response.get("results") or []) if row.get("kind") == "ENTRYPOINT"]
 
     found = bu.wait_until(rows, 20, 0.3) or []
     check("a row is written", len(found) >= 1, "no ENTRYPOINT row")
     if found:
         check("naming the entrypoint and its procedure",
-              found[0].get("name") == "plainText" and found[0].get("procedure") == "plainText", f"got {found[0]}")
+              found[0].get("name") == "plainText" and found[0].get("procedureName") == "plainText", f"got {found[0]}")
 
 
 def test_entrypoints_survive_restart():

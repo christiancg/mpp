@@ -66,7 +66,7 @@ public class OperationProcessorStatsTest {
         final var obj = new JsonObject();
         obj.addProperty(Globals.PK_FIELD, "stats_seed");
         obj.addProperty("v", 1);
-        save.setObject(obj);
+        save.setDocument(obj);
         save.set_id("stats_seed");
         processor.processMessage(save);
 

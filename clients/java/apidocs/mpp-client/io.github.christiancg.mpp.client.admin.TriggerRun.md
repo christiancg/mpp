@@ -5,7 +5,7 @@ A pending or dead-lettered trigger run.
 @param project the project
 @param collection the collection
 @param trigger the trigger's name
-@param procedure the procedure it runs
+@param procedureName the procedure it runs
 @param event the write event
 @param attempts attempts made so far
 @param lastError the last failure

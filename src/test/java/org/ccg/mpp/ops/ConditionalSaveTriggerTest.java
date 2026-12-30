@@ -70,7 +70,7 @@ public class ConditionalSaveTriggerTest {
             document.add("n", new JsonNumber(i));
             documents.add(document);
         }
-        request.setObjects(documents);
+        request.setDocuments(documents);
         assertEquals(OperationStatus.OK, processor.processMessage(request).getStatus());
     }
 
@@ -100,7 +100,7 @@ public class ConditionalSaveTriggerTest {
         request.setCondition(new FieldOperator(FieldOperatorType.SMALLER_THAN, "n", new JsonNumber(bound)));
         final var patch = new JsonObject();
         patch.add("status", new JsonString("seen"));
-        request.setObject(patch);
+        request.setDocument(patch);
         return processor.processMessage(request);
     }
 

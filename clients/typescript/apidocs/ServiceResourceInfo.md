@@ -1,10 +1,10 @@
 # ServiceResourceInfo
 
-A `service` resource, as `Resources.list` returns it.
+A `SERVICE` resource, as `Resources.list` returns it.
 
 ## kind
 
-`service`.
+`SERVICE`.
 
 ## options
 

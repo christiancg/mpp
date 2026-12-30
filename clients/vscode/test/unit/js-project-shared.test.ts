@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { prepareJsProject } from "../../src/core/js-project.js";
-import { DECLARATIONS_FOLDER, typeErrors, writeProcedure } from "./support/js-check.js";
+import { COMPILING_TIMEOUT_MS, DECLARATIONS_FOLDER, typeErrors, writeProcedure } from "./support/js-check.js";
 import { jsService, readJsConfig } from "./support/js-service.js";
 
 const LIB = ["export const one = 1;", "export function double(n = 0) { return n * 2; }", ""].join("\n");
@@ -21,7 +21,7 @@ afterEach(() => {
     rmSync(root, { recursive: true, force: true });
 });
 
-describe("js project shared modules", () => {
+describe("js project shared modules", { timeout: COMPILING_TIMEOUT_MS }, () => {
     test("the generated config maps shared/<name> onto the mirrored shared folder", () => {
         const config = readJsConfig(root);
         expect(config.compilerOptions.paths).toEqual({

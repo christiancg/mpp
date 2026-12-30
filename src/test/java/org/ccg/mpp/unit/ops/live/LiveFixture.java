@@ -127,7 +127,7 @@ final class LiveFixture {
         final var object = new JsonObject();
         object.add("_id", new JsonString(id));
         object.add("status", new JsonString(status));
-        request.setObject(object);
+        request.setDocument(object);
         IocContainer.get(OperationProcessor.class).processMessage(request);
     }
 

@@ -69,7 +69,7 @@ public class SecretForwardingTest extends ClusterConnectionHandlerTestBase {
 
     private static String saveSecret(String extra) {
         return "{\"type\":\"SAVE_RESOURCE\",\"project\":\"" + TestGlobals.PROJECT + "\",\"name\":\"" + NAME
-                + "\",\"kind\":\"secret\"" + extra + "}";
+                + "\",\"kind\":\"SECRET\"" + extra + "}";
     }
 
     private OperationResponse routed(String rawJson) {

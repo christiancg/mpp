@@ -137,7 +137,7 @@ def test_mass_insert_with_eviction(c):
             batch.append({"_id": doc_id, "v": i, "payload": rand_str(PAYLOAD_BYTES)})
             if len(batch) >= BULK_BATCH_SIZE:
                 r = c.send({"type": "BULK_SAVE", "project": "mem_project",
-                                "collection": coll, "objects": batch})
+                                "collection": coll, "documents": batch})
                 if r.get("status") != "OK":
                     check_status("BULK_SAVE during mass insert", r, "OK")
                     return None
@@ -152,7 +152,7 @@ def test_mass_insert_with_eviction(c):
                     max_probe_ms = max(max_probe_ms, dt_ms)
         if batch:
             c.send({"type": "BULK_SAVE", "project": "mem_project",
-                        "collection": coll, "objects": batch})
+                        "collection": coll, "documents": batch})
 
     check(
         f"Server stayed responsive during mass insert (max probe latency = {max_probe_ms:.1f} ms, budget = {LATENCY_BUDGET_MS} ms)",
@@ -238,7 +238,7 @@ def median_save_ms(c: Conn, prefix: str) -> float:
     for i in range(LATENCY_SAVES):
         started = time.perf_counter()
         c.send({"type": "SAVE", "project": "mem_project", "collection": TINY_COLL,
-                "object": {"_id": f"{prefix}{i}", "v": i}})
+                "document": {"_id": f"{prefix}{i}", "v": i}})
         durations.append((time.perf_counter() - started) * 1000.0)
     return statistics.median(durations)
 
@@ -257,14 +257,14 @@ def test_resident_index_does_not_slow_unrelated_saves(c: Conn):
     baseline_ms = best_median_save_ms(c, "base")
     for start in range(0, RESIDENT_INDEX_DOCS, RESIDENT_INDEX_BATCH):
         r = c.send({"type": "BULK_SAVE", "project": "mem_project", "collection": RESIDENT_INDEX_COLL,
-                    "objects": [{"_id": f"r{i:06d}", "k": f"key-{i}"} for i in range(start, start + RESIDENT_INDEX_BATCH)]},
+                    "documents": [{"_id": f"r{i:06d}", "k": f"key-{i}"} for i in range(start, start + RESIDENT_INDEX_BATCH)]},
                    timeout=120)
         if r.get("status") != "OK":
             check_status("BULK_SAVE of the indexed collection", r, "OK")
             return
     check_status("CREATE_INDEX on the large collection",
                  c.send({"type": "CREATE_INDEX", "project": "mem_project", "collection": RESIDENT_INDEX_COLL,
-                         "fieldName": "k"}, timeout=300), "OK")
+                         "field": "k"}, timeout=300), "OK")
     check_status("an index-backed FILTER loads the index into the cache",
                  c.send({"type": "AGGREGATE", "project": "mem_project", "collection": RESIDENT_INDEX_COLL,
                          "pipeline": [bu.filter_step("k", "EQUALS", "key-12345")]}, timeout=120), "OK")
@@ -294,7 +294,7 @@ def admission_save_ms(c: Conn, label: str) -> float:
     for i in range(ADMISSION_UPDATES):
         n = (i * 7919) % ADMISSION_ORDER_DOCS
         c.send({"type": "SAVE", "project": ADMISSION_PROJECT, "collection": ADMISSION_ORDERS,
-                "object": {"_id": f"o{n:06d}", "cat": f"c{(n + len(label)) % 20}", "n": n}})
+                "document": {"_id": f"o{n:06d}", "cat": f"c{(n + len(label)) % 20}", "n": n}})
     return (time.perf_counter() - started) * 1000.0 / ADMISSION_UPDATES
 
 
@@ -304,15 +304,15 @@ def load_admission_fixture(c: Conn):
         c.send({"type": "CREATE_COLLECTION", "project": ADMISSION_PROJECT, "collection": coll})
     for start in range(0, ADMISSION_ORDER_DOCS, 2_000):
         c.send({"type": "BULK_SAVE", "project": ADMISSION_PROJECT, "collection": ADMISSION_ORDERS,
-                "objects": [{"_id": f"o{i:06d}", "cat": f"c{i % 20}", "n": i}
+                "documents": [{"_id": f"o{i:06d}", "cat": f"c{i % 20}", "n": i}
                             for i in range(start, start + 2_000)]}, timeout=120)
     for start in range(0, ADMISSION_FILLER_DOCS, 2_000):
         c.send({"type": "BULK_SAVE", "project": ADMISSION_PROJECT, "collection": ADMISSION_FILLER,
-                "objects": [{"_id": f"f{i:05d}", "payload": rand_str(PAYLOAD_BYTES)}
+                "documents": [{"_id": f"f{i:05d}", "payload": rand_str(PAYLOAD_BYTES)}
                             for i in range(start, start + 2_000)]}, timeout=120)
     check_status("CREATE_INDEX on orders.cat",
                  c.send({"type": "CREATE_INDEX", "project": ADMISSION_PROJECT, "collection": ADMISSION_ORDERS,
-                         "fieldName": "cat"}, timeout=120), "OK")
+                         "field": "cat"}, timeout=120), "OK")
 
 
 def test_index_admission_evicts_documents_under_a_full_cache():
@@ -395,7 +395,7 @@ def load_indexed(c: Conn, coll: str, documents: int):
                                            "collection": coll}), "OK")
     for start in range(0, documents, BULK_BATCH_SIZE):
         r = c.send({"type": "BULK_SAVE", "project": TIGHT_PROJECT, "collection": coll,
-                    "objects": [{"_id": f"{coll}-{i:06d}", "n": i % 50, "s": f"s{i % 40}", "t": i % 2 == 0,
+                    "documents": [{"_id": f"{coll}-{i:06d}", "n": i % 50, "s": f"s{i % 40}", "t": i % 2 == 0,
                                  "pad": "p" * 64} for i in range(start, min(documents, start + BULK_BATCH_SIZE))]},
                    timeout=120)
         if r.get("status") != "OK":
@@ -404,7 +404,7 @@ def load_indexed(c: Conn, coll: str, documents: int):
     for field in ("n", "s", "t"):
         check_status(f"CREATE_INDEX {coll}.{field}",
                      c.send({"type": "CREATE_INDEX", "project": TIGHT_PROJECT, "collection": coll,
-                             "fieldName": field}, timeout=300), "OK")
+                             "field": field}, timeout=300), "OK")
 
 
 def test_indexed_updates_stay_cheap_under_max_memory(c: Conn):
@@ -416,7 +416,7 @@ def test_indexed_updates_stay_cheap_under_max_memory(c: Conn):
     for _ in range(TIGHT_UPDATES):
         i = rng.randrange(TIGHT_DOCS)
         r = c.send({"type": "SAVE", "project": TIGHT_PROJECT, "collection": TIGHT_COLL,
-                    "object": {"_id": f"{TIGHT_COLL}-{i:06d}", "n": rng.randrange(60), "s": f"s{rng.randrange(45)}",
+                    "document": {"_id": f"{TIGHT_COLL}-{i:06d}", "n": rng.randrange(60), "s": f"s{rng.randrange(45)}",
                                "t": rng.random() < 0.5, "pad": "u" * 64}})
         if r.get("status") != "OK":
             check_status("an indexed update under a tight maxMemory", r, "OK")
@@ -442,7 +442,7 @@ def test_correctness_after_the_pk_list_is_evicted(c: Conn):
     time.sleep(6)
     for i in range(0, SHARED_DOCS, 97):
         c.send({"type": "SAVE", "project": TIGHT_PROJECT, "collection": SHARED_COLL,
-                "object": {"_id": f"{SHARED_COLL}-{i:06d}", "n": 7, "s": "s3", "t": True, "pad": "e"}})
+                "document": {"_id": f"{SHARED_COLL}-{i:06d}", "n": 7, "s": "s3", "t": True, "pad": "e"}})
     converged = bu.wait_until(lambda: not mismatched_probes(c, SHARED_COLL), TIGHT_CONVERGE_S, interval_s=1.0)
     check("after scans evicted the cache, the re-queried indexes still answer like a scan", converged,
           detail=str(mismatched_probes(c, SHARED_COLL)))
@@ -482,11 +482,11 @@ def load_auto_memory_fixture(c: Conn) -> list:
     for field in ("cat", "n"):
         check_status(f"CREATE_INDEX on {field}",
                      c.send({"type": "CREATE_INDEX", "project": AUTO_PROJECT, "collection": AUTO_COLL,
-                             "fieldName": field}, timeout=120), "OK")
+                             "field": field}, timeout=120), "OK")
     refused = []
     for start in range(0, AUTO_DOCS, 5_000):
         r = c.send({"type": "BULK_SAVE", "project": AUTO_PROJECT, "collection": AUTO_COLL,
-                    "objects": [{"_id": f"a{i:07d}", "cat": f"c{i % 50}", "n": i}
+                    "documents": [{"_id": f"a{i:07d}", "cat": f"c{i % 50}", "n": i}
                                 for i in range(start, start + 5_000)]}, timeout=300)
         if r.get("status") != "OK":
             refused.append(r.get("errorCode") or r.get("message"))

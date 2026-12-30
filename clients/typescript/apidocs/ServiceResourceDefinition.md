@@ -1,12 +1,12 @@
 # ServiceResourceDefinition
 
-A `service` resource to save: a SimpleJS module started on the first call, once per node, that keeps its state between
+A `SERVICE` resource to save: a SimpleJS module started on the first call, once per node, that keeps its state between
 calls. Its exported `start` and `stop` run when an instance starts and stops; every other exported function is what
 scripts call.
 
 ## kind
 
-`service`.
+`SERVICE`.
 
 ## source
 

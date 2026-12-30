@@ -75,18 +75,18 @@ public final class ControlRequestValidator {
         }
         if (!ResolveTriggerRunRequest.DECISION_REPLAY.equals(request.getDecision())
                 && !ResolveTriggerRunRequest.DECISION_DISCARD.equals(request.getDecision())) {
-            return ValidationResult.fail("decision must be 'replay' or 'discard'");
+            return ValidationResult.fail("decision must be REPLAY or DISCARD");
         }
         return ValidationResult.ok();
     }
 
     static ValidationResult validateResolveTransaction(ResolveTransactionRequest request) {
-        if (request.getDtxId() == null || request.getDtxId().isBlank()) {
-            return ValidationResult.fail("dtxId is required");
+        if (request.getTransactionId() == null || request.getTransactionId().isBlank()) {
+            return ValidationResult.fail("transactionId is required");
         }
         if (!ResolveTransactionRequest.DECISION_COMMIT.equals(request.getDecision())
                 && !ResolveTransactionRequest.DECISION_ABORT.equals(request.getDecision())) {
-            return ValidationResult.fail("decision must be 'commit' or 'abort'");
+            return ValidationResult.fail("decision must be COMMIT or ABORT");
         }
         return ValidationResult.ok();
     }

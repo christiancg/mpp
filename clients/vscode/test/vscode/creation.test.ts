@@ -149,7 +149,7 @@ suite("Creating definitions from the server tree", () => {
     test("cancelling the name writes nothing", async () => {
         const before = readdirSync(inMirror(TARGET, "schedules")).sort();
         await run("mpp.newSchedule", group("schedules"), [undefined]);
-        await run("mpp.newResource", group("resources"), ["config", undefined]);
+        await run("mpp.newResource", group("resources"), ["CONFIG", undefined]);
         assert.deepEqual(readdirSync(inMirror(TARGET, "schedules")).sort(), before);
         assert.ok(!existsSync(inMirror(TARGET, "resources")));
     });
@@ -170,14 +170,14 @@ suite("Creating resources, collections, shared modules and files from the server
     });
 
     test("New Resource writes a config, a service with its source, or sets a secret on the server", async () => {
-        await run("mpp.newResource", group("resources"), ["config", "made_cfg"]);
-        assert.match(readFileSync(inMirror(TARGET, "resources/made_cfg.json"), "utf8"), /"kind": "config"/);
-        await run("mpp.newResource", group("resources"), ["service", "made_svc"]);
+        await run("mpp.newResource", group("resources"), ["CONFIG", "made_cfg"]);
+        assert.match(readFileSync(inMirror(TARGET, "resources/made_cfg.json"), "utf8"), /"kind": "CONFIG"/);
+        await run("mpp.newResource", group("resources"), ["SERVICE", "made_svc"]);
         assert.ok(existsSync(inMirror(TARGET, "resources/made_svc.json")));
         assert.equal(activePath(), inMirror(TARGET, "resources/made_svc.js"));
-        await run("mpp.newResource", group("resources"), ["secret", "made_secret", "s3cret-value-9q"]);
+        await run("mpp.newResource", group("resources"), ["SECRET", "made_secret", "s3cret-value-9q"]);
         const secret = (await target().resources().list()).find((resource) => resource.name === "made_secret");
-        assert.equal(secret?.kind, "secret");
+        assert.equal(secret?.kind, "SECRET");
         assert.ok(!existsSync(inMirror(TARGET, "resources/made_secret.json")));
     });
 

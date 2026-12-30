@@ -123,7 +123,7 @@ final class RunDebugController implements DebugController {
 
     void ended() {
         if (stopped) {
-            final var outcome = run.isCancelled() ? "cancelled" : run.failed() ? "error" : "ok";
+            final var outcome = run.isCancelled() ? "CANCELLED" : run.failed() ? "ERROR" : "OK";
             session.publish(new DebugEndedEvent(session.id(), run.runId(), outcome));
         }
         session.forget(this);

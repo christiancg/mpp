@@ -34,7 +34,7 @@ public final class UniqueIndexFixture {
 
     public SaveRequest saveRequest(String json) {
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObject(document(json));
+        request.setDocument(document(json));
         return request;
     }
 
@@ -44,7 +44,7 @@ public final class UniqueIndexFixture {
 
     public BulkSaveRequest bulkRequest(String... documents) {
         final var request = new BulkSaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObjects(Stream.of(documents).map(this::document).collect(Collectors.toList()));
+        request.setDocuments(Stream.of(documents).map(this::document).collect(Collectors.toList()));
         return request;
     }
 

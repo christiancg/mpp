@@ -22,13 +22,13 @@ public final class Dump {
     public static final int BATCH_BYTES = 4 * 1024 * 1024;
     public static final long PAGE_TARGET_BYTES = 4L * 1024 * 1024;
     private static final String DONE = "done";
-    private static final String LAST_ID = "lastId";
+    private static final String NEXT = "next";
     private static final String NO_SCHEMA = "404-12";
     private static final String RESPONSE_BUDGET_EXHAUSTED = "503-17";
     private static final Set<String> SKIPPABLE_LISTINGS = Set.of("403-2", "403-6");
     private static final int SIZE_HINT = 256;
     private static final String KIND = "kind";
-    private static final String SECRET = "secret";
+    private static final String SECRET = "SECRET";
     private static final EJson eJson = IocContainer.get(EJson.class);
 
     private final Connection connection;
@@ -39,7 +39,7 @@ public final class Dump {
     private JsonArray batch = new JsonArray();
     private long batchBytes;
 
-    private record SnapshotPage(List<JsonObject> documents, String lastId, boolean done) {
+    private record SnapshotPage(List<JsonObject> documents, String next, boolean done) {
     }
 
     public Dump(Connection connection, ClientOptions options, OutputStream stdout, PrintStream err) {
@@ -130,7 +130,7 @@ public final class Dump {
             if (page.done()) {
                 break;
             }
-            afterId = page.lastId();
+            afterId = page.next();
             if (!page.documents().isEmpty()) {
                 limit = nextPageSize(pageBytes, page.documents().size());
             }
@@ -151,11 +151,11 @@ public final class Dump {
             throw snapshot.refused(collection, afterId, limit, reply);
         }
         final var done = JsonBoolean.TRUE.equals(reply.get(DONE));
-        final var lastId = Connection.stringOf(reply, LAST_ID);
-        if (!done && lastId == null) {
-            throw DumpScope.unexpectedReply(LAST_ID);
+        final var next = Connection.stringOf(reply, NEXT);
+        if (!done && next == null) {
+            throw DumpScope.unexpectedReply(NEXT);
         }
-        return new SnapshotPage(DumpScope.objectsOf(reply, "results"), lastId, done);
+        return new SnapshotPage(DumpScope.objectsOf(reply, "results"), next, done);
     }
 
     private JsonObject pageReply(DumpSnapshot snapshot, String project, String collection, String afterId, int limit) {

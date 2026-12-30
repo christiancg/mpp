@@ -1,10 +1,10 @@
 # SecretResourceInfo
 
-A `secret` resource, as `Resources.list` returns it. Its value is never returned.
+A `SECRET` resource, as `Resources.list` returns it. Its value is never returned.
 
 ## kind
 
-`secret`.
+`SECRET`.
 
 ## hasValue
 

@@ -53,7 +53,7 @@ abstract class AntiEntropyTestBase {
         obj.addProperty("_id", SEEDED_ID);
         obj.addProperty("v", 1);
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObject(obj);
+        request.setDocument(obj);
         processor.processMessage(request);
     }
 

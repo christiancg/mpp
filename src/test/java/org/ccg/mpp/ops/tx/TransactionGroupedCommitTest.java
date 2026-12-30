@@ -87,7 +87,7 @@ public class TransactionGroupedCommitTest {
 
     private void save(UUID clientId, String id, String marker) {
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObject(document(id, marker));
+        request.setDocument(document(id, marker));
         request.set_id(id);
         assertEquals(OperationStatus.OK, TransactionOperationHelper
                 .bufferSave(request, clientTracker.getActiveTransaction(clientId)).getStatus());

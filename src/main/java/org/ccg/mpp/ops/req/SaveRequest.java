@@ -11,7 +11,7 @@ import org.ccg.mpp.ops.req.agg.operators.FieldOperator;
 
 public class SaveRequest extends OperationRequest {
     private String _id;
-    private JsonObject object;
+    private JsonObject document;
     private BaseOperator condition;
     private transient List<FieldAssignment> set;
     private transient List<String> unset;
@@ -30,12 +30,12 @@ public class SaveRequest extends OperationRequest {
         this._id = _id;
     }
 
-    public JsonObject getObject() {
-        return object;
+    public JsonObject getDocument() {
+        return document;
     }
 
-    public void setObject(JsonObject object) {
-        this.object = object;
+    public void setDocument(JsonObject document) {
+        this.document = document;
     }
 
     public BaseOperator getCondition() {

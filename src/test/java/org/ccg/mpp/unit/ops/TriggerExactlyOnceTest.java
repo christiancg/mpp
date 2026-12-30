@@ -117,7 +117,7 @@ public class TriggerExactlyOnceTest {
 
     private void save(String id) {
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObject(document(id));
+        request.setDocument(document(id));
         request.set_id(id);
         processor.processMessage(request);
     }

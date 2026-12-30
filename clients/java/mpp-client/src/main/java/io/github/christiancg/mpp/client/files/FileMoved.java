@@ -1,4 +1,4 @@
 package io.github.christiancg.mpp.client.files;
 
-public record FileMoved(String path, String version, long moved) {
+public record FileMoved(String path, String version, long movedCount) {
 }

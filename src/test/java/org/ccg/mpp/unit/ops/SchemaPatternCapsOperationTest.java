@@ -84,7 +84,7 @@ public class SchemaPatternCapsOperationTest {
         document.add("_id", new JsonString(id));
         document.add("p0", new JsonString(value));
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObject(document);
+        request.setDocument(document);
         request.set_id(id);
         return request;
     }

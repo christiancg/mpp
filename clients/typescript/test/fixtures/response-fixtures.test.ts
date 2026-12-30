@@ -78,7 +78,7 @@ describe("response fixtures", () => {
 
     test("custom values in a reply decode to their classes", () => {
         const fixture = responses().find((candidate) => candidate.name === "ok.find_by_id");
-        const found = document(fixture?.body.frame as JsonObject, "object");
+        const found = document(fixture?.body.frame as JsonObject, "document");
         expect(found?.openedAt).toEqual(LocalDateTime.of(2024, 1, 1, 10, 0));
         expect(found?.opensAt).toEqual(LocalTime.of(9, 30));
         expect(found?.location).toEqual(GeoPoint.of(40.71, -74.0));

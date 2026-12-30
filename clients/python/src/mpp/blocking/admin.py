@@ -52,8 +52,8 @@ class DistributedTransactions:
     def list(self) -> builtins.list[TransactionInfo]:
         return self._runtime.run(self._inner.list())
 
-    def resolve(self, dtx_id: str, decision: TransactionDecision) -> None:
-        self._runtime.run(self._inner.resolve(dtx_id, decision))
+    def resolve(self, transaction_id: str, decision: TransactionDecision) -> None:
+        self._runtime.run(self._inner.resolve(transaction_id, decision))
 
 
 class Scripts:

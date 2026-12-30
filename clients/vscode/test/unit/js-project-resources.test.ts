@@ -4,9 +4,8 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { prepareJsProject } from "../../src/core/js-project.js";
 import { writeResourceTypes } from "../../src/core/resource-types.js";
-import { completionsIn, DECLARATIONS_FOLDER, typeErrors } from "./support/js-check.js";
+import { COMPILING_TIMEOUT_MS, completionsIn, DECLARATIONS_FOLDER, typeErrors } from "./support/js-check.js";
 
-const COMPILING_TIMEOUT_MS = 30_000;
 const IMPORT = 'import resources from "resources";';
 
 let root: string;
@@ -21,9 +20,9 @@ function put(path: string, content: string | object | string[]): void {
 beforeEach(async () => {
     root = mkdtempSync(join(tmpdir(), "mpp-vscode-js-resources-"));
     await prepareJsProject(root, DECLARATIONS_FOLDER);
-    put("resources/flags.json", { name: "flags", kind: "config", value: { beta: true, limits: { daily: 25 } } });
-    put("resources/apiKey.json", { name: "apiKey", kind: "secret" });
-    put("resources/pgPool.json", { name: "pgPool", kind: "service" });
+    put("resources/flags.json", { name: "flags", kind: "CONFIG", value: { beta: true, limits: { daily: 25 } } });
+    put("resources/apiKey.json", { name: "apiKey", kind: "SECRET" });
+    put("resources/pgPool.json", { name: "pgPool", kind: "SERVICE" });
     put("resources/pgPool.js", [
         "export async function start() {}",
         "export async function stop() {}",
@@ -31,7 +30,7 @@ beforeEach(async () => {
         "export function query(sql) { return sql.length; }",
         "export const poolSize = 4;",
     ]);
-    put("resources/old.json", { name: "old", kind: "config", value: 1, enabled: false });
+    put("resources/old.json", { name: "old", kind: "CONFIG", value: 1, enabled: false });
     await writeResourceTypes(root);
 });
 

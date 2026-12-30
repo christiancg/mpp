@@ -104,7 +104,7 @@ public class FieldIndexRepairTest {
             objects.add(doc);
         }
         final var request = new BulkSaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObjects(objects);
+        request.setDocuments(objects);
         realLocks.lock(TestGlobals.PROJECT, TestGlobals.COLL);
         try {
             SaveOperationHelper.executeBulkSave(request);
@@ -232,7 +232,7 @@ public class FieldIndexRepairTest {
         object.add(FIELD, value);
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         request.set_id(id);
-        request.setObject(object);
+        request.setDocument(object);
         realLocks.lock(TestGlobals.PROJECT, TestGlobals.COLL);
         try {
             SaveOperationHelper.executeSave(request);

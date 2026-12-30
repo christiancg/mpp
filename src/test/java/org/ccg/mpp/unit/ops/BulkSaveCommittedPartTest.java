@@ -72,7 +72,7 @@ public class BulkSaveCommittedPartTest {
         final var object = new JsonObject();
         object.addProperty(Globals.PK_FIELD, "inserted");
         final var request = new BulkSaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObjects(List.of(object));
+        request.setDocuments(List.of(object));
         request.setTriggerDepth(DEPTH);
         return request;
     }
@@ -177,7 +177,7 @@ public class BulkSaveCommittedPartTest {
         final var processor = IocContainer.get(OperationProcessor.class);
         for (var round = 0; round < 4; round++) {
             final var request = new BulkSaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-            request.setObjects(objectsFor(round, round % 2 == 0 ? 200 : 10));
+            request.setDocuments(objectsFor(round, round % 2 == 0 ? 200 : 10));
             assertEquals(OperationStatus.OK, processor.processMessage(request).getStatus());
         }
         final var locks = IocContainer.get(ResourceLocking.class);

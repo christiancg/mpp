@@ -181,7 +181,7 @@ public final class EnforcingFileAccess implements FileAccess {
         final var request = new MakeDirectoryRequest(project);
         request.setPath(path);
         request.setRecursive(recursive);
-        return ((MakeDirectoryResponse) send(request)).getCreated();
+        return ((MakeDirectoryResponse) send(request)).getCreatedCount();
     }
 
     @Override

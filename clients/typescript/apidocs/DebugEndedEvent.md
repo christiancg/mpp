@@ -16,4 +16,4 @@ The run.
 
 ## outcome
 
-`ok`, `error` or `cancelled`.
+`OK`, `ERROR` or `CANCELLED`.

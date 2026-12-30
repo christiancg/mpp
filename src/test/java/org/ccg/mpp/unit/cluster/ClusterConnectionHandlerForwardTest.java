@@ -47,7 +47,7 @@ public class ClusterConnectionHandlerForwardTest extends ClusterConnectionHandle
     }
 
     private static String save(String db, String coll, String id) {
-        return "{\"type\":\"SAVE\",\"project\":\"" + db + "\",\"collection\":\"" + coll + "\",\"object\":{\"_id\":\""
+        return "{\"type\":\"SAVE\",\"project\":\"" + db + "\",\"collection\":\"" + coll + "\",\"document\":{\"_id\":\""
                 + id + "\",\"v\":1}}";
     }
 

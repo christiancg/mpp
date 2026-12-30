@@ -142,7 +142,7 @@ class PipelineEncoder:
             case MapStep(operations=operations):
                 return {"type": "MAP", "operators": [self._map_operation(operation) for operation in operations]}
             case GroupByStep(field=field):
-                return {"type": "GROUP_BY", "fieldName": field}
+                return {"type": "GROUP_BY", "field": field}
             case JoinStep():
                 return {
                     "type": "JOIN",
@@ -160,7 +160,7 @@ class PipelineEncoder:
             case SkipStep(skip=skip):
                 return {"type": "SKIP", "skip": skip}
             case SortStep(field=field, ascending=ascending):
-                return {"type": "SORT", "fieldName": field, "ascending": ascending}
+                return {"type": "SORT", "field": field, "ascending": ascending}
             case ReduceStep():
                 return self._reduce(step)
             case RawStep(step=raw):
@@ -172,7 +172,7 @@ class PipelineEncoder:
     def _distinct(field: str | None) -> JsonObject:
         encoded: JsonObject = {"type": "DISTINCT"}
         if field is not None:
-            encoded["fieldName"] = field
+            encoded["field"] = field
         return encoded
 
     def _reduce(self, step: ReduceStep) -> JsonObject:
@@ -184,7 +184,7 @@ class PipelineEncoder:
         return encoded
 
     def _map_operation(self, operation: MapOperation) -> JsonObject:
-        encoded: JsonObject = {"fieldName": operation.field}
+        encoded: JsonObject = {"field": operation.field}
         if operation.operation is not None:
             encoded["operator"] = self._mid_operation(operation.operation)
         if operation.condition is not None:
@@ -194,11 +194,11 @@ class PipelineEncoder:
     def _assignment(self, assignment: FieldAssignment) -> JsonObject:
         match assignment:
             case SetField(field=field, value=value):
-                return {"fieldName": field, "value": self.value(value, field)}
+                return {"field": field, "value": self.value(value, field)}
             case CopyField(field=field, from_field=from_field):
-                return {"fieldName": field, "fromField": from_field}
+                return {"field": field, "fromField": from_field}
             case ComputeField(field=field, operation=operation):
-                return {"fieldName": field, "operator": self._mid_operation(operation)}
+                return {"field": field, "operator": self._mid_operation(operation)}
 
     def _mid_operation(self, operation: MidOperation) -> JsonObject:
         match operation:
@@ -210,7 +210,7 @@ class PipelineEncoder:
             case FieldFunction():
                 return {"type": operation.function, "operand": operation.field}
             case CastOperation():
-                encoded: JsonObject = {"type": "CAST", "fieldName": operation.field, "toType": operation.type.value}
+                encoded: JsonObject = {"type": "CAST", "field": operation.field, "toType": operation.type.value}
                 if operation.custom_type is not None:
                     encoded["customTypeName"] = operation.custom_type.value
                 return encoded

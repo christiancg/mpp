@@ -18,7 +18,7 @@ public class RemoveFieldMapOperatorTest {
         RemoveFieldMapOperator operator = new RemoveFieldMapOperator(fieldName, condition);
 
         assertEquals(MapOperationType.REMOVE_FIELD, operator.getType());
-        assertEquals(fieldName, operator.getFieldName());
+        assertEquals(fieldName, operator.getField());
         assertEquals(condition, operator.getCondition());
     }
 
@@ -28,7 +28,7 @@ public class RemoveFieldMapOperatorTest {
 
         RemoveFieldMapOperator operator = new RemoveFieldMapOperator(null, condition);
 
-        assertNull(operator.getFieldName());
+        assertNull(operator.getField());
         assertEquals(MapOperationType.REMOVE_FIELD, operator.getType());
         assertEquals(condition, operator.getCondition());
     }

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 using System.Text;
@@ -170,7 +171,7 @@ public sealed class ProjectFiles
     public async Task<long> DeleteAsync(string path, bool recursive = false, CancellationToken ct = default) =>
         FileReplies.Whole(
             await SendAsync(Operation.DeleteFile, FileRequestEncoder.Delete(_project, path, recursive), ct).ConfigureAwait(false),
-            "deleted");
+            "deletedCount");
 
     public async Task<FileMoved> MoveAsync(string from, string to, bool overwrite = false, CancellationToken ct = default) =>
         FileReplies.Moved(await SendAsync(Operation.MoveFile, FileRequestEncoder.Move(_project, from, to, overwrite), ct)
@@ -219,12 +220,11 @@ public sealed class ProjectFiles
         {
             remote.Add(entry);
         }
-        long deleted = 0;
-        foreach (var extra in DirectoryUploads.TopMostExtras(root, remote, tree))
-        {
-            deleted += await DeleteAsync(extra.Path, extra.Folder, ct).ConfigureAwait(false);
-        }
-        return deleted;
+        return await DirectoryUploads.TopMostExtras(root, remote, tree)
+            .ToAsyncEnumerable()
+            .Select(async (extra, token) => await DeleteAsync(extra.Path, extra.Folder, token).ConfigureAwait(false))
+            .SumAsync(ct)
+            .ConfigureAwait(false);
     }
 
     private async Task<long?> CopyOnceAsync(string path, Stream destination, CancellationToken ct)

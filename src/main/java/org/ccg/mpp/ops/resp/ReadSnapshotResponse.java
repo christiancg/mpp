@@ -8,13 +8,13 @@ import org.ccg.mpp.ops.OperationType;
 
 public class ReadSnapshotResponse extends OperationResponse {
     private final List<JsonObject> results;
-    private final String lastId;
+    private final String next;
     private final boolean done;
 
-    public ReadSnapshotResponse(String message, List<JsonObject> results, String lastId, boolean done) {
+    public ReadSnapshotResponse(String message, List<JsonObject> results, String next, boolean done) {
         super(OperationType.READ_SNAPSHOT, OperationStatus.OK, message);
         this.results = results;
-        this.lastId = lastId;
+        this.next = next;
         this.done = done;
     }
 
@@ -22,8 +22,8 @@ public class ReadSnapshotResponse extends OperationResponse {
         return results;
     }
 
-    public String getLastId() {
-        return lastId;
+    public String getNext() {
+        return next;
     }
 
     public boolean isDone() {

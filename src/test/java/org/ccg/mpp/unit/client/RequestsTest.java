@@ -56,7 +56,7 @@ public class RequestsTest {
                 json(Requests.getSchema("shop", "orders")));
         assertEquals(
                 "{\"type\":\"CREATE_INDEX\",\"project\":\"shop\",\"collection\":\"orders\","
-                        + "\"fieldNames\":[\"customer\",\"total\"]}",
+                        + "\"fields\":[\"customer\",\"total\"]}",
                 json(Requests.createIndexes("shop", "orders", List.of("customer", "total"))));
         assertEquals(
                 "{\"type\":\"SAVE_SCHEMA\",\"project\":\"shop\",\"collection\":\"orders\","
@@ -78,7 +78,7 @@ public class RequestsTest {
                 json(Requests.readSnapshot("shop", "orders", "s1", null, 1000)));
         assertEquals(
                 "{\"type\":\"READ_SNAPSHOT\",\"project\":\"shop\",\"collection\":\"orders\","
-                        + "\"snapshotId\":\"s1\",\"afterId\":\"o-9\",\"limit\":10}",
+                        + "\"snapshotId\":\"s1\",\"after\":\"o-9\",\"limit\":10}",
                 json(Requests.readSnapshot("shop", "orders", "s1", "o-9", 10)));
     }
 
@@ -94,7 +94,7 @@ public class RequestsTest {
         documents.add(parse("{\"_id\":\"o1\",\"at\":\"#datetime(2026-01-01T00:00:00)\"}"));
         assertEquals(
                 "{\"type\":\"BULK_SAVE\",\"project\":\"shop\",\"collection\":\"orders\","
-                        + "\"objects\":[{\"_id\":\"o1\",\"at\":\"#datetime(2026-01-01T00:00:00)\"}]}",
+                        + "\"documents\":[{\"_id\":\"o1\",\"at\":\"#datetime(2026-01-01T00:00:00)\"}]}",
                 json(Requests.bulkSave("shop", "orders", documents)));
     }
 
@@ -112,12 +112,12 @@ public class RequestsTest {
     @Test
     public void test_save_trigger_drops_version_definer_and_audit_fields() {
         final var listed = parse("{\"name\":\"audit\",\"events\":[\"CREATED\"],\"procedureName\":\"total\","
-                + "\"mode\":\"document\",\"timing\":\"after\",\"allowCascade\":false,\"enabled\":true,"
+                + "\"mode\":\"DOCUMENT\",\"timing\":\"AFTER\",\"allowCascade\":false,\"enabled\":true,"
                 + "\"definer\":\"bob\",\"version\":3,\"createdAt\":1,\"updatedAt\":2,\"disabledReason\":null,"
                 + "\"collection\":\"orders\"}");
         assertEquals("{\"type\":\"SAVE_TRIGGER\",\"project\":\"shop\",\"collection\":\"orders\","
-                + "\"name\":\"audit\",\"events\":[\"CREATED\"],\"procedureName\":\"total\",\"mode\":\"document\","
-                + "\"timing\":\"after\",\"allowCascade\":false,\"enabled\":true}",
+                + "\"name\":\"audit\",\"events\":[\"CREATED\"],\"procedureName\":\"total\",\"mode\":\"DOCUMENT\","
+                + "\"timing\":\"AFTER\",\"allowCascade\":false,\"enabled\":true}",
                 json(Requests.saveTriggerFrom("shop", listed)));
     }
 

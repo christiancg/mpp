@@ -8,5 +8,5 @@ The two-phase-commit transactions of a cluster that are still unresolved. Admin 
 
 Forces the outcome of a transaction whose coordinator is gone.
 
-@param dtxId the distributed transaction's id
+@param transactionId the distributed transaction's id
 @param decision commit or abort

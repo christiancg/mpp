@@ -50,11 +50,11 @@ def rollback_txn(c) -> dict:
 
 
 def save(c, obj, coll=COLL, project=PROJECT) -> dict:
-    return c.send({"type": "SAVE", "project": project, "collection": coll, "object": obj})
+    return c.send({"type": "SAVE", "project": project, "collection": coll, "document": obj})
 
 
 def bulk_save(c, objs, coll=COLL, project=PROJECT) -> dict:
-    return c.send({"type": "BULK_SAVE", "project": project, "collection": coll, "objects": objs})
+    return c.send({"type": "BULK_SAVE", "project": project, "collection": coll, "documents": objs})
 
 
 def find_by_id(c, _id, coll=COLL, project=PROJECT) -> dict:
@@ -93,14 +93,14 @@ def test_commit_and_read_your_writes(c):
 
     ryw = find_by_id(c, "c1")
     check_status("FIND_BY_ID inside txn sees the buffered document", ryw, "OK")
-    check_field("read-your-writes returns the buffered value", ryw, "object.total", 42)
+    check_field("read-your-writes returns the buffered value", ryw, "document.total", 42)
 
     check_status("COMMIT_TRANSACTION returns OK", commit_txn(c), "OK")
 
     with authed_conn() as oc:
         after = find_by_id(oc, "c1")
         check_status("committed document is visible to other connections", after, "OK")
-        check_field("committed value is correct", after, "object.total", 42)
+        check_field("committed value is correct", after, "document.total", 42)
 
 
 def test_save_reports_whether_it_inserted(c):
@@ -133,7 +133,7 @@ def test_save_reports_whether_it_inserted(c):
 
 
 def insert(c, obj, coll=COLL, project=PROJECT) -> dict:
-    return c.send({"type": "SAVE", "project": project, "collection": coll, "failOnUpdate": True, "object": obj})
+    return c.send({"type": "SAVE", "project": project, "collection": coll, "failOnUpdate": True, "document": obj})
 
 
 def test_insert_inside_a_transaction(c):
@@ -150,15 +150,15 @@ def test_insert_inside_a_transaction(c):
     check_code("a second insert of the id the transaction buffered -> 409-18",
                insert(c, {"_id": "fresh", "total": 2}, coll=coll), "ERROR", "409-18")
     check_status("the transaction is still usable and commits", commit_txn(c), "OK")
-    check_field("the committed document keeps its body", find_by_id(c, "kept", coll=coll), "object.total", 1)
-    check_field("the buffered insert committed its first body", find_by_id(c, "fresh", coll=coll), "object.total", 1)
+    check_field("the committed document keeps its body", find_by_id(c, "kept", coll=coll), "document.total", 1)
+    check_field("the buffered insert committed its first body", find_by_id(c, "fresh", coll=coll), "document.total", 1)
 
     check_status("START_TRANSACTION again", start_txn(c), "OK")
     check_status("buffered DELETE of a committed id", delete(c, "kept", coll=coll), "OK")
     check_status("an insert after the transaction deleted the id is accepted",
                  insert(c, {"_id": "kept", "total": 9}, coll=coll), "OK")
     check_status("COMMIT_TRANSACTION", commit_txn(c), "OK")
-    check_field("the re-inserted document is stored", find_by_id(c, "kept", coll=coll), "object.total", 9)
+    check_field("the re-inserted document is stored", find_by_id(c, "kept", coll=coll), "document.total", 9)
 
     check_status("START_TRANSACTION for a rollback", start_txn(c), "OK")
     check_status("an insert of a new id", insert(c, {"_id": "rolled", "total": 1}, coll=coll), "OK")
@@ -168,7 +168,7 @@ def test_insert_inside_a_transaction(c):
 
 def bulk_insert(c, objs, project=PROJECT, coll=COLL) -> dict:
     return c.send({"type": "BULK_SAVE", "project": project, "collection": coll, "failOnUpdate": True,
-                   "objects": objs})
+                   "documents": objs})
 
 
 def test_bulk_insert_inside_a_transaction(c):
@@ -188,7 +188,7 @@ def test_bulk_insert_inside_a_transaction(c):
     check_status("a batch with the deleted id is accepted",
                  bulk_insert(c, [{"_id": "gone", "total": 9}, {"_id": "new", "total": 2}], coll=coll), "OK")
     check_status("COMMIT_TRANSACTION", commit_txn(c), "OK")
-    totals = {doc_id: (find_by_id(c, doc_id, coll=coll).get("object") or {}).get("total")
+    totals = {doc_id: (find_by_id(c, doc_id, coll=coll).get("document") or {}).get("total")
               for doc_id in ("kept", "single", "gone", "new")}
     check("the accepted writes are committed and the refused ones are not",
           totals == {"kept": None, "single": 1, "gone": 9, "new": 2}, f"totals={totals}")
@@ -350,7 +350,7 @@ def test_a_rolled_back_delete_by_condition_keeps_everything(c):
 
 def save_where(c, condition, patch, coll=PURGE_COLL, project=PROJECT) -> dict:
     return c.send({"type": "SAVE", "project": project, "collection": coll, "condition": condition,
-                   "object": patch})
+                   "document": patch})
 
 
 def test_update_by_condition_inside_a_transaction(c):
@@ -365,22 +365,22 @@ def test_update_by_condition_inside_a_transaction(c):
     check_status("buffer a delete of t0", delete(c, "t0", coll=PURGE_COLL), "OK")
     r = save_where(c, kind_is("pending"), {"kind": "claimed"})
     check_field("the condition sees the buffered save and not the buffered delete", r, "updatedCount", 3)
-    inside = find_by_id(c, "t-buffered", coll=PURGE_COLL).get("object") or {}
+    inside = find_by_id(c, "t-buffered", coll=PURGE_COLL).get("document") or {}
     check("the buffered document reads as claimed inside the transaction", inside.get("kind") == "claimed",
           f"got {inside}")
     with authed_conn() as oc:
         outside = oc.send({"type": "FIND_BY_ID", "project": PROJECT, "collection": PURGE_COLL, "_id": "t1",
-                           "dirtyRead": True}).get("object") or {}
+                           "dirtyRead": True}).get("document") or {}
         check("another client's dirty read still sees t1 pending before the commit",
               outside.get("kind") == "pending", f"got {outside}")
     check_status("COMMIT_TRANSACTION", commit_txn(c), "OK")
 
     with authed_conn() as oc:
         for doc_id, n in (("t1", 1), ("t2", 2), ("t-buffered", 9)):
-            row = find_by_id(oc, doc_id, coll=PURGE_COLL).get("object") or {}
+            row = find_by_id(oc, doc_id, coll=PURGE_COLL).get("document") or {}
             check(f"{doc_id} is claimed after the commit and keeps n", row.get("kind") == "claimed"
                   and row.get("n") == n, f"got {row}")
-        done = find_by_id(oc, "t3", coll=PURGE_COLL).get("object") or {}
+        done = find_by_id(oc, "t3", coll=PURGE_COLL).get("document") or {}
         check("t3 did not match and is untouched", done.get("kind") == "done", f"got {done}")
 
 
@@ -397,7 +397,7 @@ def test_a_rolled_back_update_by_condition_changes_nothing(c):
 
     with authed_conn() as oc:
         for doc_id in ("s1", "s2"):
-            row = find_by_id(oc, doc_id, coll=PURGE_COLL).get("object") or {}
+            row = find_by_id(oc, doc_id, coll=PURGE_COLL).get("document") or {}
             check(f"{doc_id} is still frozen after the rollback", row.get("kind") == "frozen", f"got {row}")
 
 
@@ -421,18 +421,18 @@ def test_set_and_unset_inside_a_transaction(c):
                "404-2")
     with authed_conn() as oc:
         outside = oc.send({"type": "FIND_BY_ID", "project": PROJECT, "collection": PURGE_COLL, "_id": "q1",
-                           "dirtyRead": True}).get("object") or {}
+                           "dirtyRead": True}).get("document") or {}
         check("another client still sees n = 1", outside.get("n") == 1, f"got {outside}")
     check_status("COMMIT_TRANSACTION", commit_txn(c), "OK")
     with authed_conn() as oc:
-        row = find_by_id(oc, "q1", coll=PURGE_COLL).get("object")
+        row = find_by_id(oc, "q1", coll=PURGE_COLL).get("document")
         check("both increments are committed", row == {"_id": "q1", "kind": "count", "n": 3}, f"got {row}")
 
     check_status("START_TRANSACTION", start_txn(c), "OK")
     check_field("an increment to roll back", change(c, "q1", [bu.increment("n", 100)]), "updatedCount", 1)
     check_status("ROLLBACK_TRANSACTION", rollback_txn(c), "OK")
     with authed_conn() as oc:
-        row = find_by_id(oc, "q1", coll=PURGE_COLL).get("object") or {}
+        row = find_by_id(oc, "q1", coll=PURGE_COLL).get("document") or {}
         check("the rolled-back increment left nothing", row.get("n") == 3, f"got {row}")
 
 
@@ -466,10 +466,10 @@ def test_several_ops_on_one_id_commit_in_buffer_order(c):
     check_status("COMMIT_TRANSACTION", commit_txn(c), "OK")
 
     with authed_conn() as oc:
-        check_field("A ends at its last save", find_by_id(oc, "ord_a"), "object.v", 2)
+        check_field("A ends at its last save", find_by_id(oc, "ord_a"), "document.v", 2)
         check_status("B ends deleted", find_by_id(oc, "ord_b"), "NOT_FOUND")
-        check_field("C ends at the save after the bulk", find_by_id(oc, "ord_c"), "object.v", 3)
-        check_field("D keeps its bulk value", find_by_id(oc, "ord_d"), "object.v", 1)
+        check_field("C ends at the save after the bulk", find_by_id(oc, "ord_c"), "document.v", 3)
+        check_field("D keeps its bulk value", find_by_id(oc, "ord_d"), "document.v", 1)
 
 
 def test_control_operation_errors(c):
@@ -493,7 +493,7 @@ def test_server_info_answers_inside_a_transaction(c):
     check_field("the node is READY", info, "server.state", "READY")
     check_status("COMMIT_TRANSACTION after SERVER_INFO", commit_txn(c), "OK")
     with authed_conn() as oc:
-        check_field("the transaction committed its write", find_by_id(oc, "info1"), "object.total", 7)
+        check_field("the transaction committed its write", find_by_id(oc, "info1"), "document.total", 7)
 
 
 def test_ddl_forbidden_during_transaction(c):
@@ -504,7 +504,7 @@ def test_ddl_forbidden_during_transaction(c):
                c.send({"type": "CREATE_COLLECTION", "project": PROJECT, "collection": "nope"}),
                "ERROR", "409-6")
     check_code("CREATE_INDEX during txn → 409-6",
-               c.send({"type": "CREATE_INDEX", "project": PROJECT, "collection": COLL, "fieldName": "x"}),
+               c.send({"type": "CREATE_INDEX", "project": PROJECT, "collection": COLL, "field": "x"}),
                "ERROR", "409-6")
     check_code("LISTEN during txn → 409-6",
                c.send({"type": "LISTEN", "project": PROJECT, "collection": COLL, "pipeline": []}),
@@ -570,7 +570,7 @@ def test_crossed_read_and_write_sets_do_not_hang(c: Conn):
     check_status("create the second collection",
                  c.send({"type": "CREATE_COLLECTION", "project": PROJECT, "collection": other}), "OK")
     check_status("seed the second collection", c.send(
-        {"type": "SAVE", "project": PROJECT, "collection": other, "object": {"_id": "seed", "v": 0}}), "OK")
+        {"type": "SAVE", "project": PROJECT, "collection": other, "document": {"_id": "seed", "v": 0}}), "OK")
 
     with authed_conn() as t1, authed_conn() as t2:
         check_status("T1: START_TRANSACTION", start_txn(t1), "OK")
@@ -594,10 +594,10 @@ def test_crossed_read_and_write_sets_do_not_hang(c: Conn):
     with authed_conn() as after:
         check_status("the collections are usable once both transactions are gone",
                      after.send({"type": "SAVE", "project": PROJECT, "collection": other,
-                                 "object": {"_id": "after", "v": 1}}), "OK")
+                                 "document": {"_id": "after", "v": 1}}), "OK")
         check_status("and so is the first one",
                      after.send({"type": "SAVE", "project": PROJECT, "collection": COLL,
-                                 "object": {"_id": "after", "v": 1}}), "OK")
+                                 "document": {"_id": "after", "v": 1}}), "OK")
 
 
 def create_user(c, username: str, password: str, level: str) -> dict:
@@ -734,7 +734,7 @@ def test_a_unique_index_inside_a_transaction(c):
     section("A unique index is checked against the buffered and the committed documents")
     c.send({"type": "CREATE_COLLECTION", "project": PROJECT, "collection": UNIQUE_COLL})
     check_status("CREATE_INDEX email unique", c.send({"type": "CREATE_INDEX", "project": PROJECT,
-                                                      "collection": UNIQUE_COLL, "fieldName": "email",
+                                                      "collection": UNIQUE_COLL, "field": "email",
                                                       "unique": True}), "OK")
     check_status("seed", save(c, {"_id": "t1", "email": "x"}, coll=UNIQUE_COLL), "OK")
     check_status("START_TRANSACTION", start_txn(c), "OK")
@@ -755,7 +755,7 @@ def test_an_indexed_filter_inside_a_transaction_reads_your_writes(c):
     c.send({"type": "CREATE_COLLECTION", "project": PROJECT, "collection": INDEXED_COLL})
     check_status("seed", bulk_save(c, [{"_id": f"ix{i}", "grp": i % 4} for i in range(40)], coll=INDEXED_COLL), "OK")
     check_status("CREATE_INDEX grp", c.send({"type": "CREATE_INDEX", "project": PROJECT,
-                                             "collection": INDEXED_COLL, "fieldName": "grp"}), "OK")
+                                             "collection": INDEXED_COLL, "field": "grp"}), "OK")
     committed = {f"ix{i}" for i in range(40) if i % 4 == 1}
     check_status("START_TRANSACTION", start_txn(c), "OK")
     save(c, {"_id": "ix_new", "grp": 1}, coll=INDEXED_COLL)
@@ -791,7 +791,7 @@ def test_an_indexed_join_inside_a_transaction_reads_your_writes(c):
     check_status("seed the right side", bulk_save(c, [{"_id": "r-a", "k": "k1"}, {"_id": "r-b", "k": "k2"}],
                                                   coll=right), "OK")
     check_status("CREATE_INDEX k on the right side", c.send({"type": "CREATE_INDEX", "project": PROJECT,
-                                                             "collection": right, "fieldName": "k"}), "OK")
+                                                             "collection": right, "field": "k"}), "OK")
     steps = [{"type": "JOIN", "joinCollection": right, "localField": "k", "remoteField": "k", "asField": "m"}]
     check_status("START_TRANSACTION", start_txn(c), "OK")
     save(c, {"_id": "r-new", "k": "k1"}, coll=right)
@@ -922,7 +922,7 @@ def test_custom_typed_writes_are_readable_inside_the_transaction(c):
 
     found = find_by_id(c, "custom-1")
     check_status("FIND_BY_ID sees the buffered custom-typed document", found, "OK")
-    obj = found.get("object") or {}
+    obj = found.get("document") or {}
     check("the buffered #datetime value round-trips", obj.get("when") == when, f"got {obj.get('when')!r}")
     check("the buffered #geo value round-trips", obj.get("where") == where, f"got {obj.get('where')!r}")
 

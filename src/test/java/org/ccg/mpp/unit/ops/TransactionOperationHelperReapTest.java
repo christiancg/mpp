@@ -58,7 +58,7 @@ public class TransactionOperationHelperReapTest {
         final var save = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         final var object = new JsonObject();
         object.add(Globals.PK_FIELD, new JsonString(id));
-        save.setObject(object);
+        save.setDocument(object);
         save.set_id(id);
         processor.processMessage(save, clientId);
     }

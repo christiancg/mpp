@@ -65,9 +65,9 @@ class AsyncDistributedTransactions:
         reply = await self._context.channel.send("LIST_TRANSACTIONS", self._context.scripts.list_transactions())
         return [transaction(row) for row in documents(reply, "transactions")]
 
-    async def resolve(self, dtx_id: str, decision: TransactionDecision) -> None:
+    async def resolve(self, transaction_id: str, decision: TransactionDecision) -> None:
         await self._context.channel.send(
-            "RESOLVE_TRANSACTION", self._context.scripts.resolve_transaction(dtx_id, decision)
+            "RESOLVE_TRANSACTION", self._context.scripts.resolve_transaction(transaction_id, decision)
         )
 
 
@@ -87,7 +87,7 @@ class AsyncScripts:
         reply = await self._context.channel.send(
             "CLOSE_LIVE_STREAMS", self._context.scripts.close_live_streams(None, None)
         )
-        return int(number_of(reply.get("closed")) or 0)
+        return int(number_of(reply.get("closedCount")) or 0)
 
 
 class AsyncTriggerRuns:

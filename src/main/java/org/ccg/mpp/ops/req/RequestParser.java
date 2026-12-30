@@ -199,8 +199,8 @@ public final class RequestParser {
 
     private static OperationRequest parseSaveRequest(final JsonObject parsed) {
         final var saveRequest = eJson.fromJson(parsed, SaveRequest.class, SAVE_HAND_PARSED_KEYS);
-        if (saveRequest.getObject() != null
-                && saveRequest.getObject().get(Globals.PK_FIELD) instanceof JsonString objectId) {
+        if (saveRequest.getDocument() != null
+                && saveRequest.getDocument().get(Globals.PK_FIELD) instanceof JsonString objectId) {
             saveRequest.set_id(objectId.getValue());
         }
         final var condition = parsed.get(CONDITION_FIELD);
@@ -235,7 +235,7 @@ public final class RequestParser {
     }
 
     private static FieldAssignment parseFieldAssignment(final JsonObject entry) {
-        final var fieldName = entry.get("fieldName") instanceof JsonString name ? name.getValue() : null;
+        final var fieldName = entry.get("field") instanceof JsonString name ? name.getValue() : null;
         final var sources = ASSIGNMENT_SOURCES.stream().filter(entry::has).toList();
         if (sources.size() != 1) {
             return new FieldAssignment.Ambiguous(fieldName);
@@ -334,7 +334,7 @@ public final class RequestParser {
             if (condition != null && !condition.isJsonNull()) {
                 parsedCondition = recursiveParse(condition.asJsonObject());
             }
-            final var fieldName = mapStepObj.get("fieldName").asJsonString().getValue();
+            final var fieldName = mapStepObj.get("field").asJsonString().getValue();
             final var operator = mapStepObj.get("operator");
             MapOperator parsed;
             if (operator != null) {
@@ -357,10 +357,10 @@ public final class RequestParser {
             case CAST -> {
                 final var toType = eJson.fromJson(obj.get("toType"), CastToType.class);
                 if (toType == CastToType.JSON_CUSTOM) {
-                    yield new CastMidOperator(obj.get("fieldName").asJsonString().getValue(),
+                    yield new CastMidOperator(obj.get("field").asJsonString().getValue(),
                             obj.get("customTypeName").asJsonString().getValue());
                 }
-                yield new CastMidOperator(obj.get("fieldName").asJsonString().getValue(), toType);
+                yield new CastMidOperator(obj.get("field").asJsonString().getValue(), toType);
             }
             case SCRIPT -> new ScriptMidOperator(obj.get("script").asJsonString().getValue());
         };

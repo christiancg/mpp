@@ -103,7 +103,7 @@ def test_requests_are_counted_by_operation_status_and_code():
     with Conn.authenticated() as c:
         for i in range(SAVES):
             check_status(f"save {i}", c.send({"type": "SAVE", "project": PROJECT, "collection": COLL,
-                                              "object": {"_id": f"m{i}", "n": i}}), "OK")
+                                              "document": {"_id": f"m{i}", "n": i}}), "OK")
         missing = c.send({"type": "FIND_BY_ID", "project": PROJECT, "collection": COLL, "_id": "absent"})
         synced = bu.dig(c.send({"type": "SERVER_INFO"}), "server.node.syncWrites")
     with Conn() as anonymous:

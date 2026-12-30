@@ -92,7 +92,7 @@ public final class CollectionOps<T> implements QueryTarget<T> {
         try {
             final var reply = channel.send(Operation.FIND_BY_ID,
                     context.encoder().findById(project, collection, Names.id(id), dirtyRead));
-            return ResponseDecoder.document(reply, "object").map(codec::decode);
+            return ResponseDecoder.document(reply, "document").map(codec::decode);
         } catch (NotFoundException e) {
             if (e.hasCode(ErrorCode.DOCUMENT_NOT_FOUND)) {
                 return Optional.empty();

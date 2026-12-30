@@ -98,7 +98,7 @@ public class RefusedTypeWritePathTest {
 
     private void save(String id, String value) throws Exception {
         final var request = new SaveRequest(PROJECT, COLL);
-        request.setObject(document(id, value));
+        request.setDocument(document(id, value));
         locks.lock(PROJECT, COLL);
         try {
             SaveOperationHelper.executeSave(request);
@@ -120,7 +120,7 @@ public class RefusedTypeWritePathTest {
 
     private void bulkSave(JsonObject... objects) throws Exception {
         final var request = new BulkSaveRequest(PROJECT, COLL);
-        request.setObjects(new ArrayList<>(List.of(objects)));
+        request.setDocuments(new ArrayList<>(List.of(objects)));
         locks.lock(PROJECT, COLL);
         try {
             SaveOperationHelper.executeBulkSave(request);

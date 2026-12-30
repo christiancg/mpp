@@ -50,7 +50,7 @@ export class RequestEncoder {
     }
 
     save(project: string, collection: string, document: JsonObject): JsonObject {
-        return { ...request("SAVE", project, collection), object: document };
+        return { ...request("SAVE", project, collection), document };
     }
 
     insert(project: string, collection: string, document: JsonObject): JsonObject {
@@ -58,7 +58,7 @@ export class RequestEncoder {
     }
 
     bulkSave(project: string, collection: string, documents: JsonObject[]): JsonObject {
-        return { ...request("BULK_SAVE", project, collection), objects: documents };
+        return { ...request("BULK_SAVE", project, collection), documents };
     }
 
     bulkInsert(project: string, collection: string, documents: JsonObject[]): JsonObject {
@@ -78,7 +78,7 @@ export class RequestEncoder {
     }
 
     updateWhere(project: string, collection: string, condition: Filter, patch: JsonObject): JsonObject {
-        return { ...request("SAVE", project, collection), condition: this.pipeline.filter(condition), object: patch };
+        return { ...request("SAVE", project, collection), condition: this.pipeline.filter(condition), document: patch };
     }
 
     update(project: string, collection: string, condition: Filter, changes: Update): JsonObject {
@@ -143,8 +143,8 @@ export class RequestEncoder {
         const frame = request("CREATE_INDEX", project, collection);
         const [only] = fields;
         return fields.length === 1 && only !== undefined
-            ? { ...frame, fieldName: only }
-            : { ...frame, fieldNames: [...fields] };
+            ? { ...frame, field: only }
+            : { ...frame, fields: [...fields] };
     }
 
     createUniqueIndex(project: string, collection: string, indexName: string): JsonObject {
@@ -152,11 +152,11 @@ export class RequestEncoder {
     }
 
     createTextIndex(project: string, collection: string, field: string): JsonObject {
-        return { ...request("CREATE_INDEX", project, collection), fieldName: field, text: true };
+        return { ...request("CREATE_INDEX", project, collection), field, text: true };
     }
 
     dropIndex(project: string, collection: string, field: string): JsonObject {
-        return { ...request("DROP_INDEX", project, collection), fieldName: field };
+        return { ...request("DROP_INDEX", project, collection), field };
     }
 
     dropTextIndex(project: string, collection: string, field: string): JsonObject {
@@ -165,7 +165,7 @@ export class RequestEncoder {
 
     reindex(project: string, collection: string, fields: readonly string[]): JsonObject {
         const frame = request("REINDEX", project, collection);
-        return fields.length === 0 ? frame : { ...frame, fieldNames: [...fields] };
+        return fields.length === 0 ? frame : { ...frame, fields: [...fields] };
     }
 
     reindexPrimaryKey(project: string, collection: string): JsonObject {

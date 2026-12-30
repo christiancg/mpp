@@ -27,7 +27,7 @@ public class DebugConnectionsTest {
     private static final String SESSION = "s-1";
     private static final String STOPPED = "{\"type\":\"DEBUG_ATTACH\",\"status\":\"OK\",\"message\":\"Debug event\","
             + "\"errorCode\":null,\"sessionId\":\"s-1\",\"isEvent\":true,\"event\":\"stopped\",\"runId\":\"r-1\","
-            + "\"node\":\"local\",\"kind\":\"CALL_PROCEDURE\",\"procedure\":\"target\",\"reason\":\"breakpoint\","
+            + "\"node\":\"local\",\"kind\":\"CALL_PROCEDURE\",\"procedureName\":\"target\",\"reason\":\"breakpoint\","
             + "\"breakpointIds\":[1],\"module\":\"procedures/target\",\"line\":4,\"column\":1,\"holdsLocks\":false}\n";
     private static final String CONTINUED = "{\"type\":\"DEBUG_ATTACH\",\"status\":\"OK\",\"sessionId\":\"s-1\","
             + "\"isEvent\":true,\"event\":\"continued\",\"runId\":\"r-1\"}\n";

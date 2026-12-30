@@ -1,3 +1,3 @@
 # TriggerRunDecision
 
-How to resolve a trigger run: `replay` or `discard`.
+How to resolve a trigger run: `REPLAY` or `DISCARD`.

@@ -38,18 +38,19 @@ async function stuckNodes(): Promise<TransactionNode[]> {
         : [];
 }
 
-function stuckNode(nodes: readonly TransactionNode[], dtxId: string): TransactionNode {
-    const found = nodes.find((node) => node.transaction.dtxId === dtxId);
-    assert.ok(found, `${dtxId} is listed as stuck`);
+function stuckNode(nodes: readonly TransactionNode[], transactionId: string): TransactionNode {
+    const found = nodes.find((node) => node.transaction.transactionId === transactionId);
+    assert.ok(found, `${transactionId} is listed as stuck`);
     return found;
 }
 
-function holdsPreparedMarker(node: ServerProcess, dtxId: string): boolean {
+function holdsPreparedMarker(node: ServerProcess, transactionId: string): boolean {
     const folder = join(node.workDir, "db", "admin", "transactions");
     return (
         existsSync(folder) &&
         readdirSync(folder).some(
-            (name) => name.endsWith(".dat") && readFileSync(join(folder, name), "utf8").includes(`${dtxId}|part`),
+            (name) =>
+                name.endsWith(".dat") && readFileSync(join(folder, name), "utf8").includes(`${transactionId}|part`),
         )
     );
 }
@@ -123,7 +124,7 @@ async function resolveFromTheActivityView(kept: string, dropped: string): Promis
         stuckNodes,
         (nodes) =>
             [kept, dropped].every((id) =>
-                nodes.some((node) => node.transaction.dtxId === id && !node.transaction.coordinatorReachable),
+                nodes.some((node) => node.transaction.transactionId === id && !node.transaction.coordinatorReachable),
             ),
         "both transactions to be listed with an unreachable coordinator",
         60_000,

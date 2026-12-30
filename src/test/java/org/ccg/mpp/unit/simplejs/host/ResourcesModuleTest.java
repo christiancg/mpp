@@ -79,11 +79,11 @@ public class ResourcesModuleTest {
         ResourceFixtures.clear(PROJECT);
         SharedModuleFixtures.clear();
         assertInstanceOf(SaveResourceResponse.class,
-                save(PROJECT, "flags", "config", "{\"beta\":true,\"nested\":{\"depth\":2},\"list\":[1,{\"x\":1}]}"));
-        assertInstanceOf(SaveResourceResponse.class, save(PROJECT, "stripeKey", "secret", "\"sk_live_12345\""));
+                save(PROJECT, "flags", "CONFIG", "{\"beta\":true,\"nested\":{\"depth\":2},\"list\":[1,{\"x\":1}]}"));
+        assertInstanceOf(SaveResourceResponse.class, save(PROJECT, "stripeKey", "SECRET", "\"sk_live_12345\""));
         assertInstanceOf(SaveResourceResponse.class,
-                save(PROJECT, "dbLogin", "secret", "{\"user\":\"admin\",\"password\":\"hunter22\"}"));
-        assertInstanceOf(SaveResourceResponse.class, save(PROJECT, "oldFlags", "config", "1", false));
+                save(PROJECT, "dbLogin", "SECRET", "{\"user\":\"admin\",\"password\":\"hunter22\"}"));
+        assertInstanceOf(SaveResourceResponse.class, save(PROJECT, "oldFlags", "CONFIG", "1", false));
     }
 
     static ScriptResult runIn(String project, String script) {
@@ -118,10 +118,10 @@ public class ResourcesModuleTest {
 
     @Test
     public void test_a_secret_is_always_a_string_and_a_non_string_value_is_its_json_text() {
-        assertInstanceOf(SaveResourceResponse.class, save(PROJECT, "pin", "secret", "4321"));
-        assertInstanceOf(SaveResourceResponse.class, save(PROJECT, "enabledFlag", "secret", "true"));
-        assertInstanceOf(SaveResourceResponse.class, save(PROJECT, "hosts", "secret", "[\"a\",2]"));
-        assertInstanceOf(SaveResourceResponse.class, save(PROJECT, "quoted", "secret", "\"say \\\"hi\\\"\""));
+        assertInstanceOf(SaveResourceResponse.class, save(PROJECT, "pin", "SECRET", "4321"));
+        assertInstanceOf(SaveResourceResponse.class, save(PROJECT, "enabledFlag", "SECRET", "true"));
+        assertInstanceOf(SaveResourceResponse.class, save(PROJECT, "hosts", "SECRET", "[\"a\",2]"));
+        assertInstanceOf(SaveResourceResponse.class, save(PROJECT, "quoted", "SECRET", "\"say \\\"hi\\\"\""));
         assertEquals("sk_live_12345|{\"user\":\"admin\",\"password\":\"hunter22\"}|4321|true|[\"a\",2]|say \"hi\"",
                 text("""
                         import { get } from 'resources';
@@ -317,7 +317,7 @@ public class ResourcesModuleTest {
     public void test_the_access_reads_the_definition_on_every_call() {
         final var access = new EnforcingResourceAccess(PROJECT);
         final var before = assertInstanceOf(ResourceValue.Config.class, access.get("flags"));
-        save(PROJECT, "flags", "config", "{\"beta\":false}");
+        save(PROJECT, "flags", "CONFIG", "{\"beta\":false}");
         final var after = assertInstanceOf(ResourceValue.Config.class, access.get("flags"));
 
         assertTrue(before.value().asJsonObject().get("beta").asJsonBoolean().getValue());

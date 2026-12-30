@@ -89,7 +89,7 @@ public class GroupByOperatorHelperTest {
     private static void save(String coll, List<JsonObject> objects) {
         processor.processMessage(new CreateCollectionRequest(TestGlobals.PROJECT, coll));
         final var bulk = new BulkSaveRequest(TestGlobals.PROJECT, coll);
-        bulk.setObjects(objects);
+        bulk.setDocuments(objects);
         assertEquals(OperationStatus.OK, processor.processMessage(bulk).getStatus());
         assertEquals(OperationStatus.OK,
                 processor.processMessage(new CreateIndexRequest(TestGlobals.PROJECT, coll, "cat")).getStatus());

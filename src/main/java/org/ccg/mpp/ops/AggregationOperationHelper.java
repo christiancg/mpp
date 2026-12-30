@@ -224,7 +224,7 @@ public final class AggregationOperationHelper {
             String projectName, String collName, PipelineContext context) throws IOException {
         resultStream = context.source(resultStream, projectName, collName);
         final var operators = ((MapAggregationStep) baseMapStep).getOperators();
-        final var writes = JsonUtils.writeTreeOf(operators.stream().map(MapOperator::getFieldName).toList());
+        final var writes = JsonUtils.writeTreeOf(operators.stream().map(MapOperator::getField).toList());
         final var writtenRoots = writes.roots();
         final var conditions = new ArrayList<Predicate<JsonObject>>(operators.size());
         final var paths = new FieldPathMemo();
@@ -297,7 +297,7 @@ public final class AggregationOperationHelper {
             Stream<JsonObject> resultStream, String projectName, String collName, PipelineContext context)
             throws IOException {
         final var distinctStep = (DistinctAggregationStep) baseDistinctStep;
-        final var fieldName = distinctStep.getFieldName();
+        final var fieldName = distinctStep.getField();
         if (resultStream == null && fieldName != null && !fieldName.isBlank()) {
             final var indexValues = IndexHelper.getDistinctIndexValues(projectName, collName, fieldName, context);
             if (indexValues != null) {

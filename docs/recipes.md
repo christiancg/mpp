@@ -86,8 +86,8 @@ two secrets, which never go in the mirror:
 ```bash
 java -jar mpp.jar --push examples/auth --project shop
 java -jar mpp.jar \
-  --exec '{"type":"SAVE_RESOURCE","project":"shop","name":"googleClientSecret","kind":"secret","value":"..."}' \
-  --exec '{"type":"SAVE_RESOURCE","project":"shop","name":"mailApiKey","kind":"secret","value":"..."}'
+  --exec '{"type":"SAVE_RESOURCE","project":"shop","name":"googleClientSecret","kind":"SECRET","value":"..."}' \
+  --exec '{"type":"SAVE_RESOURCE","project":"shop","name":"mailApiKey","kind":"SECRET","value":"..."}'
 ```
 
 From VS Code instead, create the empty project, choose **Pull Project into Directory...** on it with the example's
@@ -103,7 +103,7 @@ A [unique index](protocol.md#create_index) refuses a second document with the sa
 `indexes.json`, or create it with a client:
 
 ```json
-[{"fieldName": "tenantId,email", "unique": true}, "createdAt"]
+[{"field": "tenantId,email", "unique": true}, "createdAt"]
 ```
 
 A client gets the refusal as `409-26`. A script gets an error with its message, which names the index:
@@ -222,7 +222,7 @@ field counts as 0:
 
 ```js
 db.updateById(db.name, "pages", "home",
-    { set: [{ fieldName: "views", operator: { type: "SUM", operands: ["views", 1] } }] });
+    { set: [{ field: "views", operator: { type: "SUM", operands: ["views", 1] } }] });
 ```
 
 It answers `false` if the document doesn't exist. To take one from stock only if some is left, put that in the condition
@@ -233,7 +233,7 @@ const inStock = { conjunctionType: "AND", operators: [
     { fieldOperatorType: "EQUALS", field: "_id", value: productId },
     { fieldOperatorType: "GREATER_THAN", field: "stock", value: 0 }] };
 const taken = db.update(db.name, "products", inStock,
-    { set: [{ fieldName: "stock", operator: { type: "SUBS", operands: ["stock", 1] } }] });
+    { set: [{ field: "stock", operator: { type: "SUBS", operands: ["stock", 1] } }] });
 if (taken === 0) {
     return { status: 409, body: { error: "sold out" } };
 }
@@ -259,7 +259,7 @@ expression: `{ fieldOperatorType: "REGEX", field: "sku", value: "^AB-\\d{4}$" }`
 Put an index on the field you search: both operators then test each distinct value once instead of every document,
 and a `REGEX` starting with `^` and a literal only looks at the values that start with it. For descriptions, articles
 or other long text, where almost every value is distinct, create a text index instead:
-`{"type":"CREATE_INDEX", ..., "fieldName":"body", "text":true}`. `TEXT` then reads only the documents holding the words.
+`{"type":"CREATE_INDEX", ..., "field":"body", "text":true}`. `TEXT` then reads only the documents holding the words.
 See
 [Pattern and word search](protocol.md#pattern-and-word-search) for the rules.
 

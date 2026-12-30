@@ -16,11 +16,11 @@ function serviceOptions(options: ServiceOptions): JsonObject {
 
 function body(encoder: RequestEncoder, definition: ResourceDefinition): JsonObject {
     switch (definition.kind) {
-        case "config":
+        case "CONFIG":
             return { value: encoder.value(definition.value, "value") };
-        case "secret":
+        case "SECRET":
             return definition.value === undefined ? {} : { value: encoder.value(definition.value, "value") };
-        case "service":
+        case "SERVICE":
             return {
                 source: definition.source,
                 ...(definition.options === undefined ? {} : { options: serviceOptions(definition.options) }),

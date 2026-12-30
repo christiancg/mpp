@@ -60,7 +60,7 @@ public class ConditionalDeleteTest {
             document.add("filler", new JsonString(filler));
             documents.add(document);
         }
-        request.setObjects(documents);
+        request.setDocuments(documents);
         assertEquals(OperationStatus.OK, processor.processMessage(request).getStatus());
     }
 
@@ -151,7 +151,7 @@ public class ConditionalDeleteTest {
 
         final var response = deleteWhere(equalsGroup("a"));
 
-        assertEquals(ErrorCode.DELETE_MATCHES_TOO_MANY.getCode(), response.getErrorCode());
+        assertEquals(ErrorCode.TOO_MANY_DELETE_MATCHES.getCode(), response.getErrorCode());
         assertEquals(DOCUMENTS, remaining().size());
     }
 

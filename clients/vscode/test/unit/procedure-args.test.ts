@@ -32,8 +32,8 @@ function typeIn(declaration: string): string {
 describe("procedure args bindings", () => {
     test("an after trigger binds TriggerArgs and a before trigger binds nothing", () => {
         expect(bindingOf("trigger", { procedureName: "p" })).toEqual({ kind: "trigger" });
-        expect(bindingOf("trigger", { procedureName: "p", timing: "after" })).toEqual({ kind: "trigger" });
-        expect(bindingOf("trigger", { procedureName: "p", timing: "before" })).toBeUndefined();
+        expect(bindingOf("trigger", { procedureName: "p", timing: "AFTER" })).toEqual({ kind: "trigger" });
+        expect(bindingOf("trigger", { procedureName: "p", timing: "BEFORE" })).toBeUndefined();
     });
 
     test("a schedule binds its own args, or an empty object when it has none", () => {
@@ -82,7 +82,7 @@ describe("writing the args types of a mirror", () => {
         put("entrypoints/mixed.json", { name: "mixed", procedureName: "mixed" });
         put("middlewares/auth.json", { name: "auth", procedureName: "hook" });
         put("collections/orders/triggers/audit.json", { name: "audit", procedureName: "audit" });
-        put("collections/orders/triggers/check.json", { name: "check", procedureName: "free", timing: "before" });
+        put("collections/orders/triggers/check.json", { name: "check", procedureName: "free", timing: "BEFORE" });
         put("collections/users/triggers/mix.json", { name: "mix", procedureName: "mixed" });
         put("schedules/nightly.json", { name: "nightly", procedureName: "nightly", args: { days: 1 } });
         await writeArgsTypes(root);

@@ -15,7 +15,7 @@ const byName = { name: "ping", method: EntrypointMethod.GET, path: "/ping", proc
 describe("live entrypoints", () => {
     test("a live entrypoint sends live and its streams close by entrypoint or for the whole project", async () => {
         const { shop, channel } = setup((request) =>
-            request.type === "CLOSE_LIVE_STREAMS" ? { closed: request.entrypointName === undefined ? 5 : 2 } : {},
+            request.type === "CLOSE_LIVE_STREAMS" ? { closedCount: request.entrypointName === undefined ? 5 : 2 } : {},
         );
         await shop.entrypoints().save({ ...byName, live: true });
         expect(channel.requests.at(-1)?.live).toBe(true);
@@ -37,7 +37,7 @@ describe("live entrypoints", () => {
     });
 
     test("the server-wide close sends no project", async () => {
-        const { admin, channel } = setup(() => ({ closed: 3 }));
+        const { admin, channel } = setup(() => ({ closedCount: 3 }));
         expect(await admin.scripts().closeLiveStreams()).toBe(3);
         expect(channel.requests.at(-1)).toEqual({ type: "CLOSE_LIVE_STREAMS" });
     });

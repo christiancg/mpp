@@ -125,7 +125,7 @@ public class IndexFileOrderTest {
             objects.add(doc);
         }
         final var bulk = new BulkSaveRequest(FieldIndexBatchSupport.PROJECT, FieldIndexBatchSupport.COLL);
-        bulk.setObjects(objects);
+        bulk.setDocuments(objects);
         assertEquals(OperationStatus.OK, IocContainer.get(OperationProcessor.class).processMessage(bulk).getStatus());
         IndexBuild.buildAll(FieldIndexBatchSupport.PROJECT, FieldIndexBatchSupport.COLL, List.of(FIELD));
         assertEveryTypeFileSorted("build");

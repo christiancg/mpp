@@ -78,7 +78,7 @@ public class DeleteOperationHelperBulkTest {
             object.addProperty(Globals.PK_FIELD, id);
             object.addProperty("payload", "value-" + id);
             final var request = new SaveRequest(PROJECT, COLL);
-            request.setObject(object);
+            request.setDocument(object);
             request.set_id(id);
             assertNotNull(SaveOperationHelper.executeSave(request));
         }

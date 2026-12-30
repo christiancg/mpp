@@ -115,7 +115,7 @@ class Conn(bu.Conn):
                           "name": name, "event": event, "document": document})
 
     def save_doc(self, doc, coll=COLL, project=PROJECT) -> dict:
-        return self.send({"type": "SAVE", "project": project, "collection": coll, "object": doc})
+        return self.send({"type": "SAVE", "project": project, "collection": coll, "document": doc})
 
     def find(self, doc_id, coll=COLL, project=PROJECT) -> dict:
         return self.send({"type": "FIND_BY_ID", "project": project, "collection": coll, "_id": doc_id})
@@ -401,8 +401,8 @@ def test_triggers(conn: Conn):
     row = await_doc(conn, "CREATED-t1")
     check("a first write with an explicit _id audits as CREATED", row.get("status") == "OK", f"got {row}")
     if row.get("status") == "OK":
-        check("the row names the writer", row["object"].get("by") == ADMIN_USERNAME, f"got {row['object']}")
-        check("and the definer", row["object"].get("definer") == ADMIN_USERNAME, f"got {row['object']}")
+        check("the row names the writer", row["document"].get("by") == ADMIN_USERNAME, f"got {row['document']}")
+        check("and the definer", row["document"].get("definer") == ADMIN_USERNAME, f"got {row['document']}")
 
     check_status("overwrite the same document", conn.save_doc({"_id": "t1", "n": 2}), "OK")
     updated = await_doc(conn, "UPDATED-t1")
@@ -529,9 +529,9 @@ def test_definer_rights():
         check("the audit row still appears", row.get("status") == "OK",
               f"definer rights must let the trigger write where the writer cannot: {row}")
         if row.get("status") == "OK":
-            check("it records the writer as the actor", row["object"].get("by") == WRITER, f"got {row['object']}")
+            check("it records the writer as the actor", row["document"].get("by") == WRITER, f"got {row['document']}")
             check("and the installer as the definer",
-                  row["object"].get("definer") == ADMIN_USERNAME, f"got {row['object']}")
+                  row["document"].get("definer") == ADMIN_USERNAME, f"got {row['document']}")
 
 
 def saved_procedure(conn: Conn, name: str) -> dict:
@@ -756,9 +756,9 @@ def test_trigger_imports(conn: Conn):
     check("the trigger's import resolved and it wrote the audit row", row.get("status") == "OK", f"got {row}")
     if row.get("status") == "OK":
         check("the library computed the note",
-              row["object"].get("note") == f"CREATED on imp1 by {WRITER}", f"got {row['object']}")
+              row["document"].get("note") == f"CREATED on imp1 by {WRITER}", f"got {row['document']}")
         check("definer rights survive the import",
-              row["object"].get("definer") == ADMIN_USERNAME, f"got {row['object']}")
+              row["document"].get("definer") == ADMIN_USERNAME, f"got {row['document']}")
 
     check_status("restore the original audit trigger",
                  conn.save_trigger("audit_writes", ["CREATED", "UPDATED"], "auditor"), "OK")
@@ -836,10 +836,10 @@ def test_batch_mode(conn: Conn):
                  "db.save(db.name, '" + AUDIT + "', { _id: 'batch-' + args.documents.length,"
                  " count: args.documents.length }); return 'ok';"), "OK")
     check_status("switch the trigger to batch mode",
-                 conn.save_trigger("audit_writes", ["CREATED", "UPDATED"], "batch_counter", mode="batch"), "OK")
+                 conn.save_trigger("audit_writes", ["CREATED", "UPDATED"], "batch_counter", mode="BATCH"), "OK")
     docs = [{"_id": f"b{i}", "n": i} for i in range(4)]
     check_status("bulk save four documents",
-                 conn.send({"type": "BULK_SAVE", "project": PROJECT, "collection": COLL, "objects": docs}),
+                 conn.send({"type": "BULK_SAVE", "project": PROJECT, "collection": COLL, "documents": docs}),
                  "OK")
     row = await_doc(conn, "batch-4")
     check("batch mode fired once with the whole batch", row.get("status") == "OK", f"got {row}")
@@ -855,7 +855,7 @@ def test_batch_deleted_trigger_fires_once_per_transaction(conn: Conn):
                  " count: args.documents.length }); return 'ok';"), "OK")
     check_status("watch its deletes in batch mode",
                  conn.save_trigger("batch_deletes_watch", ["DELETED"], "batch_delete_counter",
-                                   coll=BATCH_DELETE_COLL, mode="batch"), "OK")
+                                   coll=BATCH_DELETE_COLL, mode="BATCH"), "OK")
     for doc_id in ("bd1", "bd2", "bd3"):
         check_status(f"write {doc_id}", conn.save_doc({"_id": doc_id, "n": 1}, coll=BATCH_DELETE_COLL), "OK")
 
@@ -893,7 +893,7 @@ def test_deleted_trigger_fires_per_document_of_a_conditional_delete(conn: Conn):
     for doc_id in ("wd1", "wd2"):
         row = await_doc(conn, "wheredel-" + doc_id)
         check(f"the trigger received {doc_id} as it was before the delete",
-              row.get("status") == "OK" and (row.get("object") or {}).get("kind") == "old", f"got {row}")
+              row.get("status") == "OK" and (row.get("document") or {}).get("kind") == "old", f"got {row}")
     check("no run fired for the document the condition kept",
           await_absent(conn, "wheredel-wd3").get("status") != "OK")
     conn.send({"type": "DELETE_TRIGGER", "project": PROJECT, "collection": WHERE_DELETE_COLL,
@@ -918,19 +918,19 @@ def test_updated_trigger_fires_per_document_of_a_conditional_save(conn: Conn):
 
     reply = conn.send({"type": "SAVE", "project": PROJECT, "collection": WHERE_UPDATE_COLL,
                        "condition": {"fieldOperatorType": "EQUALS", "field": "kind", "value": "old"},
-                       "object": {"kind": "renewed"}})
+                       "document": {"kind": "renewed"}})
     check_field("the condition updated the two old documents", reply, "updatedCount", 2)
 
     for doc_id in ("wu1", "wu2"):
         row = await_doc(conn, "whereupd-" + doc_id)
-        body = row.get("object") or {}
+        body = row.get("document") or {}
         check(f"the trigger received {doc_id} merged, its size kept",
               row.get("status") == "OK" and body.get("kind") == "renewed" and body.get("size") == 3, f"got {row}")
     check("no run fired for the document the condition kept",
           await_absent(conn, "whereupd-wu3").get("status") != "OK")
     check_field("a set by _id updates wu3",
                 bu.change_fields(conn, PROJECT, WHERE_UPDATE_COLL, "wu3", [bu.increment("size", 4)]), "updatedCount", 1)
-    body = await_doc(conn, "whereupd-wu3").get("object") or {}
+    body = await_doc(conn, "whereupd-wu3").get("document") or {}
     check("the trigger received wu3 with the computed size", body.get("size") == 7, f"got {body}")
     conn.send({"type": "DELETE_TRIGGER", "project": PROJECT, "collection": WHERE_UPDATE_COLL,
                "name": "where_updates_watch"})
@@ -954,16 +954,16 @@ def test_a_refused_insert_fires_nothing(conn: Conn):
         ["CREATED", "UPDATED"], coll=INSERT_COLL), "OK")
 
     reply = conn.send({"type": "SAVE", "project": PROJECT, "collection": INSERT_COLL, "failOnUpdate": True,
-                       "object": {"_id": "taken", "kind": "overwrite"}})
+                       "document": {"_id": "taken", "kind": "overwrite"}})
     check_code("the insert of an existing id -> 409-18, not the before trigger's 400-21", reply, "ERROR", "409-18")
     check("no after trigger fired for it", await_absent(conn, "insert-after-taken").get("status") != "OK")
     check_field("the document is unchanged", conn.send(
         {"type": "FIND_BY_ID", "project": PROJECT, "collection": INSERT_COLL, "_id": "taken"}),
-        "object.kind", "original")
+        "document.kind", "original")
 
     check_status("an insert of a new id is accepted", conn.send(
         {"type": "SAVE", "project": PROJECT, "collection": INSERT_COLL, "failOnUpdate": True,
-         "object": {"_id": "fresh", "kind": "new"}}), "OK")
+         "document": {"_id": "fresh", "kind": "new"}}), "OK")
     check("its after trigger fired", await_doc(conn, "insert-after-fresh").get("status") == "OK")
     for name in ("insert_watch", "insert_trigger"):
         conn.send({"type": "DELETE_TRIGGER", "project": PROJECT, "collection": INSERT_COLL, "name": name})
@@ -999,7 +999,7 @@ def test_cascade(conn: Conn):
 
 def install_before(conn: Conn, name, procedure, source, events, coll=COLL):
     check_status(f"install the {procedure} procedure", conn.save_procedure(procedure, source), "OK")
-    return conn.save_trigger(name, events, procedure, coll=coll, timing="before")
+    return conn.save_trigger(name, events, procedure, coll=coll, timing="BEFORE")
 
 
 def drop_before(conn: Conn, name, coll=COLL):
@@ -1014,13 +1014,13 @@ def test_before_triggers(conn: Conn):
                               ["CREATED", "UPDATED"]), "OK")
     listed = conn.send({"type": "LIST_TRIGGERS", "project": PROJECT, "collection": COLL})
     timings = [x.get("timing") for x in listed.get("triggers", []) if x.get("name") == "normalize"]
-    check("the row reports its timing", timings == ["before"], f"got {listed.get('triggers')}")
+    check("the row reports its timing", timings == ["BEFORE"], f"got {listed.get('triggers')}")
 
     saved = conn.save_doc({"_id": "h1", "qty": 2, "price": 10})
     check_status("the write succeeds", saved, "OK")
     stored = conn.find("h1")
     check("the stored document carries the computed field",
-          (stored.get("object") or {}).get("total") == 20, f"got {stored}")
+          (stored.get("document") or {}).get("total") == 20, f"got {stored}")
 
     check_status("a before trigger returning nothing accepts unchanged",
                  install_before(conn, "noop_trigger", "nooptrigger", "export default (doc) => { };",
@@ -1029,7 +1029,7 @@ def test_before_triggers(conn: Conn):
     drop_before(conn, "normalize")
     check_status("write again", conn.save_doc({"_id": "h2", "qty": 3, "price": 4}), "OK")
     unchanged = conn.find("h2")
-    check("the document is untouched", "total" not in (unchanged.get("object") or {}), f"got {unchanged}")
+    check("the document is untouched", "total" not in (unchanged.get("document") or {}), f"got {unchanged}")
     drop_before(conn, "noop_trigger")
 
 
@@ -1044,14 +1044,14 @@ def test_before_trigger_preserves_custom_spelling(conn: Conn):
                               "export default (doc) => ({ ...doc, touched: true });",
                               ["CREATED", "UPDATED"]), "OK")
     check_status("write custom values through it", conn.save_doc({"_id": "spell1", **CUSTOM_SPELLINGS}), "OK")
-    stored = conn.find("spell1").get("object") or {}
+    stored = conn.find("spell1").get("document") or {}
     check("the before trigger ran", stored.get("touched") is True, f"got {stored}")
     for field, spelling in CUSTOM_SPELLINGS.items():
         check(f"the {field} value is stored exactly as written", stored.get(field) == spelling,
               f"expected {spelling!r}, got {stored.get(field)!r}")
     distinct = conn.send({"type": "AGGREGATE", "project": PROJECT, "collection": COLL, "pipeline": [
         {"type": "FILTER", "operator": {"fieldOperatorType": "EQUALS", "field": "_id", "value": "spell1"}},
-        {"type": "DISTINCT", "fieldName": "loc"}]})
+        {"type": "DISTINCT", "field": "loc"}]})
     check("DISTINCT yields the written spelling",
           [row.get("loc") for row in distinct.get("results") or []] == [CUSTOM_SPELLINGS["loc"]], f"got {distinct}")
     drop_before(conn, "spread_trigger")
@@ -1064,7 +1064,7 @@ def test_a_before_trigger_getter_is_stored_like_db_save_stores_it(conn: Conn):
                               "export default (doc) => ({ ...doc, get total() { return doc.qty * doc.price; } });",
                               ["CREATED", "UPDATED"]), "OK")
     check_status("write through the before trigger", conn.save_doc({"_id": "getter1", "qty": 2, "price": 10}), "OK")
-    triggered = conn.find("getter1").get("object") or {}
+    triggered = conn.find("getter1").get("document") or {}
     check("the before trigger's getter value is stored", triggered.get("total") == 20, f"got {triggered}")
     drop_before(conn, "getter_trigger")
     check_status("install a procedure that saves the same shape with db.save",
@@ -1073,7 +1073,7 @@ def test_a_before_trigger_getter_is_stored_like_db_save_stores_it(conn: Conn):
                                      "db.save(db.name, '" + AUDIT + "', { ...doc, get total() { return doc.qty * doc.price; } });"
                                      "return 'saved';"), "OK")
     check_status("run it", conn.call("getter_saver"), "OK")
-    saved = conn.find("getter2", coll=AUDIT).get("object") or {}
+    saved = conn.find("getter2", coll=AUDIT).get("document") or {}
     check("db.save stores the same getter value", saved.get("total") == triggered.get("total"),
           f"before trigger stored {triggered.get('total')!r}, db.save stored {saved.get('total')!r}")
 
@@ -1128,9 +1128,9 @@ def test_before_trigger_sees_the_same_id_in_and_out_of_a_transaction(conn: Conn)
     check_status("install a before trigger that records the _id it saw",
                  install_before(conn, "id_seer", "idseer", "export default (doc) => ({ ...doc, seenId: doc._id });",
                               ["CREATED"]), "OK")
-    saved = conn.send({"type": "SAVE", "project": PROJECT, "collection": COLL, "object": {"qty": 1}})
+    saved = conn.send({"type": "SAVE", "project": PROJECT, "collection": COLL, "document": {"qty": 1}})
     check_status("an id-less save outside a transaction succeeds", saved, "OK")
-    stored = conn.find(saved.get("_id")).get("object") or {}
+    stored = conn.find(saved.get("_id")).get("document") or {}
     check("the before trigger saw the _id the document is stored under", stored.get("seenId") == saved.get("_id"),
           f"saved={saved.get('_id')!r} seen={stored.get('seenId')!r}")
     drop_before(conn, "id_seer")
@@ -1139,11 +1139,11 @@ def test_before_trigger_sees_the_same_id_in_and_out_of_a_transaction(conn: Conn)
                  install_before(conn, "id_dropper", "iddropper", "export default () => ({ fresh: true });",
                               ["CREATED"]), "OK")
     check_code("outside a transaction the before trigger's dropped _id is refused",
-               conn.send({"type": "SAVE", "project": PROJECT, "collection": COLL, "object": {"qty": 1}}),
+               conn.send({"type": "SAVE", "project": PROJECT, "collection": COLL, "document": {"qty": 1}}),
                "ERROR", "400-21")
     check_status("start a transaction", conn.send({"type": "START_TRANSACTION"}), "OK")
     check_code("inside a transaction the same before trigger is refused the same way",
-               conn.send({"type": "SAVE", "project": PROJECT, "collection": COLL, "object": {"qty": 1}}),
+               conn.send({"type": "SAVE", "project": PROJECT, "collection": COLL, "document": {"qty": 1}}),
                "ERROR", "400-21")
     check_status("roll back", conn.send({"type": "ROLLBACK_TRANSACTION"}), "OK")
     drop_before(conn, "id_dropper")
@@ -1181,12 +1181,12 @@ def test_before_trigger_replacement_depth(conn: Conn):
     check("and nothing was written", conn.find("deep1").get("status") != "OK")
     check_code("a bulk save is refused", conn.send(
         {"type": "BULK_SAVE", "project": PROJECT, "collection": COLL,
-         "objects": [{"_id": "deep2", "qty": 1}, {"_id": "deep3", "qty": 2}]}), "ERROR", "400-21")
+         "documents": [{"_id": "deep2", "qty": 1}, {"_id": "deep3", "qty": 2}]}), "ERROR", "400-21")
     check("and neither document was written",
           conn.find("deep2").get("status") != "OK" and conn.find("deep3").get("status") != "OK")
     check_status("start a transaction", conn.send({"type": "START_TRANSACTION"}), "OK")
     check_code("inside a transaction the save is refused the same way", conn.send(
-        {"type": "SAVE", "project": PROJECT, "collection": COLL, "object": {"_id": "deep4", "qty": 1}}),
+        {"type": "SAVE", "project": PROJECT, "collection": COLL, "document": {"_id": "deep4", "qty": 1}}),
                "ERROR", "400-21")
     check_status("roll back", conn.send({"type": "ROLLBACK_TRANSACTION"}), "OK")
     check("and nothing was written", conn.find("deep4").get("status") != "OK")
@@ -1218,7 +1218,7 @@ def test_before_trigger_on_conditional_save(conn: Conn):
     section("Before triggers - SAVE with a condition")
     check_status("seed two documents to update", conn.send(
         {"type": "BULK_SAVE", "project": PROJECT, "collection": COLL,
-         "objects": [{"_id": "cs1", "batch": "cs", "qty": 2, "price": 5},
+         "documents": [{"_id": "cs1", "batch": "cs", "qty": 2, "price": 5},
                      {"_id": "cs2", "batch": "cs", "qty": 3, "price": 5}]}), "OK")
     check_status("install a recomputing, guarding update before trigger",
                  install_before(conn, "cs_guard", "csguard",
@@ -1227,26 +1227,26 @@ def test_before_trigger_on_conditional_save(conn: Conn):
                               ["UPDATED"]), "OK")
     batch = {"fieldOperatorType": "EQUALS", "field": "batch", "value": "cs"}
     reply = conn.send({"type": "SAVE", "project": PROJECT, "collection": COLL, "condition": batch,
-                       "object": {"price": 10}})
+                       "document": {"price": 10}})
     check_field("both documents are updated", reply, "updatedCount", 2)
     for doc_id, total in (("cs1", 20), ("cs2", 30)):
-        body = conn.find(doc_id).get("object") or {}
+        body = conn.find(doc_id).get("document") or {}
         check(f"the before trigger saw {doc_id} merged and recomputed its total",
               body.get("total") == total, f"got {body}")
     refused = conn.send({"type": "SAVE", "project": PROJECT, "collection": COLL, "condition": batch,
-                         "object": {"price": -1}})
+                         "document": {"price": -1}})
     check_code("a merge the before trigger rejects is refused whole", refused, "ERROR", "400-21")
     check("and no document took the refused price",
-          all((conn.find(i).get("object") or {}).get("price") == 10 for i in ("cs1", "cs2")))
+          all((conn.find(i).get("document") or {}).get("price") == 10 for i in ("cs1", "cs2")))
     check_field("a set by _id reaches the before trigger with the computed price",
                 bu.change_fields(conn, PROJECT, COLL, "cs1", [bu.increment("price", 1)]), "updatedCount", 1)
-    body = conn.find("cs1").get("object") or {}
+    body = conn.find("cs1").get("document") or {}
     check("the trigger recomputed the total from it", body.get("price") == 11 and body.get("total") == 22,
           f"got {body}")
     check_code("a computed price the before trigger rejects is refused whole",
                bu.change_fields(conn, PROJECT, COLL, batch, [bu.increment("price", -100)]), "ERROR", "400-21")
     check("and both documents keep their price",
-          [(conn.find(i).get("object") or {}).get("price") for i in ("cs1", "cs2")] == [11, 10])
+          [(conn.find(i).get("document") or {}).get("price") for i in ("cs1", "cs2")] == [11, 10])
     drop_before(conn, "cs_guard")
 
 
@@ -1259,9 +1259,9 @@ def test_before_trigger_bulk_save(conn: Conn):
                               ["CREATED", "UPDATED"]), "OK")
     docs = [{"_id": f"bk{i}", "qty": i} for i in range(10)]
     check_status("bulk save ten documents", conn.send(
-        {"type": "BULK_SAVE", "project": PROJECT, "collection": COLL, "objects": docs}), "OK")
-    first = (conn.find("bk1").get("object") or {})
-    last = (conn.find("bk9").get("object") or {})
+        {"type": "BULK_SAVE", "project": PROJECT, "collection": COLL, "documents": docs}), "OK")
+    first = (conn.find("bk1").get("document") or {})
+    last = (conn.find("bk9").get("document") or {})
     check("every document carries the computed field", first.get("total") == 2 and last.get("total") == 18,
           f"got {first} / {last}")
     check("the module body evaluated once for the whole batch",
@@ -1274,7 +1274,7 @@ def test_before_trigger_bulk_save(conn: Conn):
                               ["CREATED", "UPDATED"]), "OK")
     batch = [{"_id": f"bv{i}", "qty": i} for i in range(10)]
     check_code("the whole request is refused", conn.send(
-        {"type": "BULK_SAVE", "project": PROJECT, "collection": COLL, "objects": batch}), "ERROR", "400-21")
+        {"type": "BULK_SAVE", "project": PROJECT, "collection": COLL, "documents": batch}), "ERROR", "400-21")
     stored = [i for i in range(10) if conn.find(f"bv{i}").get("status") == "OK"]
     check("not one document from the batch was stored", stored == [], f"stored {stored}")
     drop_before(conn, "bulk_veto")
@@ -1288,11 +1288,11 @@ def test_before_trigger_bulk_save(conn: Conn):
                               " owner: 'trigger' });",
                               ["CREATED", "UPDATED"]), "OK")
     check_code("a bulk entry whose _id the before trigger changed is refused", conn.send(
-        {"type": "BULK_SAVE", "project": PROJECT, "collection": COLL, "objects": [{"_id": "Aa", "qty": 2}]}),
+        {"type": "BULK_SAVE", "project": PROJECT, "collection": COLL, "documents": [{"_id": "Aa", "qty": 2}]}),
         "ERROR", "400-21")
     check_code("the same swap is refused on a single save", conn.save_doc({"_id": "Aa", "qty": 3}), "ERROR",
                "400-21")
-    victim = conn.find("BB").get("object") or {}
+    victim = conn.find("BB").get("document") or {}
     check("the unrelated document is unchanged", victim.get("owner") == "untouched", f"got {victim}")
     drop_before(conn, "bulk_collide")
 
@@ -1308,9 +1308,9 @@ def test_refused_bulk_insert_runs_no_trigger(conn: Conn):
                               ["CREATED", "UPDATED"], coll=coll), "OK")
     batch = {"type": "BULK_SAVE", "project": PROJECT, "collection": coll, "failOnUpdate": True}
     check_code("the existing id is reported, so the before trigger never ran", conn.send(
-        {**batch, "objects": [{"_id": "fresh"}, {"_id": "taken"}]}), "ERROR", "409-18")
+        {**batch, "documents": [{"_id": "fresh"}, {"_id": "taken"}]}), "ERROR", "409-18")
     check_code("a batch without one does reach the before trigger", conn.send(
-        {**batch, "objects": [{"_id": "fresh"}]}), "ERROR", "400-21")
+        {**batch, "documents": [{"_id": "fresh"}]}), "ERROR", "400-21")
     drop_before(conn, "insert_veto", coll=coll)
 
     check_status("save a marking procedure", conn.save_procedure(
@@ -1318,9 +1318,9 @@ def test_refused_bulk_insert_runs_no_trigger(conn: Conn):
                       f" db.save(db.name, '{coll}', {{ _id: 'mark-' + args.id }});"), "OK")
     check_status("install an after trigger",
                  conn.save_trigger("insert_mark", ["CREATED", "UPDATED"], "insertmark", coll=coll), "OK")
-    check_code("a refused batch", conn.send({**batch, "objects": [{"_id": "refused"}, {"_id": "taken"}]}), "ERROR",
+    check_code("a refused batch", conn.send({**batch, "documents": [{"_id": "refused"}, {"_id": "taken"}]}), "ERROR",
                "409-18")
-    check_status("an accepted batch", conn.send({**batch, "objects": [{"_id": "accepted"}]}), "OK")
+    check_status("an accepted batch", conn.send({**batch, "documents": [{"_id": "accepted"}]}), "OK")
     check("the accepted batch fires the trigger",
           bu.wait_until(lambda: conn.find("mark-accepted", coll=coll).get("status") == "OK", 15.0, 0.2))
     marks = [doc_id for doc_id in ("refused", "taken") if conn.find(f"mark-{doc_id}", coll=coll).get("status") == "OK"]
@@ -1347,7 +1347,7 @@ COUNTING_TRIGGER = "let calls = 0; export default (doc) => ({ ...doc, call: ++ca
 
 
 def calls_of(conn: Conn, ids, coll=COLL):
-    return [(conn.find(doc_id, coll=coll).get("object") or {}).get("call") for doc_id in ids]
+    return [(conn.find(doc_id, coll=coll).get("document") or {}).get("call") for doc_id in ids]
 
 
 def test_before_trigger_bulk_save_in_a_transaction(conn: Conn):
@@ -1356,14 +1356,14 @@ def test_before_trigger_bulk_save_in_a_transaction(conn: Conn):
                  install_before(conn, "bulk_count", "bulkcount", COUNTING_TRIGGER, ["CREATED", "UPDATED"]), "OK")
     check_status("bulk save three documents outside a transaction", conn.send(
         {"type": "BULK_SAVE", "project": PROJECT, "collection": COLL,
-         "objects": [{"_id": f"bo{i}", "qty": i} for i in range(3)]}), "OK")
+         "documents": [{"_id": f"bo{i}", "qty": i} for i in range(3)]}), "OK")
     check("outside a transaction the calls are numbered 1..3",
           calls_of(conn, ["bo0", "bo1", "bo2"]) == [1, 2, 3], f"got {calls_of(conn, ['bo0', 'bo1', 'bo2'])}")
 
     check_status("start a transaction", conn.send({"type": "START_TRANSACTION"}), "OK")
     check_status("bulk save three documents inside it", conn.send(
         {"type": "BULK_SAVE", "project": PROJECT, "collection": COLL,
-         "objects": [{"_id": f"bt{i}", "qty": i} for i in range(3)]}), "OK")
+         "documents": [{"_id": f"bt{i}", "qty": i} for i in range(3)]}), "OK")
     check_status("commit", conn.send({"type": "COMMIT_TRANSACTION"}), "OK")
     check("inside a transaction the calls are numbered 1..3 as well",
           calls_of(conn, ["bt0", "bt1", "bt2"]) == [1, 2, 3], f"got {calls_of(conn, ['bt0', 'bt1', 'bt2'])}")
@@ -1401,7 +1401,7 @@ def test_before_trigger_chaining(conn: Conn):
                               ["CREATED", "UPDATED"]), "OK")
     check_status("write", conn.save_doc({"_id": "ch1", "qty": 1}), "OK")
     check("the second before trigger saw the first before trigger's output",
-          (conn.find("ch1").get("object") or {}).get("trail") == "ab", f"got {conn.find('ch1')}")
+          (conn.find("ch1").get("document") or {}).get("trail") == "ab", f"got {conn.find('ch1')}")
     drop_before(conn, "a_stamp")
     drop_before(conn, "b_double")
 
@@ -1414,7 +1414,7 @@ def test_before_trigger_chaining(conn: Conn):
                               ["CREATED", "UPDATED"]), "OK")
     check_status("write again", conn.save_doc({"_id": "ch2", "qty": 1}), "OK")
     check("name order decided the chain, not install order",
-          (conn.find("ch2").get("object") or {}).get("trail") == "a", f"got {conn.find('ch2')}")
+          (conn.find("ch2").get("document") or {}).get("trail") == "a", f"got {conn.find('ch2')}")
     drop_before(conn, "a_double")
     drop_before(conn, "b_stamp")
 
@@ -1453,7 +1453,7 @@ def test_before_trigger_no_db(conn: Conn):
                               "import { tag } from 'procedures/triggerlib';"
                               " export default (doc) => tag(doc);", ["CREATED", "UPDATED"]), "OK")
     check_status("the write succeeds", conn.save_doc({"_id": "nd2", "qty": 1}), "OK")
-    check("the imported library ran", (conn.find("nd2").get("object") or {}).get("via") == "lib",
+    check("the imported library ran", (conn.find("nd2").get("document") or {}).get("via") == "lib",
           f"got {conn.find('nd2')}")
     drop_before(conn, "uses_lib")
 
@@ -1485,7 +1485,7 @@ def test_before_trigger_in_transaction(conn: Conn):
     check_status("buffer a save", conn.save_doc({"_id": "tx1", "qty": 3}), "OK")
     check_status("commit", conn.send({"type": "COMMIT_TRANSACTION"}), "OK")
     check("the committed document is the before trigger's output",
-          (conn.find("tx1").get("object") or {}).get("total") == 15, f"got {conn.find('tx1')}")
+          (conn.find("tx1").get("document") or {}).get("total") == 15, f"got {conn.find('tx1')}")
     drop_before(conn, "tx_calc")
 
     check_status("install a vetoing before trigger",
@@ -1513,7 +1513,7 @@ def test_before_trigger_that_shrinks_an_oversized_document(conn: Conn):
                  conn.save_doc({"_id": "shrunk_buffered", "blob": blob}), "OK")
     check_status("commit", conn.send({"type": "COMMIT_TRANSACTION"}), "OK")
     for doc_id in ("shrunk_standalone", "shrunk_buffered"):
-        stored = conn.find(doc_id).get("object") or {}
+        stored = conn.find(doc_id).get("document") or {}
         check(f"{doc_id} was stored without the blob", stored.get("_id") == doc_id and "blob" not in stored,
               f"got keys {sorted(stored)}")
     drop_before(conn, "strip_blob")
@@ -1530,13 +1530,13 @@ def test_before_trigger_validation(conn: Conn):
     check_code("an unknown timing is refused",
                conn.save_trigger("bad_timing", ["CREATED"], "triggerproc", timing="sideways"), "ERROR", "400-14")
     check_code("batch mode on a before trigger is refused",
-               conn.save_trigger("bad_batch", ["CREATED"], "triggerproc", timing="before", mode="batch"),
+               conn.save_trigger("bad_batch", ["CREATED"], "triggerproc", timing="BEFORE", mode="BATCH"),
                "ERROR", "400-14")
     check_code("allowCascade on a before trigger is refused",
-               conn.save_trigger("bad_cascade", ["CREATED"], "triggerproc", timing="before", allowCascade=True),
+               conn.save_trigger("bad_cascade", ["CREATED"], "triggerproc", timing="BEFORE", allowCascade=True),
                "ERROR", "400-14")
     check_code("a before trigger naming a missing procedure is refused",
-               conn.save_trigger("bad_proc", ["CREATED"], "no_such_procedure", timing="before"), "NOT_FOUND", "404-8")
+               conn.save_trigger("bad_proc", ["CREATED"], "no_such_procedure", timing="BEFORE"), "NOT_FOUND", "404-8")
 
 
 def test_before_trigger_definer_is_not_enforced(conn: Conn):
@@ -1553,7 +1553,7 @@ def test_before_trigger_definer_is_not_enforced(conn: Conn):
                  conn.send({"type": "DELETE_USER", "username": "trigger_installer"}), "OK")
     check_status("a write still succeeds", conn.save_doc({"_id": "df1", "qty": 1}), "OK")
     check("the before trigger still ran despite the definer being gone",
-          (conn.find("df1").get("object") or {}).get("stamped") is True, f"got {conn.find('df1')}")
+          (conn.find("df1").get("document") or {}).get("stamped") is True, f"got {conn.find('df1')}")
     drop_before(conn, "by_installer")
 
     check_status("leave a vetoing before trigger installed for phase 2",
@@ -1575,19 +1575,19 @@ def test_dry_run(conn: Conn):
 
     replaced = conn.test_trigger("dry", "CREATED", {"_id": "dr1", "qty": 2})
     check_status("a replacing verdict is OK", replaced, "OK")
-    check("it reports replace", replaced.get("decision") == "replace", f"got {replaced}")
+    check("it reports replace", replaced.get("decision") == "REPLACE", f"got {replaced}")
     check("and returns the resulting document", (replaced.get("document") or {}).get("total") == 14,
           f"got {replaced}")
     check("it captures the console output", replaced.get("logs") == ["checking dr1"], f"got {replaced}")
 
     accepted = conn.test_trigger("dry", "CREATED", {"_id": "dr2", "qty": 0})
-    check("an accepting verdict reports accept", accepted.get("decision") == "accept", f"got {accepted}")
+    check("an accepting verdict reports accept", accepted.get("decision") == "ACCEPT", f"got {accepted}")
     check("and echoes the document unchanged", (accepted.get("document") or {}).get("_id") == "dr2",
           f"got {accepted}")
 
     rejected = conn.test_trigger("dry", "CREATED", {"_id": "dr3", "qty": -1})
     check_status("a rejecting verdict is still an OK response", rejected, "OK")
-    check("it reports reject", rejected.get("decision") == "reject", f"got {rejected}")
+    check("it reports reject", rejected.get("decision") == "REJECT", f"got {rejected}")
     check("with the thrown message", "qty must not be negative" in (rejected.get("reason") or ""),
           f"got {rejected}")
     check("and a stack naming where it broke", bool(rejected.get("stack")), f"got {rejected}")
@@ -1620,7 +1620,7 @@ def test_dry_run(conn: Conn):
 
 def history_rows(conn: Conn, **filters) -> list:
     response = conn.send({"type": "AGGREGATE", "project": PROJECT, "collection": "script_runs",
-                          "pipeline": [{"type": "SORT", "fieldName": "startedAt", "ascending": False}]})
+                          "pipeline": [{"type": "SORT", "field": "startedAt", "ascending": False}]})
     rows = response.get("results") or []
     for field, value in filters.items():
         rows = [row for row in rows if row.get(field) == value]
@@ -1651,7 +1651,7 @@ def test_run_history(conn: Conn):
     check("a CALL_PROCEDURE row is recorded", len(rows) == 1, f"rows={rows!r}")
     if rows:
         row = rows[0]
-        check("the row reports the outcome", row.get("outcome") == "ok", f"row={row!r}")
+        check("the row reports the outcome", row.get("outcome") == "OK", f"row={row!r}")
         check("the row names the caller", row.get("username") == ADMIN_USERNAME, f"row={row!r}")
         check("the row carries metrics",
               (row.get("metrics") or {}).get("instructions", 0) > 0, f"row={row!r}")
@@ -1677,7 +1677,7 @@ def test_run_history(conn: Conn):
 
     check_code("a client may not write into script_runs",
                conn.send({"type": "SAVE", "project": PROJECT, "collection": "script_runs",
-                          "object": {"_id": "forged", "outcome": "ok"}}), "ERROR", "400-1")
+                          "document": {"_id": "forged", "outcome": "OK"}}), "ERROR", "400-1")
 
 
 def test_run_history_failures(conn: Conn):
@@ -1690,7 +1690,7 @@ def test_run_history_failures(conn: Conn):
     check("a failed call is recorded", len(rows) == 1, f"rows={rows!r}")
     if rows:
         row = rows[0]
-        check("the row reports the error outcome", row.get("outcome") == "error", f"row={row!r}")
+        check("the row reports the error outcome", row.get("outcome") == "ERROR", f"row={row!r}")
         check("the row names the error", row.get("errorName") == "RangeError", f"row={row!r}")
         check("the row carries the message", "history boom" in (row.get("errorMessage") or ""), f"row={row!r}")
         check("the row carries a stack", bool(row.get("stack")), f"row={row!r}")
@@ -1779,7 +1779,7 @@ def test_a_recovered_commit_fires_its_triggers(conn: Conn):
           "the recovered commit re-derived CREATED/UPDATED from disk, where the document already existed")
     if row.get("status") == "OK":
         check("the row names the user whose transaction it was",
-              row["object"].get("by") == ADMIN_USERNAME, f"got {row['object']}")
+              row["document"].get("by") == ADMIN_USERNAME, f"got {row['document']}")
 
 
 def test_an_unreadable_trigger_file_is_not_an_empty_one(conn: Conn, work_dir: str):
@@ -1948,7 +1948,7 @@ def test_concurrent_triggered_saves_fire_once_each(conn: Conn):
                  conn.save_procedure("grouped_trigger", "export default (doc) => undefined;"), "OK")
     check_status("install the before trigger", conn.save_trigger("grouped_trigger", ["CREATED", "UPDATED"],
                                                                     "grouped_trigger", coll=GROUPED_COLL,
-                                                                    timing="before"), "OK")
+                                                                    timing="BEFORE"), "OK")
     check_status("install the audit procedure", conn.save_procedure(
         "grouped_auditor", "import db from 'db'; import args from 'args';"
                            " db.save(db.name, '" + GROUPED_AUDIT + "', { doc: args.id, event: args.event });"
@@ -1983,7 +1983,7 @@ def test_concurrent_triggered_saves_fire_once_each(conn: Conn):
     check("every write fired its trigger exactly once", bu.count_of(audited()) == writes,
           f"{bu.count_of(audited())} audit rows for {writes} writes")
     docs = conn.send({"type": "AGGREGATE", "project": PROJECT, "collection": GROUPED_AUDIT,
-                      "pipeline": [{"type": "DISTINCT", "fieldName": "doc"}, {"type": "COUNT"}]})
+                      "pipeline": [{"type": "DISTINCT", "field": "doc"}, {"type": "COUNT"}]})
     check("one audit row per written document", bu.count_of(docs) == writes, f"got {docs}")
     bu.wait_until(lambda: not [run for run in trigger_runs(conn) if run.get("trigger") == "grouped_audit"],
                   timeout_s=30, interval_s=0.25)
@@ -2038,7 +2038,7 @@ def test_retry_and_dead_letters(conn: Conn):
     check("the attempts are numbered",
           sorted({row.get("attempt") for row in attempts}) == [1, 2], f"rows={attempts!r}")
     check("the last attempt is recorded as a dead letter",
-          any(row.get("outcome") == "dead_letter" for row in attempts), f"rows={attempts!r}")
+          any(row.get("outcome") == "DEAD_LETTER" for row in attempts), f"rows={attempts!r}")
 
     if dead:
         entry = dead[0]
@@ -2054,7 +2054,7 @@ def test_retry_and_dead_letters(conn: Conn):
                                          "return 'fixed';"), "OK")
         check_status("replay the dead letter",
                      conn.send({"type": "RESOLVE_TRIGGER_RUN", "runId": entry.get("runId"),
-                                "decision": "replay"}), "OK")
+                                "decision": "REPLAY"}), "OK")
         check("the replayed run applied its effects",
               await_doc(conn, "replayed") is not None, "the replay never wrote its document")
         check("and its dead letter is gone", not dead_letters_for(conn, "retrying"),
@@ -2108,7 +2108,7 @@ def test_a_host_call_with_too_few_arguments_dead_letters(conn: Conn):
         check("it counts its attempts", (entry.get("attempts") or 0) >= 1, f"entry={entry!r}")
         check_status("and it can be discarded like any other dead letter",
                      conn.send({"type": "RESOLVE_TRIGGER_RUN", "runId": entry.get("runId"),
-                                "decision": "discard"}), "OK")
+                                "decision": "DISCARD"}), "OK")
     check("no pending run is left behind",
           not [run for run in trigger_runs(conn, "PENDING") if run.get("trigger") == "arity"],
           f"runs={trigger_runs(conn, 'PENDING')!r}")
@@ -2130,7 +2130,7 @@ def test_a_retried_trigger_sees_its_original_fired_at(conn: Conn):
           f"messages={messages!r}; a retry used to be stamped with the time it was retried")
 
     for entry in dead_letters_for(conn, "fired_at"):
-        conn.send({"type": "RESOLVE_TRIGGER_RUN", "runId": entry.get("runId"), "decision": "discard"})
+        conn.send({"type": "RESOLVE_TRIGGER_RUN", "runId": entry.get("runId"), "decision": "DISCARD"})
     remove_failing_trigger(conn, "fired_at", "remove the fired_at trigger")
 
 
@@ -2152,7 +2152,7 @@ def test_a_dead_letter_with_a_custom_shaped_error_stays_readable(conn: Conn):
                      conn.send({"type": "LIST_TRIGGER_RUNS", "status": "PENDING"}), "OK")
         check_status("and it can be discarded like any other dead letter",
                      conn.send({"type": "RESOLVE_TRIGGER_RUN", "runId": entry.get("runId"),
-                                "decision": "discard"}), "OK")
+                                "decision": "DISCARD"}), "OK")
     check("its dead letter is gone", not dead_letters_for(conn, "shaped"),
           f"runs={dead_letters_for(conn, 'shaped')!r}")
 
@@ -2174,7 +2174,7 @@ def test_a_post_commit_error_applies_its_effects_once(conn: Conn):
 
     time.sleep(5.0)
     final = conn.find("postcommit", coll=AUDIT)
-    runs = (final.get("object") or {}).get("runs")
+    runs = (final.get("document") or {}).get("runs")
     check("the effects were applied exactly once", runs == 1, f"runs={runs!r}")
 
     remove_failing_trigger(conn, "postcommitting", "remove the trigger")
@@ -2192,7 +2192,7 @@ def test_a_replayed_dead_letter_gets_a_full_budget(conn: Conn):
         before = len(history_rows(conn, kind="TRIGGER", name="replaying"))
         check_status("replay it without repairing the procedure",
                      conn.send({"type": "RESOLVE_TRIGGER_RUN", "runId": dead[0].get("runId"),
-                                "decision": "replay"}), "OK")
+                                "decision": "REPLAY"}), "OK")
 
         rows = await_history_rows(conn, "replaying", before + 2)
         check("the replay is tried twice, not dead-lettered on its first failure",
@@ -2209,12 +2209,12 @@ def test_trigger_run_operations(conn: Conn):
     check_code("an unknown status is rejected",
                conn.send({"type": "LIST_TRIGGER_RUNS", "status": "sideways"}), "ERROR", "400-1")
 
-    unknown = conn.send({"type": "RESOLVE_TRIGGER_RUN", "runId": "no-such-run", "decision": "discard"})
+    unknown = conn.send({"type": "RESOLVE_TRIGGER_RUN", "runId": "no-such-run", "decision": "DISCARD"})
     check_status("an unknown runId answers OK", unknown, "OK")
     check("… and reports it was not resolved", unknown.get("resolved") is False, f"got {unknown}")
 
     check_code("a blank runId is rejected",
-               conn.send({"type": "RESOLVE_TRIGGER_RUN", "runId": "  ", "decision": "discard"}), "ERROR", "400-1")
+               conn.send({"type": "RESOLVE_TRIGGER_RUN", "runId": "  ", "decision": "DISCARD"}), "ERROR", "400-1")
     check_code("an unknown decision is rejected",
                conn.send({"type": "RESOLVE_TRIGGER_RUN", "runId": "abc", "decision": "maybe"}), "ERROR", "400-1")
 
@@ -2222,7 +2222,7 @@ def test_trigger_run_operations(conn: Conn):
         check_code("a script manager may not list trigger runs",
                    manager.send({"type": "LIST_TRIGGER_RUNS"}), "FORBIDDEN", "403-1")
         check_code("nor resolve one",
-                   manager.send({"type": "RESOLVE_TRIGGER_RUN", "runId": "abc", "decision": "discard"}),
+                   manager.send({"type": "RESOLVE_TRIGGER_RUN", "runId": "abc", "decision": "DISCARD"}),
                    "FORBIDDEN", "403-1")
 
 
@@ -2272,7 +2272,7 @@ def install_counting_trigger(conn: Conn, coll: str, audit: str, name: str):
         name, "import db from 'db'; import args from 'args';"
               " db.save(db.name, '" + audit + "', { doc: args.id, event: args.event }); return 1;"), "OK")
     check_status(f"install the {name} document trigger",
-                 conn.save_trigger(name, ["CREATED", "UPDATED"], name, coll=coll, mode="document"), "OK")
+                 conn.save_trigger(name, ["CREATED", "UPDATED"], name, coll=coll, mode="DOCUMENT"), "OK")
 
 
 def audit_rows(conn: Conn, audit: str) -> int:
@@ -2282,7 +2282,7 @@ def audit_rows(conn: Conn, audit: str) -> int:
 
 def audited_documents(conn: Conn, audit: str) -> int:
     return bu.count_of(conn.send({"type": "AGGREGATE", "project": PROJECT, "collection": audit,
-                                  "pipeline": [{"type": "DISTINCT", "fieldName": "doc"},
+                                  "pipeline": [{"type": "DISTINCT", "field": "doc"},
                                                        {"type": "COUNT"}]})) or 0
 
 
@@ -2305,7 +2305,7 @@ def check_fired_exactly_once(conn: Conn, audit: str, trigger: str, expected: int
 
 def bulk_of(prefix: str, count: int, coll: str) -> dict:
     return {"type": "BULK_SAVE", "project": PROJECT, "collection": coll,
-            "objects": [{"_id": f"{prefix}{i}", "n": i} for i in range(count)]}
+            "documents": [{"_id": f"{prefix}{i}", "n": i} for i in range(count)]}
 
 
 def test_a_triggered_bulk_save_fires_one_run_per_document(conn: Conn):
@@ -2375,7 +2375,7 @@ def test_a_read_only_trigger_consumes_its_run(conn: Conn):
     check_status("install a read-only trigger", conn.save_trigger("read_only_watch", ["CREATED"], "only_reads"), "OK")
     check_status("write a document so it fires", conn.save_doc({"_id": "read-only-fired", "n": 1}), "OK")
     rows = await_history(conn, kind="TRIGGER", name="read_only_watch")
-    check("the read-only run is recorded ok", bool(rows) and rows[0].get("outcome") == "ok", f"rows={rows!r}")
+    check("the read-only run is recorded ok", bool(rows) and rows[0].get("outcome") == "OK", f"rows={rows!r}")
     pending_after = await_latest(lambda: node_stats(conn).get("triggers", {}).get("pendingRuns"),
                                  lambda count: count == pending_before, 10.0, 0.2)
     check("pendingRuns is back to its baseline", pending_after == pending_before,
@@ -2530,7 +2530,7 @@ def test_a_first_run_delivers_the_document_as_it_is_when_it_runs(conn: Conn):
                  conn.send({"type": "DELETE", "project": PROJECT, "collection": FIRST_RUN_COLL, "_id": "gone"}),
                  "OK")
     skipped = await_latest(lambda: [row for row in history_rows(conn, kind="TRIGGER", name="first_run_audit")
-                                    if row.get("outcome") == "skipped"], bool, 15.0, 0.2)
+                                    if row.get("outcome") == "SKIPPED"], bool, 15.0, 0.2)
     check("the run for a document that no longer exists is skipped",
           any("no longer exist" in str(row.get("errorMessage")) for row in skipped), f"rows={skipped!r}")
     check("and nothing was delivered", await_absent(conn, "first-gone-1").get("status") == "NOT_FOUND",
@@ -2702,9 +2702,9 @@ def test_triggers_fire_with_the_shipped_defaults(conn: Conn):
     check_status("an after trigger", conn.save_trigger("default_after", ["CREATED"], "default_audit",
                                                        coll=DEFAULTS_COLL), "OK")
     check_status("a before trigger", conn.save_trigger("default_before", ["CREATED"], "default_stamp",
-                                                       coll=DEFAULTS_COLL, timing="before"), "OK")
+                                                       coll=DEFAULTS_COLL, timing="BEFORE"), "OK")
     check_status("a write", conn.save_doc({"_id": "d1"}, coll=DEFAULTS_COLL), "OK")
-    stored = conn.find("d1", coll=DEFAULTS_COLL).get("object") or {}
+    stored = conn.find("d1", coll=DEFAULTS_COLL).get("document") or {}
     check("the before trigger ran", stored.get("stamped") is True, f"got {stored}")
     check("the after trigger fired", await_doc(conn, "default-d1") is not None, "no audit row")
     triggers = ((conn.send({"type": "GET_PROJECT_STATS"}).get("stats") or {}).get("triggers") or {})
@@ -2747,7 +2747,7 @@ def test_a_trigger_timeout_outlives_trigger_timeout_ms(conn: Conn):
     check("it wrote nothing", conn.find("slow-s2", coll=AUDIT).get("status") != "OK")
     for run in dead:
         check_status("discard the dead letter", conn.send(
-            {"type": "RESOLVE_TRIGGER_RUN", "runId": run.get("runId"), "decision": "discard"}), "OK")
+            {"type": "RESOLVE_TRIGGER_RUN", "runId": run.get("runId"), "decision": "DISCARD"}), "OK")
     drop_trigger(conn, "slow_short", SLOW_COLL)
 
 
@@ -2764,7 +2764,7 @@ def test_trigger_timeout_refusals(conn: Conn):
         "ceiling_timeout", ["CREATED"], "slow_audit", coll=SLOW_COLL, timeoutMs=TRIGGER_CEILING_MS), "OK")
     drop_trigger(conn, "ceiling_timeout", SLOW_COLL)
     check_code("any timeoutMs on a before trigger is 400-14", conn.save_trigger(
-        "bad_before", ["CREATED"], "default_stamp", coll=SLOW_COLL, timing="before", timeoutMs=1000),
+        "bad_before", ["CREATED"], "default_stamp", coll=SLOW_COLL, timing="BEFORE", timeoutMs=1000),
         "ERROR", "400-14")
 
 

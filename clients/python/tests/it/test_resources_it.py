@@ -78,7 +78,7 @@ async def test_resources_are_saved_listed_read_by_scripts_refused_and_deleted(
     assert math.options is not None
     assert math.options.call_timeout_ms == 5000
     assert math.instance is not None
-    assert math.instance.state == "stopped"
+    assert math.instance.state == "STOPPED"
     assert [resource.name for resource in await resources.list(["flags"])] == ["flags"]
     assert (await resources.list(["flags"]))[0].value is None
 
@@ -90,7 +90,7 @@ async def test_resources_are_saved_listed_read_by_scripts_refused_and_deleted(
     assert second == {"beta": True, "keyLength": 11, "answer": {"value": 4, "calls": 2}}
     (running,) = await resources.list(["math"])
     assert running.instance is not None
-    assert running.instance.state == "running"
+    assert running.instance.state == "RUNNING"
 
     assert (await resources.save(ResourceDefinition("apiKey", ResourceKind.SECRET, description="rotated"))).version == 2
     reads = (await procedures.call("reads", {"n": 1})).value

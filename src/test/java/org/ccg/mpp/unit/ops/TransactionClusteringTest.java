@@ -112,7 +112,7 @@ public class TransactionClusteringTest {
         final var req = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         final var obj = new JsonObject();
         obj.add("_id", new JsonString(id));
-        req.setObject(obj);
+        req.setDocument(obj);
         req.set_id(id);
         return req;
     }
@@ -391,7 +391,7 @@ public class TransactionClusteringTest {
         final var request = new SaveRequest(TestGlobals.PROJECT, collName);
         final var object = new JsonObject();
         object.add("_id", new JsonString(id));
-        request.setObject(object);
+        request.setDocument(object);
         request.set_id(id);
         return request;
     }

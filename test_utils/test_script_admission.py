@@ -65,7 +65,7 @@ class Conn(bu.Conn):
         return self.send({"type": "DELETE_SCHEDULE", "project": project, "name": name})
 
     def save_doc(self, doc, coll=COLL, project=PROJECT) -> dict:
-        return self.send({"type": "SAVE", "project": project, "collection": coll, "object": doc})
+        return self.send({"type": "SAVE", "project": project, "collection": coll, "document": doc})
 
     def find(self, doc_id, coll=COLL, project=PROJECT) -> dict:
         return self.send({"type": "FIND_BY_ID", "project": project, "collection": coll, "_id": doc_id})
@@ -139,7 +139,7 @@ def await_available(conn: Conn, expected: int, timeout=30.0) -> int:
 def await_doc(conn: Conn, doc_id: str, coll: str, timeout=30.0):
     def stored():
         response = conn.find(doc_id, coll=coll)
-        return response.get("object") if response.get("status") == "OK" else None
+        return response.get("document") if response.get("status") == "OK" else None
 
     return bu.wait_until(stored, timeout, 0.2) or None
 

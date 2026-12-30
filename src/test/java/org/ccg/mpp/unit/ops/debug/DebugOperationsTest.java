@@ -103,7 +103,7 @@ public class DebugOperationsTest {
         final var runId = runIdOf(stopped);
         assertEquals("procedures/dbgmain", stopped.get("module").asJsonString().getValue());
         assertEquals("CALL_PROCEDURE", stopped.get("kind").asJsonString().getValue());
-        assertEquals("dbgmain", stopped.get("procedure").asJsonString().getValue());
+        assertEquals("dbgmain", stopped.get("procedureName").asJsonString().getValue());
 
         final var trace = (DebugStackTraceResponse) send(debugger, stack(sessionId, runId));
         assertEquals(1, trace.getTotalFrames());
@@ -136,7 +136,7 @@ public class DebugOperationsTest {
         final var answer = (CallProcedureResponse) call.get(15, TimeUnit.SECONDS);
         assertEquals(11d, answer.getResult().asJsonNumber().getValue().doubleValue());
         final JsonObject ended = debugger.frames().nextEvent("ended");
-        assertEquals("ok", ended.get("outcome").asJsonString().getValue());
+        assertEquals("OK", ended.get("outcome").asJsonString().getValue());
         assertEquals(ErrorCode.DEBUG_RUN_NOT_PAUSED.getCode(), send(debugger, stack(sessionId, runId)).getErrorCode());
     }
 

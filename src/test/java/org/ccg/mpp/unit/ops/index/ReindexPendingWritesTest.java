@@ -68,7 +68,7 @@ public class ReindexPendingWritesTest {
         object.add("_id", new JsonString("doc-1"));
         object.add("name", new JsonString("alpha"));
         object.add("label", new JsonString("first"));
-        request.setObject(object);
+        request.setDocument(object);
         processor.processMessage(request);
     }
 
@@ -124,7 +124,7 @@ public class ReindexPendingWritesTest {
         object.addProperty(Globals.PK_FIELD, id);
         object.add(FIELD, value);
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObject(object);
+        request.setDocument(object);
         processor.processMessage(request);
     }
 

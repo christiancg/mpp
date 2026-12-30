@@ -35,7 +35,7 @@ public sealed class FilesIT(FilesIT.Server fixture) : IClassFixture<FilesIT.Serv
         Assert.Equal("héllo", (await Files.ReadTextRangeAsync("/round/greeting.txt", 0, 6)).Content);
         var created = await Files.WriteTextAsync("/round/once.txt", "1", new FileWriteOptions { Mode = FileWriteMode.Create, IfVersion = "0" });
         var exists = await Assert.ThrowsAsync<ConflictException>(() => Files.WriteTextAsync("/round/once.txt", "2", new FileWriteOptions { Mode = FileWriteMode.Create }));
-        Assert.True(exists.HasCode(ErrorCode.FileExists));
+        Assert.True(exists.HasCode(ErrorCode.FileAlreadyExists));
         var stale = await Assert.ThrowsAsync<ConflictException>(() => Files.WriteTextAsync("/round/once.txt", "2", new FileWriteOptions { IfVersion = "1" }));
         Assert.True(stale.HasCode(ErrorCode.FileVersionConflict));
         await Files.WriteTextAsync("/round/once.txt", "3", new FileWriteOptions { IfVersion = created.Version });
@@ -59,7 +59,7 @@ public sealed class FilesIT(FilesIT.Server fixture) : IClassFixture<FilesIT.Serv
     public async Task ListingPagesThroughAFolder()
     {
         var made = await Files.MakeDirectoryAsync("/list/deep/er");
-        Assert.Equal(3, made.Created);
+        Assert.Equal(3, made.CreatedCount);
         foreach (var name in new[] { "a", "b", "c", "d", "e" })
         {
             await Files.WriteTextAsync($"/list/{name}.txt", name);
@@ -80,7 +80,7 @@ public sealed class FilesIT(FilesIT.Server fixture) : IClassFixture<FilesIT.Serv
         await Files.WriteTextAsync("/mv/from/x.txt", "x");
         await Files.WriteTextAsync("/mv/from/sub/y.txt", "y");
         var moved = await Files.MoveAsync("/mv/from", "/mv/to");
-        Assert.Equal(("/mv/to", 4L), (moved.Path, moved.Moved));
+        Assert.Equal(("/mv/to", 4L), (moved.Path, moved.MovedCount));
         Assert.Equal("y", await Files.ReadTextAsync("/mv/to/sub/y.txt"));
         var notEmpty = await Assert.ThrowsAsync<ConflictException>(() => Files.DeleteAsync("/mv"));
         Assert.True(notEmpty.HasCode(ErrorCode.DirectoryNotEmpty));

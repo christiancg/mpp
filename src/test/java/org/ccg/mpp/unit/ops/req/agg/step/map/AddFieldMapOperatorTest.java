@@ -20,7 +20,7 @@ public class AddFieldMapOperatorTest {
         AddFieldMapOperator addFieldMapOperator = new AddFieldMapOperator(fieldName, condition, operator);
 
         assertEquals(MapOperationType.ADD_FIELD, addFieldMapOperator.getType());
-        assertEquals(fieldName, addFieldMapOperator.getFieldName());
+        assertEquals(fieldName, addFieldMapOperator.getField());
         assertEquals(condition, addFieldMapOperator.getCondition());
         assertEquals(operator, addFieldMapOperator.getOperator());
     }
@@ -34,7 +34,7 @@ public class AddFieldMapOperatorTest {
         AddFieldMapOperator addFieldMapOperator = new AddFieldMapOperator(fieldName, condition, operator);
 
         assertEquals(MapOperationType.ADD_FIELD, addFieldMapOperator.getType());
-        assertEquals(fieldName, addFieldMapOperator.getFieldName());
+        assertEquals(fieldName, addFieldMapOperator.getField());
         assertEquals(condition, addFieldMapOperator.getCondition());
         assertEquals(operator, addFieldMapOperator.getOperator());
     }

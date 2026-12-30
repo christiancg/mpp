@@ -12,6 +12,6 @@ async def test_a_rejected_trigger_test_carries_its_reason_and_stack() -> None:
     channel.replies = lambda request: REJECTED
     triggers = AsyncProject(recording_context(channel), "shop").collection("orders").triggers()
     tested = await triggers.test("guard", TriggerEvent.CREATED, {"_id": "o-1"})
-    assert (tested.decision, tested.document, tested.logs) == ("reject", None, ("checking o-1",))
+    assert (tested.decision, tested.document, tested.logs) == ("REJECT", None, ("checking o-1",))
     assert tested.reason == "Before trigger 'guard' rejected this write: Error: total missing"
     assert tested.stack == ("default (main:2:33)", "main")

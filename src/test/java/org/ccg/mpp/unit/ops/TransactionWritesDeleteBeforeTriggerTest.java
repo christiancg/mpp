@@ -63,7 +63,7 @@ public class TransactionWritesDeleteBeforeTriggerTest {
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         final var object = new JsonObject();
         object.add("_id", new JsonString(id));
-        request.setObject(object);
+        request.setDocument(object);
         request.set_id(id);
         assertEquals(OperationStatus.OK, processor.processMessage(request).getStatus());
     }

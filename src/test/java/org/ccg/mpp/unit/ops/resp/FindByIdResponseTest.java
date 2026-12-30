@@ -20,9 +20,9 @@ public class FindByIdResponseTest {
         assertEquals(OperationType.FIND_BY_ID, response.getType());
         assertEquals(OperationStatus.OK, response.getStatus());
         assertEquals("Found", response.getMessage());
-        assertEquals(jsonObject, response.getObject());
-        assertTrue(response.getObject().has("id"));
-        assertTrue(response.getObject().has("name"));
+        assertEquals(jsonObject, response.getDocument());
+        assertTrue(response.getDocument().has("id"));
+        assertTrue(response.getDocument().has("name"));
     }
 
     @Test
@@ -32,7 +32,7 @@ public class FindByIdResponseTest {
         assertEquals(OperationType.FIND_BY_ID, response.getType());
         assertEquals(OperationStatus.OK, response.getStatus());
         assertEquals("Not found", response.getMessage());
-        assertNull(response.getObject());
+        assertNull(response.getDocument());
     }
 
     @Test
@@ -46,13 +46,13 @@ public class FindByIdResponseTest {
         assertEquals(OperationType.FIND_BY_ID, response.getType());
         assertEquals(OperationStatus.OK, response.getStatus());
         assertEquals("Found", response.getMessage());
-        assertEquals(jsonObject, response.getObject());
+        assertEquals(jsonObject, response.getDocument());
 
         JsonObject newJsonObject = new JsonObject();
         newJsonObject.addProperty("id", 2);
         newJsonObject.addProperty("name", "updated");
 
-        response.setObject(newJsonObject);
-        assertEquals(newJsonObject, response.getObject());
+        response.setDocument(newJsonObject);
+        assertEquals(newJsonObject, response.getDocument());
     }
 }

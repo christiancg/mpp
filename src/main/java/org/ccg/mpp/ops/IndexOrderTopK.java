@@ -52,7 +52,7 @@ final class IndexOrderTopK {
 
     static IndexedSource.Fast tryWalk(List<BaseAggregationStep> steps, SortAggregationStep sort, String projectName,
             String collName, long bound, PipelineContext context) throws IOException {
-        final var sortField = sort.getFieldName();
+        final var sortField = sort.getField();
         if (!(steps.getFirst() instanceof FilterAggregationStep filter) || !walkable(filter.getOperator())
                 || JsonUtils.isPrimaryKeyPath(sortField) || !locks.holdsCollectionLock(projectName, collName)
                 || cache.hasNoIndex(projectName, collName, sortField)

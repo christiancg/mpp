@@ -78,7 +78,7 @@ public class TriggerRunResolutionTest {
         object.add(Globals.PK_FIELD, new JsonString("live"));
         object.addProperty("value", 1L);
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObject(object);
+        request.setDocument(object);
         request.set_id("live");
         IocContainer.get(OperationProcessor.class).processMessage(request);
     }

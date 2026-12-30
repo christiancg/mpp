@@ -98,15 +98,15 @@ def test_push_and_configure(conn: bu.Conn, work_dir: str, provider: OidcProvider
     check("every collection exists after the push", set(collections) == {
         "emails", "login_attempts", "oauth_states", "outbox", "password_resets", "sessions", "users"}, f"{collections}")
     callback = urllib.parse.urlunsplit(("http", f"{HOST}:{HTTP_PORT}", f"{BASE}/auth/google/callback", "", ""))
-    check_status("point the google config at the stand-in provider", save_resource(conn, "google", "config", {
+    check_status("point the google config at the stand-in provider", save_resource(conn, "google", "CONFIG", {
         "clientId": CLIENT_ID, "issuer": provider.base, "authorizeUrl": f"{provider.base}/authorize",
         "tokenUrl": f"{provider.base}/token", "jwksUrl": f"{provider.base}/jwks", "redirectUri": callback,
         "afterSignIn": "https://app.example.com/"}), "OK")
-    check_status("point the mail config at the stand-in provider", save_resource(conn, "mail", "config", {
+    check_status("point the mail config at the stand-in provider", save_resource(conn, "mail", "CONFIG", {
         "url": f"{provider.base}/send", "from": "Shop <no-reply@example.com>",
         "resetPage": "https://app.example.com/reset-password"}), "OK")
-    check_status("set the client secret", save_resource(conn, "googleClientSecret", "secret", CLIENT_SECRET), "OK")
-    check_status("set the mail key", save_resource(conn, "mailApiKey", "secret", MAIL_KEY), "OK")
+    check_status("set the client secret", save_resource(conn, "googleClientSecret", "SECRET", CLIENT_SECRET), "OK")
+    check_status("set the mail key", save_resource(conn, "mailApiKey", "SECRET", MAIL_KEY), "OK")
 
 
 def test_signup_sessions_and_logout(conn: bu.Conn):
@@ -127,7 +127,7 @@ def test_signup_sessions_and_logout(conn: bu.Conn):
     stored = conn.send({"type": "FIND_BY_ID", "project": PROJECT, "collection": "users",
                         "_id": created.json().get("userId")})
     check("only a scrypt hash of the password is stored",
-          (stored.get("object") or {}).get("passwordHash", "").startswith("scrypt$")
+          (stored.get("document") or {}).get("passwordHash", "").startswith("scrypt$")
           and PASSWORD not in str(stored), f"{stored}")
     again = signup(Browser(), "ann@EXAMPLE.com", "another long password")
     check("the same email in another case is 409", again.status == 409, f"{again.status} {again.text()}")

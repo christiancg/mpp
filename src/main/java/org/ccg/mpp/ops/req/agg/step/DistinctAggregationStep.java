@@ -4,18 +4,18 @@ import org.ccg.mpp.ops.req.agg.AggregationStepType;
 import org.ccg.mpp.ops.req.agg.BaseAggregationStep;
 
 public class DistinctAggregationStep extends BaseAggregationStep {
-    private String fieldName;
+    private String field;
 
-    public DistinctAggregationStep(final String fieldName) {
+    public DistinctAggregationStep(final String field) {
         super(AggregationStepType.DISTINCT);
-        this.fieldName = fieldName;
+        this.field = field;
     }
 
-    public String getFieldName() {
-        return fieldName;
+    public String getField() {
+        return field;
     }
 
-    public void setFieldName(String fieldName) {
-        this.fieldName = fieldName;
+    public void setField(String field) {
+        this.field = field;
     }
 }

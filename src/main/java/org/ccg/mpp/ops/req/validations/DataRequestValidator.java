@@ -37,8 +37,8 @@ public final class DataRequestValidator {
         if (request.changesFields()) {
             return FieldChangeValidator.validate(request);
         }
-        if (request.getObject() == null) {
-            return ValidationResult.fail("SAVE request requires an object");
+        if (request.getDocument() == null) {
+            return ValidationResult.fail("SAVE request requires a document");
         }
         if (request.getCondition() != null) {
             return validateConditionalSave(request);
@@ -46,20 +46,20 @@ public final class DataRequestValidator {
         if (request.get_id() != null && !NameValidations.isId(request.get_id())) {
             return ValidationResult.fail(ID_PATTERN_MESSAGE);
         }
-        return validateDocument(request.getObject());
+        return validateDocument(request.getDocument());
     }
 
     private static ValidationResult validateConditionalSave(SaveRequest request) {
         if (request.isFailOnUpdate()) {
             return ValidationResult.fail("SAVE with a condition cannot take failOnUpdate");
         }
-        if (request.get_id() != null || request.getObject().has(Globals.PK_FIELD)) {
+        if (request.get_id() != null || request.getDocument().has(Globals.PK_FIELD)) {
             return ValidationResult.fail("SAVE takes either an _id or a condition, not both");
         }
-        if (request.getObject().isEmpty()) {
+        if (request.getDocument().isEmpty()) {
             return ValidationResult.fail("SAVE with a condition requires at least one field to set");
         }
-        final var document = validateDocument(request.getObject());
+        final var document = validateDocument(request.getDocument());
         if (!document.isValid()) {
             return document;
         }
@@ -95,10 +95,10 @@ public final class DataRequestValidator {
         if (!base.isValid()) {
             return base;
         }
-        if (request.getObjects() == null || request.getObjects().isEmpty()) {
-            return ValidationResult.fail("BULK_SAVE request requires at least one object");
+        if (request.getDocuments() == null || request.getDocuments().isEmpty()) {
+            return ValidationResult.fail("BULK_SAVE request requires at least one document");
         }
-        for (var obj : request.getObjects()) {
+        for (var obj : request.getDocuments()) {
             final var embedded = validateDocument(obj);
             if (!embedded.isValid()) {
                 return embedded;
@@ -172,9 +172,8 @@ public final class DataRequestValidator {
             return validateTextIndex(request);
         }
         if (names.isValid() && request.isUnique() && request.targetFieldNames().size() > 1) {
-            return ValidationResult
-                    .fail("a unique CREATE_INDEX names one index; for several fields together use" + " \"fieldName\":\""
-                            + String.join(FieldPath.COMPOUND_SEPARATOR, request.targetFieldNames()) + "\"");
+            return ValidationResult.fail("a unique CREATE_INDEX names one index; for several fields together use"
+                    + " \"field\":\"" + String.join(FieldPath.COMPOUND_SEPARATOR, request.targetFieldNames()) + "\"");
         }
         return names;
     }
@@ -195,18 +194,18 @@ public final class DataRequestValidator {
         if (!base.isValid()) {
             return base;
         }
-        final var fieldNames = request.getFieldNames();
+        final var fieldNames = request.getFields();
         if (fieldNames == null) {
-            if (request.getFieldName() == null || request.getFieldName().isBlank()) {
-                return ValidationResult.fail("CREATE_INDEX request requires a non-blank fieldName or fieldNames");
+            if (request.getField() == null || request.getField().isBlank()) {
+                return ValidationResult.fail("CREATE_INDEX request requires a non-blank field or fields");
             }
-            return validateCreateIndexField(request.getFieldName());
+            return validateCreateIndexField(request.getField());
         }
         if (fieldNames.isEmpty()) {
-            return ValidationResult.fail("CREATE_INDEX fieldNames must not be empty");
+            return ValidationResult.fail("CREATE_INDEX fields must not be empty");
         }
-        if (request.getFieldName() != null) {
-            final var single = validateCreateIndexField(request.getFieldName());
+        if (request.getField() != null) {
+            final var single = validateCreateIndexField(request.getField());
             if (!single.isValid()) {
                 return single;
             }
@@ -256,17 +255,17 @@ public final class DataRequestValidator {
         if (!base.isValid()) {
             return base;
         }
-        if (request.getFieldName() == null || request.getFieldName().isBlank()) {
-            return ValidationResult.fail("DROP_INDEX request requires a non-blank fieldName");
+        if (request.getField() == null || request.getField().isBlank()) {
+            return ValidationResult.fail("DROP_INDEX request requires a non-blank field");
         }
-        final var charset = NameValidations.validateIndexName(request.getFieldName());
+        final var charset = NameValidations.validateIndexName(request.getField());
         if (!charset.isValid()) {
             return charset;
         }
-        if (request.isText() && FieldPath.isCompound(request.getFieldName())) {
+        if (request.isText() && FieldPath.isCompound(request.getField())) {
             return ValidationResult.fail("a text index is on one field");
         }
-        return validateIndexFieldNotReserved("DROP_INDEX", request.getFieldName());
+        return validateIndexFieldNotReserved("DROP_INDEX", request.getField());
     }
 
     static ValidationResult validateReindex(ReindexRequest request) {
@@ -274,9 +273,9 @@ public final class DataRequestValidator {
         if (!base.isValid()) {
             return base;
         }
-        for (var fieldName : request.getFieldNames()) {
+        for (var fieldName : request.getFields()) {
             if (fieldName == null || fieldName.isBlank()) {
-                return ValidationResult.fail("REINDEX fieldNames must not contain blank entries");
+                return ValidationResult.fail("REINDEX fields must not contain blank entries");
             }
             final var charset = NameValidations.validateIndexName(fieldName);
             if (!charset.isValid()) {

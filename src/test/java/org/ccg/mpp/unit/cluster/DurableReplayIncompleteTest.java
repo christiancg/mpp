@@ -87,7 +87,7 @@ public class DurableReplayIncompleteTest {
         final var status = new AtomicReference<OperationStatus>();
         final var writer = Thread.ofVirtual().start(() -> {
             final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-            request.setObject(Tx2pcFixtures.document(id));
+            request.setDocument(Tx2pcFixtures.document(id));
             request.set_id(id);
             status.set(processor.processMessage(request).getStatus());
         });

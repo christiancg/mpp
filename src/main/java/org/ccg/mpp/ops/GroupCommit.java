@@ -147,7 +147,7 @@ final class GroupCommit {
         final var projectName = request.getProjectName();
         final var collName = request.getCollectionName();
         final var depth = request.getTriggerDepth();
-        final var object = request.getObject();
+        final var object = request.getDocument();
         final var objectId = object != null && object.has(Globals.PK_FIELD)
                 && object.get(Globals.PK_FIELD).isJsonString()
                         ? object.get(Globals.PK_FIELD).asJsonString().getValue()

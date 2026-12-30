@@ -52,7 +52,7 @@ public class ListenRerunTimeoutTest {
             objects.add(document);
         }
         final var bulk = new BulkSaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        bulk.setObjects(objects);
+        bulk.setDocuments(objects);
         IocContainer.get(OperationProcessor.class).processMessage(bulk);
         clientId = clientTracker.registerForwardedClient(LISTENER);
         pushed = new ByteArrayOutputStream();

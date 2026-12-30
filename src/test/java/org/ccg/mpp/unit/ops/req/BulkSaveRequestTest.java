@@ -20,7 +20,7 @@ public class BulkSaveRequestTest {
         assertEquals(OperationType.BULK_SAVE, request.getType());
         assertEquals(projectName, request.getProjectName());
         assertEquals(collectionName, request.getCollectionName());
-        assertNull(request.getObjects());
+        assertNull(request.getDocuments());
     }
 
     @Test
@@ -33,7 +33,7 @@ public class BulkSaveRequestTest {
         assertEquals(OperationType.BULK_SAVE, request.getType());
         assertEquals("", request.getProjectName());
         assertEquals(collectionName, request.getCollectionName());
-        assertNull(request.getObjects());
+        assertNull(request.getDocuments());
     }
 
     @Test
@@ -43,11 +43,11 @@ public class BulkSaveRequestTest {
         List<JsonObject> jsonObjects = List.of(new JsonObject(), new JsonObject());
 
         BulkSaveRequest request = new BulkSaveRequest(projectName, collectionName);
-        request.setObjects(jsonObjects);
+        request.setDocuments(jsonObjects);
 
         assertEquals(OperationType.BULK_SAVE, request.getType());
         assertEquals(projectName, request.getProjectName());
         assertEquals(collectionName, request.getCollectionName());
-        assertEquals(jsonObjects, request.getObjects());
+        assertEquals(jsonObjects, request.getDocuments());
     }
 }
