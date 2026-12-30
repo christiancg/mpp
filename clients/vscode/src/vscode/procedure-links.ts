@@ -1,7 +1,7 @@
 import { access } from "node:fs/promises";
 import { join } from "node:path";
 import * as vscode from "vscode";
-import { ItemKind, itemOf, pathOf } from "../core/layout.js";
+import { ItemKind, itemOf, kindLabel, pathOf } from "../core/layout.js";
 import {
     procedureNameOf,
     procedureReferences,
@@ -107,7 +107,7 @@ export class ProcedureLinks implements vscode.DocumentLinkProvider, vscode.Defin
     async openFrom(node: Extract<TreeNode, { type: "item" }>): Promise<void> {
         const name = procedureNameOf(node.info);
         if (name === undefined) {
-            await vscode.window.showErrorMessage(`${node.item.kind} ${node.item.name} names no procedure.`);
+            await vscode.window.showErrorMessage(`${kindLabel(node.item.kind)} ${node.item.name} names no procedure.`);
             return;
         }
         const target = await this.target(node, name);

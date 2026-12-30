@@ -443,6 +443,8 @@ Protocol version 1, storage format version 1: neither moves before the first rel
 
 ### Fixed
 
+- The VS Code extension showed internal ids in a few places: the prompt for a new static mount said "staticMount", and
+  the tooltips in Source Control said "remoteModified" or "localOnly". They now read as plain words.
 - A script that read or wrote a property of `null` or `undefined` failed with `(reading a computed property)` whatever
   the property was. The error now names it, as in Node: `Cannot read properties of null (reading 'total')` and `Cannot
   set properties of undefined (setting 'total')`.
