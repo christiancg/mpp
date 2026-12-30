@@ -171,7 +171,7 @@ def fold_after_queries(queries: list, fields: list) -> list:
                            query.steps + [fold_step(NON_COMMUTATIVE_REDUCE_SCRIPT)], True, REDUCE_AFTER_QUERY))
     for field in fields:
         folds.append(Query(f"DISTINCT {field} then REDUCE fold of rows",
-                           [{"type": "DISTINCT", "fieldName": field}, fold_step(ROW_FOLD_SCRIPT)],
+                           [{"type": "DISTINCT", "field": field}, fold_step(ROW_FOLD_SCRIPT)],
                            True, REDUCE_AFTER_QUERY))
     return folds
 
@@ -235,18 +235,18 @@ def map_queries(rng, fields: list) -> list:
     for field in fields:
         condition = leaf_operator(rng, field)
         queries.append(Query(f"MAP condition on {field}",
-                             [{"type": "MAP", "operators": [{"fieldName": "mapped", "condition": condition}]}],
+                             [{"type": "MAP", "operators": [{"field": "mapped", "condition": condition}]}],
                              False, RESHAPING_QUERY))
         queries.append(Query(f"MAP cast {field} to STRING",
                              [{"type": "MAP", "operators": [
-                                 {"fieldName": "asText",
-                                  "operator": {"type": "CAST", "fieldName": field, "toType": "STRING"}}]}],
+                                 {"field": "asText",
+                                  "operator": {"type": "CAST", "field": field, "toType": "STRING"}}]}],
                              False, RESHAPING_QUERY))
     for kind in CONJUNCTION_TYPES:
         leaves = [leaf_operator(rng, rng.choice(fields)) for _ in range(2)]
         queries.append(Query(f"MAP {kind} condition",
                              [{"type": "MAP", "operators": [
-                                 {"fieldName": "mapped",
+                                 {"field": "mapped",
                                   "condition": {"conjunctionType": kind, "operators": leaves}}]}],
                              False, RESHAPING_QUERY))
     return queries
@@ -353,14 +353,14 @@ def queries_for(rng, fields: list, operands_per_operator: int = 2) -> list:
                                  False, FILTER_QUERY))
         for ascending in (True, False):
             queries.append(Query(f"SORT {field} ascending={ascending}",
-                                 [{"type": "SORT", "fieldName": field,
+                                 [{"type": "SORT", "field": field,
                                    "ascending": ascending}],
                                  True, SORT_QUERY))
         queries.append(Query(f"DISTINCT {field}",
-                             [{"type": "DISTINCT", "fieldName": field}],
+                             [{"type": "DISTINCT", "field": field}],
                              False, RESHAPING_QUERY))
         queries.append(Query(f"GROUP_BY {field}",
-                             [{"type": "GROUP_BY", "fieldName": field}],
+                             [{"type": "GROUP_BY", "field": field}],
                              False, RESHAPING_QUERY))
     queries.extend(container_queries(random.Random(hash(rng.getstate())), fields))
     queries.extend(string_match_queries(random.Random(hash(rng.getstate()) + 1), fields))
@@ -436,7 +436,7 @@ def join_vs_scan(executor, matrices: dict, outcome, stats: Stats) -> list:
     for project, partner, field in sorted({(project, partner, field)
                                            for project, _coll, _query, partner, field in joins}):
         response = executor.request({"type": "DROP_INDEX", "project": project, "collection": partner,
-                                     "fieldName": field})
+                                     "field": field})
         if not accepted(response):
             divergences.append(Divergence("join-vs-scan", project, partner, f"DROP_INDEX {field} for the scan baseline",
                                           "OK", response.get("errorCode") or response.get("status")))

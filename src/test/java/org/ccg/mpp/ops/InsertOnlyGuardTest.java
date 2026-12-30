@@ -46,7 +46,7 @@ public class InsertOnlyGuardTest {
         final var object = new JsonObject();
         object.addProperty("v", "x");
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObject(object);
+        request.setDocument(object);
         request.set_id(id);
         request.setFailOnUpdate(failOnUpdate);
         return request;
@@ -101,7 +101,7 @@ public class InsertOnlyGuardTest {
             documents.add(document);
         }
         final var request = new BulkSaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObjects(documents);
+        request.setDocuments(documents);
         request.setFailOnUpdate(failOnUpdate);
         return request;
     }

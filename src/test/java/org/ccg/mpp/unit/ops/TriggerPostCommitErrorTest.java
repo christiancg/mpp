@@ -145,7 +145,7 @@ public class TriggerPostCommitErrorTest {
         final var request = new FindByIdRequest(TestGlobals.PROJECT, AUDIT_COLL);
         request.set_id(id);
         final var response = new org.ccg.mpp.ops.OperationProcessor().processMessage(request);
-        return response instanceof FindByIdResponse found ? found.getObject() : null;
+        return response instanceof FindByIdResponse found ? found.getDocument() : null;
     }
 
     private static void settle() {
@@ -194,7 +194,7 @@ public class TriggerPostCommitErrorTest {
                 DEFINER);
         installTrigger();
         final var saveRequest = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        saveRequest.setObject(entry("uncommitted").getData());
+        saveRequest.setDocument(entry("uncommitted").getData());
         saveRequest.set_id("uncommitted");
         SaveOperationHelper.executeSave(saveRequest);
         final var runId = recordedRunFor("uncommitted");
@@ -213,7 +213,7 @@ public class TriggerPostCommitErrorTest {
         storeProcedureThatWritesThenExhaustsItsBudget(FENCED_COLL);
         installTrigger();
         final var saveRequest = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        saveRequest.setObject(entry("fenced").getData());
+        saveRequest.setDocument(entry("fenced").getData());
         saveRequest.set_id("fenced");
         SaveOperationHelper.executeSave(saveRequest);
         final var runId = recordedRunFor("fenced");

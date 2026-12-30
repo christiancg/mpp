@@ -61,9 +61,9 @@ def setup_fixtures(c):
         {"type": "CREATE_COLLECTION", "project": "auth_project", "collection": "forbidden"},
         {"type": "CREATE_COLLECTION", "project": "auth_project", "collection": "carved"},
         {"type": "SAVE", "project": "auth_project", "collection": "allowed",
-         "object": {"_id": "doc1", "value": 42}},
+         "document": {"_id": "doc1", "value": 42}},
         {"type": "SAVE", "project": "auth_project", "collection": "carved",
-         "object": {"_id": "doc1", "value": 7}},
+         "document": {"_id": "doc1", "value": 7}},
     ]:
         c.send(msg)
 
@@ -84,7 +84,7 @@ def test_unauthenticated():
 
     check_status("SAVE without auth",
           send_unauthenticated({"type": "SAVE", "project": "auth_project", "collection": "allowed",
-                      "object": {"x": 1}}),
+                      "document": {"x": 1}}),
           "UNAUTHENTICATED")
 
     check_status("FIND_BY_ID without auth",
@@ -459,7 +459,7 @@ def test_collection_read_allowed(c):
 
     check_status("SAVE on read-only project (FORBIDDEN)",
           c.send({"type": "SAVE", "project": "auth_project", "collection": "allowed",
-                      "object": {"x": 1}}),
+                      "document": {"x": 1}}),
           "FORBIDDEN")
 
     check_status("DELETE on read-only project (FORBIDDEN)",
@@ -493,13 +493,13 @@ def test_collection_permission_boundary(c):
 
 CARVE_OUT_CASES = (
     ("SAVE on a collection with no entry of its own (OK)",
-     {"type": "SAVE", "collection": "allowed", "object": {"_id": "carve_probe", "value": 1}}, "OK", None),
+     {"type": "SAVE", "collection": "allowed", "document": {"_id": "carve_probe", "value": 1}}, "OK", None),
     ("SAVE on the carved collection (FORBIDDEN)",
-     {"type": "SAVE", "collection": "carved", "object": {"_id": "nope", "value": 1}}, "FORBIDDEN", "403-1"),
+     {"type": "SAVE", "collection": "carved", "document": {"_id": "nope", "value": 1}}, "FORBIDDEN", "403-1"),
     ("DELETE on the carved collection (FORBIDDEN)",
      {"type": "DELETE", "collection": "carved", "_id": "doc1"}, "FORBIDDEN", "403-1"),
     ("CREATE_INDEX on the carved collection (FORBIDDEN)",
-     {"type": "CREATE_INDEX", "collection": "carved", "fieldName": "value"}, "FORBIDDEN", "403-1"),
+     {"type": "CREATE_INDEX", "collection": "carved", "field": "value"}, "FORBIDDEN", "403-1"),
     ("DROP_COLLECTION on the carved collection (FORBIDDEN)",
      {"type": "DROP_COLLECTION", "collection": "carved"}, "FORBIDDEN", "403-1"),
     ("FIND_BY_ID on the carved collection (OK)",
@@ -636,16 +636,16 @@ def scripted_writes() -> list:
     on_allowed = {"project": "auth_project", "collection": "allowed"}
     script = {"script": "export default doc => false"}
     nested = {"conjunctionType": "AND", "operators": [script]}
-    computed = {"fieldName": "computed", "operator": {"type": "SCRIPT", "script": "export default doc => 1"}}
+    computed = {"field": "computed", "operator": {"type": "SCRIPT", "script": "export default doc => 1"}}
     return [
-        ("SAVE with a script condition", {"type": "SAVE", **on_allowed, "condition": script, "object": {"hit": 1}}),
+        ("SAVE with a script condition", {"type": "SAVE", **on_allowed, "condition": script, "document": {"hit": 1}}),
         ("SAVE with a nested script condition",
-         {"type": "SAVE", **on_allowed, "condition": nested, "object": {"hit": 1}}),
+         {"type": "SAVE", **on_allowed, "condition": nested, "document": {"hit": 1}}),
         ("DELETE with a script condition", {"type": "DELETE", **on_allowed, "condition": script}),
         ("DELETE with a nested script condition", {"type": "DELETE", **on_allowed, "condition": nested}),
         ("SAVE setting a field by a script", {"type": "SAVE", **on_allowed, "_id": "doc1", "set": [computed]}),
         ("SAVE with set and a script condition",
-         {"type": "SAVE", **on_allowed, "condition": script, "set": [{"fieldName": "hit", "value": 1}]}),
+         {"type": "SAVE", **on_allowed, "condition": script, "set": [{"field": "hit", "value": 1}]}),
     ]
 
 
@@ -657,7 +657,7 @@ def test_a_script_inside_a_write_needs_the_run_grant(c):
         check_code(f"{label} without RUN (FORBIDDEN)", c.send(request), "FORBIDDEN", "403-1")
     check_status("SAVE with set and no script needs no RUN",
                  c.send({"type": "SAVE", "project": "auth_project", "collection": "allowed", "_id": "doc1",
-                         "set": [{"fieldName": "seen", "value": True}]}), "OK")
+                         "set": [{"field": "seen", "value": True}]}), "OK")
 
     check_status("AUTHENTICATE as 'writer_with_run'",
                  c.authenticate("writer_with_run", "writer_with_run1234"), "OK")
@@ -668,7 +668,7 @@ def test_a_script_inside_a_write_needs_the_run_grant(c):
 def test_set_and_unset_need_write_access(c):
     section("SAVE with set or unset needs READ_WRITE on the collection")
     check_status("AUTHENTICATE as 'project_reader'", c.authenticate("project_reader", "project_reader1234"), "OK")
-    for label, change in (("set", {"set": [{"fieldName": "value", "value": 1}]}), ("unset", {"unset": ["value"]})):
+    for label, change in (("set", {"set": [{"field": "value", "value": 1}]}), ("unset", {"unset": ["value"]})):
         check_code(f"SAVE with {label} by a reader (FORBIDDEN)",
                    c.send({"type": "SAVE", "project": "auth_project", "collection": "allowed", "_id": "doc1",
                            **change}), "FORBIDDEN", "403-1")
@@ -692,7 +692,7 @@ def test_admin_operations(c):
 
     check_status("SAVE",
           c.send({"type": "SAVE", "project": "new_project", "collection": "stuff",
-                      "object": {"_id": "x1", "val": 99}}),
+                      "document": {"_id": "x1", "val": 99}}),
           "OK")
 
     check_status("FIND_BY_ID",
@@ -899,7 +899,7 @@ def test_list_users(c):
           "OK")
 
     check_status("LIST_USERS SORT ascending by username",
-          list_users(c, [{"type": "SORT", "fieldName": "_id", "ascending": True}]),
+          list_users(c, [{"type": "SORT", "field": "_id", "ascending": True}]),
           "OK")
 
     check_status("LIST_USERS filter non-existent username returns NOT_FOUND",
@@ -1009,7 +1009,7 @@ def test_ownership(c):
 
     check_status("Owner can SAVE with no explicit project/coll permissions",
           c.send({"type": "SAVE", "project": "owned_project", "collection": "my_coll",
-                      "object": {"_id": "o1", "val": 1}}),
+                      "document": {"_id": "o1", "val": 1}}),
           "OK")
 
     check_status("Owner can FIND_BY_ID",
@@ -1070,7 +1070,7 @@ def test_ownership(c):
 
     check_status("New owner can SAVE with no explicit permissions",
           c.send({"type": "SAVE", "project": "transfer_project", "collection": "stuff",
-                      "object": {"_id": "t1", "val": 42}}),
+                      "document": {"_id": "t1", "val": 42}}),
           "OK")
 
     check_status("New owner can FIND_BY_ID",
@@ -1088,7 +1088,7 @@ def test_ownership(c):
 
     check_status("'project_maker' has no access to 'auth_project' (not owner, no permissions)",
           c.send({"type": "SAVE", "project": "auth_project", "collection": "allowed",
-                      "object": {"x": 99}}),
+                      "document": {"x": 99}}),
           "FORBIDDEN")
 
 
@@ -1124,7 +1124,7 @@ def test_grants_do_not_survive_a_drop_and_recreate(c):
         check_status(f"CREATE_COLLECTION in '{project}'",
                      c.send({"type": "CREATE_COLLECTION", "project": project, "collection": "items"}), "OK")
         check_status(f"SAVE in '{project}'", c.send({"type": "SAVE", "project": project, "collection": "items",
-                                                     "object": {"_id": "doc1", "value": 1}}), "OK")
+                                                     "document": {"_id": "doc1", "value": 1}}), "OK")
     delete_user(c, "grant_bob")
     delete_user(c, "grant_carol")
     check_status("CREATE_USER 'grant_bob' with a project grant",
@@ -1151,7 +1151,7 @@ def test_grants_do_not_survive_a_drop_and_recreate(c):
         check_status(f"re-CREATE_COLLECTION '{project}|{coll}'",
                      c.send({"type": "CREATE_COLLECTION", "project": project, "collection": coll}), "OK")
         check_status(f"re-SAVE in '{project}'", c.send({"type": "SAVE", "project": project, "collection": coll,
-                                                        "object": {"_id": "doc1", "value": 2}}), "OK")
+                                                        "document": {"_id": "doc1", "value": 2}}), "OK")
 
     with Conn() as bob:
         check_status("AUTHENTICATE as 'grant_bob' again", bob.authenticate("grant_bob", "grant_bob1234"), "OK")
@@ -1220,7 +1220,7 @@ def test_a_session_does_not_survive_its_user_being_recreated(c):
                    "UNAUTHENTICATED", "401-1")
         check_code("and cannot write with the new user's permissions",
                    old_session.send({"type": "SAVE", "project": "auth_project", "collection": "allowed",
-                                     "object": {"_id": "recycled_write", "value": 1}}),
+                                     "document": {"_id": "recycled_write", "value": 1}}),
                    "UNAUTHENTICATED", "401-1")
         check_status("the old password no longer authenticates",
                      old_session.authenticate("recycled_name", "recycled_old1234"), "ERROR")
@@ -1241,7 +1241,7 @@ def test_a_deleted_user_can_still_roll_back(c):
                  create_user(c, "doomed_writer", "doomed_writer1234", project_perms={"auth_project": "READ_WRITE"}),
                  "OK")
     held_save = {"type": "SAVE", "project": "auth_project", "collection": "allowed",
-                 "object": {"_id": "held_by_doomed", "value": 1}}
+                 "document": {"_id": "held_by_doomed", "value": 1}}
     with Conn() as doomed:
         check_status("AUTHENTICATE as 'doomed_writer'", doomed.authenticate("doomed_writer", "doomed_writer1234"),
                      "OK")
@@ -1255,7 +1255,7 @@ def test_a_deleted_user_can_still_roll_back(c):
         check_status("ROLLBACK still ends the transaction", doomed.send({"type": "ROLLBACK_TRANSACTION"}), "OK")
         check_status("the admin can write the collection without waiting for the socket to close",
                      c.send({"type": "SAVE", "project": "auth_project", "collection": "allowed",
-                             "object": {"_id": "after_rollback", "value": 2}}), "OK")
+                             "document": {"_id": "after_rollback", "value": 2}}), "OK")
         check_status("the rolled-back write never landed",
                      c.send({"type": "FIND_BY_ID", "project": "auth_project", "collection": "allowed",
                              "_id": "held_by_doomed"}), "NOT_FOUND")

@@ -1,6 +1,6 @@
 import type { Document, Value } from "../document.js";
 
-export const ResourceKind = { CONFIG: "config", SECRET: "secret", SERVICE: "service" } as const;
+export const ResourceKind = { CONFIG: "CONFIG", SECRET: "SECRET", SERVICE: "SERVICE" } as const;
 export type ResourceKind = (typeof ResourceKind)[keyof typeof ResourceKind];
 
 export interface ServiceOptions {
@@ -17,17 +17,17 @@ export interface ResourceFields {
 }
 
 export interface ConfigResourceDefinition extends ResourceFields {
-    readonly kind: "config";
+    readonly kind: "CONFIG";
     readonly value: Value;
 }
 
 export interface SecretResourceDefinition extends ResourceFields {
-    readonly kind: "secret";
+    readonly kind: "SECRET";
     readonly value?: Value;
 }
 
 export interface ServiceResourceDefinition extends ResourceFields {
-    readonly kind: "service";
+    readonly kind: "SERVICE";
     readonly source: string;
     readonly options?: ServiceOptions;
 }
@@ -56,12 +56,12 @@ export interface ResourceInfoFields {
 }
 
 export interface ConfigResourceInfo extends ResourceInfoFields {
-    readonly kind: "config";
+    readonly kind: "CONFIG";
     readonly value: Value | undefined;
 }
 
 export interface SecretResourceInfo extends ResourceInfoFields {
-    readonly kind: "secret";
+    readonly kind: "SECRET";
     readonly hasValue: boolean;
 }
 
@@ -73,7 +73,7 @@ export interface ServiceInstanceInfo {
 }
 
 export interface ServiceResourceInfo extends ResourceInfoFields {
-    readonly kind: "service";
+    readonly kind: "SERVICE";
     readonly options: ServiceOptions;
     readonly exports: readonly string[];
     readonly definer: string | undefined;

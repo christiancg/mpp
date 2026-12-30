@@ -40,6 +40,6 @@ export class Entrypoints {
             "CLOSE_LIVE_STREAMS",
             this.#context.scripts.closeLiveStreams(this.#project, entrypointName),
         );
-        return numberOf(reply.closed) ?? 0;
+        return numberOf(reply.closedCount) ?? 0;
     }
 }

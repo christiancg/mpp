@@ -80,7 +80,7 @@ public class TriggerDispatcherRetryReadTest {
         final var object = new JsonObject();
         object.add("_id", new JsonString(id));
         object.add("value", new JsonString(value));
-        request.setObject(object);
+        request.setDocument(object);
         request.set_id(id);
         SaveOperationHelper.executeSave(request);
     }

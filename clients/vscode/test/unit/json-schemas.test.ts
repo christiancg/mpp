@@ -86,7 +86,7 @@ describe("the definition schemas", () => {
         for (const key of ["methods", "pathPrefix", "entrypoints", "targets", "exclude"]) {
             expect(docOf("match", key), key).toEqual(expect.any(String));
         }
-        for (const key of ["fieldName", "unique", "text"]) {
+        for (const key of ["field", "unique", "text"]) {
             expect(docOf("indexes", key), key).toEqual(expect.any(String));
         }
         for (const kind of Object.values(ResourceFileKind)) {

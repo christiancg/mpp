@@ -174,9 +174,9 @@ def field_changes(rng, namespace: Namespace) -> dict:
     entries = []
     for field in fields[:2]:
         if rng.random() < 0.5:
-            entries.append({"fieldName": field, "operator": {"type": "SUM", "operands": [field, 1]}})
+            entries.append({"field": field, "operator": {"type": "SUM", "operands": [field, 1]}})
         else:
-            entries.append({"fieldName": field, "value": values.value(rng)})
+            entries.append({"field": field, "value": values.value(rng)})
     return {"set": entries, "unset": fields[2:3]}
 
 

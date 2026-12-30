@@ -64,7 +64,7 @@ public final class SchemaValidationHelper {
             return null;
         }
         final var schema = governingSchema(request.getProjectName(), request.getCollectionName());
-        final var document = request.getObject();
+        final var document = request.getDocument();
         if (schema == null || alreadyChecked(request, document, schema)) {
             return null;
         }
@@ -81,7 +81,7 @@ public final class SchemaValidationHelper {
 
     private static OperationResponse checkBulkSave(BulkSaveRequest request) {
         final var schema = governingSchema(request.getProjectName(), request.getCollectionName());
-        final var documents = request.getObjects();
+        final var documents = request.getDocuments();
         if (schema == null || alreadyChecked(request, documents, schema)) {
             return null;
         }

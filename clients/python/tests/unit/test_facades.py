@@ -88,7 +88,7 @@ async def test_update_where_sends_the_filter_and_patch_and_reads_the_updated_cou
     orders = _shop(channel).collection("orders")
     assert await orders.update_where(field("status").eq("pending"), {"status": "expired"}) == 3
     assert channel.requests[-1]["condition"] == {"fieldOperatorType": "EQUALS", "field": "status", "value": "pending"}
-    assert channel.requests[-1]["object"] == {"status": "expired"}
+    assert channel.requests[-1]["document"] == {"status": "expired"}
     silent = _shop(RecordingChannel()).collection("orders")
     assert await silent.update_where(field("status").eq("pending"), {"status": "expired"}) == 0
 
@@ -102,7 +102,7 @@ async def test_update_sends_the_filter_and_changes_and_reads_the_updated_count()
         "project": "shop",
         "collection": "orders",
         "condition": {"fieldOperatorType": "EQUALS", "field": "status", "value": "pending"},
-        "set": [{"fieldName": "status", "value": "expired"}],
+        "set": [{"field": "status", "value": "expired"}],
     }
     silent = _shop(RecordingChannel()).collection("orders")
     assert await silent.update(field("status").eq("pending"), Update().unset("status")) == 0
@@ -141,7 +141,7 @@ async def test_insert_sends_fail_on_update_and_reads_the_save_reply() -> None:
     inserted = await orders.insert({"_id": "o-1", "status": "new"})
     assert (inserted.id, inserted.inserted) == ("o-1", True)
     assert channel.requests[-1]["failOnUpdate"] is True
-    assert channel.requests[-1]["object"] == {"_id": "o-1", "status": "new"}
+    assert channel.requests[-1]["document"] == {"_id": "o-1", "status": "new"}
     refused = _replying("errors.409_18")
     with pytest.raises(ConflictError) as caught:
         await _shop(refused).collection("orders").insert({"_id": "o-1"})
@@ -154,7 +154,7 @@ async def test_insert_all_sends_fail_on_update_and_save_all_does_not() -> None:
     inserted = await orders.insert_all([{"_id": "o-2"}])
     assert inserted.inserted == ("o-2",)
     assert channel.requests[-1]["failOnUpdate"] is True
-    assert channel.requests[-1]["objects"] == [{"_id": "o-2"}]
+    assert channel.requests[-1]["documents"] == [{"_id": "o-2"}]
     await orders.save_all([{"_id": "o-2"}])
     assert "failOnUpdate" not in channel.requests[-1]
     refused = _replying("errors.409_18_bulk")
@@ -188,15 +188,15 @@ async def test_names_and_ids_are_checked_before_sending() -> None:
 
 async def test_typed_collections_encode_and_decode_through_their_codec() -> None:
     channel = RecordingChannel()
-    channel.replies = lambda request: ok(request, results=[{"_id": "o-1", "status": "new"}], object={"name": "ANA"})
+    channel.replies = lambda request: ok(request, results=[{"_id": "o-1", "status": "new"}], document={"name": "ANA"})
     shop = _shop(channel)
     orders = shop.collection("orders", Order)
     await orders.save(Order("new"))
-    assert channel.last()["object"] == {"status": "new"}
+    assert channel.last()["document"] == {"status": "new"}
     assert await orders.query().to_list() == [Order("new", "o-1")]
     names = shop.collection("names", codec=Upper())
     await names.save("ana")
-    assert channel.last()["object"] == {"name": "ANA"}
+    assert channel.last()["document"] == {"name": "ANA"}
     assert await names.find_by_id("n-1") == "ana"
     with pytest.raises(TypeError, match="not both"):
         shop.collection("x-y", Order, codec=Upper())  # type: ignore[call-overload]
@@ -231,8 +231,7 @@ async def test_text_indexes_are_named_by_their_field() -> None:
     await indexes.create_text("title")
     await indexes.drop_text("title")
     assert [
-        (request["type"], request.get("fieldName"), request.get("fieldNames"), request["text"])
-        for request in channel.requests
+        (request["type"], request.get("field"), request.get("fields"), request["text"]) for request in channel.requests
     ] == [
         ("CREATE_INDEX", "title", None, True),
         ("DROP_INDEX", "title", None, True),
@@ -419,9 +418,9 @@ async def test_trigger_replies() -> None:
     saved = await triggers.save(TriggerDefinition("audit", "recalc", (TriggerEvent.CREATED,)))
     assert (saved.version, saved.definer) == (2, "alice")
     listed = await triggers.list()
-    assert (listed[0].timing, listed[0].mode, listed[0].events) == ("after", "document", ())
+    assert (listed[0].timing, listed[0].mode, listed[0].events) == ("AFTER", "DOCUMENT", ())
     tested = await triggers.test("audit", TriggerEvent.CREATED, {"_id": "o-1"})
-    assert (tested.decision, tested.document, tested.reason, tested.stack) == ("replace", {"_id": "o-1"}, None, ())
+    assert (tested.decision, tested.document, tested.reason, tested.stack) == ("REPLACE", {"_id": "o-1"}, None, ())
 
 
 async def test_definitions_are_validated() -> None:
@@ -475,6 +474,7 @@ async def test_admin_replies() -> None:
     users = await admin.users().list()
     assert (users[0].username, users[0].admin, users[0].project_permissions) == ("alice", True, {})
     transactions = await admin.transactions().list()
+    assert transactions[0].transaction_id == "550e8400-e29b-41d4-a716-446655440000"
     assert (transactions[0].age_ms, transactions[0].coordinator_reachable) == (42000, False)
     scripts = await admin.scripts().list()
     assert scripts[0].kind == "RUN_SCRIPT"

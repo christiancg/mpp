@@ -6,13 +6,13 @@ import org.ccg.mpp.ops.OperationType;
 public class MakeDirectoryResponse extends OperationResponse {
     private final String path;
     private final String version;
-    private final int created;
+    private final int createdCount;
 
-    public MakeDirectoryResponse(String path, String version, int created) {
+    public MakeDirectoryResponse(String path, String version, int createdCount) {
         super(OperationType.MAKE_DIRECTORY, OperationStatus.OK, "Directory created");
         this.path = path;
         this.version = version;
-        this.created = created;
+        this.createdCount = createdCount;
     }
 
     public String getPath() {
@@ -23,7 +23,7 @@ public class MakeDirectoryResponse extends OperationResponse {
         return version;
     }
 
-    public int getCreated() {
-        return created;
+    public int getCreatedCount() {
+        return createdCount;
     }
 }

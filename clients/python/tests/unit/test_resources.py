@@ -29,7 +29,7 @@ FRAMES = {fixture.name: fixture.body["frame"] for fixture in responses()}
 SOURCE = "export async function query(sql) { return sql; }"
 SERVICE_ROW = {
     "name": "pgPool",
-    "kind": "service",
+    "kind": "SERVICE",
     "description": "Postgres pool",
     "enabled": False,
     "version": 4,
@@ -41,9 +41,9 @@ SERVICE_ROW = {
     "exports": ["query", "close"],
     "definer": "alice",
     "source": SOURCE,
-    "instance": {"state": "failed", "startedAt": 15, "pendingCalls": 2, "lastError": "boom"},
+    "instance": {"state": "FAILED", "startedAt": 15, "pendingCalls": 2, "lastError": "boom"},
 }
-CONFIG_ROW = {"name": "flags", "kind": "config", "value": {"beta": True, "since": "#datetime(2024-01-01T10:00)"}}
+CONFIG_ROW = {"name": "flags", "kind": "CONFIG", "value": {"beta": True, "since": "#datetime(2024-01-01T10:00)"}}
 
 
 def _shop(channel: RecordingChannel) -> AsyncProject:
@@ -99,7 +99,7 @@ async def test_resource_replies_decode_from_the_fixtures() -> None:
         "alice",
         None,
     )
-    assert service.instance == ServiceInstanceInfo("stopped", None, 0, None)
+    assert service.instance == ServiceInstanceInfo("STOPPED", None, 0, None)
     await resources.delete("pgPool")
     assert channel.last() == {"type": "DELETE_RESOURCE", "project": "shop", "name": "pgPool"}
 
@@ -117,7 +117,7 @@ async def test_resource_replies_carry_every_field() -> None:
     }
     assert service == ResourceInfo(
         name="pgPool",
-        kind="service",
+        kind="SERVICE",
         description="Postgres pool",
         enabled=False,
         version=4,
@@ -131,7 +131,7 @@ async def test_resource_replies_carry_every_field() -> None:
         options=ServiceOptions(300000, 5000, 256),
         exports=("query", "close"),
         definer="alice",
-        instance=ServiceInstanceInfo("failed", 15, 2, "boom"),
+        instance=ServiceInstanceInfo("FAILED", 15, 2, "boom"),
         raw=SERVICE_ROW,
     )
     assert config.value == {"beta": True, "since": datetime(2024, 1, 1, 10, 0)}
@@ -147,7 +147,7 @@ async def test_a_save_sends_only_the_fields_it_was_given() -> None:
         "type": "SAVE_RESOURCE",
         "project": "shop",
         "name": "key",
-        "kind": "secret",
+        "kind": "SECRET",
         "description": "rotated",
     }
     await resources.save(ResourceDefinition("pg", ResourceKind.SERVICE, source=SOURCE, options=ServiceOptions()))
@@ -155,7 +155,7 @@ async def test_a_save_sends_only_the_fields_it_was_given() -> None:
         "type": "SAVE_RESOURCE",
         "project": "shop",
         "name": "pg",
-        "kind": "service",
+        "kind": "SERVICE",
         "source": SOURCE,
         "options": {},
     }
@@ -196,7 +196,7 @@ def _busy_once(seen: list[str]) -> Responder:
         if kind == "CALL_PROCEDURE" and seen.count(kind) == 1:
             session.send(error(request, "ERROR", "503-24"))
         elif kind == "LIST_RESOURCES":
-            session.send(ok(request, resources=[{"name": "pg", "kind": "service"}]))
+            session.send(ok(request, resources=[{"name": "pg", "kind": "SERVICE"}]))
         else:
             session.send(ok(request, result=1))
 
@@ -225,7 +225,7 @@ def test_the_sync_client_reaches_resources() -> None:
             resources = client.project("shop").resources()
             saved = resources.save(ResourceDefinition("flags", ResourceKind.CONFIG, value={"beta": True}))
             assert saved.version == 0
-            assert [resource.kind for resource in resources.list(["pg"], include_values=True)] == ["service"]
+            assert [resource.kind for resource in resources.list(["pg"], include_values=True)] == ["SERVICE"]
             resources.delete("flags")
         assert fake.requests_of_type("LIST_RESOURCES") == [
             {"type": "LIST_RESOURCES", "project": "shop", "names": ["pg"], "includeValues": True}

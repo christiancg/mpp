@@ -103,7 +103,7 @@ public class Tx2pcDirectoryTest {
         final var local = directory.localInDoubt();
         assertEquals(1, local.size());
         final var tx = local.getFirst();
-        assertEquals(dtxId, tx.getDtxId());
+        assertEquals(dtxId, tx.getTransactionId());
         assertEquals(SELF_ADDRESS, tx.getCoordinator());
         assertEquals("PREPARED", tx.getStatus());
         assertTrue(tx.getParticipants().contains(OTHER_ADDRESS));
@@ -121,7 +121,7 @@ public class Tx2pcDirectoryTest {
         final var rows = directory.listInDoubtClusterWide();
         assertEquals(1, rows.size());
         final var row = rows.getFirst();
-        assertEquals(dtxId, row.get("dtxId").asJsonString().getValue());
+        assertEquals(dtxId, row.get("transactionId").asJsonString().getValue());
         assertTrue(row.get("coordinatorReachable").asJsonBoolean().getValue());
         assertEquals("PREPARED", row.get("perNodeStatus").asJsonObject().get(SELF_ADDRESS).asJsonString().getValue());
     }
@@ -154,7 +154,7 @@ public class Tx2pcDirectoryTest {
         poolThrows();
         final var rows = directory.listInDoubtClusterWide();
         assertEquals(1, rows.size());
-        assertEquals(dtxId, rows.getFirst().get("dtxId").asJsonString().getValue());
+        assertEquals(dtxId, rows.getFirst().get("transactionId").asJsonString().getValue());
         assertEquals(1, rows.getFirst().get("perNodeStatus").asJsonObject().entrySet().size());
     }
 
@@ -166,7 +166,7 @@ public class Tx2pcDirectoryTest {
         final var dtxId = seedPrepared(SELF_ADDRESS, List.of(SELF_ADDRESS));
         final var rows = directory.listInDoubtClusterWide();
         assertEquals(1, rows.size());
-        assertEquals(dtxId, rows.getFirst().get("dtxId").asJsonString().getValue());
+        assertEquals(dtxId, rows.getFirst().get("transactionId").asJsonString().getValue());
     }
 
     @Test

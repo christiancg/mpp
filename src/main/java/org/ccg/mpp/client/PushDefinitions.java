@@ -112,7 +112,7 @@ public final class PushDefinitions {
         final var document = objectOf(item, text);
         adoptName(item, document, ID);
         final var request = Requests.onCollection("SAVE", project, item.collection());
-        request.add("object", document);
+        request.add("document", document);
         return request;
     }
 

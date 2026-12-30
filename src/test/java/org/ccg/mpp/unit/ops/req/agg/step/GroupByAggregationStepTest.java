@@ -14,7 +14,7 @@ public class GroupByAggregationStepTest {
         GroupByAggregationStep step = new GroupByAggregationStep(fieldName);
 
         assertEquals(AggregationStepType.GROUP_BY, step.getType());
-        assertEquals(fieldName, step.getFieldName());
+        assertEquals(fieldName, step.getField());
     }
 
     @Test
@@ -24,7 +24,7 @@ public class GroupByAggregationStepTest {
         GroupByAggregationStep step = new GroupByAggregationStep(emptyFieldName);
 
         assertEquals(AggregationStepType.GROUP_BY, step.getType());
-        assertEquals(emptyFieldName, step.getFieldName());
+        assertEquals(emptyFieldName, step.getField());
     }
 
     @Test
@@ -32,9 +32,9 @@ public class GroupByAggregationStepTest {
         String fieldName = "testField";
         GroupByAggregationStep step = new GroupByAggregationStep(fieldName);
 
-        assertEquals("testField", step.getFieldName());
+        assertEquals("testField", step.getField());
 
-        step.setFieldName("newField");
-        assertEquals("newField", step.getFieldName());
+        step.setField("newField");
+        assertEquals("newField", step.getField());
     }
 }

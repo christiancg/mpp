@@ -136,7 +136,7 @@ public class OperationProcessorVectorTest {
         final var obj = new JsonObject();
         obj.add("_id", new JsonString(id));
         obj.add("embedding", new JsonVector(vector));
-        save.setObject(obj);
+        save.setDocument(obj);
         assertEquals(OperationStatus.OK, processor.processMessage(save).getStatus());
     }
 
@@ -145,7 +145,7 @@ public class OperationProcessorVectorTest {
         final var obj = new JsonObject();
         obj.add("_id", new JsonString("nofield"));
         obj.add("name", new JsonString("nofield"));
-        save.setObject(obj);
+        save.setDocument(obj);
         assertEquals(OperationStatus.OK, processor.processMessage(save).getStatus());
     }
 
@@ -154,7 +154,7 @@ public class OperationProcessorVectorTest {
         final var obj = new JsonObject();
         obj.add("_id", new JsonString("notvector"));
         obj.add("embedding", new JsonNumber(42));
-        save.setObject(obj);
+        save.setDocument(obj);
         assertEquals(OperationStatus.OK, processor.processMessage(save).getStatus());
     }
 

@@ -1039,7 +1039,7 @@ scan finds, rebuild the indexes from the documents:
 {"type":"REINDEX","project":"shop","collection":"orders"}
 ```
 
-`fieldNames` limits it to some fields, and `"text": true` rebuilds those fields' text indexes
+`fields` limits it to some fields, and `"text": true` rebuilds those fields' text indexes
 ([`REINDEX`](protocol.md#reindex)).
 
 ### A damaged primary-key index

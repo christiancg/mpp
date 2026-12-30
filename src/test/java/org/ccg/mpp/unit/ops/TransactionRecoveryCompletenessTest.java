@@ -75,7 +75,7 @@ public class TransactionRecoveryCompletenessTest {
         final var transaction = new Transaction(UUID.randomUUID(), UUID.randomUUID());
         for (final var id : ids) {
             final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-            request.setObject(document(id));
+            request.setDocument(document(id));
             request.set_id(id);
             TransactionOperationHelper.bufferSave(request, transaction);
         }

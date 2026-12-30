@@ -64,7 +64,7 @@ public class ScanAdmissionTest {
         object.addProperty(Globals.PK_FIELD, id);
         object.addProperty("payload", payload);
         final var request = new SaveRequest(TestGlobals.PROJECT, collName);
-        request.setObject(object);
+        request.setDocument(object);
         request.set_id(id);
         assertNotNull(SaveOperationHelper.executeSave(request));
     }

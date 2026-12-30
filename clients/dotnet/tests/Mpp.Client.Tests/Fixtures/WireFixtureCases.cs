@@ -93,7 +93,7 @@ internal static class WireFixtureCases
         cases["aggregate.raw_steps"] = r => r.Orders.Query()
             .Raw(
                 Document.Of("type", "FILTER", "operator", Document.Of("fieldOperatorType", "EQUALS", "field", "status", "value", "active")),
-                Document.Of("type", "SORT", "fieldName", "createdAt", "ascending", false))
+                Document.Of("type", "SORT", "field", "createdAt", "ascending", false))
             .AnalyzeAsync();
         cases["aggregate.filter_in"] = Filtered(Field("status").In("active", "new"));
         cases["aggregate.filter_not_in"] = Filtered(Field("status").NotIn("closed"));

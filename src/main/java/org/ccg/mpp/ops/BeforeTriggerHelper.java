@@ -42,11 +42,11 @@ public final class BeforeTriggerHelper {
             }
             try (var triggers = BeforeTriggerContext.open(projectName, collName, event, actingUser,
                     SchemaValidationHelper.budgetFor(request))) {
-                final var outcome = triggers.apply(request.getObject(), request.get_id(), OperationType.SAVE);
+                final var outcome = triggers.apply(request.getDocument(), request.get_id(), OperationType.SAVE);
                 if (outcome.isRejected()) {
                     return outcome.rejection();
                 }
-                request.setObject(outcome.document());
+                request.setDocument(outcome.document());
                 return null;
             }
         });
@@ -69,7 +69,7 @@ public final class BeforeTriggerHelper {
             try (var triggers = BulkBeforeTriggers.open(projectName, collName, actingUser,
                     SchemaValidationHelper.budgetFor(request))) {
                 final var primaryKeyIndex = cache.getPkIndexAndLoadIfNecessary(projectName, collName);
-                final var objects = new ArrayList<>(request.getObjects());
+                final var objects = new ArrayList<>(request.getDocuments());
                 for (var i = 0; i < objects.size(); i++) {
                     final var object = objects.get(i);
                     final var id = resolveIdForWrite(object);
@@ -80,7 +80,7 @@ public final class BeforeTriggerHelper {
                     }
                     objects.set(i, outcome.document());
                 }
-                request.setObjects(objects);
+                request.setDocuments(objects);
                 return null;
             }
         });
@@ -126,7 +126,7 @@ public final class BeforeTriggerHelper {
         if (hasConflictingIds(request)) {
             return null;
         }
-        final var id = assignedId(request.getObject(), request.get_id());
+        final var id = assignedId(request.getDocument(), request.get_id());
         request.set_id(id);
         return id;
     }
@@ -151,7 +151,7 @@ public final class BeforeTriggerHelper {
     }
 
     private static boolean hasConflictingIds(SaveRequest request) {
-        final var objectId = idOf(request.getObject());
+        final var objectId = idOf(request.getDocument());
         return request.get_id() != null && objectId != null && !request.get_id().equals(objectId);
     }
 

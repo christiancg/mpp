@@ -89,7 +89,7 @@ public class DeferredWriteApplyTest {
 
     private OperationResponse bulkSave(List<JsonObject> objects) {
         final var request = new BulkSaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObjects(objects);
+        request.setDocuments(objects);
         return processor.processMessage(request);
     }
 
@@ -121,7 +121,7 @@ public class DeferredWriteApplyTest {
         find.set_id("d1");
         final var response = processor.processMessage(find);
         assertEquals(OperationStatus.OK, response.getStatus(), response.getMessage());
-        return ((FindByIdResponse) response).getObject();
+        return ((FindByIdResponse) response).getDocument();
     }
 
     private OperationResponse query(boolean scan, int n) {

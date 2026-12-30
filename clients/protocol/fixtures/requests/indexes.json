@@ -1,16 +1,16 @@
 {
   "area": "indexes",
   "cases": [
-    {"name":"indexes.create_one","request":{"type":"CREATE_INDEX","project":"shop","collection":"orders","fieldName":"email"}},
-    {"name":"indexes.create_many","request":{"type":"CREATE_INDEX","project":"shop","collection":"orders","fieldNames":["email","status"]}},
-    {"name":"indexes.create_compound","request":{"type":"CREATE_INDEX","project":"shop","collection":"orders","fieldName":"tenantId,email"}},
-    {"name":"indexes.create_unique","request":{"type":"CREATE_INDEX","project":"shop","collection":"orders","fieldName":"email","unique":true}},
-    {"name":"indexes.create_unique_compound","request":{"type":"CREATE_INDEX","project":"shop","collection":"orders","fieldName":"tenantId,email","unique":true}},
-    {"name":"indexes.create_text","request":{"type":"CREATE_INDEX","project":"shop","collection":"orders","fieldName":"title","text":true}},
-    {"name":"indexes.drop","request":{"type":"DROP_INDEX","project":"shop","collection":"orders","fieldName":"email"}},
-    {"name":"indexes.drop_text","request":{"type":"DROP_INDEX","project":"shop","collection":"orders","fieldName":"title","text":true}},
+    {"name":"indexes.create_one","request":{"type":"CREATE_INDEX","project":"shop","collection":"orders","field":"email"}},
+    {"name":"indexes.create_many","request":{"type":"CREATE_INDEX","project":"shop","collection":"orders","fields":["email","status"]}},
+    {"name":"indexes.create_compound","request":{"type":"CREATE_INDEX","project":"shop","collection":"orders","field":"tenantId,email"}},
+    {"name":"indexes.create_unique","request":{"type":"CREATE_INDEX","project":"shop","collection":"orders","field":"email","unique":true}},
+    {"name":"indexes.create_unique_compound","request":{"type":"CREATE_INDEX","project":"shop","collection":"orders","field":"tenantId,email","unique":true}},
+    {"name":"indexes.create_text","request":{"type":"CREATE_INDEX","project":"shop","collection":"orders","field":"title","text":true}},
+    {"name":"indexes.drop","request":{"type":"DROP_INDEX","project":"shop","collection":"orders","field":"email"}},
+    {"name":"indexes.drop_text","request":{"type":"DROP_INDEX","project":"shop","collection":"orders","field":"title","text":true}},
     {"name":"indexes.reindex_all","request":{"type":"REINDEX","project":"shop","collection":"orders"}},
-    {"name":"indexes.reindex_fields","request":{"type":"REINDEX","project":"shop","collection":"orders","fieldNames":["email"]}},
+    {"name":"indexes.reindex_fields","request":{"type":"REINDEX","project":"shop","collection":"orders","fields":["email"]}},
     {"name":"indexes.reindex_primary_key","request":{"type":"REINDEX","project":"shop","collection":"orders","primaryKey":true}}
   ]
 }

@@ -97,7 +97,7 @@ public class DebugIT extends ServerIT {
                     .supplyAsync(() -> caller.project("debug_it").procedures().call("target", Document.of("n", 5)));
             final var stopped = events.next(StoppedEvent.class);
             assertEquals("breakpoint", stopped.reason());
-            assertEquals("target", stopped.procedure());
+            assertEquals("target", stopped.procedureName());
             assertEquals(4, stopped.line());
             final var runId = stopped.runId();
             final var trace = session.stackTrace(runId);
@@ -117,7 +117,7 @@ public class DebugIT extends ServerIT {
             assertTrue(session.source(runId, "procedures/lib").source().contains("double"));
             session.control(runId, DebugAction.CONTINUE);
             assertEquals(11, call.get(30, TimeUnit.SECONDS).value());
-            assertEquals("ok", events.next(RunEndedEvent.class).outcome());
+            assertEquals("OK", events.next(RunEndedEvent.class).outcome());
             session.detach();
             assertFalse(session.isActive());
         }

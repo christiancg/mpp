@@ -56,14 +56,14 @@ class FileInfo:
 class FileMoved:
     path: str
     version: str
-    moved: int
+    moved_count: int
 
 
 @dataclass(frozen=True, slots=True)
 class DirectoryCreated:
     path: str
     version: str
-    created: int
+    created_count: int
 
 
 @dataclass(frozen=True, slots=True)

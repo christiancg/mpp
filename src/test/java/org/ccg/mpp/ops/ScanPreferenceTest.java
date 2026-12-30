@@ -61,7 +61,7 @@ public class ScanPreferenceTest {
             objects.add(doc);
         }
         final var bulk = new BulkSaveRequest(TestGlobals.PROJECT, coll);
-        bulk.setObjects(objects);
+        bulk.setDocuments(objects);
         assertEquals(OperationStatus.OK, processor.processMessage(bulk).getStatus());
         for (final var field : List.of("half", "num")) {
             assertEquals(OperationStatus.OK,

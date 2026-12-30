@@ -72,14 +72,14 @@ async def test_list_pages_move_and_recursive_delete(shop: AsyncProject) -> None:
     for index in range(5):
         await files.write(f"/site/page{index}.html", f"<p>{index}</p>")
     made = await files.make_directory("/site/assets/img")
-    assert made.created == 2
+    assert made.created_count == 2
     top = [entry.path async for entry in files.list("/site", limit=2)]
     assert top == ["/site/assets", *(f"/site/page{index}.html" for index in range(5))]
     everything = [entry.path async for entry in files.list("/site", recursive=True, limit=3)]
     assert len(everything) == 7
     assert everything == sorted(everything)
     moved = await files.move("/site", "/www")
-    assert (moved.path, moved.moved) == ("/www", 8)
+    assert (moved.path, moved.moved_count) == ("/www", 8)
     assert await files.read_text("/www/page3.html") == "<p>3</p>"
     with pytest.raises(ConflictError) as not_empty:
         await files.delete("/www")

@@ -87,10 +87,10 @@ public class AggregationPipelineTest {
                 new FilterAggregationStep(
                         new FieldOperator(FieldOperatorType.EQUALS, "field1", new JsonString("value1"))),
                 new MapAggregationStep(List.of(new RemoveFieldMapOperator("field", null))),
-                new GroupByAggregationStep("fieldName"),
+                new GroupByAggregationStep("field"),
                 new JoinAggregationStep("joinCollection", "localField", "remoteField", "asField"),
-                new CountAggregationStep(), new DistinctAggregationStep("fieldName"), new LimitAggregationStep(10),
-                new SkipAggregationStep(5), new SortAggregationStep("fieldName", true));
+                new CountAggregationStep(), new DistinctAggregationStep("field"), new LimitAggregationStep(10),
+                new SkipAggregationStep(5), new SortAggregationStep("field", true));
         request.setPipeline(steps);
 
         List<JsonObject> result = AggregationOperationHelper.processAggregation(request);

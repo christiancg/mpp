@@ -2,7 +2,7 @@ A run the session saw finished.
 
 @param SessionId the session's id
 @param RunId the run
-@param Outcome `ok`, `error` or `cancelled`
+@param Outcome `OK`, `ERROR` or `CANCELLED`
 @param Raw the frame as the server sent it
 
 ## DebugRunEnded(string, string, string, Document)
@@ -14,4 +14,4 @@ Creates the event.
 @param Raw the frame as the server sent it
 
 ## Outcome
-How the run finished: `ok`, `error` or `cancelled`.
+How the run finished: `OK`, `ERROR` or `CANCELLED`.

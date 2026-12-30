@@ -79,7 +79,7 @@ async def test_a_breakpoint_pauses_a_call_that_is_inspected_stepped_into_and_con
     async with await AsyncMppClient.connect(settings_for(server)) as caller:
         call = asyncio.create_task(caller.project("debug_it").procedures().call("quote", {"qty": 3}))
         stopped = await _stopped(inbox)
-        assert (stopped.reason, stopped.procedure, stopped.kind) == ("breakpoint", "quote", "CALL_PROCEDURE")
+        assert (stopped.reason, stopped.procedure_name, stopped.kind) == ("breakpoint", "quote", "CALL_PROCEDURE")
         assert (stopped.module, stopped.line) == ("procedures/quote", CALL_LINE)
         assert stopped.breakpoint_ids == (placed.breakpoints[0].id,)
         run_id = stopped.run_id
@@ -115,7 +115,7 @@ async def test_a_breakpoint_pauses_a_call_that_is_inspected_stepped_into_and_con
         await session.control(run_id, DebugAction.CONTINUE)
         ended = await inbox.next(DebugRunEnded)
         assert isinstance(ended, DebugRunEnded)
-        assert ended.outcome == "ok"
+        assert ended.outcome == "OK"
         assert (await asyncio.wait_for(call, 30)).value == 15
     await session.detach()
     assert not session.is_active

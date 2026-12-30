@@ -32,7 +32,7 @@ import org.mockito.MockedStatic;
 
 public class CommittedOpTriggersOutcomeTest {
     private static final String ACTING_USER = "fence-owner";
-    private static final String OBJECTS_FIELD = "objects";
+    private static final String DOCUMENTS_FIELD = "documents";
     private static final String DELETED_DOCUMENT_FIELD = "deletedDocument";
     private static final String OTHER_COLL = "otherColl";
 
@@ -95,7 +95,7 @@ public class CommittedOpTriggersOutcomeTest {
         final var objects = new JsonArray();
         ids.forEach(id -> objects.add(document(id)));
         final var payload = new JsonObject();
-        payload.add(OBJECTS_FIELD, objects);
+        payload.add(DOCUMENTS_FIELD, objects);
         return op(AdminTransactionEntry.OP_TYPE_BULK_SAVE, payload, ids.toArray(new String[0]));
     }
 
@@ -306,7 +306,7 @@ public class CommittedOpTriggersOutcomeTest {
         objects.add(doc("a"));
         objects.add(doc("b"));
         final var payload = new JsonObject();
-        payload.add(OBJECTS_FIELD, objects);
+        payload.add(DOCUMENTS_FIELD, objects);
         return opIn(TestGlobals.COLL, AdminTransactionEntry.OP_TYPE_BULK_SAVE, payload, "a", "b");
     }
 

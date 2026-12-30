@@ -1,15 +1,9 @@
 package io.github.christiancg.mpp.client.scripting;
 
 public enum TriggerMode {
-    DOCUMENT("document"), BATCH("batch");
-
-    private final String wireName;
-
-    TriggerMode(String wireName) {
-        this.wireName = wireName;
-    }
+    DOCUMENT, BATCH;
 
     public String wireName() {
-        return wireName;
+        return name();
     }
 }

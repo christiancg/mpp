@@ -28,7 +28,7 @@ public final class SavePatch {
 
     static SaveRequest saveOf(SaveRequest request, BulkSaveRequest merged) {
         final var save = new SaveRequest(request.getProjectName(), request.getCollectionName());
-        save.setObject(merged.getObjects().getFirst());
+        save.setDocument(merged.getDocuments().getFirst());
         save.setTriggerDepth(request.getTriggerDepth());
         save.setBackgroundFollowOn(request.isBackgroundFollowOn());
         return save;
@@ -40,7 +40,7 @@ public final class SavePatch {
 
     public static BulkSaveRequest bulkSaveOf(SaveRequest request, List<JsonObject> mergedDocuments) {
         final var bulk = new BulkSaveRequest(request.getProjectName(), request.getCollectionName());
-        bulk.setObjects(mergedDocuments);
+        bulk.setDocuments(mergedDocuments);
         bulk.setTriggerDepth(request.getTriggerDepth());
         bulk.setBackgroundFollowOn(request.isBackgroundFollowOn());
         return bulk;

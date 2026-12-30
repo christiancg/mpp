@@ -8,6 +8,8 @@ import type { Output } from "./output.js";
 export const SCRIPT_TYPES_SOURCES_GLOB =
     "**/{procedures/*.js,entrypoints/*.json,middlewares/*.json,schedules/*.json,collections/*/triggers/*.json,resources/*.json,resources/*.js}";
 const DEBOUNCE_MS = 300;
+const TYPESCRIPT_EXTENSION = "vscode.typescript-language-features";
+const TYPESCRIPT_PLUGIN = "mpp-typescript-plugin";
 const TYPED_BY: ReadonlySet<ItemKind> = new Set([
     ItemKind.PROCEDURE,
     ItemKind.ENTRYPOINT,
@@ -18,11 +20,16 @@ const TYPED_BY: ReadonlySet<ItemKind> = new Set([
     ItemKind.SERVICE_SOURCE,
 ]);
 
+interface TypeScriptExtension {
+    getAPI(version: 0): { configurePlugin(plugin: string, configuration: object): void } | undefined;
+}
+
 export class ScriptTypes implements vscode.Disposable {
     readonly #mirrors: Mirrors;
     readonly #output: Output;
     readonly #pending = new Map<string, NodeJS.Timeout>();
     readonly #disposables: vscode.Disposable[];
+    #revision = 0;
 
     constructor(mirrors: Mirrors, output: Output) {
         this.#mirrors = mirrors;
@@ -70,11 +77,20 @@ export class ScriptTypes implements vscode.Disposable {
         clearTimeout(this.#pending.get(mirror.root));
         const timer = setTimeout(() => {
             this.#pending.delete(mirror.root);
-            Promise.all([writeArgsTypes(mirror.root), writeResourceTypes(mirror.root)]).catch((failure: unknown) => {
+            this.#write(mirror).catch((failure: unknown) => {
                 this.#output.fail("Typing scripts", failure);
             });
         }, DEBOUNCE_MS);
         this.#pending.set(mirror.root, timer);
+    }
+
+    async #write(mirror: Mirror): Promise<void> {
+        await Promise.all([writeArgsTypes(mirror.root), writeResourceTypes(mirror.root)]);
+        const typescript = vscode.extensions.getExtension<TypeScriptExtension>(TYPESCRIPT_EXTENSION);
+        if (typescript?.isActive === true) {
+            this.#revision += 1;
+            typescript.exports.getAPI(0)?.configurePlugin(TYPESCRIPT_PLUGIN, { revision: this.#revision });
+        }
     }
 
     dispose(): void {

@@ -168,11 +168,11 @@ describe("file metadata", () => {
     test("delete, move and makeDirectory send their defaults and decode their replies", async () => {
         const { channel, files } = setup((request) =>
             request.type === "DELETE_FILE"
-                ? { deleted: 3 }
+                ? { deletedCount: 3 }
                 : request.type === "MOVE_FILE"
-                  ? { path: "/b", version: "2", moved: 1 }
+                  ? { path: "/b", version: "2", movedCount: 1 }
                   : request.type === "MAKE_DIRECTORY"
-                    ? { path: "/d", version: "1", created: 2 }
+                    ? { path: "/d", version: "1", createdCount: 2 }
                     : {},
         );
         expect(await files.delete("/a")).toBe(3);
@@ -180,7 +180,7 @@ describe("file metadata", () => {
         expect(await files.move("/a", "/b", { overwrite: true, createParents: false })).toEqual({
             path: "/b",
             version: "2",
-            moved: 1,
+            movedCount: 1,
         });
         expect(channel.last()).toEqual({
             type: "MOVE_FILE",
@@ -190,12 +190,12 @@ describe("file metadata", () => {
             overwrite: true,
             createParents: false,
         });
-        expect(await files.makeDirectory("/d")).toEqual({ path: "/d", version: "1", created: 2 });
+        expect(await files.makeDirectory("/d")).toEqual({ path: "/d", version: "1", createdCount: 2 });
         expect(channel.last()).toEqual({ type: "MAKE_DIRECTORY", project: "shop", path: "/d", recursive: true });
         const { files: sparse } = setup(() => ({}));
         expect(await sparse.delete("/a", { recursive: true })).toBe(0);
-        expect(await sparse.move("/a", "/b")).toEqual({ path: "", version: "", moved: 0 });
-        expect(await sparse.makeDirectory("/d")).toEqual({ path: "", version: "", created: 0 });
+        expect(await sparse.move("/a", "/b")).toEqual({ path: "", version: "", movedCount: 0 });
+        expect(await sparse.makeDirectory("/d")).toEqual({ path: "", version: "", createdCount: 0 });
     });
 });
 
@@ -224,7 +224,7 @@ describe("the file reply fixtures", () => {
         expect((await listed.next()).value).toMatchObject({ path: "/public/index.html", kind: "FILE", size: 11 });
         await listed.return();
         expect(await files.delete("/public", { recursive: true })).toBe(2);
-        expect(await files.move("/public", "/www")).toEqual({ path: "/www", version, moved: 2 });
-        expect(await files.makeDirectory("/assets/img")).toEqual({ path: "/assets/img", version, created: 2 });
+        expect(await files.move("/public", "/www")).toEqual({ path: "/www", version, movedCount: 2 });
+        expect(await files.makeDirectory("/assets/img")).toEqual({ path: "/assets/img", version, createdCount: 2 });
     });
 });

@@ -52,7 +52,7 @@ public class OperationProcessorAdminTest {
         final var obj = new JsonObject();
         obj.add("_id", new JsonString("a1"));
         obj.add("status", new JsonString("active"));
-        saveRequest.setObject(obj);
+        saveRequest.setDocument(obj);
         processor.processMessage(saveRequest);
         // Index creation is synchronous, so the index is available to the next aggregation.
         processor.processMessage(new CreateIndexRequest(TestGlobals.PROJECT, coll, "status"));
@@ -79,7 +79,7 @@ public class OperationProcessorAdminTest {
         final var obj = new JsonObject();
         obj.add("_id", new JsonString("a1"));
         obj.add("notIndexed", new JsonString("v"));
-        saveRequest.setObject(obj);
+        saveRequest.setDocument(obj);
         processor.processMessage(saveRequest);
 
         final var aggregateRequest = new AggregateRequest(TestGlobals.PROJECT, coll);
@@ -100,7 +100,7 @@ public class OperationProcessorAdminTest {
         SaveRequest saveRequest = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         var obj = new JsonObject();
         obj.add(Globals.PK_FIELD, new JsonString("usage-id-2"));
-        saveRequest.setObject(obj);
+        saveRequest.setDocument(obj);
         processor.processMessage(saveRequest);
         final var mm = IocContainer.get(org.ccg.mpp.cache.MemoryManagement.class);
         final var before = mm.getCounter(org.ccg.mpp.cache.AccessKind.PK_INDEX, TestGlobals.PROJECT, TestGlobals.COLL,

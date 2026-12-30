@@ -76,8 +76,8 @@ public class SecretRedactionTest {
     @BeforeEach
     void reset() throws Exception {
         ResourceFixtures.clear(PROJECT);
-        assertInstanceOf(SaveResourceResponse.class, save(PROJECT, "stripeKey", "secret", "\"sk_live_12345\""));
-        assertInstanceOf(SaveResourceResponse.class, save(PROJECT, "dbLogin", "secret",
+        assertInstanceOf(SaveResourceResponse.class, save(PROJECT, "stripeKey", "SECRET", "\"sk_live_12345\""));
+        assertInstanceOf(SaveResourceResponse.class, save(PROJECT, "dbLogin", "SECRET",
                 "{\"user\":\"abc\",\"password\":\"hunter22\",\"pins\":[\"98765\"]}"));
     }
 
@@ -137,7 +137,7 @@ public class SecretRedactionTest {
 
     @Test
     public void test_a_number_secret_is_masked_once_it_is_read_as_text() {
-        assertInstanceOf(SaveResourceResponse.class, save(PROJECT, "pin", "secret", "98761234"));
+        assertInstanceOf(SaveResourceResponse.class, save(PROJECT, "pin", "SECRET", "98761234"));
         final var result = run("""
                 import resources from 'resources';
                 const pin = resources.get('pin');

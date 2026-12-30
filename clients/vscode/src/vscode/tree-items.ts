@@ -46,9 +46,9 @@ const ICON_BY_KIND: Readonly<Record<ItemKind, string>> = {
 };
 
 const ICON_BY_RESOURCE_KIND: Readonly<Record<string, string>> = {
-    config: "settings",
-    secret: "lock",
-    service: "server-process",
+    CONFIG: "settings",
+    SECRET: "lock",
+    SERVICE: "server-process",
 };
 
 const SERVER_OWNED = ["version", "definer", "updatedBy", "updatedAt", "createdAt", "url", "disabledReason"];
@@ -72,15 +72,15 @@ function hoverOf(kind: ItemKind, info: Document | undefined): vscode.MarkdownStr
 function resourceTreeItem(node: Extract<TreeNode, { type: "item" }>, tree: vscode.TreeItem): vscode.TreeItem {
     const kind = typeof node.info?.kind === "string" ? node.info.kind : "";
     tree.iconPath = new vscode.ThemeIcon(ICON_BY_RESOURCE_KIND[kind] ?? ICON_BY_KIND[node.item.kind]);
-    tree.contextValue = `item.resource.${kind}`;
+    tree.contextValue = `item.resource.${kind.toLowerCase()}`;
     const state = node.info === undefined ? undefined : resourceState(node.info);
     if (state !== undefined) {
         tree.description = state;
     }
-    if (kind === "secret") {
+    if (kind === "SECRET") {
         return tree;
     }
-    const opened = kind === "service" ? (companionOf(node.item) ?? node.item) : node.item;
+    const opened = kind === "SERVICE" ? (companionOf(node.item) ?? node.item) : node.item;
     tree.command = {
         command: "vscode.open",
         title: "Open",
@@ -125,7 +125,7 @@ function groupContext(node: Extract<TreeNode, { type: "group" }>): string {
 function indexTreeItem(node: Extract<TreeNode, { type: "index" }>): vscode.TreeItem {
     const kind = indexKindOf(node.index);
     const icon = node.index.text ? "whole-word" : node.index.unique ? "lock" : "symbol-key";
-    return Object.assign(new vscode.TreeItem(node.index.fieldName, vscode.TreeItemCollapsibleState.None), {
+    return Object.assign(new vscode.TreeItem(node.index.field, vscode.TreeItemCollapsibleState.None), {
         contextValue: "index",
         description: kind === "index" ? undefined : kind,
         tooltip: `${kind} on ${node.collection}`,

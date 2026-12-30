@@ -23,8 +23,8 @@ internal static class Descriptors
         row.GetString("collection"),
         List(row, "events"),
         Text(row, "procedureName"),
-        row.GetString("timing") ?? "after",
-        row.GetString("mode") ?? "document",
+        row.GetString("timing") ?? "AFTER",
+        row.GetString("mode") ?? "DOCUMENT",
         Whole(row, "timeoutMs"),
         row.GetBoolean("enabled") ?? true,
         Whole(row, "version"),
@@ -134,7 +134,7 @@ internal static class Descriptors
         row);
 
     public static TransactionInfo Transaction(Document row) => new(
-        Text(row, "dtxId"),
+        Text(row, "transactionId"),
         row.GetString("coordinator"),
         row.GetBoolean("coordinatorReachable") ?? false,
         List(row, "participants"),
@@ -157,7 +157,7 @@ internal static class Descriptors
         row.GetString("project"),
         row.GetString("collection"),
         row.GetString("trigger"),
-        row.GetString("procedure"),
+        row.GetString("procedureName"),
         row.GetString("event"),
         Whole(row, "attempts"),
         row.GetString("lastError"),

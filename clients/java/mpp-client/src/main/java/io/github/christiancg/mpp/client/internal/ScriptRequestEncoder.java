@@ -211,8 +211,9 @@ public final class ScriptRequestEncoder {
         return RequestEncoder.of(Operation.LIST_TRANSACTIONS);
     }
 
-    public ObjectNode resolveTransaction(String dtxId, TransactionDecision decision) {
-        return RequestEncoder.of(Operation.RESOLVE_TRANSACTION).put("dtxId", dtxId).put(DECISION, decision.wireName());
+    public ObjectNode resolveTransaction(String transactionId, TransactionDecision decision) {
+        return RequestEncoder.of(Operation.RESOLVE_TRANSACTION).put("transactionId", transactionId).put(DECISION,
+                decision.wireName());
     }
 
     public ObjectNode createUser(String username, String password) {

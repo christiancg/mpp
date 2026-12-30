@@ -244,8 +244,8 @@ export class ScriptRequestEncoder {
         return request("LIST_TRANSACTIONS");
     }
 
-    resolveTransaction(dtxId: string, decision: TransactionDecision): JsonObject {
-        return { ...request("RESOLVE_TRANSACTION"), dtxId, decision };
+    resolveTransaction(transactionId: string, decision: TransactionDecision): JsonObject {
+        return { ...request("RESOLVE_TRANSACTION"), transactionId, decision };
     }
 
     createUser(username: string, password: string, granted: Permissions | undefined): JsonObject {

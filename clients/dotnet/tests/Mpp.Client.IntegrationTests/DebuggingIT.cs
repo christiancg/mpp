@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Channels;
 using System.Threading.Tasks;
@@ -43,9 +44,11 @@ public sealed class DebuggingIT(DebuggingIT.Server fixture) : IClassFixture<Debu
         Assert.Equal(("procedures/checkout", 4), (top.Module, top.Line));
         var scopes = await session.ScopesAsync(runId, top.Id);
         Assert.NotEmpty(scopes);
-        var variables = (await Task.WhenAll(scopes.Select(scope => session.VariablesAsync(runId, scope.VariablesReference))))
-            .SelectMany(list => list)
-            .ToList();
+        var variables = new List<DebugVariable>();
+        foreach (var scope in scopes)
+        {
+            variables.AddRange(await session.VariablesAsync(runId, scope.VariablesReference));
+        }
         var order = variables.Single(variable => variable.Name == "order");
         Assert.NotEqual(0, order.VariablesReference);
         var fields = await session.VariablesAsync(runId, order.VariablesReference);
@@ -63,7 +66,7 @@ public sealed class DebuggingIT(DebuggingIT.Server fixture) : IClassFixture<Debu
 
         await session.ControlAsync(runId, DebugAction.Continue);
         Assert.Equal(7.5, (await call.WaitAsync(TimeSpan.FromSeconds(30))).Value);
-        Assert.Equal("ok", (await NextAsync<DebugRunEnded>(events.Reader)).Outcome);
+        Assert.Equal("OK", (await NextAsync<DebugRunEnded>(events.Reader)).Outcome);
         var stale = await Assert.ThrowsAsync<ConflictException>(() => session.StackTraceAsync(runId));
         Assert.True(stale.HasCode(ErrorCode.DebugRunNotPaused));
 

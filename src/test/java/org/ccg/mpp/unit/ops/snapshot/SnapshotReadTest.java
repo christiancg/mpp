@@ -114,7 +114,7 @@ public class SnapshotReadTest {
             if (page.isDone()) {
                 break;
             }
-            afterId = page.getLastId();
+            afterId = page.getNext();
         }
 
         assertEquals(expected, seen);
@@ -128,7 +128,7 @@ public class SnapshotReadTest {
         final var first = support.page(snapshotId, SnapshotTestSupport.COLL, null, 2);
 
         assertFalse(first.isDone());
-        final var second = support.page(snapshotId, SnapshotTestSupport.COLL, first.getLastId(), 2);
+        final var second = support.page(snapshotId, SnapshotTestSupport.COLL, first.getNext(), 2);
         assertEquals(List.of("d2=2"), support.summaries(second.getResults()));
         assertTrue(second.isDone());
     }
@@ -144,8 +144,8 @@ public class SnapshotReadTest {
 
         assertTrue(first.getResults().isEmpty());
         assertFalse(first.isDone());
-        assertEquals("a2", first.getLastId());
-        final var second = support.page(snapshotId, SnapshotTestSupport.COLL, first.getLastId(), 2);
+        assertEquals("a2", first.getNext());
+        final var second = support.page(snapshotId, SnapshotTestSupport.COLL, first.getNext(), 2);
         assertEquals(List.of("d0=0"), support.summaries(second.getResults()));
         assertTrue(second.isDone());
     }

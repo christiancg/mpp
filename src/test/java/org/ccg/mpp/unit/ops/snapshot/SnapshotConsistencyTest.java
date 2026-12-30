@@ -56,7 +56,7 @@ public class SnapshotConsistencyTest {
         for (final var coll : List.of(SnapshotTestSupport.COLL, SnapshotTestSupport.OTHER)) {
             final var saved = onTransactionThread(writer,
                     "{\"type\":\"SAVE\",\"project\":\"" + SnapshotTestSupport.PROJECT + "\",\"collection\":\"" + coll
-                            + "\",\"object\":{\"_id\":\"tx\"," + "\"v\":\"committed\"}}");
+                            + "\",\"document\":{\"_id\":\"tx\"," + "\"v\":\"committed\"}}");
             assertEquals(OperationStatus.OK, saved.getStatus(), saved.getMessage());
         }
         return writer;

@@ -50,7 +50,7 @@ public class SaveFieldChangeBufferTest {
         for (final var id : new String[]{"a", "b"}) {
             assertEquals(OperationStatus.OK, processor
                     .processMessage(
-                            RequestParser.parseRequest(saveMessage("'object':{'_id':'" + id + "','n':1,'t':'x'}")))
+                            RequestParser.parseRequest(saveMessage("'document':{'_id':'" + id + "','n':1,'t':'x'}")))
                     .getStatus());
         }
         clientId = clientTracker.registerForwardedClient(WRITER);
@@ -79,7 +79,7 @@ public class SaveFieldChangeBufferTest {
     private double committed(String id) {
         final var request = new FindByIdRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         request.set_id(id);
-        return assertInstanceOf(FindByIdResponse.class, processor.processMessage(request)).getObject().get("n")
+        return assertInstanceOf(FindByIdResponse.class, processor.processMessage(request)).getDocument().get("n")
                 .asJsonNumber().doubleValue();
     }
 
@@ -113,7 +113,7 @@ public class SaveFieldChangeBufferTest {
 
     @Test
     public void test_an_id_saved_or_deleted_earlier_in_the_transaction() {
-        assertEquals(OperationStatus.OK, inTransaction("'object':{'_id':'new','n':5}").getStatus());
+        assertEquals(OperationStatus.OK, inTransaction("'document':{'_id':'new','n':5}").getStatus());
         assertEquals(1, updated(inTransaction("'_id':'new'," + increment("n", 1))));
         final var delete = new DeleteRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         delete.set_id("b");
@@ -136,9 +136,9 @@ public class SaveFieldChangeBufferTest {
         assertEquals(0, bufferedOperations());
 
         TestUtils.setPrivateField(configuration, "updateMaxMatches", 1);
-        assertEquals(ErrorCode.UPDATE_MATCHES_TOO_MANY.getCode(),
+        assertEquals(ErrorCode.TOO_MANY_UPDATE_MATCHES.getCode(),
                 inTransaction("'condition':" + compare("n", "EQUALS", "1") + "," + increment("n", 1)).getErrorCode());
-        final var thrown = inTransaction("'_id':'a','set':[{'fieldName':'n','operator':{'type':'SCRIPT',"
+        final var thrown = inTransaction("'_id':'a','set':[{'field':'n','operator':{'type':'SCRIPT',"
                 + "'script':'export default d => { throw new Error(1); }'}}]");
         assertEquals(ErrorCode.SCRIPT_FAILED.getCode(), thrown.getErrorCode());
         assertEquals(0, bufferedOperations());

@@ -4,7 +4,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -217,7 +216,7 @@ final class ServiceInstance {
         lock.lock();
         try {
             final var instance = new JsonObject();
-            instance.add("state", new JsonString(state.name().toLowerCase(Locale.ROOT)));
+            instance.add("state", new JsonString(state.name()));
             instance.add("startedAt", startedAt == 0 ? JsonNull.INSTANCE : new JsonNumber(startedAt));
             instance.add("pendingCalls", new JsonNumber(outstanding()));
             instance.add("lastError", lastError == null ? JsonNull.INSTANCE : new JsonString(lastError));

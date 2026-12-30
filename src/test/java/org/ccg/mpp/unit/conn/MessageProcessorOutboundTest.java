@@ -46,7 +46,7 @@ public class MessageProcessorOutboundTest {
                 .exchange("{\"type\":\"AUTHENTICATE\",\"username\":\"" + ADMIN + "\",\"password\":\"password123\"}")
                 .contains("\"OK\""));
         assertTrue(connection.exchange("{\"type\":\"SAVE\",\"project\":\"" + TestGlobals.PROJECT
-                + "\",\"collection\":\"" + TestGlobals.COLL + "\",\"object\":{\"_id\":\"bulky\",\"blob\":\""
+                + "\",\"collection\":\"" + TestGlobals.COLL + "\",\"document\":{\"_id\":\"bulky\",\"blob\":\""
                 + "b".repeat(Globals.INLINE_FRAME_MAX_BYTES) + "\"}}").contains("\"OK\""));
     }
 
@@ -96,8 +96,9 @@ public class MessageProcessorOutboundTest {
 
     private void openTransactionWithOneWrite() throws InterruptedException {
         assertTrue(connection.exchange("{\"type\":\"START_TRANSACTION\"}").contains("\"OK\""));
-        assertTrue(connection.exchange("{\"type\":\"SAVE\",\"project\":\"" + TestGlobals.PROJECT
-                + "\",\"collection\":\"" + TestGlobals.COLL + "\",\"object\":{\"_id\":\"held\"}}").contains("\"OK\""));
+        assertTrue(
+                connection.exchange("{\"type\":\"SAVE\",\"project\":\"" + TestGlobals.PROJECT + "\",\"collection\":\""
+                        + TestGlobals.COLL + "\",\"document\":{\"_id\":\"held\"}}").contains("\"OK\""));
         assertFalse(collectionIsWritable());
     }
 

@@ -67,11 +67,11 @@ export class PipelineEncoder {
     assignment(assignment: FieldAssignment): JsonObject {
         switch (assignment.kind) {
             case "value":
-                return { fieldName: assignment.field, value: this.value(assignment.value, assignment.field) };
+                return { field: assignment.field, value: this.value(assignment.value, assignment.field) };
             case "copy":
-                return { fieldName: assignment.field, fromField: assignment.fromField };
+                return { field: assignment.field, fromField: assignment.fromField };
             case "operation":
-                return { fieldName: assignment.field, operator: this.#midOperation(assignment.operation) };
+                return { field: assignment.field, operator: this.#midOperation(assignment.operation) };
         }
     }
 
@@ -85,7 +85,7 @@ export class PipelineEncoder {
                     operators: step.operations.map((operation) => this.#mapOperation(operation)),
                 };
             case "GROUP_BY":
-                return { type: step.type, fieldName: step.field };
+                return { type: step.type, field: step.field };
             case "JOIN":
                 return {
                     type: step.type,
@@ -97,13 +97,13 @@ export class PipelineEncoder {
             case "COUNT":
                 return { type: step.type };
             case "DISTINCT":
-                return step.field === undefined ? { type: step.type } : { type: step.type, fieldName: step.field };
+                return step.field === undefined ? { type: step.type } : { type: step.type, field: step.field };
             case "LIMIT":
                 return { type: step.type, limit: step.limit };
             case "SKIP":
                 return { type: step.type, skip: step.skip };
             case "SORT":
-                return { type: step.type, fieldName: step.field, ascending: step.ascending };
+                return { type: step.type, field: step.field, ascending: step.ascending };
             case "REDUCE":
                 return {
                     type: step.type,
@@ -126,7 +126,7 @@ export class PipelineEncoder {
 
     #mapOperation(operation: MapOperation): JsonObject {
         return {
-            fieldName: operation.field,
+            field: operation.field,
             ...(operation.operation === undefined ? {} : { operator: this.#midOperation(operation.operation) }),
             ...(operation.condition === undefined ? {} : { condition: this.filter(operation.condition) }),
         };
@@ -144,7 +144,7 @@ export class PipelineEncoder {
             case "cast":
                 return {
                     type: "CAST",
-                    fieldName: operation.field,
+                    field: operation.field,
                     toType: operation.type,
                     ...(operation.customType === undefined ? {} : { customTypeName: operation.customType }),
                 };

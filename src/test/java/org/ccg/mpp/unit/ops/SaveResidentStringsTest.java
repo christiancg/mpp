@@ -78,7 +78,7 @@ public class SaveResidentStringsTest {
 
     private void save(String id, int version) throws Exception {
         final var request = new SaveRequest(fresh(TestGlobals.PROJECT), fresh(TestGlobals.COLL));
-        request.setObject(document(id, version));
+        request.setDocument(document(id, version));
         locks.lock(TestGlobals.PROJECT, TestGlobals.COLL);
         try {
             SaveOperationHelper.executeSave(request);
@@ -89,7 +89,7 @@ public class SaveResidentStringsTest {
 
     private void bulkSave(String... ids) throws Exception {
         final var request = new BulkSaveRequest(fresh(TestGlobals.PROJECT), fresh(TestGlobals.COLL));
-        request.setObjects(java.util.Arrays.stream(ids).map(id -> document(id, 2)).toList());
+        request.setDocuments(java.util.Arrays.stream(ids).map(id -> document(id, 2)).toList());
         locks.lock(TestGlobals.PROJECT, TestGlobals.COLL);
         try {
             SaveOperationHelper.executeBulkSave(request);
@@ -165,7 +165,7 @@ public class SaveResidentStringsTest {
         save(fresh("versioned"), 1);
         final var resident = rowOf("versioned").getValue();
         final var request = new SaveRequest(fresh(TestGlobals.PROJECT), fresh(TestGlobals.COLL));
-        request.setObject(document(fresh("versioned"), 2));
+        request.setDocument(document(fresh("versioned"), 2));
 
         locks.lock(TestGlobals.PROJECT, TestGlobals.COLL);
         try {
@@ -183,7 +183,7 @@ public class SaveResidentStringsTest {
         bulkSave(fresh("replicated"));
         final var resident = rowOf("replicated").getValue();
         final var request = new BulkSaveRequest(fresh(TestGlobals.PROJECT), fresh(TestGlobals.COLL));
-        request.setObjects(List.of(document(fresh("replicated"), 3)));
+        request.setDocuments(List.of(document(fresh("replicated"), 3)));
 
         locks.lock(TestGlobals.PROJECT, TestGlobals.COLL);
         try {
@@ -204,7 +204,7 @@ public class SaveResidentStringsTest {
         reshaped.addProperty("added", "new member");
         reshaped.remove("version");
         final var request = new SaveRequest(fresh(TestGlobals.PROJECT), fresh(TestGlobals.COLL));
-        request.setObject(reshaped);
+        request.setDocument(reshaped);
 
         locks.lock(TestGlobals.PROJECT, TestGlobals.COLL);
         try {

@@ -51,7 +51,7 @@ public class LargeNumberRoundTripIntegrationTest {
         final var object = new JsonObject();
         object.add("_id", new JsonString(id));
         object.add("amount", new JsonNumber(amount));
-        request.setObject(object);
+        request.setDocument(object);
         assertEquals(OperationStatus.OK, processor.processMessage(request).getStatus());
     }
 
@@ -91,7 +91,7 @@ public class LargeNumberRoundTripIntegrationTest {
         request.set_id(id);
         final var response = (FindByIdResponse) processor.processMessage(request);
         assertEquals(OperationStatus.OK, response.getStatus());
-        return response.getObject().get("amount").asJsonNumber().getValue().doubleValue();
+        return response.getDocument().get("amount").asJsonNumber().getValue().doubleValue();
     }
 
     private int matches(double amount) {

@@ -112,7 +112,7 @@ public class TriggerStartupReplayTest {
         TransactionOperationHelper.start(clientId);
         final var transaction = clientTracker.getActiveTransaction(clientId);
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObject(document(id));
+        request.setDocument(document(id));
         request.set_id(id);
         TransactionOperationHelper.bufferSave(request, transaction);
         TransactionRecordCalls.persistBufferedOps(transaction);
@@ -202,7 +202,7 @@ public class TriggerStartupReplayTest {
     @Test
     public void test_record_without_tx_id_is_recovered_as_before() throws Exception {
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObject(document("standalone"));
+        request.setDocument(document("standalone"));
         request.set_id("standalone");
         processor.processMessage(request);
         final var standaloneRuns = pendingRunIds();

@@ -30,8 +30,8 @@ const BROKEN: Readonly<Record<string, string>> = {
     "mounts/site.json": '{"pathPrefix": "/", "directory": "/public", "colour": 1}',
     "schedules/nightly.json": `{"procedureName": "${PROCEDURE}", "intervalMs": 1000, "colour": 1}`,
     [TRIGGER]: `{"procedureName": "${PROCEDURE}", "events": ["CREATED"], "colour": 1}`,
-    "resources/flags.json": '{"kind": "config", "value": true, "colour": 1}',
-    "collections/orders/indexes.json": '[{"fieldName": "sku", "colour": 1}]',
+    "resources/flags.json": '{"kind": "CONFIG", "value": true, "colour": 1}',
+    "collections/orders/indexes.json": '[{"field": "sku", "colour": 1}]',
 };
 
 function mirrored(path: string): vscode.Uri {
@@ -243,7 +243,7 @@ suite("JSON guidance", () => {
     test("hover describes a field, in the mirror and in a trigger opened from the server", async () => {
         const description = docOf("trigger", "timing") ?? "";
         const editor = await show(mirrored(TRIGGER));
-        await replaceText(editor, `{"procedureName": "${PROCEDURE}", "events": ["CREATED"], "timing": "after"}`);
+        await replaceText(editor, `{"procedureName": "${PROCEDURE}", "events": ["CREATED"], "timing": "AFTER"}`);
         await hoverAt(editor.document.uri, "timing", description);
         await revert();
         await show(remote(TRIGGER));

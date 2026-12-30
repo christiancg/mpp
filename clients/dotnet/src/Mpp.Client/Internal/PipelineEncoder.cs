@@ -101,7 +101,7 @@ internal sealed class PipelineEncoder(TimeZoneInfo? temporalZone)
     {
         FilterStep filter => Typed("FILTER", ("operator", Filter(filter.Filter))),
         MapStep map => Typed("MAP", ("operators", new JsonArray([.. map.Operations.Select(MapOperation)]))),
-        GroupByStep groupBy => Typed("GROUP_BY", ("fieldName", groupBy.Field)),
+        GroupByStep groupBy => Typed("GROUP_BY", ("field", groupBy.Field)),
         JoinStep join => Typed(
             "JOIN",
             ("joinCollection", join.Collection),
@@ -110,10 +110,10 @@ internal sealed class PipelineEncoder(TimeZoneInfo? temporalZone)
             ("asField", join.AsField)),
         CountStep => Typed("COUNT"),
         DistinctStep { Field: null } => Typed("DISTINCT"),
-        DistinctStep distinct => Typed("DISTINCT", ("fieldName", distinct.Field)),
+        DistinctStep distinct => Typed("DISTINCT", ("field", distinct.Field)),
         LimitStep limit => Typed("LIMIT", ("limit", limit.Limit)),
         SkipStep skip => Typed("SKIP", ("skip", skip.Skip)),
-        SortStep sort => Typed("SORT", ("fieldName", sort.Field), ("ascending", sort.Ascending)),
+        SortStep sort => Typed("SORT", ("field", sort.Field), ("ascending", sort.Ascending)),
         ReduceStep reduce => Reduce(reduce),
         RawStep raw => (JsonObject)raw.Step.Node.DeepClone(),
         _ => throw new ArgumentException($"unknown step {step.GetType().Name}", nameof(step)),
@@ -135,7 +135,7 @@ internal sealed class PipelineEncoder(TimeZoneInfo? temporalZone)
 
     private JsonObject MapOperation(MapOperation operation)
     {
-        var encoded = new JsonObject { ["fieldName"] = operation.Field };
+        var encoded = new JsonObject { ["field"] = operation.Field };
         if (operation.Operation is not null)
         {
             encoded["operator"] = MidOperation(operation.Operation);
@@ -169,7 +169,7 @@ internal sealed class PipelineEncoder(TimeZoneInfo? temporalZone)
         var encoded = new JsonObject
         {
             ["type"] = "CAST",
-            ["fieldName"] = cast.Field,
+            ["field"] = cast.Field,
             ["toType"] = WireNames.Upper(cast.Type.ToString()),
         };
         if (cast.CustomType is { } customType)

@@ -67,7 +67,7 @@ public class IndexHelperDropRaceTest {
         object.add(Globals.PK_FIELD, new JsonString(ID));
         object.add(FIELD, new JsonString("value"));
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObject(object);
+        request.setDocument(object);
         request.set_id(ID);
         SaveOperationHelper.executeSave(request);
         IndexHelper.createIndex(TestGlobals.PROJECT, TestGlobals.COLL, FIELD);

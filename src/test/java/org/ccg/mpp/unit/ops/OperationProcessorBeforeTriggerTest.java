@@ -102,7 +102,7 @@ public class OperationProcessorBeforeTriggerTest {
 
     private org.ccg.mpp.ops.resp.OperationResponse save(String id) {
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObject(document(id));
+        request.setDocument(document(id));
         request.set_id(id);
         return processor.processMessage(request);
     }
@@ -111,7 +111,7 @@ public class OperationProcessorBeforeTriggerTest {
         final var request = new FindByIdRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         request.set_id(id);
         final var response = processor.processMessage(request);
-        return response instanceof FindByIdResponse found ? found.getObject() : null;
+        return response instanceof FindByIdResponse found ? found.getDocument() : null;
     }
 
     @Test
@@ -181,7 +181,7 @@ public class OperationProcessorBeforeTriggerTest {
         installBeforeTrigger("veto", "veto", "export default (d) => { throw new Error('triggered'); };",
                 EventType.CREATED, EventType.UPDATED);
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObject(document("taken"));
+        request.setDocument(document("taken"));
         request.set_id("taken");
         request.setFailOnUpdate(true);
 
@@ -197,7 +197,7 @@ public class OperationProcessorBeforeTriggerTest {
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         final var object = document("s4");
         object.add("qty", new JsonNumber(1));
-        request.setObject(object);
+        request.setDocument(object);
         request.set_id("s4");
         assertEquals(OperationStatus.OK, processor.processMessage(request).getStatus());
         assertNotNull(find("s4"));
@@ -218,7 +218,7 @@ public class OperationProcessorBeforeTriggerTest {
         installBeforeTrigger("calc", "calc", "export default (d) => ({ ...d, total: d.qty * d.price });",
                 EventType.CREATED, EventType.UPDATED);
         final var request = new BulkSaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObjects(List.of(document("b1"), document("b2")));
+        request.setDocuments(List.of(document("b1"), document("b2")));
         assertEquals(OperationStatus.OK, processor.processMessage(request).getStatus());
         assertEquals(20.0, Objects.requireNonNull(find("b1")).get("total").asJsonNumber().getValue().doubleValue());
         assertEquals(20.0, Objects.requireNonNull(find("b2")).get("total").asJsonNumber().getValue().doubleValue());
@@ -230,7 +230,7 @@ public class OperationProcessorBeforeTriggerTest {
                 "export default (d) => { if (d._id === 'b4') { throw new Error('no'); } };", EventType.CREATED,
                 EventType.UPDATED);
         final var request = new BulkSaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObjects(List.of(document("b3"), document("b4"), document("b5")));
+        request.setDocuments(List.of(document("b3"), document("b4"), document("b5")));
         assertEquals(ErrorCode.BEFORE_TRIGGER_REJECTED.getCode(), processor.processMessage(request).getErrorCode());
         assertNull(find("b3"));
         assertNull(find("b4"));
@@ -243,7 +243,7 @@ public class OperationProcessorBeforeTriggerTest {
                 "let opened = 0; opened++; export default (d) => ({ ...d, opened: opened });", EventType.CREATED,
                 EventType.UPDATED);
         final var request = new BulkSaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObjects(List.of(document("c1"), document("c2"), document("c3")));
+        request.setDocuments(List.of(document("c1"), document("c2"), document("c3")));
         assertEquals(OperationStatus.OK, processor.processMessage(request).getStatus());
         assertEquals(1.0, Objects.requireNonNull(find("c1")).get("opened").asJsonNumber().getValue().doubleValue());
         assertEquals(1.0, Objects.requireNonNull(find("c3")).get("opened").asJsonNumber().getValue().doubleValue());
@@ -311,7 +311,7 @@ public class OperationProcessorBeforeTriggerTest {
     private org.ccg.mpp.ops.resp.OperationResponse saveWhereQtyIsTwo(JsonObject patch) {
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         request.setCondition(new FieldOperator(FieldOperatorType.EQUALS, "qty", new JsonNumber(2)));
-        request.setObject(patch);
+        request.setDocument(patch);
         return processor.processMessage(request);
     }
 
@@ -398,7 +398,7 @@ public class OperationProcessorBeforeTriggerTest {
         first.remove("_id");
         second.remove("_id");
         final var request = new BulkSaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObjects(List.of(first, second));
+        request.setDocuments(List.of(first, second));
         final var response = processor.processMessage(request);
         assertEquals(OperationStatus.OK, response.getStatus(), response.getMessage());
         final var inserted = ((org.ccg.mpp.ops.resp.BulkSaveResponse) response).getInserted();
@@ -415,7 +415,7 @@ public class OperationProcessorBeforeTriggerTest {
         final var object = document("ignored");
         object.remove("_id");
         final var request = new BulkSaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObjects(List.of(object));
+        request.setDocuments(List.of(object));
         assertEquals(ErrorCode.BEFORE_TRIGGER_REJECTED.getCode(), processor.processMessage(request).getErrorCode());
     }
 
@@ -423,7 +423,7 @@ public class OperationProcessorBeforeTriggerTest {
         final var object = new JsonObject();
         object.add("qty", new JsonNumber(1));
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObject(object);
+        request.setDocument(object);
         return processor.processMessage(request);
     }
 
@@ -454,7 +454,7 @@ public class OperationProcessorBeforeTriggerTest {
         final var object = new JsonObject();
         object.add("qty", new JsonNumber(1));
         final var request = new BulkSaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObjects(List.of(object));
+        request.setDocuments(List.of(object));
 
         final var response = processor.processMessage(request);
 

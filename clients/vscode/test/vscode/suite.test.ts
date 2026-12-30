@@ -196,9 +196,9 @@ async function checkSharedModule(api: MppApi, client: MppClient, root: string): 
 
 async function checkResources(api: MppApi, client: MppClient): Promise<void> {
     const resources = client.project(PROJECT).resources();
-    await resources.save({ name: "suite_flags", kind: "config", value: { beta: true } });
-    await resources.save({ name: "suite_key", kind: "secret", value: "sk_suite" });
-    await resources.save({ name: "suite_pool", kind: "service", source: SERVICE_SOURCE });
+    await resources.save({ name: "suite_flags", kind: "CONFIG", value: { beta: true } });
+    await resources.save({ name: "suite_key", kind: "SECRET", value: "sk_suite" });
+    await resources.save({ name: "suite_pool", kind: "SERVICE", source: SERVICE_SOURCE });
     const group: TreeNode = { type: "group", connection: CONNECTION, project: PROJECT, group: "resources" };
     assert.equal(api.tree.getTreeItem(group).contextValue, "group.resources");
     const nodes = await api.tree.getChildren(group);
@@ -212,7 +212,7 @@ async function checkResources(api: MppApi, client: MppClient): Promise<void> {
     assert.equal(secretItem.contextValue, "item.resource.secret");
     assert.equal(secretItem.command, undefined);
     const serviceItem = api.tree.getTreeItem(service);
-    assert.equal(serviceItem.description, "stopped");
+    assert.equal(serviceItem.description, "STOPPED");
     const source = await vscode.workspace.openTextDocument(serviceItem.command?.arguments?.[0] as vscode.Uri);
     assert.equal(source.getText(), SERVICE_SOURCE);
     assert.equal(source.languageId, "javascript");
@@ -220,7 +220,7 @@ async function checkResources(api: MppApi, client: MppClient): Promise<void> {
     const definition = await vscode.workspace.openTextDocument(configItem.command?.arguments?.[0] as vscode.Uri);
     assert.deepEqual(JSON.parse(definition.getText()), {
         name: "suite_flags",
-        kind: "config",
+        kind: "CONFIG",
         enabled: true,
         value: { beta: true },
     });

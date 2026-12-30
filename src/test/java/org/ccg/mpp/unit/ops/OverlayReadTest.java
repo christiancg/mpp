@@ -84,7 +84,7 @@ public class OverlayReadTest {
 
     private void save(JsonObject document, UUID clientId) {
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObject(document);
+        request.setDocument(document);
         final var response = clientId == null
                 ? processor.processMessage(request)
                 : processor.processMessage(request, clientId);

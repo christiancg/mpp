@@ -42,8 +42,8 @@ public final class Descriptors {
 
     public static TriggerInfo trigger(Document row) {
         return new TriggerInfo(text(row, NAME), row.getString("collection"), strings(row, "events"),
-                text(row, "procedureName"), row.getString("timing").orElse("after"),
-                row.getString("mode").orElse("document"), whole(row, "timeoutMs"), flag(row, "enabled", true),
+                text(row, "procedureName"), row.getString("timing").orElse("AFTER"),
+                row.getString("mode").orElse("DOCUMENT"), whole(row, "timeoutMs"), flag(row, "enabled", true),
                 whole(row, "version"), row.getString("definer"), row);
     }
 
@@ -98,7 +98,7 @@ public final class Descriptors {
     }
 
     public static TransactionInfo transaction(Document row) {
-        return new TransactionInfo(text(row, "dtxId"), row.getString("coordinator"),
+        return new TransactionInfo(text(row, "transactionId"), row.getString("coordinator"),
                 flag(row, "coordinatorReachable", false), strings(row, "participants"), whole(row, "ageMs"), row);
     }
 
@@ -109,7 +109,7 @@ public final class Descriptors {
 
     public static TriggerRun triggerRun(Document row) {
         return new TriggerRun(text(row, "runId"), text(row, "status"), row.getString("project"),
-                row.getString("collection"), row.getString("trigger"), row.getString("procedure"),
+                row.getString("collection"), row.getString("trigger"), row.getString("procedureName"),
                 row.getString("event"), whole(row, "attempts"), row.getString("lastError"), row);
     }
 

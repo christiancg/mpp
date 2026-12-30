@@ -5,9 +5,9 @@ import { namesIn, readDefinition, writeIfChanged } from "./mirror-files.js";
 import { jsonTypeOf } from "./procedure-args.js";
 
 export type ResourceEntry =
-    | { readonly name: string; readonly kind: "config"; readonly value: unknown }
-    | { readonly name: string; readonly kind: "secret" }
-    | { readonly name: string; readonly kind: "service"; readonly hasSource: boolean };
+    | { readonly name: string; readonly kind: "CONFIG"; readonly value: unknown }
+    | { readonly name: string; readonly kind: "SECRET" }
+    | { readonly name: string; readonly kind: "SERVICE"; readonly hasSource: boolean };
 
 export const STRICT_DECLARATION = "strict.d.ts";
 export const LENIENT_DECLARATION = "lenient.d.ts";
@@ -26,17 +26,17 @@ function moduleTypeOf(name: string): string {
 
 function valueTypeOf(entry: ResourceEntry): string {
     switch (entry.kind) {
-        case "config":
+        case "CONFIG":
             return `mpp.Frozen<${jsonTypeOf(entry.value)}>`;
-        case "secret":
+        case "SECRET":
             return "string";
-        case "service":
+        case "SERVICE":
             return entry.hasSource ? `mpp.ServiceStub<${moduleTypeOf(entry.name)}>` : HIDDEN_SERVICE_STUB;
     }
 }
 
 function serviceModuleOf(entry: ResourceEntry): string | undefined {
-    if (entry.kind !== "service") {
+    if (entry.kind !== "SERVICE") {
         return undefined;
     }
     return entry.hasSource ? moduleTypeOf(entry.name) : HIDDEN_SERVICE_MODULE;
@@ -79,12 +79,12 @@ function entryOf(
         return undefined;
     }
     switch (definition.kind) {
-        case "config":
-            return { name, kind: "config", value: definition.value ?? null };
-        case "secret":
-            return { name, kind: "secret" };
-        case "service":
-            return { name, kind: "service", hasSource: sources.has(name) };
+        case "CONFIG":
+            return { name, kind: "CONFIG", value: definition.value ?? null };
+        case "SECRET":
+            return { name, kind: "SECRET" };
+        case "SERVICE":
+            return { name, kind: "SERVICE", hasSource: sources.has(name) };
         default:
             return undefined;
     }

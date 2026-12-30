@@ -63,9 +63,9 @@ export function entries(frame: JsonObject): FileStat[] {
 }
 
 export function moved(frame: JsonObject): FileMoved {
-    return { path: text(frame, "path"), version: text(frame, "version"), moved: whole(frame, "moved") };
+    return { path: text(frame, "path"), version: text(frame, "version"), movedCount: whole(frame, "movedCount") };
 }
 
 export function directoryMade(frame: JsonObject): DirectoryMade {
-    return { path: text(frame, "path"), version: text(frame, "version"), created: whole(frame, "created") };
+    return { path: text(frame, "path"), version: text(frame, "version"), createdCount: whole(frame, "createdCount") };
 }

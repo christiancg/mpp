@@ -67,13 +67,13 @@ final class GroupByOperatorHelper {
 
     private static boolean keepsGroup(MapOperator operator) {
         return operator == null || operator.getType() != MapOperationType.REMOVE_FIELD
-                || operator.getCondition() != null || !GROUP_FIELD_NAME.equals(operator.getFieldName());
+                || operator.getCondition() != null || !GROUP_FIELD_NAME.equals(operator.getField());
     }
 
     private static boolean sizesGroup(MapOperator operator) {
         return operator instanceof AddFieldMapOperator add && add.getCondition() == null
                 && add.getOperator() instanceof OneParamMidOperator size && size.getType() == MidOperationType.SIZE
-                && GROUP_FIELD_NAME.equals(size.getOperand()) && writesOutsideGroup(add.getFieldName());
+                && GROUP_FIELD_NAME.equals(size.getOperand()) && writesOutsideGroup(add.getField());
     }
 
     private static boolean writesOutsideGroup(String target) {
@@ -86,7 +86,7 @@ final class GroupByOperatorHelper {
 
     static Stream<JsonObject> processGroupByStep(GroupByAggregationStep groupByStep, Stream<JsonObject> resultStream,
             String projectName, String collName, GroupDemand demand, PipelineContext context) throws IOException {
-        final var fieldName = groupByStep.getFieldName();
+        final var fieldName = groupByStep.getField();
         final var path = FieldPath.of(fieldName);
         final var onlyCounted = demand == GroupDemand.KEYS;
         if (resultStream == null && onlyCounted) {

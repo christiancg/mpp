@@ -18,7 +18,8 @@ public final class DistributedTransactions {
         return ResponseDecoder.documents(reply, "transactions").stream().map(Descriptors::transaction).toList();
     }
 
-    public void resolve(String dtxId, TransactionDecision decision) {
-        context.channel().send(Operation.RESOLVE_TRANSACTION, context.scripts().resolveTransaction(dtxId, decision));
+    public void resolve(String transactionId, TransactionDecision decision) {
+        context.channel().send(Operation.RESOLVE_TRANSACTION,
+                context.scripts().resolveTransaction(transactionId, decision));
     }
 }

@@ -123,7 +123,7 @@ public class OperationProcessorGeoTest {
         final var obj = new JsonObject();
         obj.add("_id", new JsonString(id));
         obj.add("location", new JsonGeo(geo));
-        save.setObject(obj);
+        save.setDocument(obj);
         assertEquals(OperationStatus.OK, processor.processMessage(save).getStatus());
     }
 

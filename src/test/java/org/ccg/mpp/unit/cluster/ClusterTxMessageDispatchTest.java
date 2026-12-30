@@ -268,7 +268,7 @@ public class ClusterTxMessageDispatchTest extends ClusterConnectionHandlerTestBa
 
     private String rawSaveRequest() {
         return "{\"type\":\"SAVE\",\"project\":\"" + TestGlobals.PROJECT + "\",\"collection\":\"" + TestGlobals.COLL
-                + "\",\"object\":{\"_id\":\"forwardtx-slow\",\"v\":1}}";
+                + "\",\"document\":{\"_id\":\"forwardtx-slow\",\"v\":1}}";
     }
 
     @Test

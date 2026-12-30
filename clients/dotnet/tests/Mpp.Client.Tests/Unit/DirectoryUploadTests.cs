@@ -87,7 +87,7 @@ public sealed class DirectoryUploadTests : IDisposable
         _recorder.Channel.Replies = request => Text(request, "type") switch
         {
             "LIST_FILES" => RecordingChannel.Ok(request, pages.Dequeue()),
-            "DELETE_FILE" => RecordingChannel.Ok(request, new JsonObject { ["deleted"] = deletions[Text(request, "path")] }),
+            "DELETE_FILE" => RecordingChannel.Ok(request, new JsonObject { ["deletedCount"] = deletions[Text(request, "path")] }),
             _ => RecordingChannel.Ok(request),
         };
         var result = await Files.UploadDirectoryAsync(_local.FullName, "/r", new UploadDirectoryOptions { DeleteExtra = true });
@@ -108,7 +108,7 @@ public sealed class DirectoryUploadTests : IDisposable
         _recorder.Channel.Replies = request => Text(request, "type") switch
         {
             "LIST_FILES" => RecordingChannel.Ok(request, Page(null, ("/site/keep.txt", "FILE"), ("/site/old.txt", "FILE"))),
-            "DELETE_FILE" => RecordingChannel.Ok(request, new JsonObject { ["deleted"] = 1 }),
+            "DELETE_FILE" => RecordingChannel.Ok(request, new JsonObject { ["deletedCount"] = 1 }),
             _ => RecordingChannel.Ok(request),
         };
         var result = await Files.UploadDirectoryAsync(_local.FullName, "/tmp/../site/.", new UploadDirectoryOptions { DeleteExtra = true });
@@ -128,7 +128,7 @@ public sealed class DirectoryUploadTests : IDisposable
         var outside = Directory.CreateTempSubdirectory("mpp-outside-");
         try
         {
-            File.WriteAllText(Path.Combine(outside.FullName, "target.txt"), "linked");
+            await File.WriteAllTextAsync(Path.Combine(outside.FullName, "target.txt"), "linked");
             Directory.CreateSymbolicLink(Path.Combine(_local.FullName, "loop"), _local.FullName);
             Directory.CreateSymbolicLink(Path.Combine(_local.FullName, "away"), outside.FullName);
             File.CreateSymbolicLink(Path.Combine(_local.FullName, "file-link.txt"), Path.Combine(outside.FullName, "target.txt"));
@@ -168,7 +168,7 @@ public sealed class DirectoryUploadTests : IDisposable
 
     private static JsonObject Page(string? next, params (string Path, string Kind)[] entries) => new()
     {
-        ["entries"] = new JsonArray([.. entries.Select(entry => (JsonNode)new JsonObject
+        ["entries"] = new JsonArray([.. entries.Select<(string Path, string Kind), JsonNode>(entry => new JsonObject
         {
             ["path"] = entry.Path,
             ["kind"] = entry.Kind,

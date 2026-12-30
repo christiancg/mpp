@@ -119,7 +119,7 @@ public class TriggerClusterRetryTest {
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         final var object = new JsonObject();
         object.add("_id", new JsonString(id));
-        request.setObject(object);
+        request.setDocument(object);
         request.set_id(id);
         SaveOperationHelper.executeSave(request);
     }
@@ -129,7 +129,7 @@ public class TriggerClusterRetryTest {
         final var object = new JsonObject();
         object.add("_id", new JsonString(id));
         object.add("value", new JsonString("A"));
-        request.setObject(object);
+        request.setDocument(object);
         request.set_id(id);
         SaveOperationHelper.executeSave(request);
     }

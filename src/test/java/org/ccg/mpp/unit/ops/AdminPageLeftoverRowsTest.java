@@ -82,7 +82,7 @@ public class AdminPageLeftoverRowsTest {
         object.addProperty(Globals.PK_FIELD, id);
         object.addProperty("payload", "value-" + id);
         final var request = new SaveRequest(projectName, collName);
-        request.setObject(object);
+        request.setDocument(object);
         request.set_id(id);
         assertNotNull(SaveOperationHelper.executeSave(request));
     }

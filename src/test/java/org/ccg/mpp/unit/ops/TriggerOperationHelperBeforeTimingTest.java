@@ -80,7 +80,7 @@ public class TriggerOperationHelperBeforeTimingTest {
     @Test
     public void test_rejects_unknown_timing() throws Exception {
         final var request = before();
-        request.setTiming("sideways");
+        request.setTiming("SIDEWAYS");
         final var response = TriggerOperationHelper.executeSave(request, ACTOR);
         assertEquals(ErrorCode.INVALID_TRIGGER.getCode(), response.getErrorCode());
         assertTrue(response.getMessage().contains("timing"));

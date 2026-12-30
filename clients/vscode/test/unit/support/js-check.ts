@@ -10,6 +10,7 @@ import {
 } from "../../../src/core/typescript-plugin.js";
 
 export const DECLARATIONS_FOLDER = join(import.meta.dirname, "..", "..", "..", "media");
+export const COMPILING_TIMEOUT_MS = 30_000;
 
 export function writeProcedure(root: string, name: string, source: string | string[]): void {
     mkdirSync(join(root, "procedures"), { recursive: true });

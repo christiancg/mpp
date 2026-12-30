@@ -261,7 +261,7 @@ public final class BeforeTriggerContext implements AutoCloseable {
     }
 
     private BeforeTriggerOutcome reject(OperationType type, TriggerDefinition trigger, String reason) {
-        recordRefusal(trigger, "reject", null, reason);
+        recordRefusal(trigger, "REJECT", null, reason);
         return BeforeTriggerOutcome.rejected(
                 new OperationResponse(type, "Before trigger '" + trigger.getName() + "' rejected this write: " + reason,
                         ErrorCode.BEFORE_TRIGGER_REJECTED));

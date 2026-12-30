@@ -16,11 +16,11 @@ The writes it fires on, at least one.
 
 ## timing
 
-Optional; `after` by default.
+Optional; `AFTER` by default.
 
 ## mode
 
-Optional; `document` by default.
+Optional; `DOCUMENT` by default.
 
 ## allowCascade
 

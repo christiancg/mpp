@@ -39,9 +39,9 @@ public class MessageProcessorResponseBudgetTest {
         connection.start();
         assertOk(connection
                 .exchange("{\"type\":\"AUTHENTICATE\",\"username\":\"" + ADMIN + "\",\"password\":\"password123\"}"));
-        assertOk(connection.exchange("{\"type\":\"SAVE\"," + TARGET + ",\"object\":{\"_id\":\"large\",\"blob\":\""
+        assertOk(connection.exchange("{\"type\":\"SAVE\"," + TARGET + ",\"document\":{\"_id\":\"large\",\"blob\":\""
                 + "l".repeat(LARGE_FIELD_CHARS) + "\"}}"));
-        assertOk(connection.exchange("{\"type\":\"SAVE\"," + TARGET + ",\"object\":{\"_id\":\"small\"}}"));
+        assertOk(connection.exchange("{\"type\":\"SAVE\"," + TARGET + ",\"document\":{\"_id\":\"small\"}}"));
         assertTrue(Await.until(() -> budget.unsentBytes() == 0, 10_000),
                 "a connection of this JVM still holds " + budget.unsentBytes() + " response bytes");
     }
@@ -100,7 +100,7 @@ public class MessageProcessorResponseBudgetTest {
     public void aWriteOrAListenIsNeverRefused() throws Exception {
         exhaustTheBudget();
 
-        assertOk(connection.exchange("{\"type\":\"SAVE\"," + TARGET + ",\"object\":{\"_id\":\"large-2\",\"blob\":\""
+        assertOk(connection.exchange("{\"type\":\"SAVE\"," + TARGET + ",\"document\":{\"_id\":\"large-2\",\"blob\":\""
                 + "m".repeat(LARGE_FIELD_CHARS) + "\"}}"));
         final var listen = connection.exchange("{\"type\":\"LISTEN\"," + TARGET + ",\"pipeline\":[]}");
         assertOk(listen);

@@ -67,7 +67,7 @@ public sealed class DebugFixtureTests
         var stopped = Assert.IsType<DebugStopped>(DebugDecoder.Event(Frame("frames.debug_stopped")));
         Assert.Equal(WireFixtureDebugCases.SessionId, stopped.SessionId);
         Assert.Equal(WireFixtureDebugCases.RunId, stopped.RunId);
-        Assert.Equal(("local", "ENTRYPOINT", "getOrder", "breakpoint"), (stopped.Node, stopped.Kind, stopped.Procedure, stopped.Reason));
+        Assert.Equal(("local", "ENTRYPOINT", "getOrder", "breakpoint"), (stopped.Node, stopped.Kind, stopped.ProcedureName, stopped.Reason));
         Assert.Equal([1], stopped.BreakpointIds);
         Assert.Equal(("procedures/getOrder", 12, 5, false), (stopped.Module, stopped.Line, stopped.Column, stopped.HoldsLocks));
         Assert.Null(stopped.ExceptionName);
@@ -79,7 +79,7 @@ public sealed class DebugFixtureTests
         Assert.IsType<DebugContinued>(DebugDecoder.Event(Frame("frames.debug_continued")));
         var output = Assert.IsType<DebugOutput>(DebugDecoder.Event(Frame("frames.debug_output")));
         Assert.Equal(("logpoint", "total is 42"), (output.Category, output.Text));
-        Assert.Equal("ok", Assert.IsType<DebugRunEnded>(DebugDecoder.Event(Frame("frames.debug_ended"))).Outcome);
+        Assert.Equal("OK", Assert.IsType<DebugRunEnded>(DebugDecoder.Event(Frame("frames.debug_ended"))).Outcome);
         Assert.Equal("pauseLimit", Assert.IsType<DebugRunReleased>(DebugDecoder.Event(Frame("frames.debug_released"))).Reason);
     }
 

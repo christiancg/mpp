@@ -65,7 +65,7 @@ public class Tx2pcDirectory {
     }
 
     private void merge(LinkedHashMap<String, Aggregate> byDtx, String nodeAddress, InDoubtTx tx) {
-        final var aggregate = byDtx.computeIfAbsent(tx.getDtxId(), Aggregate::new);
+        final var aggregate = byDtx.computeIfAbsent(tx.getTransactionId(), Aggregate::new);
         aggregate.observe(nodeAddress, tx);
     }
 
@@ -111,7 +111,7 @@ public class Tx2pcDirectory {
 
         private JsonObject toJson(long now, HashSet<String> aliveAddresses) {
             final var row = new JsonObject();
-            row.addProperty("dtxId", dtxId);
+            row.addProperty("transactionId", dtxId);
             row.addProperty("coordinator", coordinator);
             row.addProperty("coordinatorReachable", coordinator != null && aliveAddresses.contains(coordinator));
             final var participantsArray = new JsonArray();

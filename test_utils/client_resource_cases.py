@@ -31,10 +31,10 @@ def _run(conn: Conn, project: str, script: str) -> dict:
 def _seed(port: int):
     with Conn.authenticated(port=port) as conn:
         check_status(f"create {PROJECT}", conn.send({"type": "CREATE_PROJECT", "project": PROJECT}), "OK")
-        check_status("save a config", _save(conn, PROJECT, "resFlags", "config", value={"beta": True},
+        check_status("save a config", _save(conn, PROJECT, "resFlags", "CONFIG", value={"beta": True},
                                             description="flags"), "OK")
-        check_status("save a secret", _save(conn, PROJECT, "resKey", "secret", value=SECRET_VALUE), "OK")
-        check_status("save a service", _save(conn, PROJECT, "resCounter", "service", source=COUNTER_SOURCE,
+        check_status("save a secret", _save(conn, PROJECT, "resKey", "SECRET", value=SECRET_VALUE), "OK")
+        check_status("save a service", _save(conn, PROJECT, "resCounter", "SERVICE", source=COUNTER_SOURCE,
                                              options={"callTimeoutMs": 4000}), "OK")
 
 
@@ -77,8 +77,8 @@ def _write(root: str, files: dict):
 def _push(cwd: str, client, port: int, mirror: str):
     section("--push saves resources from resources/")
     _write(mirror, {
-        "resources/resFlags.json": json.dumps({"kind": "config", "value": {"beta": True}}),
-        "resources/resCounter.json": json.dumps({"name": "resCounter", "kind": "service", "description": "counter"}),
+        "resources/resFlags.json": json.dumps({"kind": "CONFIG", "value": {"beta": True}}),
+        "resources/resCounter.json": json.dumps({"name": "resCounter", "kind": "SERVICE", "description": "counter"}),
         "resources/resCounter.js": COUNTER_SOURCE,
     })
     pushed = client(cwd, "--push", mirror, "--project", PUSHED, port=port)
@@ -91,20 +91,20 @@ def _push(cwd: str, client, port: int, mirror: str):
               and counter.get("description") == "counter" and counter.get("version") == 1, str(counter))
         check("and it runs", _run(conn, PUSHED, USE_THEM).get("result") == [True, 1, 2])
 
-        _write(mirror, {"resources/resKey.json": json.dumps({"kind": "secret", "description": "pushed"})})
+        _write(mirror, {"resources/resKey.json": json.dumps({"kind": "SECRET", "description": "pushed"})})
         refused = client(cwd, "--push", mirror, "--project", PUSHED, port=port)
         check("a new secret is refused before anything is sent", refused.returncode == 1
               and "nothing was pushed: resources/resKey.json: a secret is created with a client"
               in refused.stderr.decode(), refused.stderr.decode())
         check("so nothing was saved", _listed(conn, PUSHED).get("resFlags", {}).get("version") == 1)
 
-        check_status("set the secret with a client", _save(conn, PUSHED, "resKey", "secret", value=SECRET_VALUE), "OK")
+        check_status("set the secret with a client", _save(conn, PUSHED, "resKey", "SECRET", value=SECRET_VALUE), "OK")
         again = client(cwd, "--push", mirror, "--project", PUSHED, port=port)
         check("an existing secret's description pushes", again.returncode == 0
               and _listed(conn, PUSHED).get("resKey", {}).get("description") == "pushed", again.stderr.decode())
         check("and keeps its sealed value", _run(conn, PUSHED, READ_KEY).get("result") is True)
 
-        _write(mirror, {"resources/resKey.json": json.dumps({"kind": "secret", "value": "leak"})})
+        _write(mirror, {"resources/resKey.json": json.dumps({"kind": "SECRET", "value": "leak"})})
         leaky = client(cwd, "--push", mirror, "--project", PUSHED, port=port)
         check("a secret's value in the mirror is refused", leaky.returncode == 1
               and "a secret's value never goes in the mirror" in leaky.stderr.decode(), leaky.stderr.decode())

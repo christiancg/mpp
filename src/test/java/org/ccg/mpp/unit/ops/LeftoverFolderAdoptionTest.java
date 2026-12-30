@@ -70,7 +70,7 @@ public class LeftoverFolderAdoptionTest {
         final var save = new SaveRequest(TestGlobals.PROJECT, COLLECTION);
         final var doc = new JsonObject();
         doc.add(Globals.PK_FIELD, new JsonString(id));
-        save.setObject(doc);
+        save.setDocument(doc);
         save.set_id(id);
         assertEquals(OperationStatus.OK, processor.processMessage(save).getStatus());
     }

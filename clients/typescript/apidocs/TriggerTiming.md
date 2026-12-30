@@ -1,3 +1,3 @@
 # TriggerTiming
 
-When a trigger runs: `after` the write, or `before` it, where it can change or refuse it.
+When a trigger runs: `AFTER` the write, or `BEFORE` it, where it can change or refuse it.

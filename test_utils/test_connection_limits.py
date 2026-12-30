@@ -134,7 +134,7 @@ def send_only(conn: Conn, payload: dict):
 
 
 def save(doc_id: str) -> dict:
-    return {"type": "SAVE", "project": PROJECT, "collection": COLL, "object": {"_id": doc_id, "v": 1}}
+    return {"type": "SAVE", "project": PROJECT, "collection": COLL, "document": {"_id": doc_id, "v": 1}}
 
 
 def find(doc_id: str) -> dict:
@@ -258,7 +258,7 @@ def test_a_listen_connection_survives_the_idle_timeout():
         time.sleep(3.0)
         check_status("A matching write from another connection",
                      writer.send({"type": "SAVE", "project": PROJECT, "collection": COLL,
-                                  "object": {"_id": "late-1", "kind": "late"}}), "OK")
+                                  "document": {"_id": "late-1", "kind": "late"}}), "OK")
         pushed = listener.recv(timeout=5.0)
         check("The listener still receives the notification after 3 s idle",
               pushed is not None and pushed.get("listenId") == registered.get("listenId"), f"pushed={pushed}")
@@ -398,7 +398,7 @@ def test_a_transaction_past_its_operation_limit_is_refused():
         objects = [{"_id": f"many-{i}", "n": i} for i in range(TRANSACTION_MAX_OPS)]
         check_status(f"BULK_SAVE of {TRANSACTION_MAX_OPS} documents fits",
                      holder.send({"type": "BULK_SAVE", "project": PROJECT, "collection": COLL,
-                                  "objects": objects}), "OK")
+                                  "documents": objects}), "OK")
         check_code("One more SAVE -> 400-26", holder.send(save("many-overflow")), "ERROR", "400-26")
         check_status("The transaction still commits what fitted", holder.send({"type": "COMMIT_TRANSACTION"}), "OK")
         check_status("A fitted document is durable", holder.send(find("many-0")), "OK")
@@ -415,11 +415,11 @@ def test_an_update_condition_past_update_max_matches_is_refused_whole():
                    for i in range(UPDATE_MAX_MATCHES + 3)]
         check_status("BULK_SAVE five old and two new documents",
                      conn.send({"type": "BULK_SAVE", "project": PROJECT, "collection": coll,
-                                "objects": objects}), "OK")
+                                "documents": objects}), "OK")
         old = {"fieldOperatorType": "EQUALS", "field": "kind", "value": "old"}
         check_code(f"A condition matching {UPDATE_MAX_MATCHES + 1} documents -> 400-45",
                    conn.send({"type": "SAVE", "project": PROJECT, "collection": coll, "condition": old,
-                              "object": {"bumped": True}}), "ERROR", "400-45")
+                              "document": {"bumped": True}}), "ERROR", "400-45")
         bumped = conn.send({"type": "AGGREGATE", "project": PROJECT, "collection": coll, "pipeline": [
             {"type": "FILTER", "operator": {"fieldOperatorType": "EQUALS", "field": "bumped", "value": True}}]})
         check_code("No document carries the patch after the refusal", bumped, "NOT_FOUND", "404-3")
@@ -427,7 +427,7 @@ def test_an_update_condition_past_update_max_matches_is_refused_whole():
                      conn.send({"type": "DELETE", "project": PROJECT, "collection": coll, "_id": "bump-0"}),
                      "OK")
         reply = conn.send({"type": "SAVE", "project": PROJECT, "collection": coll, "condition": old,
-                           "object": {"bumped": True}})
+                           "document": {"bumped": True}})
         check_field(f"A condition matching exactly {UPDATE_MAX_MATCHES} documents updates them all", reply,
                     "updatedCount", UPDATE_MAX_MATCHES)
 
@@ -442,7 +442,7 @@ def test_a_delete_condition_past_delete_max_matches_is_refused_whole():
                    for i in range(DELETE_MAX_MATCHES + 3)]
         check_status("BULK_SAVE six stale and two fresh documents",
                      conn.send({"type": "BULK_SAVE", "project": PROJECT, "collection": PURGE_COLL,
-                                "objects": objects}), "OK")
+                                "documents": objects}), "OK")
         stale = {"fieldOperatorType": "EQUALS", "field": "kind", "value": "stale"}
         check_code(f"A condition matching {DELETE_MAX_MATCHES + 1} documents -> 400-44",
                    conn.send({"type": "DELETE", "project": PROJECT, "collection": PURGE_COLL,
@@ -501,7 +501,7 @@ def test_an_idle_transaction_is_reaped_while_its_client_is_not_reading():
     with Conn.authenticated() as seeder:
         for i in range(40):
             seeder.send({"type": "SAVE", "project": PROJECT, "collection": COLL,
-                         "object": {"_id": f"unread-bulky-{i}", "kind": "bulky", "blob": "x" * 50_000}})
+                         "document": {"_id": f"unread-bulky-{i}", "kind": "bulky", "blob": "x" * 50_000}})
     holder = bu.non_reading_conn()
     try:
         check_status("START_TRANSACTION", holder.send({"type": "START_TRANSACTION"}), "OK")
@@ -527,7 +527,7 @@ def test_outbound_cap_counts_utf8_bytes(log_path: str):
                      admin.send({"type": "CREATE_COLLECTION", "project": PROJECT, "collection": CJK_COLL}),
                      "OK")
         saved = [admin.send({"type": "SAVE", "project": PROJECT, "collection": CJK_COLL,
-                             "object": {"_id": f"cjk-{i}", "text": "界" * CJK_CHARS_PER_DOC}})
+                             "document": {"_id": f"cjk-{i}", "text": "界" * CJK_CHARS_PER_DOC}})
                  for i in range(CJK_DOCS)]
         check("Every CJK document is saved", all(r.get("status") == "OK" for r in saved), f"first={saved[0]}")
     backlog_chars = CJK_UNREAD_AGGREGATES * CJK_DOCS * CJK_CHARS_PER_DOC
@@ -551,7 +551,7 @@ def test_outbound_cap_counts_utf8_bytes(log_path: str):
     with Conn.authenticated() as fresh:
         found = fresh.send({"type": "FIND_BY_ID", "project": PROJECT, "collection": CJK_COLL, "_id": "cjk-0"})
         check_status("Another connection still reads the CJK documents", found, "OK")
-        check("The document comes back intact", (found.get("object") or {}).get("text") == "界" * CJK_CHARS_PER_DOC)
+        check("The document comes back intact", (found.get("document") or {}).get("text") == "界" * CJK_CHARS_PER_DOC)
 
 
 def test_an_unauthenticated_request_is_answered_401_1_without_validation():
@@ -583,11 +583,11 @@ def setup_budget_collection():
                      admin.send({"type": "CREATE_COLLECTION", "project": PROJECT, "collection": BUDGET_COLL}),
                      "OK")
         saved = [admin.send({"type": "SAVE", "project": PROJECT, "collection": BUDGET_COLL,
-                             "object": {"_id": f"large-{i}", "blob": chr(ord("a") + i % 26) * BUDGET_DOC_CHARS}})
+                             "document": {"_id": f"large-{i}", "blob": chr(ord("a") + i % 26) * BUDGET_DOC_CHARS}})
                  for i in range(BUDGET_DOCS)]
         check("Every large document is saved", all(r.get("status") == "OK" for r in saved), f"first={saved[0]}")
         small = [admin.send({"type": "SAVE", "project": PROJECT, "collection": BUDGET_COLL,
-                             "object": {"_id": f"small-{i}", "n": i}}) for i in range(10)]
+                             "document": {"_id": f"small-{i}", "n": i}}) for i in range(10)]
         check("Every small document is saved", all(r.get("status") == "OK" for r in small), f"first={small[0]}")
 
 
@@ -608,7 +608,7 @@ def test_unread_large_reads_exhaust_the_response_budget(log_path: str):
                                   "_id": "small-1"}), "OK")
         check_status("A write is still answered",
                      reader.send({"type": "SAVE", "project": PROJECT, "collection": BUDGET_COLL,
-                                  "object": {"_id": "small-written", "n": 1}}), "OK")
+                                  "document": {"_id": "small-written", "n": 1}}), "OK")
         check("The server gives up on every non-reader once its write stalls past clientWriteStallTimeoutMs",
               bu.wait_until(lambda: bu.read_log(log_path).count(STALL_LOG) - stalls_before >= BUDGET_NON_READERS,
                             WRITE_STALL_TIMEOUT_S + 15),
@@ -633,7 +633,7 @@ def test_pipelined_small_requests_answer_in_order():
         conn.s.sendall(("\n".join(lines) + "\n").encode())
         answers = [conn._read_response() for _ in range(PIPELINED_FINDS)]
         in_order = sum(1 for i, answer in enumerate(answers)
-                       if (answer.get("object") or {}).get("_id") == f"small-{i % 10}")
+                       if (answer.get("document") or {}).get("_id") == f"small-{i % 10}")
         check(f"All {PIPELINED_FINDS} answers arrive, each matching its request", in_order == PIPELINED_FINDS,
               f"in order={in_order}")
 

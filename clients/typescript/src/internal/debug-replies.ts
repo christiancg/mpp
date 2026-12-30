@@ -128,7 +128,7 @@ function stopped(push: JsonObject, sessionId: string, runId: string): DebugEvent
         runId,
         node: text(push, "node"),
         kind: text(push, "kind"),
-        procedure: text(push, "procedure"),
+        procedureName: text(push, "procedureName"),
         reason: text(push, "reason"),
         breakpointIds: numbers(push.breakpointIds),
         module: text(push, "module"),

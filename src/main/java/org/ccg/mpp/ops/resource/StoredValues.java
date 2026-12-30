@@ -1,6 +1,7 @@
 package org.ccg.mpp.ops.resource;
 
 import java.nio.charset.StandardCharsets;
+import java.util.Locale;
 import org.ccg.mpp.config.ConfigKey;
 import org.ccg.mpp.config.Configuration;
 import org.ccg.mpp.ejson.EJson;
@@ -16,10 +17,11 @@ final class StoredValues {
 
     static KindOutcome refusalOfCodeFields(SaveResourceRequest request) {
         if (request.getSource() != null) {
-            return KindOutcome.invalid("a " + request.getKind() + " takes a value, not a source");
+            return KindOutcome
+                    .invalid("a " + request.getKind().toLowerCase(Locale.ROOT) + " takes a value, not a source");
         }
         if (request.getOptions() != null) {
-            return KindOutcome.invalid("a " + request.getKind() + " takes no options");
+            return KindOutcome.invalid("a " + request.getKind().toLowerCase(Locale.ROOT) + " takes no options");
         }
         return null;
     }

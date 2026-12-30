@@ -173,11 +173,11 @@ unavailable) and the number is sequential.
 
 `400-43`: The request is not valid.
 
-## DELETE_MATCHES_TOO_MANY
+## TOO_MANY_DELETE_MATCHES
 
 `400-44`: The delete condition matches more documents than allowed.
 
-## UPDATE_MATCHES_TOO_MANY
+## TOO_MANY_UPDATE_MATCHES
 
 `400-45`: The update condition matches more documents than allowed.
 
@@ -461,7 +461,7 @@ unavailable) and the number is sequential.
 
 `409-19`: Another entrypoint of the project already serves this method and path.
 
-## FILE_EXISTS
+## FILE_ALREADY_EXISTS
 
 `409-20`: The file or directory already exists.
 

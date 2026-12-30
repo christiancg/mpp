@@ -9,11 +9,11 @@ import org.ccg.mpp.ejson.elements.JsonObject;
 import org.ccg.mpp.ejson.internal.JsonParser;
 
 final class PushIndexes {
-    private static final String FIELD_NAME = "fieldName";
+    private static final String FIELD = "field";
     private static final String UNIQUE = "unique";
     private static final String TEXT = "text";
-    private static final String NOT_INDEXES = "must be a JSON array of field names or {\"fieldName\", \"unique\"}"
-            + " or {\"fieldName\", \"text\"} objects";
+    private static final String NOT_INDEXES = "must be a JSON array of field names or {\"field\", \"unique\"}"
+            + " or {\"field\", \"text\"} objects";
     private static final String TEXT_NOT_UNIQUE = "a text index cannot be unique";
 
     private PushIndexes() {
@@ -26,13 +26,13 @@ final class PushIndexes {
         for (final var element : elementsOf(item, text)) {
             if (element.isJsonObject()) {
                 final var index = element.asJsonObject();
-                PushDefinitions.requireKnown(item, index, Set.of(FIELD_NAME, UNIQUE, TEXT));
+                PushDefinitions.requireKnown(item, index, Set.of(FIELD, UNIQUE, TEXT));
                 final var isUnique = flag(item, index, UNIQUE);
                 final var isText = flag(item, index, TEXT);
                 if (isUnique && isText) {
                     throw PushDefinitions.invalid(item, TEXT_NOT_UNIQUE);
                 }
-                (isText ? textIndexes : isUnique ? unique : plain).add(nameIn(item, index.get(FIELD_NAME)));
+                (isText ? textIndexes : isUnique ? unique : plain).add(nameIn(item, index.get(FIELD)));
             } else {
                 plain.add(nameIn(item, element));
             }

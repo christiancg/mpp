@@ -19,7 +19,7 @@ public final class MapOperatorHelper {
     }
 
     public static JsonObject processOperator(MapOperator operator, JsonObject toMap, PipelineContext context) {
-        final var writtenRoots = JsonUtils.writeTreeOf(Collections.singletonList(operator.getFieldName())).roots();
+        final var writtenRoots = JsonUtils.writeTreeOf(Collections.singletonList(operator.getField())).roots();
         return processOperator(operator, toMap, conditionOf(operator, context, writtenRoots),
                 new MidOperatorScope(context, new MapResultBudget(context), writtenRoots, new FieldPathMemo()));
     }
@@ -43,13 +43,13 @@ public final class MapOperatorHelper {
     private static JsonObject addField(AddFieldMapOperator operator, JsonObject toMap, MidOperatorScope scope) {
         final var value = MidOperatorValues.valueOf(operator.getOperator(), toMap, scope, NumericOperands.SKIPPING);
         if (value != null) {
-            scope.paths().of(operator.getFieldName()).set(toMap, value);
+            scope.paths().of(operator.getField()).set(toMap, value);
         }
         return toMap;
     }
 
     private static JsonObject removeField(RemoveFieldMapOperator operator, JsonObject toMap, FieldPathMemo paths) {
-        paths.of(operator.getFieldName()).remove(toMap);
+        paths.of(operator.getField()).remove(toMap);
         return toMap;
     }
 }

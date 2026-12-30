@@ -57,7 +57,7 @@ public class PageOccupancyReconcilerParseTest {
         object.addProperty(Globals.PK_FIELD, id);
         object.addProperty("payload", "value-" + id);
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObject(object);
+        request.setDocument(object);
         request.set_id(id);
         assertNotNull(SaveOperationHelper.executeSave(request));
     }

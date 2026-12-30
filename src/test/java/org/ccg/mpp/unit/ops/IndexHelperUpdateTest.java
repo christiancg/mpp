@@ -447,7 +447,7 @@ public class IndexHelperUpdateTest {
         final var request = new org.ccg.mpp.ops.req.SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         final var obj = new org.ccg.mpp.ejson.elements.JsonObject();
         obj.add(Globals.PK_FIELD, new org.ccg.mpp.ejson.elements.JsonString(id));
-        request.setObject(obj);
+        request.setDocument(obj);
         request.set_id(id);
         IocContainer.get(org.ccg.mpp.ops.OperationProcessor.class).processMessage(request);
     }
@@ -469,7 +469,7 @@ public class IndexHelperUpdateTest {
         update.addProperty("changed", true);
         final var insert = new org.ccg.mpp.ejson.elements.JsonObject();
         insert.add(Globals.PK_FIELD, new org.ccg.mpp.ejson.elements.JsonString("c"));
-        request.setObjects(List.of(update, insert));
+        request.setDocuments(List.of(update, insert));
 
         assertThrows(Exception.class, () -> org.ccg.mpp.ops.SaveOperationHelper.executeBulkSave(request));
 

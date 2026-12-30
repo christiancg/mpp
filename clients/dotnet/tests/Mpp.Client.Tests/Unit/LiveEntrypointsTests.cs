@@ -37,7 +37,7 @@ public sealed class LiveEntrypointsTests
     [Fact]
     public async Task ClosingLiveStreamsReturnsTheCount()
     {
-        _recorder.Channel.Replies = request => RecordingChannel.Ok(request, new JsonObject { ["closed"] = 12 });
+        _recorder.Channel.Replies = request => RecordingChannel.Ok(request, new JsonObject { ["closedCount"] = 12 });
         Assert.Equal(12, await _recorder.Shop.Entrypoints().CloseLiveStreamsAsync("feed"));
         Assert.Equal("""{"type":"CLOSE_LIVE_STREAMS","project":"shop","entrypointName":"feed"}""", _recorder.Channel.Last.ToJsonString());
         Assert.Equal(12, await _recorder.Shop.Entrypoints().CloseLiveStreamsAsync());

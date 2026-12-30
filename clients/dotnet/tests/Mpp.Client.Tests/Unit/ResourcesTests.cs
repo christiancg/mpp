@@ -24,11 +24,11 @@ public sealed class ResourcesTests
         Assert.Equal(new ResourceSaved(1), saved);
         Assert.Equal(Operation.SaveResource, _recorder.Channel.Operations[^1]);
         Assert.Equal(
-            """{"type":"SAVE_RESOURCE","project":"shop","name":"flags","kind":"config","value":{"beta":true}}""",
+            """{"type":"SAVE_RESOURCE","project":"shop","name":"flags","kind":"CONFIG","value":{"beta":true}}""",
             _recorder.Channel.Last.ToJsonString());
         await Resources.SaveAsync(new ResourceDefinition("limits", ResourceKind.Config) { Value = new List<object> { 1, "two" }, Enabled = false, IfVersion = 0 });
         Assert.Equal(
-            """{"type":"SAVE_RESOURCE","project":"shop","name":"limits","kind":"config","value":[1,"two"],"enabled":false,"ifVersion":0}""",
+            """{"type":"SAVE_RESOURCE","project":"shop","name":"limits","kind":"CONFIG","value":[1,"two"],"enabled":false,"ifVersion":0}""",
             _recorder.Channel.Last.ToJsonString());
         _recorder.Channel.Replies = request => RecordingChannel.Ok(request);
         Assert.Equal(new ResourceSaved(0), await Resources.SaveAsync(new ResourceDefinition("n", ResourceKind.Config) { Value = 3 }));
@@ -41,11 +41,11 @@ public sealed class ResourcesTests
     {
         await Resources.SaveAsync(new ResourceDefinition("stripeKey", ResourceKind.Secret) { Value = "sk_live_1", Description = "Stripe" });
         Assert.Equal(
-            """{"type":"SAVE_RESOURCE","project":"shop","name":"stripeKey","kind":"secret","value":"sk_live_1","description":"Stripe"}""",
+            """{"type":"SAVE_RESOURCE","project":"shop","name":"stripeKey","kind":"SECRET","value":"sk_live_1","description":"Stripe"}""",
             _recorder.Channel.Last.ToJsonString());
         await Resources.SaveAsync(new ResourceDefinition("stripeKey", ResourceKind.Secret) { Enabled = false });
         Assert.Equal(
-            """{"type":"SAVE_RESOURCE","project":"shop","name":"stripeKey","kind":"secret","enabled":false}""",
+            """{"type":"SAVE_RESOURCE","project":"shop","name":"stripeKey","kind":"SECRET","enabled":false}""",
             _recorder.Channel.Last.ToJsonString());
     }
 
@@ -54,7 +54,7 @@ public sealed class ResourcesTests
     {
         await Resources.SaveAsync(new ResourceDefinition("pg", ResourceKind.Service) { Source = "export function q() {}" });
         Assert.Equal(
-            """{"type":"SAVE_RESOURCE","project":"shop","name":"pg","kind":"service","source":"export function q() {}"}""",
+            """{"type":"SAVE_RESOURCE","project":"shop","name":"pg","kind":"SERVICE","source":"export function q() {}"}""",
             _recorder.Channel.Last.ToJsonString());
         await Resources.SaveAsync(new ResourceDefinition("pg", ResourceKind.Service)
         {
@@ -125,7 +125,7 @@ public sealed class ResourcesTests
                 new JsonObject
                 {
                     ["name"] = "flags",
-                    ["kind"] = "config",
+                    ["kind"] = "CONFIG",
                     ["description"] = "d",
                     ["enabled"] = false,
                     ["version"] = 3,
@@ -138,17 +138,17 @@ public sealed class ResourcesTests
                 new JsonObject
                 {
                     ["name"] = "pg",
-                    ["kind"] = "service",
+                    ["kind"] = "SERVICE",
                     ["options"] = new JsonObject { ["idleTimeoutMs"] = 60000, ["callTimeoutMs"] = 5000, ["maxPendingCalls"] = 8 },
                     ["exports"] = new JsonArray("query", "close"),
                     ["definer"] = "alice",
                     ["source"] = "export function query() {}",
-                    ["instance"] = new JsonObject { ["state"] = "failed", ["startedAt"] = 3000, ["pendingCalls"] = 2, ["lastError"] = "boom" },
+                    ["instance"] = new JsonObject { ["state"] = "FAILED", ["startedAt"] = 3000, ["pendingCalls"] = 2, ["lastError"] = "boom" },
                 }),
         });
         var listed = await Resources.ListAsync(["flags", "pg"], includeValues: true);
         var config = listed[0];
-        Assert.Equal(("flags", "config", "d", false, 3L), (config.Name, config.Kind, config.Description, config.Enabled, config.Version));
+        Assert.Equal(("flags", "CONFIG", "d", false, 3L), (config.Name, config.Kind, config.Description, config.Enabled, config.Version));
         Assert.Equal((DateTimeOffset.FromUnixTimeMilliseconds(1000), DateTimeOffset.FromUnixTimeMilliseconds(2000)), (config.CreatedAt, config.UpdatedAt));
         Assert.Equal(("bob", "off"), (config.UpdatedBy, config.DisabledReason));
         Assert.Equal(Document.Of("beta", true), config.Value);
@@ -159,8 +159,8 @@ public sealed class ResourcesTests
             service.Options);
         Assert.Equal(["query", "close"], service.Exports);
         Assert.Equal(("alice", "export function query() {}"), (service.Definer, service.Source));
-        Assert.Equal(new ServiceInstance("failed", DateTimeOffset.FromUnixTimeMilliseconds(3000), 2, "boom"), service.Instance);
-        Assert.Equal("service", service.Raw.GetString("kind"));
+        Assert.Equal(new ServiceInstance("FAILED", DateTimeOffset.FromUnixTimeMilliseconds(3000), 2, "boom"), service.Instance);
+        Assert.Equal("SERVICE", service.Raw.GetString("kind"));
     }
 
     [Fact]
@@ -168,13 +168,13 @@ public sealed class ResourcesTests
     {
         ReplyWith("ok.list_resources");
         var listed = await Resources.ListAsync();
-        var secret = listed.Single(resource => resource.Kind == "secret");
+        var secret = listed.Single(resource => resource.Kind == "SECRET");
         Assert.Equal(("stripeKey", true, (object?)null, (string?)null), (secret.Name, secret.HasValue, secret.Value, secret.Description));
         Assert.Empty(secret.Exports);
-        var service = listed.Single(resource => resource.Kind == "service");
+        var service = listed.Single(resource => resource.Kind == "SERVICE");
         Assert.Equal(new ServiceOptions { CallTimeout = TimeSpan.FromSeconds(5) }, service.Options);
         Assert.Equal(["query"], service.Exports);
-        Assert.Equal(new ServiceInstance("stopped", null, 0, null), service.Instance);
+        Assert.Equal(new ServiceInstance("STOPPED", null, 0, null), service.Instance);
         Assert.Equal(("alice", 2L, "Postgres pool"), (service.Definer, service.Version, service.Description));
         _recorder.Channel.Replies = request => RecordingChannel.Ok(request, new JsonObject
         {

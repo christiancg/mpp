@@ -23,11 +23,11 @@ beforeAll(async () => {
 
 async function expectTriggerTests(orders: ReturnType<Project["collection"]>): Promise<void> {
     const rejected = await orders.triggers().test("guard", TriggerEvent.CREATED, { _id: "t1" });
-    expect(rejected).toMatchObject({ decision: "reject", document: undefined });
+    expect(rejected).toMatchObject({ decision: "REJECT", document: undefined });
     expect(rejected.reason).toContain("total missing");
     expect(Array.isArray(rejected.stack)).toBe(true);
     expect(await orders.triggers().test("guard", TriggerEvent.CREATED, { _id: "t2", total: 1 })).toMatchObject({
-        decision: "accept",
+        decision: "ACCEPT",
         reason: undefined,
         stack: [],
     });

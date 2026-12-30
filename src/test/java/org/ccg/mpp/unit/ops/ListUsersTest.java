@@ -147,7 +147,7 @@ public class ListUsersTest {
     @Test
     public void test_list_users_sort_step() {
         final var msg = "{\"type\":\"LIST_USERS\",\"pipeline\":["
-                + "{\"type\":\"SORT\",\"fieldName\":\"_id\",\"ascending\":true}" + "]}";
+                + "{\"type\":\"SORT\",\"field\":\"_id\",\"ascending\":true}" + "]}";
         final var req = (ListUsersRequest) RequestParser.parseRequest(msg);
         final var resp = (ListUsersResponse) processor.processMessage(req);
         assertEquals(OperationStatus.OK, resp.getStatus());
@@ -164,7 +164,7 @@ public class ListUsersTest {
 
     @Test
     public void test_list_users_distinct_step() {
-        final var msg = "{\"type\":\"LIST_USERS\",\"pipeline\":[" + "{\"type\":\"DISTINCT\",\"fieldName\":\"admin\"}"
+        final var msg = "{\"type\":\"LIST_USERS\",\"pipeline\":[" + "{\"type\":\"DISTINCT\",\"field\":\"admin\"}"
                 + "]}";
         final var req = (ListUsersRequest) RequestParser.parseRequest(msg);
         final var resp = (ListUsersResponse) processor.processMessage(req);
@@ -173,7 +173,7 @@ public class ListUsersTest {
 
     @Test
     public void test_list_users_group_by_step() {
-        final var msg = "{\"type\":\"LIST_USERS\",\"pipeline\":[" + "{\"type\":\"GROUP_BY\",\"fieldName\":\"admin\"}"
+        final var msg = "{\"type\":\"LIST_USERS\",\"pipeline\":[" + "{\"type\":\"GROUP_BY\",\"field\":\"admin\"}"
                 + "]}";
         final var req = (ListUsersRequest) RequestParser.parseRequest(msg);
         final var resp = (ListUsersResponse) processor.processMessage(req);
@@ -183,7 +183,7 @@ public class ListUsersTest {
     @Test
     public void test_list_users_map_step_adds_field() {
         final var msg = "{\"type\":\"LIST_USERS\",\"pipeline\":["
-                + "{\"type\":\"MAP\",\"operators\":[{\"fieldName\":\"usernameLength\",\"condition\":null,"
+                + "{\"type\":\"MAP\",\"operators\":[{\"field\":\"usernameLength\",\"condition\":null,"
                 + "\"operator\":{\"type\":\"SIZE\",\"operand\":\"_id\"}}]}" + "]}";
         final var req = (ListUsersRequest) RequestParser.parseRequest(msg);
         final var resp = (ListUsersResponse) processor.processMessage(req);

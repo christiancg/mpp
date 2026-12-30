@@ -57,7 +57,7 @@ public class OperationProcessorWriteTest {
         SaveRequest saveRequest = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         var obj = new JsonObject();
         obj.add("_id", new JsonString("123"));
-        saveRequest.setObject(obj);
+        saveRequest.setDocument(obj);
         final var saveResponse = processor.processMessage(saveRequest);
         assertNotNull(saveResponse);
         assertEquals(OperationStatus.OK, saveResponse.getStatus());
@@ -81,7 +81,7 @@ public class OperationProcessorWriteTest {
 
         objects.add(obj1);
         objects.add(obj2);
-        request.setObjects(objects);
+        request.setDocuments(objects);
 
         BulkSaveResponse response = (BulkSaveResponse) processor.processMessage(request);
 
@@ -96,7 +96,7 @@ public class OperationProcessorWriteTest {
         SaveRequest saveRequest = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         JsonObject obj = new JsonObject();
         obj.add(Globals.PK_FIELD, "testPageAssignedId");
-        saveRequest.setObject(obj);
+        saveRequest.setDocument(obj);
 
         SaveResponse response = (SaveResponse) processor.processMessage(saveRequest);
         assertEquals(OperationStatus.OK, response.getStatus());
@@ -114,7 +114,7 @@ public class OperationProcessorWriteTest {
         JsonObject obj = new JsonObject();
         obj.add(Globals.PK_FIELD, new JsonString("updateMe"));
         obj.add("value", new JsonNumber(1));
-        firstSave.setObject(obj);
+        firstSave.setDocument(obj);
         firstSave.set_id("updateMe");
         SaveResponse firstResponse = (SaveResponse) processor.processMessage(firstSave);
         assertEquals(OperationStatus.OK, firstResponse.getStatus());
@@ -123,7 +123,7 @@ public class OperationProcessorWriteTest {
         JsonObject updated = new JsonObject();
         updated.add(Globals.PK_FIELD, new JsonString("updateMe"));
         updated.add("value", new JsonNumber(2));
-        secondSave.setObject(updated);
+        secondSave.setDocument(updated);
         secondSave.set_id("updateMe");
         SaveResponse secondResponse = (SaveResponse) processor.processMessage(secondSave);
 
@@ -148,7 +148,7 @@ public class OperationProcessorWriteTest {
         JsonObject obj = new JsonObject();
         obj.add(Globals.PK_FIELD, new JsonString("bulkExisting"));
         obj.add("v", new JsonNumber(1));
-        insert.setObject(obj);
+        insert.setDocument(obj);
         insert.set_id("bulkExisting");
         processor.processMessage(insert);
 
@@ -158,7 +158,7 @@ public class OperationProcessorWriteTest {
         updated.add("v", new JsonNumber(2));
         JsonObject newOne = new JsonObject();
         newOne.add(Globals.PK_FIELD, new JsonString("bulkNew"));
-        bulk.setObjects(List.of(updated, newOne));
+        bulk.setDocuments(List.of(updated, newOne));
 
         BulkSaveResponse response = (BulkSaveResponse) processor.processMessage(bulk);
 
@@ -172,7 +172,7 @@ public class OperationProcessorWriteTest {
         JsonObject obj = new JsonObject();
         obj.add(Globals.PK_FIELD, new JsonString("bigId"));
         obj.add("bigField", new JsonString("x".repeat(1_048_600)));
-        request.setObject(obj);
+        request.setDocument(obj);
 
         OperationResponse response = processor.processMessage(request);
 
@@ -187,7 +187,7 @@ public class OperationProcessorWriteTest {
         obj1.add(Globals.PK_FIELD, new JsonString("dupId"));
         JsonObject obj2 = new JsonObject();
         obj2.add(Globals.PK_FIELD, new JsonString("dupId"));
-        request.setObjects(List.of(obj1, obj2));
+        request.setDocuments(List.of(obj1, obj2));
 
         OperationResponse response = processor.processMessage(request);
 
@@ -202,7 +202,7 @@ public class OperationProcessorWriteTest {
         JsonObject obj = new JsonObject();
         obj.add(Globals.PK_FIELD, new JsonString("bigId2"));
         obj.add("bigField", new JsonString("x".repeat(1_048_600)));
-        request.setObjects(List.of(obj));
+        request.setDocuments(List.of(obj));
 
         OperationResponse response = processor.processMessage(request);
 
@@ -219,7 +219,7 @@ public class OperationProcessorWriteTest {
         SaveRequest saveRequest = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         var obj = new JsonObject();
         obj.add(Globals.PK_FIELD, new JsonString("usage-id-1"));
-        saveRequest.setObject(obj);
+        saveRequest.setDocument(obj);
         processor.processMessage(saveRequest);
         final var after = mm.getCounter(org.ccg.mpp.cache.AccessKind.COLLECTION, TestGlobals.PROJECT, TestGlobals.COLL,
                 null);
@@ -254,7 +254,7 @@ public class OperationProcessorWriteTest {
             final var keepObj = new JsonObject();
             keepObj.add(Globals.PK_FIELD, new JsonString("keep"));
             keepObj.add("v", new JsonString("k".repeat(280)));
-            keepSave.setObject(keepObj);
+            keepSave.setDocument(keepObj);
             keepSave.set_id("keep");
             assertEquals(OperationStatus.OK, processor.processMessage(keepSave).getStatus());
 
@@ -262,7 +262,7 @@ public class OperationProcessorWriteTest {
             final var aObj = new JsonObject();
             aObj.add(Globals.PK_FIELD, new JsonString("a"));
             aObj.add("v", new JsonString("small"));
-            aSave.setObject(aObj);
+            aSave.setDocument(aObj);
             aSave.set_id("a");
             assertEquals(OperationStatus.OK, processor.processMessage(aSave).getStatus());
 
@@ -279,7 +279,7 @@ public class OperationProcessorWriteTest {
             final var grown = new JsonObject();
             grown.add(Globals.PK_FIELD, new JsonString("a"));
             grown.add("v", new JsonString(bigValue));
-            growSave.setObject(grown);
+            growSave.setDocument(grown);
             growSave.set_id("a");
             assertEquals(OperationStatus.OK, processor.processMessage(growSave).getStatus());
 
@@ -295,7 +295,7 @@ public class OperationProcessorWriteTest {
             find.set_id("a");
             final var found = (FindByIdResponse) processor.processMessage(find);
             assertEquals(OperationStatus.OK, found.getStatus());
-            assertEquals(bigValue, found.getObject().get("v").asJsonString().getValue());
+            assertEquals(bigValue, found.getDocument().get("v").asJsonString().getValue());
 
             final var collFolder = new java.io.File(TestGlobals.PATH + Globals.FILE_SEPARATOR + TestGlobals.PROJECT
                     + Globals.FILE_SEPARATOR + collName);
@@ -322,7 +322,7 @@ public class OperationProcessorWriteTest {
             final var o = new JsonObject();
             o.add(Globals.PK_FIELD, new JsonString("x"));
             o.add("v", new JsonString("one"));
-            save.setObject(o);
+            save.setDocument(o);
             save.set_id("x");
             assertEquals(OperationStatus.OK, processor.processMessage(save).getStatus());
 
@@ -333,7 +333,7 @@ public class OperationProcessorWriteTest {
             final var o2 = new JsonObject();
             o2.add(Globals.PK_FIELD, new JsonString("x"));
             o2.add("v", new JsonString("two"));
-            upd.setObject(o2);
+            upd.setDocument(o2);
             upd.set_id("x");
             assertEquals(OperationStatus.OK, processor.processMessage(upd).getStatus());
 
@@ -341,7 +341,7 @@ public class OperationProcessorWriteTest {
             find.set_id("x");
             final var found = (FindByIdResponse) processor.processMessage(find);
             assertEquals(OperationStatus.OK, found.getStatus());
-            assertEquals("two", found.getObject().get("v").asJsonString().getValue());
+            assertEquals("two", found.getDocument().get("v").asJsonString().getValue());
         } finally {
             processor.processMessage(new DropCollectionRequest(TestGlobals.PROJECT, collName));
         }
@@ -356,7 +356,7 @@ public class OperationProcessorWriteTest {
         final var obj = new JsonObject();
         obj.add(Globals.PK_FIELD, new JsonString("singleSaveId1"));
         final var save = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        save.setObject(obj);
+        save.setDocument(obj);
         save.set_id("singleSaveId1");
 
         assertEquals(OperationStatus.OK, processor.processMessage(save).getStatus());
@@ -391,7 +391,7 @@ public class OperationProcessorWriteTest {
         obj2.add(Globals.PK_FIELD, new JsonString("bulkSaveId2"));
 
         final var bulk = new BulkSaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        bulk.setObjects(List.of(obj1, obj2));
+        bulk.setDocuments(List.of(obj1, obj2));
         assertEquals(OperationStatus.OK, processor.processMessage(bulk).getStatus());
 
         final var pageEntries = cache.getAdminPageEntries(TestGlobals.PROJECT, TestGlobals.COLL);
@@ -421,7 +421,7 @@ public class OperationProcessorWriteTest {
         final var object = new JsonObject();
         object.add("_id", new JsonString("reloc"));
         object.add("source", new JsonString("original"));
-        save.setObject(object);
+        save.setDocument(object);
         save.set_id("reloc");
         assertEquals(OperationStatus.OK, processor.processMessage(save).getStatus());
 
@@ -441,7 +441,7 @@ public class OperationProcessorWriteTest {
         find.set_id("reloc");
         final var response = processor.processMessage(find);
         assertInstanceOf(FindByIdResponse.class, response);
-        assertEquals("original", ((FindByIdResponse) response).getObject().get("source").asJsonString().getValue(),
+        assertEquals("original", ((FindByIdResponse) response).getDocument().get("source").asJsonString().getValue(),
                 "a relocation commits with one pk.idx row, so a failure before it leaves the original in place");
     }
 
@@ -450,7 +450,7 @@ public class OperationProcessorWriteTest {
         final var save = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         final var object = new JsonObject();
         object.add("_id", new JsonString("reloc-event"));
-        save.setObject(object);
+        save.setDocument(object);
         save.set_id("reloc-event");
         assertEquals(OperationStatus.OK, processor.processMessage(save).getStatus());
         final var cache = IocContainer.get(Cache.class);

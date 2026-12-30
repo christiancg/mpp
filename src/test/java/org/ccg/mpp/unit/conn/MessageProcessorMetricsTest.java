@@ -27,7 +27,7 @@ public class MessageProcessorMetricsTest {
     private static final String AUTHENTICATE = "{\"type\":\"AUTHENTICATE\",\"username\":\"" + ADMIN
             + "\",\"password\":\"password123\"}";
     private static final String SAVE = "{\"type\":\"SAVE\",\"project\":\"" + TestGlobals.PROJECT
-            + "\",\"collection\":\"" + TestGlobals.COLL + "\",\"object\":{\"_id\":\"m1\",\"n\":1}}";
+            + "\",\"collection\":\"" + TestGlobals.COLL + "\",\"document\":{\"_id\":\"m1\",\"n\":1}}";
     private static final String MISSING = "{\"type\":\"FIND_BY_ID\",\"project\":\"" + TestGlobals.PROJECT
             + "\",\"collection\":\"" + TestGlobals.COLL + "\",\"_id\":\"absent\"}";
     private static final EJson eJson = IocContainer.get(EJson.class);

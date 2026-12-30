@@ -41,7 +41,7 @@ public class AggregateLimitsTest {
                     .append('}');
         }
         assertEquals(OperationStatus.OK, run("{\"type\":\"BULK_SAVE\",\"project\":\"" + TestGlobals.PROJECT
-                + "\",\"collection\":\"" + TestGlobals.COLL + "\",\"objects\":[" + objects + "]}").getStatus());
+                + "\",\"collection\":\"" + TestGlobals.COLL + "\",\"documents\":[" + objects + "]}").getStatus());
     }
 
     @AfterEach
@@ -70,9 +70,9 @@ public class AggregateLimitsTest {
 
     private static String doublingConcat(int levels) {
         final var operators = new StringBuilder(160 * (levels + 1)).append(
-                "{\"fieldName\":\"g0\",\"operator\":{\"type\":\"CONCAT\",\"operands\":[\"-AAAAAAAA\",\"-AAAAAAAA\"]}}");
+                "{\"field\":\"g0\",\"operator\":{\"type\":\"CONCAT\",\"operands\":[\"-AAAAAAAA\",\"-AAAAAAAA\"]}}");
         for (var i = 1; i <= levels; i++) {
-            operators.append(",{\"fieldName\":\"g").append(i).append("\",\"operator\":{\"type\":\"CONCAT\",")
+            operators.append(",{\"field\":\"g").append(i).append("\",\"operator\":{\"type\":\"CONCAT\",")
                     .append("\"operands\":[\"g").append(i - 1).append("\",\"g").append(i - 1).append("\"]}}");
         }
         return "{\"type\":\"FILTER\",\"operator\":{\"fieldOperatorType\":\"EQUALS\",\"field\":\"_id\",\"value\":\"d1\"}},"
@@ -159,9 +159,9 @@ public class AggregateLimitsTest {
     public void test_a_map_field_nested_past_the_request_limit_is_refused() {
         final var deep = "a.".repeat(128) + "z";
         assertEquals(ErrorCode.VALIDATION_ERROR.getCode(),
-                validationCode(aggregate("{\"type\":\"MAP\",\"operators\":[{\"fieldName\":\"" + deep
+                validationCode(aggregate("{\"type\":\"MAP\",\"operators\":[{\"field\":\"" + deep
                         + "\",\"operator\":{\"type\":\"CONCAT\"," + "\"operands\":[\"-x\"]}}]}")));
-        assertNull(validationCode(aggregate("{\"type\":\"MAP\",\"operators\":[{\"fieldName\":\"" + "a.".repeat(100)
+        assertNull(validationCode(aggregate("{\"type\":\"MAP\",\"operators\":[{\"field\":\"" + "a.".repeat(100)
                 + "z\",\"operator\":{\"type\":\"CONCAT\",\"operands\":[\"-x\"]}}]}")));
     }
 
@@ -190,7 +190,7 @@ public class AggregateLimitsTest {
                     .append("\"}");
         }
         assertEquals(OperationStatus.OK, run("{\"type\":\"BULK_SAVE\",\"project\":\"" + TestGlobals.PROJECT
-                + "\",\"collection\":\"" + TestGlobals.COLL + "\",\"objects\":[" + objects + "]}").getStatus());
+                + "\",\"collection\":\"" + TestGlobals.COLL + "\",\"documents\":[" + objects + "]}").getStatus());
         final var rejectEveryRow = aggregate(
                 "{\"type\":\"FILTER\",\"operator\":{\"fieldOperatorType\":\"CONTAINS\",\"field\":\"s\",\"value\":\"zz\"}}");
         assertEquals(ErrorCode.NO_RESULTS.getCode(), run(rejectEveryRow).getErrorCode());

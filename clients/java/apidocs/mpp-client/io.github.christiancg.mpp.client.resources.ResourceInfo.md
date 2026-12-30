@@ -1,7 +1,7 @@
 A resource as listed.
 
 @param name its name
-@param kind `config`, `secret` or `service`
+@param kind `CONFIG`, `SECRET` or `SERVICE`
 @param description its description
 @param enabled whether scripts can reach it
 @param version its version

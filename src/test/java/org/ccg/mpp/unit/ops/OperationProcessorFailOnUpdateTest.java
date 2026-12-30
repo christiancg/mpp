@@ -48,16 +48,16 @@ public class OperationProcessorFailOnUpdateTest {
     }
 
     private OperationResponse insert(String object) {
-        return send("{\"type\":\"SAVE\"," + TARGET + ",\"failOnUpdate\":true,\"object\":" + object + "}");
+        return send("{\"type\":\"SAVE\"," + TARGET + ",\"failOnUpdate\":true,\"document\":" + object + "}");
     }
 
     private OperationResponse saveFirstN1() {
-        return send("{\"type\":\"SAVE\"," + TARGET + ",\"object\":{\"_id\":\"n1\",\"name\":\"first\"}}");
+        return send("{\"type\":\"SAVE\"," + TARGET + ",\"document\":{\"_id\":\"n1\",\"name\":\"first\"}}");
     }
 
     private JsonObject find(String id) {
         final var response = send("{\"type\":\"FIND_BY_ID\"," + TARGET + ",\"_id\":\"" + id + "\"}");
-        return assertInstanceOf(FindByIdResponse.class, response).getObject();
+        return assertInstanceOf(FindByIdResponse.class, response).getDocument();
     }
 
     private String nameOf(String id) {
@@ -89,8 +89,8 @@ public class OperationProcessorFailOnUpdateTest {
     public void test_the_id_beside_the_object_is_checked_too() {
         assertEquals(OperationStatus.OK, saveFirstN1().getStatus());
 
-        final var response = send(
-                "{\"type\":\"SAVE\"," + TARGET + ",\"failOnUpdate\":true,\"_id\":\"n1\",\"object\":{\"name\":\"x\"}}");
+        final var response = send("{\"type\":\"SAVE\"," + TARGET
+                + ",\"failOnUpdate\":true,\"_id\":\"n1\",\"document\":{\"name\":\"x\"}}");
 
         assertEquals(EXISTS, response.getErrorCode());
         assertEquals("first", nameOf("n1"));
@@ -101,7 +101,7 @@ public class OperationProcessorFailOnUpdateTest {
         assertEquals(OperationStatus.OK, saveFirstN1().getStatus());
 
         final var response = send("{\"type\":\"SAVE\"," + TARGET
-                + ",\"failOnUpdate\":false,\"object\":{\"_id\":\"n1\",\"name\":\"two\"}}");
+                + ",\"failOnUpdate\":false,\"document\":{\"_id\":\"n1\",\"name\":\"two\"}}");
 
         assertFalse(assertInstanceOf(SaveResponse.class, response).isInserted());
         assertEquals("two", nameOf("n1"));

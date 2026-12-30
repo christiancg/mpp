@@ -4,7 +4,7 @@ A service's instance on the node that answered the listing.
 
 ## state
 
-`stopped`, `starting`, `running` or `failed`.
+`STOPPED`, `STARTING`, `RUNNING`, `STOPPING` or `FAILED`.
 
 ## startedAt
 

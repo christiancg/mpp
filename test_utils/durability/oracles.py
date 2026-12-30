@@ -250,7 +250,7 @@ def index_equals_scan(conn, state: dict, history: History, schema: WorkloadSchem
         for doc_id in schema.ids.get(coll, []):
             response = conn.send({"type": "FIND_BY_ID", "project": schema.project, "collection": coll,
                                   "_id": doc_id})
-            point = (response.get("object") or {}).get("w", NOBODY) if response.get("status") == "OK" else None
+            point = (response.get("document") or {}).get("w", NOBODY) if response.get("status") == "OK" else None
             scanned = _token_of(state, coll, doc_id)
             if response.get("status") not in ("OK", "NOT_FOUND") or point != scanned:
                 found.append(Divergence("O3", history.seed, f"{coll}/{doc_id}: FIND_BY_ID answered"
@@ -340,7 +340,7 @@ def check_idempotent(before: dict, conn, history: History, schema: WorkloadSchem
     found += check_all(conn, history, schema)
     for coll in schema.collections:
         saved = conn.send({"type": "SAVE", "project": schema.project, "collection": coll,
-                           "object": {"_id": PROBE_ID, "w": "probe"}})
+                           "document": {"_id": PROBE_ID, "w": "probe"}})
         if saved.get("status") not in ACCEPTED:
             found.append(Divergence("O6", history.seed, f"{coll}: refused a write after recovery: {saved}"))
             continue
@@ -368,7 +368,7 @@ def find_token(conn, project: str, coll: str, doc_id: str) -> tuple:
         return find_file_token(conn, project, doc_id)
     answer = conn.send({"type": "FIND_BY_ID", "project": project, "collection": coll, "_id": doc_id})
     if answer.get("status") == "OK":
-        return "present", (answer.get("object") or {}).get("w", NOBODY)
+        return "present", (answer.get("document") or {}).get("w", NOBODY)
     if answer.get("status") == "NOT_FOUND":
         return "absent", None
     return "error", answer
@@ -409,12 +409,12 @@ def _probe_requests(project: str, coll: str, seed: int) -> list:
 
     probe = {"_id": O7_PROBE_ID, "w": f"o7-{seed}"}
     return [
-        ("SAVE", on({"type": "SAVE", "object": probe})),
+        ("SAVE", on({"type": "SAVE", "document": probe})),
         ("FIND_BY_ID", on({"type": "FIND_BY_ID", "_id": O7_PROBE_ID})),
         ("index-only COUNT", on({"type": "AGGREGATE", "pipeline": [{"type": "COUNT"}]})),
         ("scanned COUNT", on({"type": "AGGREGATE", "pipeline": FULL_SCAN + [{"type": "COUNT"}]})),
         ("START_TRANSACTION", {"type": "START_TRANSACTION"}),
-        ("transactional SAVE", on({"type": "SAVE", "object": {**probe, "tx": True}})),
+        ("transactional SAVE", on({"type": "SAVE", "document": {**probe, "tx": True}})),
         ("COMMIT_TRANSACTION", {"type": "COMMIT_TRANSACTION"}),
         ("DELETE", on({"type": "DELETE", "_id": O7_PROBE_ID})),
     ]

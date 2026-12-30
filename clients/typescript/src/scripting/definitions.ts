@@ -3,10 +3,10 @@ import type { Document } from "../document.js";
 export const TriggerEvent = { CREATED: "CREATED", UPDATED: "UPDATED", DELETED: "DELETED" } as const;
 export type TriggerEvent = (typeof TriggerEvent)[keyof typeof TriggerEvent];
 
-export const TriggerTiming = { AFTER: "after", BEFORE: "before" } as const;
+export const TriggerTiming = { AFTER: "AFTER", BEFORE: "BEFORE" } as const;
 export type TriggerTiming = (typeof TriggerTiming)[keyof typeof TriggerTiming];
 
-export const TriggerMode = { DOCUMENT: "document", BATCH: "batch" } as const;
+export const TriggerMode = { DOCUMENT: "DOCUMENT", BATCH: "BATCH" } as const;
 export type TriggerMode = (typeof TriggerMode)[keyof typeof TriggerMode];
 
 export const EntrypointMethod = {

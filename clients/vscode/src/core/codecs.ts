@@ -88,7 +88,7 @@ export function definitionFields(kind: DefinitionKind): readonly FieldSpec[] {
     return SPECS[kind];
 }
 
-export const ResourceFileKind = { CONFIG: "config", SECRET: "secret", SERVICE: "service" } as const;
+export const ResourceFileKind = { CONFIG: "CONFIG", SECRET: "SECRET", SERVICE: "SERVICE" } as const;
 export type ResourceFileKind = (typeof ResourceFileKind)[keyof typeof ResourceFileKind];
 
 export const SECRET_VALUE_REFUSAL =
@@ -98,9 +98,9 @@ const KIND: FieldSpec = { key: "kind", type: "string", required: true };
 const VALUE_KEY = "value";
 
 const RESOURCE_SPECS: Readonly<Record<ResourceFileKind, readonly FieldSpec[]>> = {
-    config: [NAME_FIELD, KIND, DESCRIPTION, ENABLED, { key: VALUE_KEY, type: "json" }],
-    secret: [NAME_FIELD, KIND, DESCRIPTION, ENABLED],
-    service: [NAME_FIELD, KIND, DESCRIPTION, ENABLED, { key: "options", type: "object" }],
+    CONFIG: [NAME_FIELD, KIND, DESCRIPTION, ENABLED, { key: VALUE_KEY, type: "json" }],
+    SECRET: [NAME_FIELD, KIND, DESCRIPTION, ENABLED],
+    SERVICE: [NAME_FIELD, KIND, DESCRIPTION, ENABLED, { key: "options", type: "object" }],
 };
 
 export function resourceFields(kind: ResourceFileKind): readonly FieldSpec[] {
@@ -319,18 +319,18 @@ export function decodeSchema(item: MirrorItem, text: string): Document {
     return fromFile(path, parseObject(path, text)) as Document;
 }
 
-const NOT_INDEXES = 'must be a JSON array of field names or {"fieldName", "unique"} or {"fieldName", "text"} objects';
+const NOT_INDEXES = 'must be a JSON array of field names or {"field", "unique"} or {"field", "text"} objects';
 
 const TEXT_NOT_UNIQUE = "a text index cannot be unique";
 
 export interface IndexSpec {
-    readonly fieldName: string;
+    readonly field: string;
     readonly unique: boolean;
     readonly text: boolean;
 }
 
 function keyOf(index: IndexSpec): string {
-    return `${index.fieldName}\u0000${index.text ? "text" : ""}`;
+    return `${index.field}\u0000${index.text ? "text" : ""}`;
 }
 
 export function sortedIndexes(indexes: readonly IndexSpec[]): IndexSpec[] {
@@ -344,9 +344,9 @@ export function sortedIndexes(indexes: readonly IndexSpec[]): IndexSpec[] {
 
 function spellingOf(index: IndexSpec): string | Record<string, unknown> {
     if (index.text) {
-        return { fieldName: index.fieldName, text: true };
+        return { field: index.field, text: true };
     }
-    return index.unique ? { fieldName: index.fieldName, unique: true } : index.fieldName;
+    return index.unique ? { field: index.field, unique: true } : index.field;
 }
 
 export function encodeIndexes(indexes: readonly IndexSpec[]): string {
@@ -354,12 +354,12 @@ export function encodeIndexes(indexes: readonly IndexSpec[]): string {
 }
 
 function indexIn(path: string, element: unknown): IndexSpec {
-    const spelled: unknown = typeof element === "string" ? { fieldName: element } : element;
+    const spelled: unknown = typeof element === "string" ? { field: element } : element;
     if (typeof spelled === "object" && spelled !== null && !Array.isArray(spelled)) {
-        const { fieldName, unique = false, text = false, ...unknown } = spelled as Record<string, unknown>;
+        const { field, unique = false, text = false, ...unknown } = spelled as Record<string, unknown>;
         if (
-            typeof fieldName === "string" &&
-            fieldName.trim() !== "" &&
+            typeof field === "string" &&
+            field.trim() !== "" &&
             typeof unique === "boolean" &&
             typeof text === "boolean" &&
             Object.keys(unknown).length === 0
@@ -367,7 +367,7 @@ function indexIn(path: string, element: unknown): IndexSpec {
             if (unique && text) {
                 throw new CodecError(path, TEXT_NOT_UNIQUE);
             }
-            return { fieldName, unique, text };
+            return { field, unique, text };
         }
     }
     throw new CodecError(path, NOT_INDEXES);

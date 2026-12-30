@@ -121,7 +121,7 @@ public class DrainFollowOnEventTest {
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         final var document = new JsonObject();
         document.addProperty("name", "row");
-        request.setObject(document);
+        request.setDocument(document);
         request.setBackgroundFollowOn(followOn);
         locks.lock(TestGlobals.PROJECT, TestGlobals.COLL);
         try {
@@ -140,7 +140,7 @@ public class DrainFollowOnEventTest {
         first.addProperty("name", "first");
         final var second = new JsonObject();
         second.addProperty("name", "second");
-        request.setObjects(List.of(first, second));
+        request.setDocuments(List.of(first, second));
         request.setBackgroundFollowOn(followOn);
         locks.lock(TestGlobals.PROJECT, TestGlobals.COLL);
         try {

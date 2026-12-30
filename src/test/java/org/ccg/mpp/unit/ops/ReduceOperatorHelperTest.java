@@ -64,7 +64,7 @@ public class ReduceOperatorHelperTest {
         object.add("payload", new JsonString(id));
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         request.set_id(id);
-        request.setObject(object);
+        request.setDocument(object);
         IocContainer.get(OperationProcessor.class).processMessage(request);
         IocContainer.get(PendingIndexWrites.class).clear(TestGlobals.PROJECT, TestGlobals.COLL, id, 0L);
     }
@@ -225,7 +225,7 @@ public class ReduceOperatorHelperTest {
         buffered.add(Globals.PK_FIELD, new JsonString("golf"));
         final var save = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         save.set_id("golf");
-        save.setObject(buffered);
+        save.setDocument(buffered);
         processor.processMessage(save, client);
         try {
             final var warm = foldInsideTransaction(client);

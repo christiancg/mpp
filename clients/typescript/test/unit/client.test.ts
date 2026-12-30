@@ -157,7 +157,7 @@ describe("MppClient", () => {
 
     test("a transaction collection reads and writes through the pinned connection", async () => {
         const started = await start({
-            FIND_BY_ID: (request) => ok(request, { object: { _id: "o-1", total: 1 } }),
+            FIND_BY_ID: (request) => ok(request, { document: { _id: "o-1", total: 1 } }),
             AGGREGATE: (request) => ok(request, { results: [{ _id: "o-1" }] }),
             BULK_SAVE: (request) => ok(request, { inserted: ["a"], updated: [] }),
         });
@@ -195,7 +195,7 @@ describe("MppClient", () => {
             "SAVE",
             "COMMIT_TRANSACTION",
         ]);
-        expect(session?.requests.at(-2)).toMatchObject({ type: "SAVE", failOnUpdate: true, object: { _id: "o-2" } });
+        expect(session?.requests.at(-2)).toMatchObject({ type: "SAVE", failOnUpdate: true, document: { _id: "o-2" } });
     });
 
     test("a lost connection during a transaction discards it", async () => {

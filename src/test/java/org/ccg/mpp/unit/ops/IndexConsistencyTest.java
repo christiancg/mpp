@@ -106,7 +106,7 @@ public class IndexConsistencyTest {
         final var obj = new JsonObject();
         obj.add(Globals.PK_FIELD, new JsonString(id));
         obj.addProperty("status", value);
-        save.setObject(obj);
+        save.setDocument(obj);
         // Mirror RequestParser, which derives the request _id from the object's PK so an existing id
         // is recognised as an update (without it, every save degrades to an insert).
         save.set_id(id);
@@ -285,7 +285,7 @@ public class IndexConsistencyTest {
         final var obj = new JsonObject();
         obj.add(Globals.PK_FIELD, new JsonString("a"));
         obj.addProperty("status", "alpha2");
-        bulk.setObjects(List.of(obj));
+        bulk.setDocuments(List.of(obj));
         final var resp = (org.ccg.mpp.ops.resp.BulkSaveResponse) processor.processMessage(bulk);
 
         assertEquals(OperationStatus.OK, resp.getStatus());
@@ -299,7 +299,7 @@ public class IndexConsistencyTest {
         final var req = new org.ccg.mpp.ops.req.FindByIdRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         req.set_id(id);
         final var resp = (org.ccg.mpp.ops.resp.FindByIdResponse) processor.processMessage(req);
-        return resp.getObject().get("status").asJsonString().getValue();
+        return resp.getDocument().get("status").asJsonString().getValue();
     }
 
     @Test

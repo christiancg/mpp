@@ -47,7 +47,7 @@ describe("collection replies", () => {
             project: "shop",
             collection: "orders",
             failOnUpdate: true,
-            object: { _id: "o-3", status: "new" },
+            document: { _id: "o-3", status: "new" },
         });
         const { orders: silent } = setup(() => ({}));
         expect(await silent.insert({ status: "new" })).toEqual({ id: undefined, inserted: false });
@@ -64,7 +64,7 @@ describe("collection replies", () => {
         expect(await silent.deleteWhere(field("status").eq("archived"))).toBe(0);
     });
 
-    test("updateWhere sends the filter as the condition and the patch as the object", async () => {
+    test("updateWhere sends the filter as the condition and the patch as the document", async () => {
         const { orders, channel } = setup(() => ({ updatedCount: 2 }));
         expect(await orders.updateWhere(field("status").eq("pending"), { status: "expired" })).toBe(2);
         expect(channel.requests[0]).toEqual({
@@ -72,7 +72,7 @@ describe("collection replies", () => {
             project: "shop",
             collection: "orders",
             condition: { fieldOperatorType: "EQUALS", field: "status", value: "pending" },
-            object: { status: "expired" },
+            document: { status: "expired" },
         });
         const { orders: silent } = setup(() => ({}));
         expect(await silent.updateWhere(field("status").eq("pending"), { status: "expired" })).toBe(0);
@@ -90,8 +90,8 @@ describe("collection replies", () => {
             collection: "orders",
             condition: { fieldOperatorType: "EQUALS", field: "status", value: "pending" },
             set: [
-                { fieldName: "opensAt", value: "#time(09:30)" },
-                { fieldName: "note", value: null },
+                { field: "opensAt", value: "#time(09:30)" },
+                { field: "note", value: null },
             ],
         });
         const { orders: silent } = setup(() => ({}));
@@ -137,7 +137,7 @@ describe("collection replies", () => {
     test("findById decodes custom values and answers undefined only for 404-2", async () => {
         const channel = new RecordingChannel();
         const orders = new Project(recordingContext(channel), "shop").collection("orders");
-        channel.replies = () => ({ status: "OK", object: { _id: "o-1", opensAt: "#time(09:30)" } });
+        channel.replies = () => ({ status: "OK", document: { _id: "o-1", opensAt: "#time(09:30)" } });
         expect(await orders.findById("o-1")).toEqual({ _id: "o-1", opensAt: LocalTime.of(9, 30) });
         channel.replies = () => ({ status: "OK" });
         expect(await orders.findById("o-1")).toBeUndefined();
@@ -149,13 +149,13 @@ describe("collection replies", () => {
 
     test("a codec maps both ways", async () => {
         const channel = new RecordingChannel();
-        channel.replies = () => ({ status: "OK", object: { _id: "o-1", cents: 250 } });
+        channel.replies = () => ({ status: "OK", document: { _id: "o-1", cents: 250 } });
         const orders = new Project(recordingContext(channel), "shop").collection("orders", {
             encode: (order: { id: string; price: number }) => ({ _id: order.id, cents: order.price * 100 }),
             decode: (document) => ({ id: document._id as string, price: Number(document.cents) / 100 }),
         });
         await orders.save({ id: "o-1", price: 2.5 });
-        expect(channel.last().object).toEqual({ _id: "o-1", cents: 250 });
+        expect(channel.last().document).toEqual({ _id: "o-1", cents: 250 });
         expect(await orders.findById("o-1")).toEqual({ id: "o-1", price: 2.5 });
     });
 
@@ -163,7 +163,7 @@ describe("collection replies", () => {
         const channel = new RecordingChannel();
         const orders = new Project(recordingContext(channel, "UTC"), "shop").collection<{ at: Date }>("orders");
         await orders.save({ at: new Date(Date.UTC(2024, 0, 1, 10, 0)) });
-        expect(channel.last().object).toEqual({ at: "#datetime(2024-01-01T10:00)" });
+        expect(channel.last().document).toEqual({ at: "#datetime(2024-01-01T10:00)" });
     });
 
     test("indexes report what they rebuilt", async () => {
@@ -181,12 +181,10 @@ describe("collection replies", () => {
         await orders.indexes().createText("title");
         await orders.indexes().dropText("title");
         expect((await orders.indexes().reindex("title")).rebuiltFields).toEqual(["title"]);
-        expect(
-            channel.requests.map(({ type, fieldName, fieldNames, text }) => ({ type, fieldName, fieldNames, text })),
-        ).toEqual([
-            { type: "CREATE_INDEX", fieldName: "title", fieldNames: undefined, text: true },
-            { type: "DROP_INDEX", fieldName: "title", fieldNames: undefined, text: true },
-            { type: "REINDEX", fieldName: undefined, fieldNames: ["title"], text: undefined },
+        expect(channel.requests.map(({ type, field, fields, text }) => ({ type, field, fields, text }))).toEqual([
+            { type: "CREATE_INDEX", field: "title", fields: undefined, text: true },
+            { type: "DROP_INDEX", field: "title", fields: undefined, text: true },
+            { type: "REINDEX", field: undefined, fields: ["title"], text: undefined },
         ]);
     });
 
@@ -388,21 +386,23 @@ describe("admin replies", () => {
         const { admin } = setup((request) => {
             switch (request.type) {
                 case "LIST_TRANSACTIONS":
-                    return { transactions: [{ dtxId: "d", participants: ["n1"], ageMs: 4 }] };
+                    return { transactions: [{ transactionId: "d", participants: ["n1"], ageMs: 4 }] };
                 case "LIST_SCRIPT_RUNS":
                     return { runs: [{ runId: "r", kind: "RUN_SCRIPT", ageMs: 2, node: "n1" }] };
                 case "CANCEL_SCRIPT_RUN":
                     return { cancelled: true };
                 case "CLOSE_LIVE_STREAMS":
-                    return { closed: 12 };
+                    return { closedCount: 12 };
                 case "LIST_TRIGGER_RUNS":
-                    return { runs: [{ runId: "t", status: "DEAD", attempts: 3, lastError: "boom" }] };
+                    return {
+                        runs: [{ runId: "t", status: "DEAD", procedureName: "p", attempts: 3, lastError: "boom" }],
+                    };
                 default:
                     return { resolved: true };
             }
         });
         expect((await admin.transactions().list())[0]).toMatchObject({
-            dtxId: "d",
+            transactionId: "d",
             coordinator: undefined,
             coordinatorReachable: false,
             participants: ["n1"],
@@ -411,7 +411,12 @@ describe("admin replies", () => {
         expect((await admin.scripts().list())[0]).toMatchObject({ runId: "r", node: "n1", project: undefined });
         expect(await admin.scripts().cancel("r")).toBe(true);
         expect(await admin.scripts().closeLiveStreams()).toBe(12);
-        expect((await admin.triggerRuns().list())[0]).toMatchObject({ status: "DEAD", attempts: 3, lastError: "boom" });
+        expect((await admin.triggerRuns().list())[0]).toMatchObject({
+            status: "DEAD",
+            procedureName: "p",
+            attempts: 3,
+            lastError: "boom",
+        });
         expect(await admin.triggerRuns().resolve("t", TriggerRunDecision.REPLAY)).toBe(true);
     });
 

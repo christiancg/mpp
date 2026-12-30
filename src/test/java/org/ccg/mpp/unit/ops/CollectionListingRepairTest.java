@@ -60,7 +60,7 @@ public class CollectionListingRepairTest {
         final var object = new JsonObject();
         object.addProperty(Globals.PK_FIELD, DOCUMENT_ID);
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObject(object);
+        request.setDocument(object);
         request.set_id(DOCUMENT_ID);
         assertNotNull(SaveOperationHelper.executeSave(request));
     }

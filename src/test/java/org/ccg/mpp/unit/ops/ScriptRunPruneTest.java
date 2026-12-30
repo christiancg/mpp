@@ -78,7 +78,7 @@ public class ScriptRunPruneTest {
             documents.add(document);
         }
         final var request = new BulkSaveRequest(TestGlobals.PROJECT, RUNS);
-        request.setObjects(documents);
+        request.setDocuments(documents);
         locks.lock(TestGlobals.PROJECT, RUNS);
         try {
             assertEquals(OperationStatus.OK, SaveOperationHelper.executeBulkSave(request).getStatus());

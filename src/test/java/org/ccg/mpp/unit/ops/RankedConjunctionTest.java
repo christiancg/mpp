@@ -85,7 +85,7 @@ public class RankedConjunctionTest {
     private static List<String> overCollection(BaseAggregationStep step) {
         final var processor = IocContainer.get(OperationProcessor.class);
         final var bulk = new BulkSaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        bulk.setObjects(new ArrayList<>(rows()));
+        bulk.setDocuments(new ArrayList<>(rows()));
         processor.processMessage(bulk);
         final var request = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         request.setPipeline(List.of(step));

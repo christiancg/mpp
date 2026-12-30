@@ -10,6 +10,6 @@ public interface DocumentChange {
     static DocumentChange of(SaveRequest request) {
         return request.changesFields()
                 ? new FieldChange(request.getSet(), request.getUnset())
-                : (stored, _) -> SavePatch.merged(stored, request.getObject());
+                : (stored, _) -> SavePatch.merged(stored, request.getDocument());
     }
 }

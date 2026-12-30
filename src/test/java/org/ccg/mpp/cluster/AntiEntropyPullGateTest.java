@@ -135,7 +135,7 @@ public class AntiEntropyPullGateTest extends AntiEntropyTestBase {
         final var object = new JsonObject();
         object.add(Globals.PK_FIELD, new JsonString(id));
         object.addProperty("payload", id + "-value");
-        request.setObject(object);
+        request.setDocument(object);
         request.set_id(id);
         assertEquals(OperationStatus.OK, processor.processMessage(request).getStatus());
     }

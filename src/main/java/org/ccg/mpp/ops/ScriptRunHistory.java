@@ -122,7 +122,7 @@ public class ScriptRunHistory {
                 return;
             }
             final var request = new SaveRequest(projectName, Globals.SCRIPT_RUNS_COLLECTION_NAME);
-            request.setObject(documentOf(runRecord));
+            request.setDocument(documentOf(runRecord));
             request.set_id(runRecord.runId());
             request.setBackgroundFollowOn(true);
             final var response = dispatch(request, runRecord.username());
@@ -183,7 +183,7 @@ public class ScriptRunHistory {
                 documents.add(documentOf(event.getRecord()));
             }
             final var request = new BulkSaveRequest(projectName, Globals.SCRIPT_RUNS_COLLECTION_NAME);
-            request.setObjects(documents);
+            request.setDocuments(documents);
             request.setBackgroundFollowOn(true);
             final var response = dispatch(request, null);
             if (response.getStatus() == OperationStatus.OK) {
@@ -363,7 +363,7 @@ public class ScriptRunHistory {
         document.addProperty("runId", runRecord.runId());
         document.addProperty("kind", runRecord.kind() == null ? null : runRecord.kind().name());
         document.addProperty("name", runRecord.name());
-        document.addProperty("procedure", runRecord.procedure());
+        document.addProperty("procedureName", runRecord.procedure());
         document.addProperty("collection", runRecord.collection());
         document.addProperty("event", runRecord.event());
         document.addProperty("username", runRecord.username());

@@ -68,7 +68,7 @@ public class ConditionalSaveTest {
             document.add("nested", nested);
             documents.add(document);
         }
-        request.setObjects(documents);
+        request.setDocuments(documents);
         assertEquals(OperationStatus.OK, processor.processMessage(request).getStatus());
     }
 
@@ -78,13 +78,13 @@ public class ConditionalSaveTest {
 
     private OperationResponse saveWhere(String condition, String patch) {
         return send("{\"type\":\"SAVE\",\"project\":\"" + TestGlobals.PROJECT + "\",\"collection\":\""
-                + TestGlobals.COLL + "\",\"condition\":" + condition + ",\"object\":" + patch + "}");
+                + TestGlobals.COLL + "\",\"condition\":" + condition + ",\"document\":" + patch + "}");
     }
 
     private JsonObject find(String id) {
         final var response = send("{\"type\":\"FIND_BY_ID\",\"project\":\"" + TestGlobals.PROJECT
                 + "\",\"collection\":\"" + TestGlobals.COLL + "\",\"_id\":\"" + id + "\"}");
-        return assertInstanceOf(FindByIdResponse.class, response).getObject();
+        return assertInstanceOf(FindByIdResponse.class, response).getDocument();
     }
 
     private Set<String> ids(String steps) {
@@ -196,7 +196,7 @@ public class ConditionalSaveTest {
 
         final var response = saveWhere(equalsGroup("a"), "{\"status\":\"done\"}");
 
-        assertEquals(ErrorCode.UPDATE_MATCHES_TOO_MANY.getCode(), response.getErrorCode());
+        assertEquals(ErrorCode.TOO_MANY_UPDATE_MATCHES.getCode(), response.getErrorCode());
         assertEquals(OperationType.SAVE, response.getType());
         assertUntouched("d0");
     }
@@ -249,9 +249,9 @@ public class ConditionalSaveTest {
         requireGroupAndN();
         final var conditional = RequestParser
                 .parseRequest("{\"type\":\"SAVE\",\"project\":\"" + TestGlobals.PROJECT + "\",\"collection\":\""
-                        + TestGlobals.COLL + "\",\"condition\":" + equalsGroup("a") + ",\"object\":{\"status\":5}}");
+                        + TestGlobals.COLL + "\",\"condition\":" + equalsGroup("a") + ",\"document\":{\"status\":5}}");
         final var plain = RequestParser.parseRequest("{\"type\":\"SAVE\",\"project\":\"" + TestGlobals.PROJECT
-                + "\",\"collection\":\"" + TestGlobals.COLL + "\",\"object\":{\"status\":\"done\"}}");
+                + "\",\"collection\":\"" + TestGlobals.COLL + "\",\"document\":{\"status\":\"done\"}}");
 
         assertNull(SchemaValidationHelper.check(conditional));
         final var plainRefusal = SchemaValidationHelper.check(plain);
@@ -290,7 +290,7 @@ public class ConditionalSaveTest {
     public void test_a_condition_on_an_unregistered_collection_answers_404_11() {
         final var response = send("{\"type\":\"SAVE\",\"project\":\"" + TestGlobals.PROJECT
                 + "\",\"collection\":\"neverCreated\",\"condition\":" + equalsGroup("a")
-                + ",\"object\":{\"status\":\"x\"}}");
+                + ",\"document\":{\"status\":\"x\"}}");
 
         assertEquals("404-11", response.getErrorCode());
     }

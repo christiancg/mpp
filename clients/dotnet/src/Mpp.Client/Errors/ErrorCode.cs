@@ -51,8 +51,8 @@ public sealed class ErrorCode
     public static readonly ErrorCode TooManyProjects = new("400-41", "TOO_MANY_PROJECTS", Status.Error, false, "The server has the maximum number of projects");
     public static readonly ErrorCode TooManyIndexesForCollection = new("400-42", "TOO_MANY_INDEXES_FOR_COLLECTION", Status.Error, false, "The collection has the maximum number of indexes");
     public static readonly ErrorCode InvalidRequest = new("400-43", "INVALID_REQUEST", Status.Error, false, "The request is not valid");
-    public static readonly ErrorCode DeleteMatchesTooMany = new("400-44", "DELETE_MATCHES_TOO_MANY", Status.Error, false, "The delete condition matches more documents than allowed");
-    public static readonly ErrorCode UpdateMatchesTooMany = new("400-45", "UPDATE_MATCHES_TOO_MANY", Status.Error, false, "The update condition matches more documents than allowed");
+    public static readonly ErrorCode TooManyDeleteMatches = new("400-44", "TOO_MANY_DELETE_MATCHES", Status.Error, false, "The delete condition matches more documents than allowed");
+    public static readonly ErrorCode TooManyUpdateMatches = new("400-45", "TOO_MANY_UPDATE_MATCHES", Status.Error, false, "The update condition matches more documents than allowed");
     public static readonly ErrorCode InvalidEntrypoint = new("400-46", "INVALID_ENTRYPOINT", Status.Error, false, "The entrypoint definition is not valid");
     public static readonly ErrorCode TooManyEntrypoints = new("400-47", "TOO_MANY_ENTRYPOINTS", Status.Error, false, "The project has the maximum number of entrypoints");
     public static readonly ErrorCode EntrypointTimeoutTooLarge = new("400-48", "ENTRYPOINT_TIMEOUT_TOO_LARGE", Status.Error, false, "The entrypoint timeout exceeds the allowed maximum");
@@ -123,7 +123,7 @@ public sealed class ErrorCode
     public static readonly ErrorCode SnapshotAborted = new("409-17", "SNAPSHOT_ABORTED", Status.Error, false, "The snapshot was aborted and holds nothing any more; open a new one");
     public static readonly ErrorCode DocumentAlreadyExists = new("409-18", "DOCUMENT_ALREADY_EXISTS", Status.Error, false, "A document with this _id already exists");
     public static readonly ErrorCode EntrypointRouteConflict = new("409-19", "ENTRYPOINT_ROUTE_CONFLICT", Status.Error, false, "Another entrypoint of the project already serves this method and path");
-    public static readonly ErrorCode FileExists = new("409-20", "FILE_EXISTS", Status.Error, false, "The file or directory already exists");
+    public static readonly ErrorCode FileAlreadyExists = new("409-20", "FILE_ALREADY_EXISTS", Status.Error, false, "The file or directory already exists");
     public static readonly ErrorCode FileKindMismatch = new("409-21", "FILE_KIND_MISMATCH", Status.Error, false, "A directory is where a file is expected, or a file where a directory is");
     public static readonly ErrorCode DirectoryNotEmpty = new("409-22", "DIRECTORY_NOT_EMPTY", Status.Error, false, "The directory is not empty");
     public static readonly ErrorCode FileVersionConflict = new("409-23", "FILE_VERSION_CONFLICT", Status.Error, false, "The file was changed by someone else");

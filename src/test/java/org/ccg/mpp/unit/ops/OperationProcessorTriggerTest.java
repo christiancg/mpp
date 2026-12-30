@@ -90,7 +90,7 @@ public class OperationProcessorTriggerTest {
 
     private void save(String id, int value) {
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObject(document(id, value));
+        request.setDocument(document(id, value));
         request.set_id(id);
         processor.processMessage(request);
     }
@@ -122,7 +122,7 @@ public class OperationProcessorTriggerTest {
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         final var object = new JsonObject();
         object.addProperty("value", 7L);
-        request.setObject(object);
+        request.setDocument(object);
         processor.processMessage(request);
         final var events = settle();
         assertEquals(1, events.size());
@@ -132,7 +132,7 @@ public class OperationProcessorTriggerTest {
     @Test
     public void test_bulk_save_submits_one_event_per_document() {
         final var request = new BulkSaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObjects(List.of(document("b1", 1), document("b2", 2)));
+        request.setDocuments(List.of(document("b1", 1), document("b2", 2)));
         processor.processMessage(request);
         final var events = settle();
         assertEquals(2, events.size());

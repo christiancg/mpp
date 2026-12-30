@@ -59,7 +59,7 @@ public class OperationProcessorReadTest {
     @Test
     public void test_process_message_returns_correct_response_type() {
         SaveRequest saveRequest = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        saveRequest.setObject(new JsonObject());
+        saveRequest.setDocument(new JsonObject());
 
         OperationResponse response = processor.processMessage(saveRequest);
 
@@ -85,7 +85,7 @@ public class OperationProcessorReadTest {
         SaveRequest saveRequest = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         var obj = new JsonObject();
         obj.add("_id", new JsonString("123"));
-        saveRequest.setObject(obj);
+        saveRequest.setDocument(obj);
         processor.processMessage(saveRequest);
 
         FindByIdRequest request = new FindByIdRequest(TestGlobals.PROJECT, TestGlobals.COLL);
@@ -94,7 +94,7 @@ public class OperationProcessorReadTest {
         FindByIdResponse response = (FindByIdResponse) processor.processMessage(request);
 
         assertEquals(OperationStatus.OK, response.getStatus());
-        assertEquals(obj, response.getObject());
+        assertEquals(obj, response.getDocument());
     }
 
     @Test
@@ -103,7 +103,7 @@ public class OperationProcessorReadTest {
         var obj = new JsonObject();
         obj.add("_id", new JsonString("123"));
         obj.add("searchMe", new JsonString("test"));
-        saveRequest.setObject(obj);
+        saveRequest.setDocument(obj);
         processor.processMessage(saveRequest);
 
         AggregateRequest aggregateRequest = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
@@ -126,7 +126,7 @@ public class OperationProcessorReadTest {
         final var obj = new JsonObject();
         obj.add("_id", new JsonString("a1"));
         obj.add("status", new JsonString("active"));
-        saveRequest.setObject(obj);
+        saveRequest.setDocument(obj);
         processor.processMessage(saveRequest);
 
         final var aggregateRequest = new AggregateRequest(TestGlobals.PROJECT, coll);
@@ -147,7 +147,7 @@ public class OperationProcessorReadTest {
         final var obj = new JsonObject();
         obj.add("_id", new JsonString("a1"));
         obj.add("status", new JsonString("active"));
-        saveRequest.setObject(obj);
+        saveRequest.setDocument(obj);
         processor.processMessage(saveRequest);
 
         final var aggregateRequest = new AggregateRequest(TestGlobals.PROJECT, coll);
@@ -173,7 +173,7 @@ public class OperationProcessorReadTest {
         final var obj = new JsonObject();
         obj.add("_id", new JsonString("a1"));
         obj.add("status", new JsonString("active"));
-        saveRequest.setObject(obj);
+        saveRequest.setDocument(obj);
         processor.processMessage(saveRequest);
 
         final var aggregateRequest = new AggregateRequest(TestGlobals.PROJECT, coll);
@@ -195,7 +195,7 @@ public class OperationProcessorReadTest {
         final var obj = new JsonObject();
         obj.add("_id", new JsonString("a1"));
         obj.add("status", new JsonString("active"));
-        saveRequest.setObject(obj);
+        saveRequest.setDocument(obj);
         processor.processMessage(saveRequest);
 
         final var aggregateRequest = new AggregateRequest(TestGlobals.PROJECT, coll);
@@ -231,7 +231,7 @@ public class OperationProcessorReadTest {
                 arr.add(new JsonString(spec[2]));
                 obj.add("payload", arr);
             }
-            saveRequest.setObject(obj);
+            saveRequest.setDocument(obj);
             assertEquals(OperationStatus.OK, processor.processMessage(saveRequest).getStatus());
         }
 
@@ -286,7 +286,7 @@ public class OperationProcessorReadTest {
         final var save = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         final var obj = new JsonObject();
         obj.add(Globals.PK_FIELD, new JsonString("lock-id-1"));
-        save.setObject(obj);
+        save.setDocument(obj);
         processor.processMessage(save);
 
         final var request = new FindByIdRequest(TestGlobals.PROJECT, TestGlobals.COLL);
@@ -352,7 +352,7 @@ public class OperationProcessorReadTest {
             final var keepObj = new JsonObject();
             keepObj.add(Globals.PK_FIELD, new JsonString("keep"));
             keepObj.add("v", new JsonString("k".repeat(280)));
-            keepSave.setObject(keepObj);
+            keepSave.setDocument(keepObj);
             keepSave.set_id("keep");
             processor.processMessage(keepSave);
 
@@ -360,7 +360,7 @@ public class OperationProcessorReadTest {
             final var aObj = new JsonObject();
             aObj.add(Globals.PK_FIELD, new JsonString("a"));
             aObj.add("v", new JsonString("small"));
-            aSave.setObject(aObj);
+            aSave.setDocument(aObj);
             aSave.set_id("a");
             processor.processMessage(aSave);
 
@@ -370,7 +370,7 @@ public class OperationProcessorReadTest {
             final var grown = new JsonObject();
             grown.add(Globals.PK_FIELD, new JsonString("a"));
             grown.add("v", new JsonString("x".repeat(1780)));
-            growSave.setObject(grown);
+            growSave.setDocument(grown);
             growSave.set_id("a");
             processor.processMessage(growSave);
 

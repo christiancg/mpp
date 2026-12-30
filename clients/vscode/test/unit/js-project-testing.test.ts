@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { JS_CONFIG_FILE, prepareJsProject } from "../../src/core/js-project.js";
-import { DECLARATIONS_FOLDER, typeErrors, writeProcedure } from "./support/js-check.js";
+import { COMPILING_TIMEOUT_MS, DECLARATIONS_FOLDER, typeErrors, writeProcedure } from "./support/js-check.js";
 
 let root: string;
 
@@ -23,7 +23,7 @@ function check(lines: string[]): string[] {
     return typeErrors(root);
 }
 
-describe("test file typings", () => {
+describe("test file typings", { timeout: COMPILING_TIMEOUT_MS }, () => {
     test("the generated jsconfig covers the tests folder", () => {
         const config = JSON.parse(readFileSync(join(root, JS_CONFIG_FILE), "utf8")) as { include: string[] };
         expect(config.include).toContain("tests/**/*.js");

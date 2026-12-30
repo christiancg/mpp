@@ -46,12 +46,12 @@ class FakeFiles:
         missing = ["/" + "/".join(segments[:depth]) for depth in range(1, len(segments) + 1)]
         created = [folder for folder in missing if folder not in self.folders]
         self.folders.update(created)
-        return ok(request, path=path, version=str(self.clock), created=len(created))
+        return ok(request, path=path, version=str(self.clock), createdCount=len(created))
 
     def _delete(self, request: JsonObject) -> JsonObject:
         path = str(request["path"])
         if path not in self.folders:
-            return ok(request, deleted=1 if self.files.pop(path, None) is not None else 0)
+            return ok(request, deletedCount=1 if self.files.pop(path, None) is not None else 0)
         inside = [name for name in [*self.files, *self.folders] if name.startswith(path + "/")]
         if inside and request["recursive"] is not True:
             return error(request, "ERROR", "409-22")
@@ -59,7 +59,7 @@ class FakeFiles:
             self.files.pop(name, None)
             self.folders.discard(name)
         self.folders.discard(path)
-        return ok(request, deleted=len(inside) + 1)
+        return ok(request, deletedCount=len(inside) + 1)
 
     def _write(self, request: JsonObject) -> JsonObject:
         path = str(request["path"])

@@ -5,7 +5,7 @@ limit releases it.
 @param runId the paused run
 @param node the cluster node the run executes on
 @param kind the run's kind, a `DebugKind` name
-@param procedure the procedure the run started from
+@param procedureName the procedure the run started from
 @param reason why it paused: `breakpoint`, `step`, `pause`, `debugger` or `exception`
 @param breakpointIds the breakpoints that matched
 @param module the module it paused in

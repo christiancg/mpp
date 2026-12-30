@@ -302,8 +302,8 @@ script `MANAGE` on the `project` listed.
 
 ## Resources
 
-A project's resources are named values its scripts read through the `resources` module: a `config` holds any JSON
-value, a `secret` a value the server seals and never returns, and a `service` a long-running module, one instance per
+A project's resources are named values its scripts read through the `resources` module: a `CONFIG` holds any JSON
+value, a `SECRET` a value the server seals and never returns, and a `SERVICE` a long-running module, one instance per
 node, whose exported functions other scripts call:
 
 ```ts

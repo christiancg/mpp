@@ -135,7 +135,7 @@ public final class ProjectFiles {
 
     public long delete(String path, boolean recursive) {
         final var reply = send(Operation.DELETE_FILE, FileRequestEncoder.delete(project, path, recursive));
-        return reply.path("deleted").asLong(0);
+        return reply.path("deletedCount").asLong(0);
     }
 
     public FileMoved move(String from, String to) {

@@ -91,7 +91,7 @@ public class ClusterRouterIntegrationTest {
 
     private String rawSave(String coll, String id) {
         final var request = new SaveRequest(TestGlobals.PROJECT, coll);
-        request.setObject(doc(id));
+        request.setDocument(doc(id));
         request.set_id(id);
         return eJson.toJson(request);
     }
@@ -148,7 +148,7 @@ public class ClusterRouterIntegrationTest {
     public void test_router_executes_locally_when_self_owns() throws Exception {
         cluster.configureMembership(1, node("self", cluster.serverPort()));
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObject(doc("local"));
+        request.setDocument(doc("local"));
         assertNull(router.forward(request, rawSave(TestGlobals.COLL, "local"), false, ClusterTestHarness.ACTING_ADMIN,
                 null));
     }
@@ -192,7 +192,7 @@ public class ClusterRouterIntegrationTest {
         cluster.configureMembership(2, node("self", 19990), node("other", 1));
         final var coll = collectionOwnedByOther();
         final var request = new SaveRequest(TestGlobals.PROJECT, coll);
-        request.setObject(doc("y"));
+        request.setDocument(doc("y"));
         final var relayed = router.forward(request, rawSave(coll, "y"), false, ClusterTestHarness.ACTING_ADMIN, null);
         assertNotNull(relayed);
         assertTrue(relayed.contains("503-4"), "expected OWNER_UNREACHABLE, got: " + relayed);
@@ -203,7 +203,7 @@ public class ClusterRouterIntegrationTest {
         cluster.configureMembership(2, node("self", 19990), node("other", cluster.serverPort()));
         final var coll = collectionOwnedByOther();
         final var request = new SaveRequest(TestGlobals.PROJECT, coll);
-        request.setObject(doc("z"));
+        request.setDocument(doc("z"));
 
         final var relayed = router.forward(request, "{not json", false, ClusterTestHarness.ACTING_ADMIN, null);
 

@@ -77,7 +77,7 @@ public class ReadPathHelperPointModeTest {
         document.add("_id", new JsonString(id));
         document.add("cat", cat);
         final var request = new SaveRequest(TestGlobals.PROJECT, coll);
-        request.setObject(document);
+        request.setDocument(document);
         assertEquals(OperationStatus.OK, processor.processMessage(request).getStatus());
     }
 

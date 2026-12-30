@@ -20,7 +20,7 @@ public class DistinctAggregationStepTest {
     public void test_constructor_accepts_null_field_name() {
         DistinctAggregationStep step = new DistinctAggregationStep(null);
 
-        assertNull(step.getFieldName());
+        assertNull(step.getField());
         assertEquals(AggregationStepType.DISTINCT, step.getType());
     }
 
@@ -29,10 +29,10 @@ public class DistinctAggregationStepTest {
         String initialFieldName = "initialField";
         DistinctAggregationStep step = new DistinctAggregationStep(initialFieldName);
 
-        assertEquals(initialFieldName, step.getFieldName());
+        assertEquals(initialFieldName, step.getField());
 
         String newFieldName = "newField";
-        step.setFieldName(newFieldName);
-        assertEquals(newFieldName, step.getFieldName());
+        step.setField(newFieldName);
+        assertEquals(newFieldName, step.getField());
     }
 }

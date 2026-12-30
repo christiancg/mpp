@@ -200,7 +200,7 @@ def test_breakpoints_and_inspection() -> None:
         answer = call.join() or {}
         check("the call answers 11", answer.get("result") == 11, f"got {answer!r}")
         ended = debugger.event("ended") or {}
-        check("the run reports ended ok", ended.get("outcome") == "ok", f"got {ended!r}")
+        check("the run reports ended ok", ended.get("outcome") == "OK", f"got {ended!r}")
         check_code("asking about a finished run answers 409-25",
                    debugger.run_op("DEBUG_STACK_TRACE", session, run, startFrame=0, levels=0), "ERROR", "409-25")
         check_status("DEBUG_DETACH", debugger.detach(session), "OK")
@@ -286,9 +286,9 @@ def test_triggers_and_schedules() -> None:
         check_status("SAVE_TRIGGER before", admin.send({"type": "SAVE_TRIGGER", "project": PROJECT,
                                                        "collection": DEBUG_COLL, "name": "dbgbefore",
                                                        "events": ["CREATED"], "procedureName": "dbgtrigger",
-                                                       "timing": "before"}), "OK")
+                                                       "timing": "BEFORE"}), "OK")
         save = Background(lambda: send_once({"type": "SAVE", "project": PROJECT, "collection": DEBUG_COLL,
-                                             "object": {"_id": "h1", "qty": 2}}))
+                                             "document": {"_id": "h1", "qty": 2}}))
         stop = debugger.event("stopped") or {}
         check("the before trigger stops holding locks", stop.get("kind") == "BEFORE_TRIGGER"
               and stop.get("holdsLocks") is True, f"got {stop!r}")
@@ -303,7 +303,7 @@ def test_triggers_and_schedules() -> None:
                                                       "events": ["CREATED"], "procedureName": "dbgafter"}), "OK")
         check_status("SAVE fires the after trigger", admin.send({"type": "SAVE", "project": PROJECT,
                                                                 "collection": DEBUG_COLL,
-                                                                "object": {"_id": "h2", "qty": 1}}), "OK")
+                                                                "document": {"_id": "h2", "qty": 1}}), "OK")
         trigger = debugger.event("stopped") or {}
         check("the after trigger stops without holding locks", trigger.get("kind") == "TRIGGER"
               and trigger.get("holdsLocks") is False, f"got {trigger!r}")
@@ -335,7 +335,7 @@ def test_transaction_locks() -> None:
         check("paused after the transaction wrote, locks held", inside.get("line") == 6
               and inside.get("holdsLocks") is True, f"got {inside!r}")
         write = Background(lambda: send_once({"type": "SAVE", "project": PROJECT, "collection": DEBUG_COLL,
-                                              "object": {"_id": "dbg-tx-other", "qty": 1}}))
+                                              "document": {"_id": "dbg-tx-other", "qty": 1}}))
         check("a write to that collection waits while the run is paused", write.join(0.5) is None)
         debugger.control(session, inside.get("runId"), "CONTINUE")
         check_status("the waiting write succeeds once the run continues", write.join() or {}, "OK")

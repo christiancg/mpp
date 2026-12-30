@@ -42,7 +42,7 @@ public class GroupCommitUpdateTest {
 
     private void seed(String id, int value) {
         assertEquals(OperationStatus.OK, fixture
-                .process(FieldChangeRequests.request("'object':{'_id':'" + id + "','n':" + value + "}")).getStatus());
+                .process(FieldChangeRequests.request("'document':{'_id':'" + id + "','n':" + value + "}")).getStatus());
     }
 
     private OperationResponse add(String id, int by) {
@@ -52,7 +52,7 @@ public class GroupCommitUpdateTest {
     private double valueOf(String id) {
         final var find = new FindByIdRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         find.set_id(id);
-        return assertInstanceOf(FindByIdResponse.class, fixture.process(find)).getObject().get("n").asJsonNumber()
+        return assertInstanceOf(FindByIdResponse.class, fixture.process(find)).getDocument().get("n").asJsonNumber()
                 .doubleValue();
     }
 
@@ -87,7 +87,7 @@ public class GroupCommitUpdateTest {
     @Test
     public void test_an_update_queued_after_a_plain_save_of_its_id_sees_the_save() throws Exception {
         final var responses = fixture.runQueued(
-                List.of(() -> fixture.process(FieldChangeRequests.request("'object':{'_id':'counter','n':40}")),
+                List.of(() -> fixture.process(FieldChangeRequests.request("'document':{'_id':'counter','n':40}")),
                         () -> add("counter", 2)));
 
         assertEquals(OperationStatus.OK, responses.get(0).getStatus());

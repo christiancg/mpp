@@ -50,7 +50,7 @@ public class LockRegistryPrecheckTest {
         assertEquals(ErrorCode.COLLECTION_NOT_FOUND.getCode(),
                 answer("{\"type\":\"AGGREGATE\"," + base.substring(1) + "ghostRead2\",\"pipeline\":[]}"));
         assertEquals(ErrorCode.COLLECTION_NOT_FOUND.getCode(),
-                answer("{\"type\":\"SAVE\"," + base.substring(1) + "ghostWrite1\",\"object\":{\"_id\":\"a\"}}"));
+                answer("{\"type\":\"SAVE\"," + base.substring(1) + "ghostWrite1\",\"document\":{\"_id\":\"a\"}}"));
         assertEquals(ErrorCode.COLLECTION_NOT_FOUND.getCode(),
                 answer("{\"type\":\"DELETE\"," + base.substring(1) + "ghostWrite2\",\"_id\":\"a\"}"));
         final var registry = locks();

@@ -108,7 +108,7 @@ public class ClusteredDeleteTest {
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         final var obj = new JsonObject();
         obj.addProperty(Globals.PK_FIELD, ID);
-        request.setObject(obj);
+        request.setDocument(obj);
         request.set_id(ID);
         assertEquals(OperationStatus.OK, processor.processMessage(request).getStatus());
     }

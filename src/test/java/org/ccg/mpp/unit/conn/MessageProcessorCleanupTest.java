@@ -72,7 +72,7 @@ public class MessageProcessorCleanupTest {
         final var messages = "{\"type\":\"AUTHENTICATE\",\"username\":\"" + USERNAME
                 + "\",\"password\":\"password123\"}\n" + "{\"type\":\"START_TRANSACTION\"}\n"
                 + "{\"type\":\"SAVE\",\"project\":\"" + TestGlobals.PROJECT + "\",\"collection\":\"" + TestGlobals.COLL
-                + "\",\"object\":{\"_id\":\"cleanup-1\"}}\n";
+                + "\",\"document\":{\"_id\":\"cleanup-1\"}}\n";
         final var socket = TestUtils.clientSocket(new ByteArrayInputStream(messages.getBytes(StandardCharsets.UTF_8)),
                 new ThrowingAfterSave(toThrow));
         final var thread = new Thread(new MessageProcessor(socket));

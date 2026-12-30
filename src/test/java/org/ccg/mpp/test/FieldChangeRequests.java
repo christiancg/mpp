@@ -30,8 +30,7 @@ public final class FieldChangeRequests {
     }
 
     public static String increment(String field, int by) {
-        return "'set':[{'fieldName':'" + field + "','operator':{'type':'SUM','operands':['" + field + "'," + by
-                + "]}}]";
+        return "'set':[{'field':'" + field + "','operator':{'type':'SUM','operands':['" + field + "'," + by + "]}}]";
     }
 
     public static String compare(String field, String type, String value) {

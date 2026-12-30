@@ -78,17 +78,17 @@ export class IndexCommands {
     }
 
     async dropIndex(node: Extract<TreeNode, { type: "index" }>): Promise<boolean> {
-        const { fieldName, text } = node.index;
+        const { field, text } = node.index;
         const confirmed = await vscode.window.showWarningMessage(
-            `Drop the ${indexKindOf(node.index)} ${fieldName} on ${node.collection}?`,
+            `Drop the ${indexKindOf(node.index)} ${field} on ${node.collection}?`,
             { modal: true, detail: "Queries that used it scan the collection until it is created again." },
             DROP,
         );
         if (confirmed !== DROP) {
             return false;
         }
-        await this.#indexes(node, (indexes) => (text ? indexes.dropText(fieldName) : indexes.drop(fieldName)));
-        this.#output.channel.info(`${node.project}: dropped the index ${fieldName} on ${node.collection}`);
+        await this.#indexes(node, (indexes) => (text ? indexes.dropText(field) : indexes.drop(field)));
+        this.#output.channel.info(`${node.project}: dropped the index ${field} on ${node.collection}`);
         await this.#pullIndexes(node);
         return true;
     }

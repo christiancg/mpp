@@ -271,7 +271,7 @@ class Audit:
             ok(conn, {"type": "CREATE_PROJECT", "project": PROJECT})
             ok(conn, {"type": "CREATE_COLLECTION", "project": PROJECT, "collection": COLL})
             for field in ("cat", "price"):
-                ok(conn, {"type": "CREATE_INDEX", "project": PROJECT, "collection": COLL, "fieldName": field})
+                ok(conn, {"type": "CREATE_INDEX", "project": PROJECT, "collection": COLL, "field": field})
             for start in range(0, SEED_DOCS, BULK_BATCH):
                 ok(conn, bulk(start, 0))
             time.sleep(6)
@@ -292,12 +292,12 @@ class Audit:
 
 
 def save(obj: dict) -> dict:
-    return {"type": "SAVE", "project": PROJECT, "collection": COLL, "object": obj}
+    return {"type": "SAVE", "project": PROJECT, "collection": COLL, "document": obj}
 
 
 def bulk(start: int, version: int) -> dict:
     return {"type": "BULK_SAVE", "project": PROJECT, "collection": COLL,
-            "objects": [document(start + i, version) for i in range(BULK_BATCH)]}
+            "documents": [document(start + i, version) for i in range(BULK_BATCH)]}
 
 
 def over_budget(per_op: dict[str, float], budgets: dict[str, float]) -> list[str]:

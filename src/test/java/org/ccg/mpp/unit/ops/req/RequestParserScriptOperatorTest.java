@@ -35,7 +35,7 @@ public class RequestParserScriptOperatorTest {
 
     @Test
     public void test_parses_a_script_mid_operator() {
-        final var request = parse("{\"type\":\"MAP\",\"operators\":[{\"fieldName\":\"total\","
+        final var request = parse("{\"type\":\"MAP\",\"operators\":[{\"field\":\"total\","
                 + "\"operator\":{\"type\":\"SCRIPT\",\"script\":\"export default (doc) => doc.price;\"}}]}");
         final var step = (MapAggregationStep) request.getPipeline().getFirst();
         final var operator = ((AddFieldMapOperator) step.getOperators().getFirst()).getOperator();
@@ -83,7 +83,7 @@ public class RequestParserScriptOperatorTest {
 
     @Test
     public void test_map_condition_may_be_a_script() {
-        final var request = parse("{\"type\":\"MAP\",\"operators\":[{\"fieldName\":\"total\","
+        final var request = parse("{\"type\":\"MAP\",\"operators\":[{\"field\":\"total\","
                 + "\"condition\":{\"script\":\"export default (doc) => true;\"},"
                 + "\"operator\":{\"type\":\"SCRIPT\",\"script\":\"export default (doc) => 1;\"}}]}");
         final var step = (MapAggregationStep) request.getPipeline().getFirst();

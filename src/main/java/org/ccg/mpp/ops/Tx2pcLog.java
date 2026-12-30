@@ -23,8 +23,8 @@ public final class Tx2pcLog {
     private static final String OP_IDS_FIELD = "opIds";
     private static final String OUTCOME_FIELD = "outcome";
     private static final String RESOLVED_AT_FIELD = "resolvedAt";
-    private static final String OUTCOME_COMMITTED = "committed";
-    private static final String OUTCOME_ABORTED = "aborted";
+    private static final String OUTCOME_COMMITTED = "COMMITTED";
+    private static final String OUTCOME_ABORTED = "ABORTED";
     private static final String REPLY_CODE_FIELD = "replyCode";
 
     public record Outcome(boolean committed, String replyCode) {

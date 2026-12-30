@@ -10,6 +10,6 @@ The directory's path.
 
 The directory's version.
 
-## created
+## createdCount
 
 How many directories were created, parents included: 0 when the directory was already there.

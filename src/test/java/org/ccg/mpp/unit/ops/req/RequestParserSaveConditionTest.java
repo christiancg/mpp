@@ -29,12 +29,12 @@ public class RequestParserSaveConditionTest {
     @Test
     public void test_a_field_condition_is_parsed_beside_the_object() {
         final var request = parse(",\"condition\":{\"fieldOperatorType\":\"EQUALS\",\"field\":\"status\","
-                + "\"value\":\"pending\"},\"object\":{\"status\":\"expired\"}");
+                + "\"value\":\"pending\"},\"document\":{\"status\":\"expired\"}");
 
         final var operator = assertInstanceOf(FieldOperator.class, request.getCondition());
         assertEquals(FieldOperatorType.EQUALS, operator.getFieldOperatorType());
         assertEquals("status", operator.getField());
-        assertEquals("expired", request.getObject().get("status").asJsonString().getValue());
+        assertEquals("expired", request.getDocument().get("status").asJsonString().getValue());
         assertNull(request.get_id());
     }
 
@@ -42,7 +42,7 @@ public class RequestParserSaveConditionTest {
     public void test_a_conjunction_condition_is_parsed_recursively() {
         final var request = parse(",\"condition\":{\"conjunctionType\":\"AND\",\"operators\":["
                 + "{\"fieldOperatorType\":\"EQUALS\",\"field\":\"status\",\"value\":\"pending\"},"
-                + "{\"fieldOperatorType\":\"SMALLER_THAN\",\"field\":\"total\",\"value\":100}]},\"object\":{\"a\":1}");
+                + "{\"fieldOperatorType\":\"SMALLER_THAN\",\"field\":\"total\",\"value\":100}]},\"document\":{\"a\":1}");
 
         final var conjunction = assertInstanceOf(ConjunctionOperator.class, request.getCondition());
         assertEquals(ConjunctionOperatorType.AND, conjunction.getConjunctionType());
@@ -51,7 +51,7 @@ public class RequestParserSaveConditionTest {
 
     @Test
     public void test_a_null_condition_is_a_plain_save() {
-        final var request = parse(",\"condition\":null,\"object\":{\"_id\":\"o-1\",\"a\":1}");
+        final var request = parse(",\"condition\":null,\"document\":{\"_id\":\"o-1\",\"a\":1}");
 
         assertNull(request.getCondition());
         assertEquals("o-1", request.get_id());
@@ -60,7 +60,7 @@ public class RequestParserSaveConditionTest {
     @Test
     public void test_an_object_id_still_becomes_the_request_id_beside_a_condition() {
         final var request = parse(",\"condition\":{\"fieldOperatorType\":\"EQUALS\",\"field\":\"a\",\"value\":1},"
-                + "\"object\":{\"_id\":\"o-1\"}");
+                + "\"document\":{\"_id\":\"o-1\"}");
 
         assertEquals("o-1", request.get_id());
     }

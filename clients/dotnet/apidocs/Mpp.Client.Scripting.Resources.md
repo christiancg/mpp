@@ -1,6 +1,6 @@
 The resources of one project. Obtained from `Project.Resources()`.
 
-A resource is a named, versioned object every script of the project reaches through the built-in `resources` module: a `config` holds a JSON value, a `secret` a value the server seals and never returns, and a `service` a long-running module whose exported functions other scripts call, such as a connection pool. Saving or deleting one needs the script permission `Manage`, and listing them needs `Read`.
+A resource is a named, versioned object every script of the project reaches through the built-in `resources` module: a `CONFIG` holds a JSON value, a `SECRET` a value the server seals and never returns, and a `SERVICE` a long-running module whose exported functions other scripts call, such as a connection pool. Saving or deleting one needs the script permission `Manage`, and listing them needs `Read`.
 
 ## DeleteAsync(string, CancellationToken)
 Deletes a resource. Deleting a service stops its instances.

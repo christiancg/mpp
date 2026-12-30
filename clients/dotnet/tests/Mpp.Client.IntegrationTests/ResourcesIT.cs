@@ -54,18 +54,18 @@ public sealed class ResourcesIT(ResourcesIT.Server fixture) : IClassFixture<Reso
         var listed = (await Resources.ListAsync()).ToDictionary(resource => resource.Name);
         Assert.Equal(["apiKey", "doubler", "flags"], listed.Keys.Order(StringComparer.Ordinal));
         var config = listed["flags"];
-        Assert.Equal(("config", "feature flags", true, 1L), (config.Kind, config.Description, config.Enabled, config.Version));
+        Assert.Equal(("CONFIG", "feature flags", true, 1L), (config.Kind, config.Description, config.Enabled, config.Version));
         Assert.Null(config.Value);
         Assert.Equal(ServerProcess.Admin, config.UpdatedBy);
         Assert.True(config.CreatedAt.ToUnixTimeMilliseconds() > 0);
         var secret = listed["apiKey"];
-        Assert.Equal(("secret", true, (object?)null), (secret.Kind, secret.HasValue, secret.Value));
+        Assert.Equal(("SECRET", true, (object?)null), (secret.Kind, secret.HasValue, secret.Value));
         Assert.DoesNotContain(Secret, secret.Raw.ToJson(), StringComparison.Ordinal);
         var service = listed["doubler"];
-        Assert.Equal(("service", ServerProcess.Admin, (string?)null), (service.Kind, service.Definer, service.Source));
+        Assert.Equal(("SERVICE", ServerProcess.Admin, (string?)null), (service.Kind, service.Definer, service.Source));
         Assert.Equal(["twice"], service.Exports);
         Assert.Equal(TimeSpan.FromSeconds(5), service.Options!.CallTimeout);
-        Assert.Equal("stopped", service.Instance!.State);
+        Assert.Equal("STOPPED", service.Instance!.State);
         var withValues = (await Resources.ListAsync(["flags", "doubler"], includeValues: true)).ToDictionary(resource => resource.Name);
         Assert.Equal(["doubler", "flags"], withValues.Keys.Order(StringComparer.Ordinal));
         Assert.Equal(Document.Of("beta", true), withValues["flags"].Value);
@@ -80,7 +80,7 @@ public sealed class ResourcesIT(ResourcesIT.Server fixture) : IClassFixture<Reso
             + "return [resources.get(\"flags\").beta, key === \"" + Secret + "\", await resources.get(\"doubler\").twice(21)];");
         Assert.Equal<object?>([true, true, 42.0], Assert.IsType<IReadOnlyList<object?>>(result.Value, exactMatch: false));
         var service = (await Resources.ListAsync(["doubler"])).Single();
-        Assert.Equal("running", service.Instance!.State);
+        Assert.Equal("RUNNING", service.Instance!.State);
         Assert.NotNull(service.Instance.StartedAt);
     }
 

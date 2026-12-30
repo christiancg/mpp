@@ -5,7 +5,7 @@ import org.ccg.mpp.ejson.elements.JsonObject;
 import org.ccg.mpp.ops.OperationType;
 
 public class BulkSaveRequest extends OperationRequest {
-    private List<JsonObject> objects;
+    private List<JsonObject> documents;
     private boolean failOnUpdate;
     private transient boolean backgroundFollowOn;
 
@@ -13,12 +13,12 @@ public class BulkSaveRequest extends OperationRequest {
         super(OperationType.BULK_SAVE, projectName, collectionName);
     }
 
-    public List<JsonObject> getObjects() {
-        return objects;
+    public List<JsonObject> getDocuments() {
+        return documents;
     }
 
-    public void setObjects(List<JsonObject> objects) {
-        this.objects = objects;
+    public void setDocuments(List<JsonObject> documents) {
+        this.documents = documents;
     }
 
     public boolean isFailOnUpdate() {

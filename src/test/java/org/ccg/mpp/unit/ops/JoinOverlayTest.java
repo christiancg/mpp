@@ -64,7 +64,7 @@ public class JoinOverlayTest {
 
     private void save(String collName, JsonObject document, UUID clientId) {
         final var request = new SaveRequest(TestGlobals.PROJECT, collName);
-        request.setObject(document);
+        request.setDocument(document);
         final var response = clientId == null
                 ? processor.processMessage(request)
                 : processor.processMessage(request, clientId);

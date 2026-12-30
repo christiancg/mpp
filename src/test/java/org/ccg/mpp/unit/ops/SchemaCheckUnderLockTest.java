@@ -72,14 +72,14 @@ public class SchemaCheckUnderLockTest {
 
     private static SaveRequest save(JsonObject document) {
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObject(document);
+        request.setDocument(document);
         request.set_id(document.get(Globals.PK_FIELD).asJsonString().getValue());
         return request;
     }
 
     private static BulkSaveRequest bulkSave(JsonObject... documents) {
         final var request = new BulkSaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObjects(List.of(documents));
+        request.setDocuments(List.of(documents));
         return request;
     }
 

@@ -54,7 +54,7 @@ public class FilterMembershipNullOperandTest {
 
     private void seed(String id, JsonBaseElement value) {
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObject(documentWith(id, value));
+        request.setDocument(documentWith(id, value));
         processor.processMessage(request);
     }
 

@@ -35,7 +35,7 @@ public class AggregateHeldBudgetTest {
                     .append("\",\"pad\":\"").repeat("x", 200).append("\"}");
         }
         final var saved = run("{\"type\":\"BULK_SAVE\",\"project\":\"" + TestGlobals.PROJECT + "\",\"collection\":\""
-                + TestGlobals.COLL + "\",\"objects\":[" + documents + "]}");
+                + TestGlobals.COLL + "\",\"documents\":[" + documents + "]}");
         assertEquals(OperationStatus.OK, saved.getStatus(), saved.getMessage());
         baseline = pool.reservedBytes();
     }
@@ -56,7 +56,7 @@ public class AggregateHeldBudgetTest {
 
     private OperationResponse groupBy() {
         return run("{\"type\":\"AGGREGATE\",\"project\":\"" + TestGlobals.PROJECT + "\",\"collection\":\""
-                + TestGlobals.COLL + "\",\"pipeline\":[{\"type\":\"GROUP_BY\",\"fieldName\":\"k\"}]}");
+                + TestGlobals.COLL + "\",\"pipeline\":[{\"type\":\"GROUP_BY\",\"field\":\"k\"}]}");
     }
 
     private static JsonObject deferredRow() {

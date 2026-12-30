@@ -180,7 +180,7 @@ def test_tls_roundtrip():
                      "OK")
         check_status("SAVE over TLS",
                      c.send({"type": "SAVE", "project": "tls_project", "collection": "items",
-                             "object": {"_id": "doc1", "value": 42}}),
+                             "document": {"_id": "doc1", "value": 42}}),
                      "OK")
         check_status("FIND_BY_ID over TLS",
                      c.send({"type": "FIND_BY_ID", "project": "tls_project",

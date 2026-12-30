@@ -119,19 +119,18 @@ public class OperationProcessorDdlTest {
 
     @Test
     public void test_create_and_drop_index() {
-        CreateIndexRequest createIndexRequest = new CreateIndexRequest(TestGlobals.PROJECT, TestGlobals.COLL,
-                "fieldName");
+        CreateIndexRequest createIndexRequest = new CreateIndexRequest(TestGlobals.PROJECT, TestGlobals.COLL, "field");
 
         final var createIndexResponse = processor.processMessage(createIndexRequest);
         assertEquals(OperationType.CREATE_INDEX, createIndexResponse.getType());
         assertEquals(OperationStatus.OK, createIndexResponse.getStatus());
-        assertEquals("Created index for field: fieldName", createIndexResponse.getMessage());
+        assertEquals("Created index for field: field", createIndexResponse.getMessage());
 
-        DropIndexRequest dropIndexRequest = new DropIndexRequest(TestGlobals.PROJECT, TestGlobals.COLL, "fieldName");
+        DropIndexRequest dropIndexRequest = new DropIndexRequest(TestGlobals.PROJECT, TestGlobals.COLL, "field");
         final var dropIndexResponse = processor.processMessage(dropIndexRequest);
         assertEquals(OperationType.DROP_INDEX, dropIndexResponse.getType());
         assertEquals(OperationStatus.OK, dropIndexResponse.getStatus());
-        assertEquals("Successfully dropped index: fieldName", dropIndexResponse.getMessage());
+        assertEquals("Successfully dropped index: field", dropIndexResponse.getMessage());
     }
 
     @Test
@@ -142,7 +141,7 @@ public class OperationProcessorDdlTest {
         final var obj = new JsonObject();
         obj.add("_id", new JsonString("a1"));
         obj.add("status", new JsonString("active"));
-        saveRequest.setObject(obj);
+        saveRequest.setDocument(obj);
         processor.processMessage(saveRequest);
 
         final var aggregateRequest = new AggregateRequest(TestGlobals.PROJECT, coll);

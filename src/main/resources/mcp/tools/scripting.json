@@ -134,7 +134,7 @@
       "annotations": {"readOnlyHint": false, "destructiveHint": true, "idempotentHint": false, "openWorldHint": false},
       "inputSchema": {
         "type": "object", "required": ["runId", "decision"],
-        "properties": {"runId": {"type": "string"}, "decision": {"type": "string", "enum": ["replay", "discard"]}}
+        "properties": {"runId": {"type": "string"}, "decision": {"type": "string", "enum": ["REPLAY", "DISCARD"]}}
       }
     },
     {
@@ -150,8 +150,8 @@
           "name": {"type": "string"},
           "events": {"type": "array", "items": {"type": "string", "enum": ["CREATED", "UPDATED", "DELETED"]}},
           "procedureName": {"type": "string"},
-          "timing": {"type": "string", "enum": ["after", "before"]},
-          "mode": {"type": "string", "enum": ["document", "batch"]},
+          "timing": {"type": "string", "enum": ["AFTER", "BEFORE"]},
+          "mode": {"type": "string", "enum": ["DOCUMENT", "BATCH"]},
           "allowCascade": {"type": "boolean"},
           "timeoutMs": {"type": "integer", "description": "Wall-clock ms for one run of an after trigger, capped by triggerMaxTimeoutMs; 0 or missing means triggerTimeoutMs."},
           "enabled": {"type": "boolean"},

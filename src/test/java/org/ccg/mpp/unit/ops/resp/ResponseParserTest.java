@@ -52,7 +52,7 @@ public class ResponseParserTest {
         final var response = assertInstanceOf(FindByIdResponse.class, parsed);
         assertEquals(OperationType.FIND_BY_ID, response.getType());
         assertEquals(OperationStatus.OK, response.getStatus());
-        assertEquals("a", response.getObject().get("_id").asJsonString().getValue());
+        assertEquals("a", response.getDocument().get("_id").asJsonString().getValue());
     }
 
     @Test
@@ -168,9 +168,9 @@ public class ResponseParserTest {
 
     @Test
     public void test_null_object_field_yields_null() {
-        final var json = "{\"type\":\"FIND_BY_ID\",\"status\":\"OK\",\"message\":\"ok\",\"object\":null}";
+        final var json = "{\"type\":\"FIND_BY_ID\",\"status\":\"OK\",\"message\":\"ok\",\"document\":null}";
         final var parsed = assertInstanceOf(FindByIdResponse.class, ResponseParser.parseResponse(json));
-        assertNull(parsed.getObject());
+        assertNull(parsed.getDocument());
     }
 
     @Test
@@ -196,7 +196,7 @@ public class ResponseParserTest {
         assertEquals("/d/f", list.getNext());
         final var made = assertInstanceOf(MakeDirectoryResponse.class,
                 roundTrip(new MakeDirectoryResponse("/x/y", "9", 2)));
-        assertEquals(2, made.getCreated());
+        assertEquals(2, made.getCreatedCount());
         assertEquals("9", made.getVersion());
     }
 }

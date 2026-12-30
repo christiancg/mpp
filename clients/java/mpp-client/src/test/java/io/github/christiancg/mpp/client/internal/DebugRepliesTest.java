@@ -31,7 +31,7 @@ public class DebugRepliesTest {
         assertEquals("3c9e2a41-58b7-4f0d-9a62-1e7d4b8c0f35", stopped.runId());
         assertEquals("local", stopped.node());
         assertEquals("ENTRYPOINT", stopped.kind());
-        assertEquals("getOrder", stopped.procedure());
+        assertEquals("getOrder", stopped.procedureName());
         assertEquals("breakpoint", stopped.reason());
         assertEquals(List.of(1), stopped.breakpointIds());
         assertEquals("procedures/getOrder", stopped.module());
@@ -52,7 +52,7 @@ public class DebugRepliesTest {
         final var output = assertInstanceOf(OutputEvent.class, DebugReplies.event(frame("frames.debug_output")));
         assertEquals("logpoint", output.category());
         assertEquals("total is 42", output.text());
-        assertEquals("ok",
+        assertEquals("OK",
                 assertInstanceOf(RunEndedEvent.class, DebugReplies.event(frame("frames.debug_ended"))).outcome());
         assertEquals("pauseLimit",
                 assertInstanceOf(ReleasedEvent.class, DebugReplies.event(frame("frames.debug_released"))).reason());

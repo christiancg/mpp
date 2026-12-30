@@ -94,13 +94,13 @@ public class BulkSavePartialFailureTest {
 
     private static BulkSaveRequest bulk(JsonObject... objects) {
         final var bulk = new BulkSaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        bulk.setObjects(List.of(objects));
+        bulk.setDocuments(List.of(objects));
         return bulk;
     }
 
     private void saveTheDocumentTheBulkWillUpdate() throws Exception {
         final var save = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        save.setObject(document(UPDATED_ID, "old"));
+        save.setDocument(document(UPDATED_ID, "old"));
         save.set_id(UPDATED_ID);
         assertNotNull(SaveOperationHelper.executeSave(save));
         pending.clear(TestGlobals.PROJECT, TestGlobals.COLL, UPDATED_ID, 0L);

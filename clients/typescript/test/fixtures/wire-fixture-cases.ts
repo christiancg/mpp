@@ -117,7 +117,7 @@ function aggregate(cases: Map<string, FixtureCall>): void {
             .query()
             .raw(
                 { type: "FILTER", operator: { fieldOperatorType: "EQUALS", field: "status", value: "active" } },
-                { type: "SORT", fieldName: "createdAt", ascending: false },
+                { type: "SORT", field: "createdAt", ascending: false },
             )
             .analyze(),
     );

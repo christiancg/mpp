@@ -49,11 +49,11 @@ public class MppTemplateTest {
     public void test_save_generates_ids_and_writes_the_wire_shape() throws Exception {
         final var saved = template.save(Widget.of(null, "bolt", 2));
         final var request = stack.next("SAVE");
-        assertEquals(saved.code(), request.get("object").get("_id").asString());
+        assertEquals(saved.code(), request.get("document").get("_id").asString());
         assertEquals("shop", request.get("project").asString());
         assertEquals("widgets", request.get("collection").asString());
         final var all = template.saveAll(List.of(Widget.of("a", "x", 1), Widget.of(null, "y", 2)));
-        assertEquals(2, stack.next("BULK_SAVE").get("objects").size());
+        assertEquals(2, stack.next("BULK_SAVE").get("documents").size());
         assertEquals("a", all.get(0).code());
         assertTrue(template.saveAll(List.of()).isEmpty());
         assertThrows(InvalidDataAccessApiUsageException.class,
@@ -64,7 +64,7 @@ public class MppTemplateTest {
     public void test_insert_generates_ids_sends_fail_on_update_and_translates_a_taken_id() throws Exception {
         final var inserted = template.insert(Widget.of(null, "bolt", 2));
         final var request = stack.next("SAVE");
-        assertEquals(inserted.code(), request.get("object").get("_id").asString());
+        assertEquals(inserted.code(), request.get("document").get("_id").asString());
         assertTrue(request.get("failOnUpdate").asBoolean());
         stack.replies.reply("SAVE", "{\"type\":\"SAVE\",\"status\":\"ERROR\",\"errorCode\":\"409-18\"}");
         assertThrows(DuplicateKeyException.class, () -> template.insert(Widget.of("w1", "bolt", 2)));
@@ -75,7 +75,7 @@ public class MppTemplateTest {
         final var inserted = template.insertAll(List.of(Widget.of("a", "x", 1), Widget.of(null, "y", 2)));
         final var request = stack.next("BULK_SAVE");
         assertTrue(request.get("failOnUpdate").asBoolean());
-        assertEquals(inserted.get(1).code(), request.get("objects").get(1).get("_id").asString());
+        assertEquals(inserted.get(1).code(), request.get("documents").get(1).get("_id").asString());
         assertTrue(template.insertAll(List.of()).isEmpty());
         final var mixed = assertThrows(InvalidDataAccessApiUsageException.class,
                 () -> template.insertAll(List.of(Widget.of("a", "x", 1), new Plain())));
@@ -86,7 +86,7 @@ public class MppTemplateTest {
 
     @Test
     public void test_reads_and_counts() throws Exception {
-        stack.replies.reply("FIND_BY_ID", "{\"type\":\"FIND_BY_ID\",\"status\":\"OK\",\"object\":" + ROW + "}");
+        stack.replies.reply("FIND_BY_ID", "{\"type\":\"FIND_BY_ID\",\"status\":\"OK\",\"document\":" + ROW + "}");
         assertEquals("bolt", template.findById("w1", Widget.class).orElseThrow().name());
         assertTrue(template.existsById("w1", Widget.class));
         assertEquals(1, template.findAll(Widget.class).size());
@@ -153,7 +153,7 @@ public class MppTemplateTest {
         assertEquals(2, template.updateWhere(Widget.class, Filters.field("name").eq("bolt"), Map.of("size", 3)));
         final var request = stack.next("SAVE");
         assertEquals("name", request.get("condition").get("field").asString());
-        assertEquals(3, request.get("object").get("size").asInt());
+        assertEquals(3, request.get("document").get("size").asInt());
         assertEquals(2, template.updateWhere(Widget.class, null, Map.of("size", 4)));
         assertEquals("_id", stack.next("SAVE").get("condition").get("field").asString());
         stack.replies.reply("SAVE", "{\"type\":\"SAVE\",\"status\":\"ERROR\",\"errorCode\":\"400-45\"}");

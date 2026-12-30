@@ -72,15 +72,15 @@ def test_configs_and_secrets_are_saved_and_listed(conn, user_conn, project: str)
             "type": "CREATE_USER", "username": username, "password": RES_PASSWORD, "admin": False,
             "projectPermissions": {project: "READ"}, "scriptPermissions": {project: level}}), "OK")
 
-    saved = save_resource(conn, project, CONFIG, "config", {"beta": True, "limits": {"daily": 25}},
+    saved = save_resource(conn, project, CONFIG, "CONFIG", {"beta": True, "limits": {"daily": 25}},
                           description="feature flags")
     check_status("save a config", saved, "OK")
     check("the first save is version 1", saved.get("version") == 1, f"got {saved}")
-    check_status("save a string secret", save_resource(conn, project, SECRET, "secret", SECRET_VALUE), "OK")
+    check_status("save a string secret", save_resource(conn, project, SECRET, "SECRET", SECRET_VALUE), "OK")
     check_status("save an object secret", save_resource(
-        conn, project, OBJECT_SECRET, "secret", {"user": "app", "password": OBJECT_SECRET_PASSWORD}), "OK")
+        conn, project, OBJECT_SECRET, "SECRET", {"user": "app", "password": OBJECT_SECRET_PASSWORD}), "OK")
     check_status("a secret update without a value keeps the sealed value",
-                 save_resource(conn, project, SECRET, "secret", description="Stripe live key"), "OK")
+                 save_resource(conn, project, SECRET, "SECRET", description="Stripe live key"), "OK")
 
     everything = list_resources(conn, project, include_values=True)
     check_status("an admin lists with includeValues", everything, "OK")
@@ -102,7 +102,7 @@ def test_configs_and_secrets_are_saved_and_listed(conn, user_conn, project: str)
         check_code("a RUN user cannot ask for values", list_resources(runner, project, include_values=True),
                    "FORBIDDEN", "403-6")
         check_status("a RUN user cannot save a resource",
-                     save_resource(runner, project, "intruder", "config", 1), "FORBIDDEN")
+                     save_resource(runner, project, "intruder", "CONFIG", 1), "FORBIDDEN")
     with user_conn(RES_MANAGER, RES_PASSWORD) as manager:
         check_status("a MANAGE user asks for values", list_resources(manager, project, include_values=True), "OK")
 
@@ -198,7 +198,7 @@ def test_a_logged_secret_is_masked(conn, await_history, project: str):
 
 def test_kind_change_delete_and_cap(conn, project: str, scratch_project: str):
     section(f"Resources - a kind never changes, deleting a missing one is 404, maxResourcesPerProject={CAP}")
-    check_code("a config cannot become a secret", save_resource(conn, project, CONFIG, "secret", "x"), "ERROR",
+    check_code("a config cannot become a secret", save_resource(conn, project, CONFIG, "SECRET", "x"), "ERROR",
                "400-58")
     check_code("deleting an unknown resource is 404-16", delete_resource(conn, project, "never_saved"),
                "NOT_FOUND", "404-16")
@@ -214,17 +214,17 @@ def test_kind_change_delete_and_cap(conn, project: str, scratch_project: str):
                  "OK")
     for index in range(CAP):
         check_status(f"save resource {index + 1} of {CAP}",
-                     save_resource(conn, scratch_project, f"cap_{index}", "config", index), "OK")
-    check_code("one more than the cap is refused", save_resource(conn, scratch_project, "cap_extra", "config", 1),
+                     save_resource(conn, scratch_project, f"cap_{index}", "CONFIG", index), "OK")
+    check_code("one more than the cap is refused", save_resource(conn, scratch_project, "cap_extra", "CONFIG", 1),
                "ERROR", "400-59")
     check_status("an update under the cap still works",
-                 save_resource(conn, scratch_project, "cap_0", "config", 100), "OK")
+                 save_resource(conn, scratch_project, "cap_0", "CONFIG", 100), "OK")
     check_status("drop the scratch project", conn.send({"type": "DROP_PROJECT", "project": scratch_project}),
                  "OK")
 
 
 def _reading_of(row: dict) -> dict:
-    document = row.get("object") or {}
+    document = row.get("document") or {}
     return {key: document.get(key) for key in EXPECTED_READING}
 
 
@@ -329,9 +329,9 @@ def _run(conn, project: str, body: str) -> dict:
 def test_a_service_keeps_its_connection_between_calls(conn, echo: EchoServer, project: str):
     section("Resources - a service keeps one connection open across calls")
     check_status("save the echo service", save_resource(
-        conn, project, SERVICE, "service", source=echo_source(echo.port, 1), description="echo pool",
+        conn, project, SERVICE, "SERVICE", source=echo_source(echo.port, 1), description="echo pool",
         options={"callTimeoutMs": 5000}), "OK")
-    check("a saved service is not started until called", _instance(conn, project).get("state") == "stopped",
+    check("a saved service is not started until called", _instance(conn, project).get("state") == "STOPPED",
           f"got {_instance(conn, project)}")
     check_status("a procedure calling the service", conn.save_procedure(
         "res_echo", "import resources from 'resources'; import args from 'args';\n"
@@ -342,14 +342,14 @@ def test_a_service_keeps_its_connection_between_calls(conn, echo: EchoServer, pr
     check("the second call echoes", second.get("result") == "two", f"got {second}")
     check("the second call reused the connection", echo.accepts == 1, f"accepts={echo.accepts}")
     instance = _instance(conn, project)
-    check("LIST_RESOURCES shows the instance running", instance.get("state") == "running"
+    check("LIST_RESOURCES shows the instance running", instance.get("state") == "RUNNING"
           and instance.get("pendingCalls") == 0 and bool(instance.get("startedAt")), f"got {instance}")
 
 
 def test_a_re_save_restarts_the_service(conn, echo: EchoServer, project: str):
     section("Resources - a re-saved service restarts with its new source")
     check_status("re-save the echo service", save_resource(
-        conn, project, SERVICE, "service", source=echo_source(echo.port, 2)), "OK")
+        conn, project, SERVICE, "SERVICE", source=echo_source(echo.port, 2)), "OK")
     check("the old instance's connection is closed", _await(lambda: echo.closes >= 1), f"closes={echo.closes}")
     ran = _run(conn, project, "return await resources.get('" + SERVICE + "').version();")
     check("the next call runs the new source", ran.get("result") == 2, f"got {ran}")
@@ -364,7 +364,7 @@ def test_a_runaway_call_fails_the_instance_and_the_next_call_restarts_it(conn, e
     check("the caller sees the instance fail", message.startswith(
         f"resources: service '{SERVICE}' failed: ScriptLimitError"), f"got {ran}")
     instance = _instance(conn, project)
-    check("LIST_RESOURCES shows it failed with its error", instance.get("state") == "failed"
+    check("LIST_RESOURCES shows it failed with its error", instance.get("state") == "FAILED"
           and str(instance.get("lastError")).startswith("ScriptLimitError"), f"got {instance}")
     called = conn.call("res_echo", {"text": "three"}, project=project)
     check("the next call restarts it", called.get("result") == "three", f"got {called}")
@@ -383,9 +383,9 @@ def test_a_deleted_service_stops(conn, echo: EchoServer, history, project: str):
           f"got {gone}")
     rows = _await_rows(lambda: history(conn, kind="SERVICE", name=SERVICE), 3)
     outcomes = sorted(row.get("outcome") for row in rows)
-    check("three lifetimes are recorded: re-saved, failed and deleted", outcomes == ["error", "ok", "ok"],
+    check("three lifetimes are recorded: re-saved, failed and deleted", outcomes == ["ERROR", "OK", "OK"],
           f"got {outcomes}")
-    failed = [row for row in rows if row.get("outcome") == "error"]
+    failed = [row for row in rows if row.get("outcome") == "ERROR"]
     check("the failed lifetime carries its error", bool(failed) and failed[0].get("errorName") == "ScriptLimitError",
           f"got {failed}")
 
@@ -408,10 +408,10 @@ def test_a_project_caps_its_own_services(conn, project: str, scratch_project: st
         {"type": "CREATE_PROJECT", "project": scratch_project, "quotas": {"services": 1, "resources": 2}}), "OK")
     for name in ("quotaPoolA", "quotaPoolB"):
         check_status(f"save {name}", save_resource(
-            conn, scratch_project, name, "service", source="export function ping() { return '" + name + "'; }"),
+            conn, scratch_project, name, "SERVICE", source="export function ping() { return '" + name + "'; }"),
                      "OK")
     check_code("a third resource is past its resources quota (400-59)",
-               save_resource(conn, scratch_project, "quotaPoolC", "config", 1), "ERROR", "400-59")
+               save_resource(conn, scratch_project, "quotaPoolC", "CONFIG", 1), "ERROR", "400-59")
     ran = _run(conn, scratch_project, "return await resources.get('quotaPoolA').ping();")
     check("the first service starts", ran.get("result") == "quotaPoolA", f"got {ran}")
     caught = _run(conn, scratch_project, "try { await resources.get('quotaPoolB').ping(); return 'started'; }"
@@ -428,7 +428,7 @@ def test_a_project_caps_its_own_services(conn, project: str, scratch_project: st
     check("stats count the running instance and its reserved memory",
           quotas["services"].get("used") == 1 and quotas["serviceMemoryBytes"].get("used", 0) > 0, str(quotas))
     check_status("save a service in another project", save_resource(
-        conn, project, "otherProjectPool", "service", source="export function ping() { return 'other'; }"), "OK")
+        conn, project, "otherProjectPool", "SERVICE", source="export function ping() { return 'other'; }"), "OK")
     other = _run(conn, project, "return await resources.get('otherProjectPool').ping();")
     check("another project still starts its service", other.get("result") == "other", f"got {other}")
     delete_resource(conn, project, "otherProjectPool")
@@ -445,7 +445,7 @@ def test_the_node_caps_its_services(conn, project: str):
     names = [f"capPool{index}" for index in range(SERVICE_CAP + 1)]
     for name in names:
         check_status(f"save {name}", save_resource(
-            conn, project, name, "service", source="export function ping() { return '" + name + "'; }"), "OK")
+            conn, project, name, "SERVICE", source="export function ping() { return '" + name + "'; }"), "OK")
     for name in names[:SERVICE_CAP]:
         ran = _run(conn, project, "return await resources.get('" + name + "').ping();")
         check(f"{name} starts", ran.get("result") == name, f"got {ran}")

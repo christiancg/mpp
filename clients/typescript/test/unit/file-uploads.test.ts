@@ -47,7 +47,7 @@ function recordingSink(failMove = false, failDiscard = false) {
             calls.push(`MOVE ${to}`);
             return failMove
                 ? Promise.reject(new Error("move refused"))
-                : Promise.resolve({ path: to, version: "9", moved: 1 });
+                : Promise.resolve({ path: to, version: "9", movedCount: 1 });
         },
         discard: (path) => {
             calls.push(`DISCARD ${STAGING.test(path)}`);
@@ -99,7 +99,7 @@ describe("chunked uploads", () => {
     test("the facade writes 4 MB chunks to the sibling and moves it over the target", async () => {
         const { channel, files } = setup((request) =>
             request.type === "MOVE_FILE"
-                ? ok(request, { path: request.to as string, version: "5", moved: 1 })
+                ? ok(request, { path: request.to as string, version: "5", movedCount: 1 })
                 : ok(request),
         );
         const data = new Uint8Array(9 * MB).map((_, index) => index % 251);

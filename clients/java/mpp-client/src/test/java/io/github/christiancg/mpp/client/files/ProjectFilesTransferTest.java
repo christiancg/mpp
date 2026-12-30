@@ -66,7 +66,7 @@ public class ProjectFilesTransferTest {
             throws IOException {
         final var content = bytes(ProjectFiles.UPLOAD_CHUNK_BYTES * 2 + 5);
         channel.replyWith(request -> "MOVE_FILE".equals(request.get("type").asString())
-                ? FakeServer.ok(request).put("path", "/docs/big.bin").put("version", "9").put("moved", 1)
+                ? FakeServer.ok(request).put("path", "/docs/big.bin").put("version", "9").put("movedCount", 1)
                 : FakeServer.ok(request));
         final var written = files.upload("/docs/big.bin", new ByteArrayInputStream(content));
         assertEquals(new FileWritten("/docs/big.bin", "9", content.length), written);

@@ -46,7 +46,7 @@ async function withDialog(dialog: Dialog, result: unknown, body: () => Promise<v
 
 async function indexNames(): Promise<string[]> {
     const children = await world.api.tree.getChildren(node("indexes") as TreeNode);
-    return children.map((child) => (child.type === "index" ? child.index.fieldName : child.type));
+    return children.map((child) => (child.type === "index" ? child.index.field : child.type));
 }
 
 suite("Documents, indexes, files and server info from the tree", () => {
@@ -125,14 +125,14 @@ suite("Documents, indexes, files and server info from the tree", () => {
         ]);
         assert.match(seen.errors.join(), /409-26/);
         const status = (await world.api.tree.getChildren(node("indexes") as TreeNode)).find(
-            (child) => child.type === "index" && child.index.fieldName === "status",
+            (child) => child.type === "index" && child.index.field === "status",
         );
         assert.equal(status?.type === "index" && status.index.unique, false);
     });
 
     test("Drop Index asks first: Cancel keeps it, Drop removes it", async () => {
         const [index] = (await world.api.tree.getChildren(node("indexes") as TreeNode)).filter(
-            (child) => child.type === "index" && child.index.fieldName === "code",
+            (child) => child.type === "index" && child.index.field === "code",
         );
         assert.ok(index);
         const kept = await run("mpp.dropIndex", index, [undefined]);

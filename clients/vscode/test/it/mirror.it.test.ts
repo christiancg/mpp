@@ -270,8 +270,8 @@ describe("what the server tree creates", () => {
             await mirror.write(pathOf(item), templateFor(item, "work"));
         }
         for (const [item, content] of [
-            ...resourceTemplates("flags", "config"),
-            ...resourceTemplates("pool", "service"),
+            ...resourceTemplates("flags", "CONFIG"),
+            ...resourceTemplates("pool", "SERVICE"),
         ]) {
             await mirror.write(pathOf(item), content);
         }

@@ -95,7 +95,7 @@ describe("resources", () => {
             source: undefined,
         });
         expect([...(adder?.exports ?? [])].sort()).toEqual(["add", "count"]);
-        expect(adder?.instance?.state).toBe("running");
+        expect(adder?.instance?.state).toBe("RUNNING");
         expect(adder?.instance?.startedAt).toBeGreaterThan(0);
 
         const valued = await resources.list({ names: ["featureFlags", "adder", "stripeKey"], includeValues: true });
@@ -110,24 +110,24 @@ describe("resources", () => {
 
     test("a save checks its version, keeps a secret saved without a value and refuses a kind change", async () => {
         await expect(
-            resources.save({ name: "featureFlags", kind: "config", value: { beta: false }, ifVersion: 7 }),
+            resources.save({ name: "featureFlags", kind: "CONFIG", value: { beta: false }, ifVersion: 7 }),
         ).rejects.toMatchObject({ rawCode: "409-8" });
         expect(
-            await resources.save({ name: "featureFlags", kind: "config", value: { beta: false }, ifVersion: 1 }),
+            await resources.save({ name: "featureFlags", kind: "CONFIG", value: { beta: false }, ifVersion: 1 }),
         ).toEqual({ version: 2 });
         expect(
-            await resources.save({ name: "stripeKey", kind: "secret", description: "live key", enabled: true }),
+            await resources.save({ name: "stripeKey", kind: "SECRET", description: "live key", enabled: true }),
         ).toEqual({ version: 2 });
         const [secret] = await resources.list({ names: ["stripeKey"] });
-        expect(secret).toMatchObject({ kind: "secret", description: "live key", hasValue: true, version: 2 });
+        expect(secret).toMatchObject({ kind: "SECRET", description: "live key", hasValue: true, version: 2 });
         const read = await shop.runScript(
             'import resources from "resources";\nreturn [resources.get("stripeKey").length, resources.get("featureFlags").beta];',
         );
         expect(read.value).toEqual([SECRET.length, false]);
-        const changed = resources.save({ name: "stripeKey", kind: "config", value: 1 });
+        const changed = resources.save({ name: "stripeKey", kind: "CONFIG", value: 1 });
         await expect(changed).rejects.toBeInstanceOf(MppError);
         await expect(changed).rejects.toMatchObject({ rawCode: "400-58" });
-        await expect(resources.save({ name: "fresh", kind: "secret" })).rejects.toMatchObject({ rawCode: "400-58" });
+        await expect(resources.save({ name: "fresh", kind: "SECRET" })).rejects.toMatchObject({ rawCode: "400-58" });
     });
 
     test("a reader lists the resources without their values and cannot change them", async () => {
@@ -140,7 +140,7 @@ describe("resources", () => {
                 "stripeKey",
             ]);
             await expect(seen.list({ includeValues: true })).rejects.toMatchObject({ rawCode: "403-6" });
-            await expect(seen.save({ name: "mine", kind: "config", value: 1 })).rejects.toBeInstanceOf(ForbiddenError);
+            await expect(seen.save({ name: "mine", kind: "CONFIG", value: 1 })).rejects.toBeInstanceOf(ForbiddenError);
             await expect(seen.delete("featureFlags")).rejects.toBeInstanceOf(ForbiddenError);
         } finally {
             await carol.close();

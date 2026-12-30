@@ -185,7 +185,7 @@ public class ProjectRequestValidatorTest {
     public void validate_reindex_blankEntryInFieldNames_returnsFail() {
         final var result = RequestValidator.validate(new ReindexRequest("myProject", "myColl", List.of("email", " ")));
         assertFalse(result.isValid());
-        assertEquals("REINDEX fieldNames must not contain blank entries", result.getErrorMessage());
+        assertEquals("REINDEX fields must not contain blank entries", result.getErrorMessage());
     }
 
     @Test
@@ -228,14 +228,14 @@ public class ProjectRequestValidatorTest {
     @Test
     public void validate_save_toReservedScriptRunsCollection_returnsFail() {
         final var request = new SaveRequest("myProject", "script_runs");
-        request.setObject(new JsonObject());
+        request.setDocument(new JsonObject());
         assertFalse(RequestValidator.validate(request).isValid());
     }
 
     @Test
     public void validate_bulkSave_toReservedScriptRunsCollection_returnsFail() {
         final var request = new BulkSaveRequest("myProject", "script_runs");
-        request.setObjects(List.of(new JsonObject()));
+        request.setDocuments(List.of(new JsonObject()));
         assertFalse(RequestValidator.validate(request).isValid());
     }
 
@@ -296,7 +296,7 @@ public class ProjectRequestValidatorTest {
     @Test
     public void validate_save_intoClusterProject_returnsFail() {
         final var request = new SaveRequest("cluster", "items");
-        request.setObject(new JsonObject());
+        request.setDocument(new JsonObject());
         assertFalse(RequestValidator.validate(request).isValid());
     }
 

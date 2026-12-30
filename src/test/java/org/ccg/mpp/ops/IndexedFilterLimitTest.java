@@ -64,7 +64,7 @@ public class IndexedFilterLimitTest {
             objects.add(doc);
         }
         final var bulk = new BulkSaveRequest(TestGlobals.PROJECT, COLL);
-        bulk.setObjects(objects);
+        bulk.setDocuments(objects);
         assertEquals(OperationStatus.OK, processor.processMessage(bulk).getStatus());
         for (final var field : List.of("num", "mixed")) {
             assertEquals(OperationStatus.OK,

@@ -15,7 +15,7 @@ public final class FileRequests {
     public static final String SIZE = "size";
     public static final String CONTENT = "content";
     public static final String EOF = "eof";
-    public static final String DELETED = "deleted";
+    public static final String DELETED_COUNT = "deletedCount";
     public static final String DIRECTORY = "DIRECTORY";
     public static final String NO_SUCH_FILE = "404-14";
     public static final int LIST_LIMIT = 10_000;

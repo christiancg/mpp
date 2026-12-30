@@ -38,16 +38,16 @@ public record RequestEncoder(PipelineEncoder pipeline) {
     }
 
     public ObjectNode save(String project, String collection, Document document) {
-        return of(Operation.SAVE, project, collection).set("object", Documents.node(document));
+        return of(Operation.SAVE, project, collection).set("document", Documents.node(document));
     }
 
     public ObjectNode insert(String project, String collection, Document document) {
-        return of(Operation.SAVE, project, collection).put("failOnUpdate", true).set("object",
+        return of(Operation.SAVE, project, collection).put("failOnUpdate", true).set("document",
                 Documents.node(document));
     }
 
     public ObjectNode updateWhere(String project, String collection, Filter condition, Document patch) {
-        return of(Operation.SAVE, project, collection).set("condition", pipeline.filter(condition)).set("object",
+        return of(Operation.SAVE, project, collection).set("condition", pipeline.filter(condition)).set("document",
                 Documents.node(patch));
     }
 
@@ -71,16 +71,16 @@ public record RequestEncoder(PipelineEncoder pipeline) {
     }
 
     public ObjectNode bulkSave(String project, String collection, List<Document> documents) {
-        return withObjects(of(Operation.BULK_SAVE, project, collection), documents);
+        return withDocuments(of(Operation.BULK_SAVE, project, collection), documents);
     }
 
     public ObjectNode bulkInsert(String project, String collection, List<Document> documents) {
-        return withObjects(of(Operation.BULK_SAVE, project, collection).put("failOnUpdate", true), documents);
+        return withDocuments(of(Operation.BULK_SAVE, project, collection).put("failOnUpdate", true), documents);
     }
 
-    private static ObjectNode withObjects(ObjectNode request, List<Document> documents) {
-        final var objects = request.putArray("objects");
-        documents.forEach(document -> objects.add(Documents.node(document)));
+    private static ObjectNode withDocuments(ObjectNode request, List<Document> documents) {
+        final var array = request.putArray("documents");
+        documents.forEach(document -> array.add(Documents.node(document)));
         return request;
     }
 
@@ -146,9 +146,9 @@ public record RequestEncoder(PipelineEncoder pipeline) {
     public ObjectNode createIndex(String project, String collection, List<String> fields) {
         final var request = of(Operation.CREATE_INDEX, project, collection);
         if (fields.size() == 1) {
-            return request.put("fieldName", fields.get(0));
+            return request.put("field", fields.get(0));
         }
-        final var names = request.putArray("fieldNames");
+        final var names = request.putArray("fields");
         fields.forEach(names::add);
         return request;
     }
@@ -162,13 +162,13 @@ public record RequestEncoder(PipelineEncoder pipeline) {
     }
 
     public ObjectNode dropIndex(String project, String collection, String field) {
-        return of(Operation.DROP_INDEX, project, collection).put("fieldName", field);
+        return of(Operation.DROP_INDEX, project, collection).put("field", field);
     }
 
     public ObjectNode reindex(String project, String collection, List<String> fields) {
         final var request = of(Operation.REINDEX, project, collection);
         if (!fields.isEmpty()) {
-            final var names = request.putArray("fieldNames");
+            final var names = request.putArray("fields");
             fields.forEach(names::add);
         }
         return request;

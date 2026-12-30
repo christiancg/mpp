@@ -4,21 +4,21 @@ import org.ccg.mpp.ops.req.agg.AggregationStepType;
 import org.ccg.mpp.ops.req.agg.BaseAggregationStep;
 
 public class SortAggregationStep extends BaseAggregationStep {
-    private String fieldName;
+    private String field;
     private Boolean ascending;
 
-    public SortAggregationStep(final String fieldName, final boolean ascending) {
+    public SortAggregationStep(final String field, final boolean ascending) {
         super(AggregationStepType.SORT);
-        this.fieldName = fieldName;
+        this.field = field;
         this.ascending = ascending;
     }
 
-    public String getFieldName() {
-        return fieldName;
+    public String getField() {
+        return field;
     }
 
-    public void setFieldName(String fieldName) {
-        this.fieldName = fieldName;
+    public void setField(String field) {
+        this.field = field;
     }
 
     public Boolean getAscending() {

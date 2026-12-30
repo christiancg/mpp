@@ -77,7 +77,7 @@ public class ResponseFixturesTest {
     public void test_custom_values_in_a_reply_decode_through_document_getters() {
         final var frame = ProtocolFixtures.responses().stream().filter(c -> c.name().equals("ok.find_by_id"))
                 .findFirst().orElseThrow().body().get("frame");
-        final var document = ResponseDecoder.document((ObjectNode) frame, "object").orElseThrow();
+        final var document = ResponseDecoder.document((ObjectNode) frame, "document").orElseThrow();
         assertEquals(LocalDateTime.of(2024, 1, 1, 10, 0), document.getDateTime("openedAt").orElseThrow());
         assertEquals(Vector.of(0.12, 4.4E-4, -0.0, 1.0E21), document.getVector("embedding").orElseThrow());
         assertEquals(40.71, document.getGeo("location").orElseThrow().lat());

@@ -48,21 +48,21 @@ class RequestEncoder:
 
     @staticmethod
     def save(project: str, collection: str, document: JsonObject) -> JsonObject:
-        return {**request("SAVE", project, collection), "object": document}
+        return {**request("SAVE", project, collection), "document": document}
 
     @staticmethod
     def insert(project: str, collection: str, document: JsonObject) -> JsonObject:
-        return {**request("SAVE", project, collection), "failOnUpdate": True, "object": document}
+        return {**request("SAVE", project, collection), "failOnUpdate": True, "document": document}
 
     @staticmethod
     def bulk_save(project: str, collection: str, documents: list[JsonObject]) -> JsonObject:
-        objects: list[Json] = list(documents)
-        return {**request("BULK_SAVE", project, collection), "objects": objects}
+        rows: list[Json] = list(documents)
+        return {**request("BULK_SAVE", project, collection), "documents": rows}
 
     @staticmethod
     def bulk_insert(project: str, collection: str, documents: list[JsonObject]) -> JsonObject:
-        objects: list[Json] = list(documents)
-        return {**request("BULK_SAVE", project, collection), "failOnUpdate": True, "objects": objects}
+        rows: list[Json] = list(documents)
+        return {**request("BULK_SAVE", project, collection), "failOnUpdate": True, "documents": rows}
 
     @staticmethod
     def find_by_id(project: str, collection: str, document_id: str, dirty_read: bool) -> JsonObject:
@@ -73,7 +73,7 @@ class RequestEncoder:
         return {**request("DELETE", project, collection), "_id": document_id}
 
     def update_where(self, project: str, collection: str, condition: Filter, patch: JsonObject) -> JsonObject:
-        return {**request("SAVE", project, collection), "condition": self.pipeline.filter(condition), "object": patch}
+        return {**request("SAVE", project, collection), "condition": self.pipeline.filter(condition), "document": patch}
 
     def update(self, project: str, collection: str, condition: Filter, changes: Update) -> JsonObject:
         return {
@@ -135,31 +135,31 @@ class RequestEncoder:
     def create_index(project: str, collection: str, fields: Sequence[str]) -> JsonObject:
         frame = request("CREATE_INDEX", project, collection)
         if len(fields) == 1:
-            return {**frame, "fieldName": fields[0]}
+            return {**frame, "field": fields[0]}
         names: list[Json] = list(fields)
-        return {**frame, "fieldNames": names}
+        return {**frame, "fields": names}
 
     @staticmethod
     def create_unique_index(project: str, collection: str, index_name: str) -> JsonObject:
-        return {**request("CREATE_INDEX", project, collection), "fieldName": index_name, "unique": True}
+        return {**request("CREATE_INDEX", project, collection), "field": index_name, "unique": True}
 
     @staticmethod
     def create_text_index(project: str, collection: str, field: str) -> JsonObject:
-        return {**request("CREATE_INDEX", project, collection), "fieldName": field, "text": True}
+        return {**request("CREATE_INDEX", project, collection), "field": field, "text": True}
 
     @staticmethod
     def drop_index(project: str, collection: str, field: str) -> JsonObject:
-        return {**request("DROP_INDEX", project, collection), "fieldName": field}
+        return {**request("DROP_INDEX", project, collection), "field": field}
 
     @staticmethod
     def drop_text_index(project: str, collection: str, field: str) -> JsonObject:
-        return {**request("DROP_INDEX", project, collection), "fieldName": field, "text": True}
+        return {**request("DROP_INDEX", project, collection), "field": field, "text": True}
 
     @staticmethod
     def reindex(project: str, collection: str, fields: Sequence[str]) -> JsonObject:
         frame = request("REINDEX", project, collection)
         names: list[Json] = list(fields)
-        return {**frame, "fieldNames": names} if names else frame
+        return {**frame, "fields": names} if names else frame
 
     @staticmethod
     def reindex_primary_key(project: str, collection: str) -> JsonObject:

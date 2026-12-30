@@ -46,7 +46,7 @@ public class BulkSavePkIndexTest {
             objects.add(document);
         }
         final var request = new BulkSaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObjects(objects);
+        request.setDocuments(objects);
         return request;
     }
 

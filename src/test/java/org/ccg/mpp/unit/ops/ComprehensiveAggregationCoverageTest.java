@@ -51,7 +51,7 @@ public class ComprehensiveAggregationCoverageTest {
         }
         obj.add("tags", tagArr);
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObject(obj);
+        request.setDocument(obj);
         processor.processMessage(request);
     }
 
@@ -147,7 +147,7 @@ public class ComprehensiveAggregationCoverageTest {
         remote.addProperty("_id", "r1");
         remote.addProperty("key", "a");
         final var joinSave = new SaveRequest(TestGlobals.PROJECT, TestGlobals.JOIN_COLL);
-        joinSave.setObject(remote);
+        joinSave.setDocument(remote);
         processor.processMessage(joinSave);
 
         final var result = run(new JoinAggregationStep(TestGlobals.JOIN_COLL, "s", "key", "joined"));

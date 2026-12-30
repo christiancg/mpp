@@ -102,11 +102,11 @@ public class ScriptingIT extends ServerIT {
         assertTrue(shop.listTriggers().stream().map(TriggerInfo::name).toList()
                 .containsAll(java.util.List.of("audit", "guard")));
         final var tested = orders.triggers().test("guard", TriggerEvent.CREATED, Document.of("_id", "t1"));
-        assertEquals("reject", tested.decision());
+        assertEquals("REJECT", tested.decision());
         assertTrue(tested.reason().orElseThrow().contains("total missing"), tested.reason().orElseThrow());
         final var accepted = orders.triggers().test("guard", TriggerEvent.CREATED,
                 Document.of("_id", "t2", "total", 1));
-        assertEquals("accept", accepted.decision());
+        assertEquals("ACCEPT", accepted.decision());
         assertTrue(accepted.reason().isEmpty());
         assertEquals(java.util.List.of(), accepted.stack());
         final var refused = assertThrows(MppException.class, () -> orders.save(Document.of("_id", "o1")));
@@ -149,6 +149,7 @@ public class ScriptingIT extends ServerIT {
         final var dead = eventually(() -> client.admin().triggerRuns().list(TriggerRunStatus.DEAD),
                 runs -> !runs.isEmpty());
         assertFalse(dead.isEmpty());
+        assertEquals("always_fails", dead.get(0).procedureName().orElseThrow());
         assertTrue(client.admin().triggerRuns().list().size() >= dead.size());
         assertTrue(client.admin().triggerRuns().resolve(dead.get(0).runId(), TriggerRunDecision.DISCARD));
     }

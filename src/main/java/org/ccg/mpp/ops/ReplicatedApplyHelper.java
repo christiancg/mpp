@@ -136,7 +136,7 @@ public final class ReplicatedApplyHelper {
             return true;
         }
         final var request = new BulkSaveRequest(payload.getProjectName(), payload.getCollName());
-        request.setObjects(acceptedDocuments);
+        request.setDocuments(acceptedDocuments);
         return SaveOperationHelper.executeBulkSave(request, acceptedVersions, sink,
                 servesCollection(payload.getProjectName(), payload.getCollName())) instanceof BulkSaveResponse;
     }

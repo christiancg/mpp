@@ -46,7 +46,7 @@ public class ScriptingRequestValidatorTest {
     @Test
     public void validate_resolveTriggerRun_withBlankRunId_returnsFail() {
         final var request = new org.ccg.mpp.ops.req.ResolveTriggerRunRequest();
-        request.setDecision("replay");
+        request.setDecision("REPLAY");
         assertFalse(RequestValidator.validate(request).isValid());
     }
 
@@ -54,7 +54,7 @@ public class ScriptingRequestValidatorTest {
     public void validate_resolveTriggerRun_withUnknownDecision_returnsFail() {
         final var request = new org.ccg.mpp.ops.req.ResolveTriggerRunRequest();
         request.setRunId("abc");
-        request.setDecision("maybe");
+        request.setDecision("MAYBE");
         assertFalse(RequestValidator.validate(request).isValid());
     }
 
@@ -62,7 +62,7 @@ public class ScriptingRequestValidatorTest {
     public void validate_resolveTriggerRun_withReplayDecision_returnsOk() {
         final var request = new org.ccg.mpp.ops.req.ResolveTriggerRunRequest();
         request.setRunId("abc");
-        request.setDecision("discard");
+        request.setDecision("DISCARD");
         assertTrue(RequestValidator.validate(request).isValid());
     }
 }

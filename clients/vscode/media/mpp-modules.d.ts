@@ -143,20 +143,20 @@ declare namespace mpp {
         type: MapOperatorType;
         operands?: unknown[];
         operand?: unknown;
-        fieldName?: string;
+        field?: string;
         toType?: "NUMBER" | "STRING" | "BOOLEAN" | "JSON_CUSTOM";
         customTypeName?: string;
         script?: string;
     }
     interface MapOperator {
-        fieldName: string;
+        field: string;
         operator?: MidOperator;
         condition?: Condition;
     }
     type FieldAssignment =
-        | { fieldName: string; value: unknown; fromField?: never; operator?: never }
-        | { fieldName: string; fromField: string; value?: never; operator?: never }
-        | { fieldName: string; operator: MidOperator; value?: never; fromField?: never };
+        | { field: string; value: unknown; fromField?: never; operator?: never }
+        | { field: string; fromField: string; value?: never; operator?: never }
+        | { field: string; operator: MidOperator; value?: never; fromField?: never };
     interface Changes {
         set?: FieldAssignment[];
         unset?: string[];
@@ -164,13 +164,13 @@ declare namespace mpp {
     type PipelineStep =
         | { type: "FILTER"; operator: Condition }
         | { type: "MAP"; operators: MapOperator[] }
-        | { type: "GROUP_BY"; fieldName: string }
+        | { type: "GROUP_BY"; field: string }
         | { type: "JOIN"; joinCollection: string; localField: string; remoteField: string; asField: string }
         | { type: "COUNT" }
-        | { type: "DISTINCT"; fieldName?: string }
+        | { type: "DISTINCT"; field?: string }
         | { type: "LIMIT"; limit: number }
         | { type: "SKIP"; skip: number }
-        | { type: "SORT"; fieldName: string; ascending: boolean }
+        | { type: "SORT"; field: string; ascending: boolean }
         | { type: "REDUCE"; script: string; initialValue?: unknown; resultField?: string };
     type Headers = Record<string, string>;
     type ResponseHeaders = Record<string, string | string[]>;

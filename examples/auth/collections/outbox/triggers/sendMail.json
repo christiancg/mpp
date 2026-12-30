@@ -4,7 +4,7 @@
     "events": [
         "CREATED"
     ],
-    "timing": "after",
-    "mode": "document",
+    "timing": "AFTER",
+    "mode": "DOCUMENT",
     "timeoutMs": 15000
 }

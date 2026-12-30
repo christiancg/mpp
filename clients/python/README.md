@@ -150,7 +150,7 @@ Run it with `to_list()`, `to_documents()`, `first()`, `count()` or `analyze()`.
 `raw(*steps)` appends steps written as wire documents, for a step the builder does not cover yet:
 
 ```python
-orders.query().filter(field("status").eq("active")).raw({"type": "SORT", "fieldName": "createdAt", "ascending": False})
+orders.query().filter(field("status").eq("active")).raw({"type": "SORT", "field": "createdAt", "ascending": False})
 ```
 
 A raw step is sent exactly as written and checked only by the server.
@@ -236,8 +236,8 @@ for mount in mounts.list():
 
 ## Resources
 
-A project's resources are named values its scripts read with `import resources from "resources"`: a `config` holds any
-JSON value, a `secret` a value the server seals and never returns, and a `service` a long-running module whose exported
+A project's resources are named values its scripts read with `import resources from "resources"`: a `CONFIG` holds any
+JSON value, a `SECRET` a value the server seals and never returns, and a `SERVICE` a long-running module whose exported
 functions other scripts call.
 
 ```python

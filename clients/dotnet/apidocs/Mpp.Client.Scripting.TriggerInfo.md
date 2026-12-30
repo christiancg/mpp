@@ -4,8 +4,8 @@ A trigger as listed.
 @param Collection its collection
 @param Events the events it fires on
 @param ProcedureName the procedure it runs
-@param Timing `after` or `before`
-@param Mode `document` or `batch`
+@param Timing `AFTER` or `BEFORE`
+@param Mode `DOCUMENT` or `BATCH`
 @param TimeoutMs its own run timeout in milliseconds, 0 when it uses the server's `triggerTimeoutMs`
 @param Enabled whether it fires
 @param Version its version
@@ -19,8 +19,8 @@ Creates the description.
 @param Collection its collection
 @param Events the events it fires on
 @param ProcedureName the procedure it runs
-@param Timing `after` or `before`
-@param Mode `document` or `batch`
+@param Timing `AFTER` or `BEFORE`
+@param Mode `DOCUMENT` or `BATCH`
 @param TimeoutMs its own run timeout in milliseconds, 0 when it uses the server's `triggerTimeoutMs`
 @param Enabled whether it fires
 @param Version its version
@@ -40,7 +40,7 @@ Whether the trigger fires.
 The events the trigger fires on, as the server names them.
 
 ## Mode
-`document` or `batch`.
+`DOCUMENT` or `BATCH`.
 
 ## Name
 The trigger's name.
@@ -52,7 +52,7 @@ The procedure the trigger runs.
 The row as the server sent it.
 
 ## Timing
-`after` or `before`.
+`AFTER` or `BEFORE`.
 
 ## TimeoutMs
 The trigger's own run timeout in milliseconds, or 0 when it uses the server's `triggerTimeoutMs`.

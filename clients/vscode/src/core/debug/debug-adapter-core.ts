@@ -397,7 +397,7 @@ export class MppDebugAdapterCore {
                 this.#output(outputBody(event.category, event.text));
                 return;
             case "ended":
-                this.#exited(event.runId, event.outcome === "ok" ? undefined : `run ended: ${event.outcome}`);
+                this.#exited(event.runId, event.outcome === "OK" ? undefined : `run ended: ${event.outcome}`);
                 return;
             case "released":
                 this.#exited(event.runId, `the server released the run (${event.reason})`);

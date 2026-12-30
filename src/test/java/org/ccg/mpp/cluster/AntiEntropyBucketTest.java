@@ -46,7 +46,7 @@ public class AntiEntropyBucketTest extends AntiEntropyTestBase {
             objects.add(object);
         }
         final var bulk = new org.ccg.mpp.ops.req.BulkSaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        bulk.setObjects(objects);
+        bulk.setDocuments(objects);
         processor.processMessage(bulk);
         final var query = new AntiEntropyPayload(TestGlobals.PROJECT, TestGlobals.COLL);
         query.setSummary("other");

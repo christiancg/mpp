@@ -98,7 +98,7 @@ public class TransactionClusterIntegrationTest {
 
     private SaveRequest saveRequest(String coll, String id) {
         final var request = new SaveRequest(TestGlobals.PROJECT, coll);
-        request.setObject(doc(id));
+        request.setDocument(doc(id));
         request.set_id(id);
         return request;
     }
@@ -360,7 +360,7 @@ public class TransactionClusterIntegrationTest {
         assertNotNull(response.getInDoubtTransactions());
         assertEquals(1, response.getInDoubtTransactions().size());
         final var tx = response.getInDoubtTransactions().getFirst();
-        assertEquals(dtxId, tx.getDtxId());
+        assertEquals(dtxId, tx.getTransactionId());
         assertEquals("127.0.0.1:7000", tx.getCoordinator());
         assertEquals("PREPARED", tx.getStatus());
         assertTrue(tx.getParticipants().contains(cluster.serverAddress().toString()));

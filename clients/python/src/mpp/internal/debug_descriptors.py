@@ -134,7 +134,7 @@ def _stopped(frame: JsonObject, session_id: str, run_id: str) -> DebugEvent:
         run_id=run_id,
         node=_text(frame, "node"),
         kind=_text(frame, "kind"),
-        procedure=_text(frame, "procedure"),
+        procedure_name=_text(frame, "procedureName"),
         reason=_text(frame, "reason"),
         breakpoint_ids=_wholes(frame.get("breakpointIds")),
         module=_text(frame, "module"),

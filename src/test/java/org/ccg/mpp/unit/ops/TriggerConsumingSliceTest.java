@@ -90,7 +90,7 @@ public class TriggerConsumingSliceTest {
         object.add(Globals.PK_FIELD, new JsonString("live"));
         object.add("value", new JsonString("v"));
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObject(object);
+        request.setDocument(object);
         request.set_id("live");
         IocContainer.get(OperationProcessor.class).processMessage(request);
     }

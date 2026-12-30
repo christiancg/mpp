@@ -430,7 +430,7 @@ public class ScriptCancellationIntegrationTest {
         final var request = new org.ccg.mpp.ops.req.FindByIdRequest(TestGlobals.PROJECT, OUTPUT_COLL);
         request.set_id("tx-cancelled");
         final var response = processor.processMessage(request);
-        return response instanceof org.ccg.mpp.ops.resp.FindByIdResponse found ? found.getObject() : null;
+        return response instanceof org.ccg.mpp.ops.resp.FindByIdResponse found ? found.getDocument() : null;
     }
 
     private void installTrigger() {

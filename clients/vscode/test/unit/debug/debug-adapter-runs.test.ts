@@ -190,15 +190,15 @@ describe("run events", () => {
         harness.gateway.push({ event: "continued", sessionId: "s", runId: "other" });
         harness.gateway.push({ event: "output", sessionId: "s", runId: RUN, category: "console", text: "hi" });
         harness.gateway.push({ event: "output", sessionId: "s", runId: RUN, category: "logpoint", text: "v=1" });
-        harness.gateway.push({ event: "ended", sessionId: "s", runId: RUN, outcome: "error" });
-        harness.gateway.push({ event: "ended", sessionId: "s", runId: "other", outcome: "ok" });
+        harness.gateway.push({ event: "ended", sessionId: "s", runId: RUN, outcome: "ERROR" });
+        harness.gateway.push({ event: "ended", sessionId: "s", runId: "other", outcome: "OK" });
         expect(harness.events("continued")).toEqual([
             { event: "continued", body: { threadId, allThreadsContinued: false } },
         ]);
         expect(harness.events("output").map((event) => event.body)).toEqual([
             { category: "stdout", output: "hi\n" },
             { category: "console", output: "v=1\n" },
-            { category: "console", output: "run ended: error\n" },
+            { category: "console", output: "run ended: ERROR\n" },
         ]);
         expect(harness.events("thread").at(-1)).toEqual({ event: "thread", body: { reason: "exited", threadId } });
         expect(await harness.body("threads")).toEqual({ threads: [] });

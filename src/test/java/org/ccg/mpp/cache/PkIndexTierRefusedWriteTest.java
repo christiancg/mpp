@@ -115,8 +115,9 @@ public class PkIndexTierRefusedWriteTest {
             answers.add(eJson.toJson(delete(collName, "missing")));
             answers.add(eJson.toJson(delete(collName, id(5))));
             final var bulk = new BulkSaveRequest(PROJECT, collName);
-            bulk.setObjects(new ArrayList<>(List.of(document(id(6), "bulk-updated"), document("new-2", "bulk-inserted"),
-                    document(id(7), "bulk-updated"), document(id(5), "bulk-recreated"))));
+            bulk.setDocuments(
+                    new ArrayList<>(List.of(document(id(6), "bulk-updated"), document("new-2", "bulk-inserted"),
+                            document(id(7), "bulk-updated"), document(id(5), "bulk-recreated"))));
             answers.add(eJson.toJson(SaveOperationHelper.executeBulkSave(bulk)));
             answers.add(String.join(",", DeleteOperationHelper.executeBulkDelete(PROJECT, collName,
                     List.of(id(8), "missing", id(9), id(8), "new-2"), (_, _) -> {
@@ -130,7 +131,7 @@ public class PkIndexTierRefusedWriteTest {
 
     private Object save(String collName, JsonObject object) throws Exception {
         final var request = new SaveRequest(PROJECT, collName);
-        request.setObject(object);
+        request.setDocument(object);
         return SaveOperationHelper.executeSave(request);
     }
 

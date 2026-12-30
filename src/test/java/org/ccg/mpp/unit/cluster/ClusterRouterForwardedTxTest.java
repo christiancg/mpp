@@ -67,7 +67,7 @@ public class ClusterRouterForwardedTxTest extends RemoteOwnerTxTestBase {
 
     private String bufferRemoteSave(String id) {
         final var save = new SaveRequest(TestGlobals.PROJECT, coll);
-        save.setObject(document(id));
+        save.setDocument(document(id));
         save.set_id(id);
         return route(save);
     }

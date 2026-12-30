@@ -74,7 +74,7 @@ public class OperationProcessorTransactionTest {
         final var obj = new JsonObject();
         obj.add("_id", new JsonString(id));
         obj.add(field, new JsonString(value));
-        req.setObject(obj);
+        req.setDocument(obj);
         req.set_id(id);
         return req;
     }
@@ -141,7 +141,7 @@ public class OperationProcessorTransactionTest {
         find.set_id("txn-ryw-1");
         final var response = processor.processMessage(find, clientId);
         assertInstanceOf(FindByIdResponse.class, response);
-        assertEquals("bob", ((FindByIdResponse) response).getObject().get("name").asJsonString().getValue());
+        assertEquals("bob", ((FindByIdResponse) response).getDocument().get("name").asJsonString().getValue());
 
         processor.processMessage(new RollbackTransactionRequest(), clientId);
     }
@@ -226,7 +226,7 @@ public class OperationProcessorTransactionTest {
         b.add("_id", new JsonString("txn-bulk-2"));
         objects.add(a);
         objects.add(b);
-        bulk.setObjects(objects);
+        bulk.setDocuments(objects);
         final var response = processor.processMessage(bulk, clientId);
         assertInstanceOf(BulkSaveResponse.class, response);
         assertEquals(2, ((BulkSaveResponse) response).getInserted().size());
@@ -290,7 +290,7 @@ public class OperationProcessorTransactionTest {
         fresh.add("_id", new JsonString("txn-bulkupd-2"));
         objects.add(existing);
         objects.add(fresh);
-        bulk.setObjects(objects);
+        bulk.setDocuments(objects);
         final var response = (BulkSaveResponse) processor.processMessage(bulk, clientId);
         assertEquals(1, response.getUpdated().size());
         assertEquals(1, response.getInserted().size());
@@ -318,7 +318,7 @@ public class OperationProcessorTransactionTest {
         final var save = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         final var obj = new JsonObject();
         obj.add("name", new JsonString("no-id"));
-        save.setObject(obj);
+        save.setDocument(obj);
         final var response = (SaveResponse) processor.processMessage(save, clientId);
         assertNotNull(response.get_id());
         final var find = new FindByIdRequest(TestGlobals.PROJECT, TestGlobals.COLL);
@@ -357,7 +357,7 @@ public class OperationProcessorTransactionTest {
             obj.add("_id", new JsonString("txn-bigbulk-1"));
             obj.add("name", new JsonString("too-large"));
             objects.add(obj);
-            bulk.setObjects(objects);
+            bulk.setDocuments(objects);
             final var response = processor.processMessage(bulk, clientId);
             assertEquals("400-2", response.getErrorCode());
         } finally {
@@ -378,7 +378,7 @@ public class OperationProcessorTransactionTest {
         b.add("_id", new JsonString("txn-dup-1"));
         objects.add(a);
         objects.add(b);
-        bulk.setObjects(objects);
+        bulk.setDocuments(objects);
         final var response = processor.processMessage(bulk, clientId);
         assertEquals("400-3", response.getErrorCode());
         processor.processMessage(new RollbackTransactionRequest(), clientId);
@@ -407,7 +407,7 @@ public class OperationProcessorTransactionTest {
         final var obj = new JsonObject();
         obj.add("_id", new JsonString(id));
         obj.add("k", new JsonString(value));
-        req.setObject(obj);
+        req.setDocument(obj);
         req.set_id(id);
         assertEquals(OperationStatus.OK, processor.processMessage(req, clientId).getStatus());
     }

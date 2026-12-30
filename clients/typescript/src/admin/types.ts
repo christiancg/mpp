@@ -9,13 +9,13 @@ export type GlobalPermission = (typeof GlobalPermission)[keyof typeof GlobalPerm
 export const ScriptPermission = { NONE: "NONE", RUN: "RUN", MANAGE: "MANAGE" } as const;
 export type ScriptPermission = (typeof ScriptPermission)[keyof typeof ScriptPermission];
 
-export const TransactionDecision = { COMMIT: "commit", ABORT: "abort" } as const;
+export const TransactionDecision = { COMMIT: "COMMIT", ABORT: "ABORT" } as const;
 export type TransactionDecision = (typeof TransactionDecision)[keyof typeof TransactionDecision];
 
 export const TriggerRunStatus = { PENDING: "PENDING", DEAD: "DEAD", STAGED: "STAGED" } as const;
 export type TriggerRunStatus = (typeof TriggerRunStatus)[keyof typeof TriggerRunStatus];
 
-export const TriggerRunDecision = { REPLAY: "replay", DISCARD: "discard" } as const;
+export const TriggerRunDecision = { REPLAY: "REPLAY", DISCARD: "DISCARD" } as const;
 export type TriggerRunDecision = (typeof TriggerRunDecision)[keyof typeof TriggerRunDecision];
 
 export interface Permissions {
@@ -42,7 +42,7 @@ export interface UserInfo {
 }
 
 export interface TransactionInfo {
-    readonly dtxId: string;
+    readonly transactionId: string;
     readonly coordinator: string | undefined;
     readonly coordinatorReachable: boolean;
     readonly participants: readonly string[];
@@ -67,7 +67,7 @@ export interface TriggerRun {
     readonly project: string | undefined;
     readonly collection: string | undefined;
     readonly trigger: string | undefined;
-    readonly procedure: string | undefined;
+    readonly procedureName: string | undefined;
     readonly event: string | undefined;
     readonly attempts: number;
     readonly lastError: string | undefined;

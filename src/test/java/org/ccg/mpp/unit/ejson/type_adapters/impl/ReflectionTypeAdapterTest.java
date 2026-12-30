@@ -163,13 +163,13 @@ public class ReflectionTypeAdapterTest {
 
         assertFalse(json.contains("DECISION_ACCEPT"), "a static constant leaked onto the wire: " + json);
         assertFalse(json.contains("COUNTER"), "a static field leaked onto the wire: " + json);
-        assertTrue(json.contains("\"decision\":\"accept\""), "the instance field is missing: " + json);
+        assertTrue(json.contains("\"decision\":\"ACCEPT\""), "the instance field is missing: " + json);
     }
 
     @SuppressWarnings("unused")
     public static class WithConstants {
-        public static final String DECISION_ACCEPT = "accept";
+        public static final String DECISION_ACCEPT = "ACCEPT";
         private static final int COUNTER = 7;
-        private final String decision = "accept";
+        private final String decision = "ACCEPT";
     }
 }

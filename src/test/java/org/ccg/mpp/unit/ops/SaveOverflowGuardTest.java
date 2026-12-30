@@ -79,7 +79,7 @@ public class SaveOverflowGuardTest {
 
     private OperationStatus saveStatus(String id, int payloadLength) {
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObject(document(id, payloadLength));
+        request.setDocument(document(id, payloadLength));
         request.set_id(id);
         return processor.processMessage(request).getStatus();
     }
@@ -171,7 +171,7 @@ public class SaveOverflowGuardTest {
 
     private void bulkSave(List<JsonObject> objects) {
         final var request = new BulkSaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObjects(objects);
+        request.setDocuments(objects);
         assertEquals(OperationStatus.OK, processor.processMessage(request).getStatus());
     }
 
@@ -280,7 +280,7 @@ public class SaveOverflowGuardTest {
         request.set_id(RELOCATED);
         final var response = processor.processMessage(request);
         assertInstanceOf(FindByIdResponse.class, response, RELOCATED + " must stay reachable by id");
-        return ((FindByIdResponse) response).getObject().get("payload").asJsonString().getValue().length();
+        return ((FindByIdResponse) response).getDocument().get("payload").asJsonString().getValue().length();
     }
 
     private static int openIntents() throws IOException {

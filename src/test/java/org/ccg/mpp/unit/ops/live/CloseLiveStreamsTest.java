@@ -82,13 +82,13 @@ public class CloseLiveStreamsTest {
         items.awaitText("data: ");
 
         final var response = processor.processMessage(request(TestGlobals.PROJECT, "orders"));
-        assertEquals(1, assertInstanceOf(CloseLiveStreamsResponse.class, response).getClosed());
+        assertEquals(1, assertInstanceOf(CloseLiveStreamsResponse.class, response).getClosedCount());
         orders.awaitEnd();
         assertTrue(orders.text().contains(LiveStream.CLOSED_BY_OPERATOR), orders.text());
         assertFalse(items.ended());
 
         final var all = processor.processMessage(request(TestGlobals.PROJECT, null));
-        assertEquals(1, ((CloseLiveStreamsResponse) all).getClosed());
+        assertEquals(1, ((CloseLiveStreamsResponse) all).getClosedCount());
         items.awaitEnd();
         open("/orders").close();
     }
@@ -97,10 +97,10 @@ public class CloseLiveStreamsTest {
     public void test_an_unknown_entrypoint_closes_nothing_and_an_unknown_project_is_404() {
         assertEquals(0,
                 ((CloseLiveStreamsResponse) processor.processMessage(request(TestGlobals.PROJECT, "noSuchEntrypoint")))
-                        .getClosed());
+                        .getClosedCount());
         assertEquals(ErrorCode.PROJECT_NOT_FOUND.getCode(),
                 processor.processMessage(request("noSuchProject", null)).getErrorCode());
-        assertEquals(0, ((CloseLiveStreamsResponse) processor.processMessage(request(null, null))).getClosed());
+        assertEquals(0, ((CloseLiveStreamsResponse) processor.processMessage(request(null, null))).getClosedCount());
     }
 
     @Test

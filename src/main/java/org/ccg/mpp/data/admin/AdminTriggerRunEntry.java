@@ -20,7 +20,7 @@ public class AdminTriggerRunEntry extends DbEntry {
     private static final String PROJECT_FIELD = "project";
     private static final String COLLECTION_FIELD = "collection";
     private static final String TRIGGER_FIELD = "trigger";
-    private static final String PROCEDURE_FIELD = "procedure";
+    private static final String PROCEDURE_FIELD = "procedureName";
     private static final String EVENT_FIELD = "event";
     private static final String BATCH_MODE_FIELD = "batchMode";
     private static final String ACTING_USER_FIELD = "actingUser";

@@ -34,7 +34,7 @@ public class RequestValidatorTest {
     @Test
     public void validate_resolveTransaction_valid() {
         final var request = new org.ccg.mpp.ops.req.ResolveTransactionRequest();
-        request.setDtxId("11111111-1111-1111-1111-111111111111");
+        request.setTransactionId("11111111-1111-1111-1111-111111111111");
         request.setDecision(org.ccg.mpp.ops.req.ResolveTransactionRequest.DECISION_COMMIT);
         assertTrue(RequestValidator.validate(request).isValid());
     }
@@ -49,8 +49,8 @@ public class RequestValidatorTest {
     @Test
     public void validate_resolveTransaction_badDecision_fails() {
         final var request = new org.ccg.mpp.ops.req.ResolveTransactionRequest();
-        request.setDtxId("11111111-1111-1111-1111-111111111111");
-        request.setDecision("maybe");
+        request.setTransactionId("11111111-1111-1111-1111-111111111111");
+        request.setDecision("MAYBE");
         assertFalse(RequestValidator.validate(request).isValid());
     }
 
@@ -62,14 +62,14 @@ public class RequestValidatorTest {
     @Test
     public void validate_save_validObjectNoId_returnsOk() {
         final var req = new SaveRequest("myProject", "myColl");
-        req.setObject(new JsonObject());
+        req.setDocument(new JsonObject());
         assertTrue(RequestValidator.validate(req).isValid());
     }
 
     @Test
     public void validate_save_validObjectWithValidId_returnsOk() {
         final var req = new SaveRequest("myProject", "myColl");
-        req.setObject(new JsonObject());
+        req.setDocument(new JsonObject());
         req.set_id("valid-id_123");
         assertTrue(RequestValidator.validate(req).isValid());
     }
@@ -77,14 +77,14 @@ public class RequestValidatorTest {
     @Test
     public void validate_save_nullObject_returnsFail() {
         final var req = new SaveRequest("myProject", "myColl");
-        req.setObject(null);
+        req.setDocument(null);
         assertFalse(RequestValidator.validate(req).isValid());
     }
 
     @Test
     public void validate_save_idWithInvalidChars_returnsFail() {
         final var req = new SaveRequest("myProject", "myColl");
-        req.setObject(new JsonObject());
+        req.setDocument(new JsonObject());
         req.set_id("id with space");
         assertFalse(RequestValidator.validate(req).isValid());
     }
@@ -92,7 +92,7 @@ public class RequestValidatorTest {
     @Test
     public void validate_save_idTooLong_returnsFail() {
         final var req = new SaveRequest("myProject", "myColl");
-        req.setObject(new JsonObject());
+        req.setDocument(new JsonObject());
         req.set_id("a".repeat(65));
         assertFalse(RequestValidator.validate(req).isValid());
     }
@@ -100,7 +100,7 @@ public class RequestValidatorTest {
     @Test
     public void validate_save_idExactlyOneChar_returnsOk() {
         final var req = new SaveRequest("myProject", "myColl");
-        req.setObject(new JsonObject());
+        req.setDocument(new JsonObject());
         req.set_id("a");
         assertTrue(RequestValidator.validate(req).isValid());
     }
@@ -108,7 +108,7 @@ public class RequestValidatorTest {
     @Test
     public void validate_save_adminProject_returnsFail() {
         final var req = new SaveRequest("admin", "myColl");
-        req.setObject(new JsonObject());
+        req.setDocument(new JsonObject());
         assertFalse(RequestValidator.validate(req).isValid());
     }
 
@@ -117,7 +117,7 @@ public class RequestValidatorTest {
         final var req = new SaveRequest("myProject", "myColl");
         final var obj = new JsonObject();
         obj.add("_id", new JsonString("has spaces!"));
-        req.setObject(obj);
+        req.setDocument(obj);
         assertFalse(RequestValidator.validate(req).isValid(),
                 "an id only FIND_BY_ID and DELETE would refuse leaves the document unreachable forever");
     }
@@ -127,7 +127,7 @@ public class RequestValidatorTest {
         final var req = new SaveRequest("myProject", "myColl");
         final var obj = new JsonObject();
         obj.add("_id", new JsonString("valid-id_123"));
-        req.setObject(obj);
+        req.setDocument(obj);
         assertTrue(RequestValidator.validate(req).isValid());
     }
 
@@ -136,7 +136,7 @@ public class RequestValidatorTest {
         final var req = new SaveRequest("myProject", "myColl");
         final var obj = new JsonObject();
         obj.add("_id", new JsonNumber(123));
-        req.setObject(obj);
+        req.setDocument(obj);
         assertFalse(RequestValidator.validate(req).isValid(), "a non-string _id must not reach the hard cast");
     }
 
@@ -145,28 +145,28 @@ public class RequestValidatorTest {
         final var req = new BulkSaveRequest("myProject", "myColl");
         final var obj = new JsonObject();
         obj.add("_id", new JsonNumber(123));
-        req.setObjects(List.of(obj));
+        req.setDocuments(List.of(obj));
         assertFalse(RequestValidator.validate(req).isValid());
     }
 
     @Test
     public void validate_bulkSave_validObjects_returnsOk() {
         final var req = new BulkSaveRequest("myProject", "myColl");
-        req.setObjects(List.of(new JsonObject()));
+        req.setDocuments(List.of(new JsonObject()));
         assertTrue(RequestValidator.validate(req).isValid());
     }
 
     @Test
     public void validate_bulkSave_nullObjects_returnsFail() {
         final var req = new BulkSaveRequest("myProject", "myColl");
-        req.setObjects(null);
+        req.setDocuments(null);
         assertFalse(RequestValidator.validate(req).isValid());
     }
 
     @Test
     public void validate_bulkSave_emptyObjects_returnsFail() {
         final var req = new BulkSaveRequest("myProject", "myColl");
-        req.setObjects(List.of());
+        req.setDocuments(List.of());
         assertFalse(RequestValidator.validate(req).isValid());
     }
 
@@ -175,7 +175,7 @@ public class RequestValidatorTest {
         final var req = new BulkSaveRequest("myProject", "myColl");
         final var obj = new JsonObject();
         obj.add("_id", new JsonString("id with space"));
-        req.setObjects(List.of(obj));
+        req.setDocuments(List.of(obj));
         assertFalse(RequestValidator.validate(req).isValid());
     }
 
@@ -184,7 +184,7 @@ public class RequestValidatorTest {
         final var req = new BulkSaveRequest("myProject", "myColl");
         final var obj = new JsonObject();
         obj.add("_id", new JsonString("valid-id"));
-        req.setObjects(List.of(obj));
+        req.setDocuments(List.of(obj));
         assertTrue(RequestValidator.validate(req).isValid());
     }
 
@@ -372,7 +372,7 @@ public class RequestValidatorTest {
         final var request = new SaveRequest("myProject", "Script_Runs");
         final var object = new JsonObject();
         object.add("_id", new JsonString("a1"));
-        request.setObject(object);
+        request.setDocument(object);
         request.set_id("a1");
         assertFalse(RequestValidator.validate(request).isValid());
     }
@@ -395,7 +395,7 @@ public class RequestValidatorTest {
     @Test
     public void validate_save_documentPastTheNestingLimit_returnsFail() {
         final var req = new SaveRequest("myProject", "myColl");
-        req.setObject(nestedDocument(Globals.MAX_REQUEST_NESTING_DEPTH + 1));
+        req.setDocument(nestedDocument(Globals.MAX_REQUEST_NESTING_DEPTH + 1));
         final var result = RequestValidator.validate(req);
         assertFalse(result.isValid());
         assertTrue(result.getErrorMessage().contains("nest"));
@@ -404,14 +404,14 @@ public class RequestValidatorTest {
     @Test
     public void validate_save_documentAtTheNestingLimit_returnsOk() {
         final var req = new SaveRequest("myProject", "myColl");
-        req.setObject(nestedDocument(Globals.MAX_REQUEST_NESTING_DEPTH));
+        req.setDocument(nestedDocument(Globals.MAX_REQUEST_NESTING_DEPTH));
         assertTrue(RequestValidator.validate(req).isValid());
     }
 
     @Test
     public void validate_bulkSave_documentPastTheNestingLimit_returnsFail() {
         final var req = new BulkSaveRequest("myProject", "myColl");
-        req.setObjects(List.of(new JsonObject(), nestedDocument(Globals.MAX_REQUEST_NESTING_DEPTH + 1)));
+        req.setDocuments(List.of(new JsonObject(), nestedDocument(Globals.MAX_REQUEST_NESTING_DEPTH + 1)));
         assertFalse(RequestValidator.validate(req).isValid());
     }
 }

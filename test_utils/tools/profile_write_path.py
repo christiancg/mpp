@@ -198,7 +198,7 @@ def aggregate(conn: b.Conn, steps: list, coll: str = COLL) -> dict:
 
 
 def bulk_save(conn: b.Conn, coll: str, objects: list) -> None:
-    response = conn.send({"type": "BULK_SAVE", "project": PROJECT, "collection": coll, "objects": objects})
+    response = conn.send({"type": "BULK_SAVE", "project": PROJECT, "collection": coll, "documents": objects})
     if response.get("status") != "OK":
         raise SystemExit(f"bulk save failed: {response}")
 
@@ -209,7 +209,7 @@ def warm_phases(profiler: Profiler) -> None:
     for coll in (COLL, REFS):
         conn.send({"type": "CREATE_COLLECTION", "project": PROJECT, "collection": coll})
     for field in ("cat", "email"):
-        conn.send({"type": "CREATE_INDEX", "project": PROJECT, "collection": COLL, "fieldName": field})
+        conn.send({"type": "CREATE_INDEX", "project": PROJECT, "collection": COLL, "field": field})
 
     def insert_all():
         for start in range(0, DOCS, BULK):
@@ -227,7 +227,7 @@ def warm_phases(profiler: Profiler) -> None:
         for i in range(2000):
             changed = document(i)
             changed["qty"] = 1
-            conn.send({"type": "SAVE", "project": PROJECT, "collection": COLL, "object": changed})
+            conn.send({"type": "SAVE", "project": PROJECT, "collection": COLL, "document": changed})
 
     profiler.phase("save_update", 2000, "MB per op", update_some, settle=True)
 
@@ -236,12 +236,12 @@ def warm_phases(profiler: Profiler) -> None:
         bulk_save(conn, COLL, changed)
 
     profiler.phase("bulk_update", BULK, "KB per doc", update_in_bulk, settle=True)
-    concat = {"type": "MAP", "operators": [{"fieldName": "label", "operator": {
+    concat = {"type": "MAP", "operators": [{"field": "label", "operator": {
         "type": "CONCAT", "operands": ["name", "-: ", "email"]}}]}
     profiler.phase("map_concat", 3 * DOCS, "KB per doc",
                    lambda: [aggregate(conn, [concat, {"type": "COUNT"}]) for _ in range(3)])
     profiler.phase("group_by", 3 * DOCS, "KB per doc",
-                   lambda: [aggregate(conn, [{"type": "GROUP_BY", "fieldName": "cat"}, {"type": "COUNT"}])
+                   lambda: [aggregate(conn, [{"type": "GROUP_BY", "field": "cat"}, {"type": "COUNT"}])
                             for _ in range(3)])
     join = {"type": "JOIN", "joinCollection": REFS, "localField": "cat", "remoteField": "_id", "asField": "catDoc"}
     profiler.phase("join", DOCS, "KB per doc", lambda: aggregate(conn, [join, {"type": "COUNT"}]))

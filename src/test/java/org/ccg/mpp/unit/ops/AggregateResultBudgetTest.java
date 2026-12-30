@@ -59,7 +59,7 @@ public class AggregateResultBudgetTest {
                     .append(",\"k\":\"g\"}");
         }
         assertEquals(OperationStatus.OK,
-                run(write("BULK_SAVE", TestGlobals.COLL, "\"objects\":[" + left + "]")).getStatus());
+                run(write("BULK_SAVE", TestGlobals.COLL, "\"documents\":[" + left + "]")).getStatus());
         assertEquals(OperationStatus.OK, run("{\"type\":\"CREATE_COLLECTION\",\"project\":\"" + TestGlobals.PROJECT
                 + "\",\"collection\":\"" + JOINED + "\"}").getStatus());
         final var joined = new StringBuilder(JOINED_DOCUMENTS * 10_100);
@@ -67,7 +67,7 @@ public class AggregateResultBudgetTest {
             joined.append(i == 0 ? "" : ",").append("{\"_id\":\"j").append(i).append("\",\"k\":\"g\",\"pad\":\"")
                     .repeat("p", 10_000).append("\"}");
         }
-        assertEquals(OperationStatus.OK, run(write("BULK_SAVE", JOINED, "\"objects\":[" + joined + "]")).getStatus());
+        assertEquals(OperationStatus.OK, run(write("BULK_SAVE", JOINED, "\"documents\":[" + joined + "]")).getStatus());
     }
 
     @AfterEach
@@ -109,7 +109,7 @@ public class AggregateResultBudgetTest {
     }
 
     private static String concatOf(int literalBytes) {
-        return "{\"type\":\"MAP\",\"operators\":[{\"fieldName\":\"big\",\"operator\":{\"type\":\"CONCAT\","
+        return "{\"type\":\"MAP\",\"operators\":[{\"field\":\"big\",\"operator\":{\"type\":\"CONCAT\","
                 + "\"operands\":[\"-" + "a".repeat(literalBytes) + "\",\"-b\"]}}]}";
     }
 
@@ -150,8 +150,8 @@ public class AggregateResultBudgetTest {
             fanIn.append(i == 0 ? "" : ",").append("{\"_id\":\"f").append(i).append("\",\"k\":1,\"pad\":\"")
                     .repeat("p", 10_000).append("\"}");
         }
-        assertEquals(OperationStatus.OK, run(write("BULK_SAVE", remote, "\"objects\":[" + fanIn + "]")).getStatus());
-        assertEquals(OperationStatus.OK, run(write("CREATE_INDEX", remote, "\"fieldName\":\"k\"")).getStatus());
+        assertEquals(OperationStatus.OK, run(write("BULK_SAVE", remote, "\"documents\":[" + fanIn + "]")).getStatus());
+        assertEquals(OperationStatus.OK, run(write("CREATE_INDEX", remote, "\"field\":\"k\"")).getStatus());
         drainPending();
         final var steps = firstRows(2) + ",{\"type\":\"JOIN\",\"joinCollection\":\"" + remote
                 + "\",\"localField\":\"n\",\"remoteField\":\"k\",\"asField\":\"m\"},"
@@ -189,8 +189,7 @@ public class AggregateResultBudgetTest {
 
     @Test
     public void indexOnlyCountIsNotAffected() throws Exception {
-        assertEquals(OperationStatus.OK,
-                run(write("CREATE_INDEX", TestGlobals.COLL, "\"fieldName\":\"n\"")).getStatus());
+        assertEquals(OperationStatus.OK, run(write("CREATE_INDEX", TestGlobals.COLL, "\"field\":\"n\"")).getStatus());
         capAt("1Kb");
         final var response = run(aggregate(firstRows(150) + ",{\"type\":\"COUNT\"}"));
         assertEquals(OperationStatus.OK, response.getStatus(), response.getMessage());

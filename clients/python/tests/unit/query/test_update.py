@@ -14,12 +14,12 @@ ENCODER = PipelineEncoder()
 def test_every_call_returns_a_new_update() -> None:
     base = Update().set("status", "sold")
     extended = base.copy("oldPrice", "price").increment("views", 1).unset("reservedBy")
-    assert ENCODER.changes(base) == {"set": [{"fieldName": "status", "value": "sold"}]}
+    assert ENCODER.changes(base) == {"set": [{"field": "status", "value": "sold"}]}
     assert ENCODER.changes(extended) == {
         "set": [
-            {"fieldName": "status", "value": "sold"},
-            {"fieldName": "oldPrice", "fromField": "price"},
-            {"fieldName": "views", "operator": {"type": "SUM", "operands": ["views", 1]}},
+            {"field": "status", "value": "sold"},
+            {"field": "oldPrice", "fromField": "price"},
+            {"field": "views", "operator": {"type": "SUM", "operands": ["views", 1]}},
         ],
         "unset": ["reservedBy"],
     }
@@ -37,10 +37,10 @@ def test_set_takes_none_text_custom_values_and_operations() -> None:
         .set("stock", MidOps.subs("stock", 1))
     )
     assert ENCODER.changes(update)["set"] == [
-        {"fieldName": "note", "value": None},
-        {"fieldName": "price", "value": "$5.00"},
-        {"fieldName": "location", "value": "#geo(1.0,2.0)"},
-        {"fieldName": "stock", "operator": {"type": "SUBS", "operands": ["stock", 1]}},
+        {"field": "note", "value": None},
+        {"field": "price", "value": "$5.00"},
+        {"field": "location", "value": "#geo(1.0,2.0)"},
+        {"field": "stock", "operator": {"type": "SUBS", "operands": ["stock", 1]}},
     ]
 
 

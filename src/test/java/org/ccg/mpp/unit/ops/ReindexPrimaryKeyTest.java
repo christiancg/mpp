@@ -97,7 +97,7 @@ public class ReindexPrimaryKeyTest {
         object.addProperty(TAG, "tag-" + id);
         object.addProperty(OTHER, "other-" + id);
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObject(object);
+        request.setDocument(object);
         assertEquals(OperationStatus.OK, processor.processMessage(request).getStatus());
     }
 

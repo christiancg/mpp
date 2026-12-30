@@ -136,7 +136,7 @@ public class DebugAuthorityTest {
         assertEquals("bad value 1", stopped.get("exceptionMessage").asJsonString().getValue());
         control(debugger, sessionId, runId, "CONTINUE");
         assertEquals(ErrorCode.SCRIPT_FAILED.getCode(), call.get(15, TimeUnit.SECONDS).getErrorCode());
-        assertEquals("error", debugger.frames().nextEvent("ended").get("outcome").asJsonString().getValue());
+        assertEquals("ERROR", debugger.frames().nextEvent("ended").get("outcome").asJsonString().getValue());
     }
 
     @Test

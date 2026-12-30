@@ -173,7 +173,7 @@ public class AuthorizationCheckerTest {
         collPerms.put("testProject|testColl", PermissionLevel.READ);
         final var user = new AdminUserEntry("user", "hash", false, new HashSet<>(), new HashMap<>(), collPerms);
         final var req = new SaveRequest("testProject", "testColl");
-        req.setObject(new org.ccg.mpp.ejson.elements.JsonObject());
+        req.setDocument(new org.ccg.mpp.ejson.elements.JsonObject());
         assertFalse(AuthorizationChecker.check(req, user).isAllowed());
     }
 
@@ -183,7 +183,7 @@ public class AuthorizationCheckerTest {
         collPerms.put("testProject|testColl", PermissionLevel.READ_WRITE);
         final var user = new AdminUserEntry("user", "hash", false, new HashSet<>(), new HashMap<>(), collPerms);
         final var req = new SaveRequest("testProject", "testColl");
-        req.setObject(new org.ccg.mpp.ejson.elements.JsonObject());
+        req.setDocument(new org.ccg.mpp.ejson.elements.JsonObject());
         assertTrue(AuthorizationChecker.check(req, user).isAllowed());
     }
 
@@ -205,7 +205,7 @@ public class AuthorizationCheckerTest {
     public void test_missing_all_permissions_denied() {
         final var user = createNonAdminUser();
         final var req = new SaveRequest("testProject", "testColl");
-        req.setObject(new org.ccg.mpp.ejson.elements.JsonObject());
+        req.setDocument(new org.ccg.mpp.ejson.elements.JsonObject());
         assertFalse(AuthorizationChecker.check(req, user).isAllowed());
     }
 

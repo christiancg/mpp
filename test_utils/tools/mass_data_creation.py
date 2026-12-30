@@ -35,7 +35,7 @@ def random_datetime(variance=8):
 def one_by_one_creation(s, f):
     for _ in range(NUM_ENTRIES_PER_THREAD):
         obj = {"aNumber": random_int(size=2), "aString": random_string(size=2), "aBoolean": random_bool(), "aDatetime": random_datetime()}
-        message = json.dumps({**base_message_individual, "object": obj})
+        message = json.dumps({**base_message_individual, "document": obj})
         s.sendall(message.encode() + b'\n')
         f.readline()
 
@@ -45,7 +45,7 @@ def bulk_creation(s, f):
         random_str = random_string(size=3)
         obj = {"aNumber": random_int(size=3), "aString": random_str, "aBoolean": random_bool(), "aDatetime": random_datetime()}
         arr.append(obj)
-    message = json.dumps({**base_message_bulk, "objects": arr})
+    message = json.dumps({**base_message_bulk, "documents": arr})
     s.sendall(message.encode() + b'\n')
     f.readline()
 

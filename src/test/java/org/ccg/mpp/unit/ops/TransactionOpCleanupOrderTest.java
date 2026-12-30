@@ -96,7 +96,7 @@ public class TransactionOpCleanupOrderTest {
         final var object = new JsonObject();
         object.add(Globals.PK_FIELD, new JsonString(id));
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObject(object);
+        request.setDocument(object);
         request.set_id(id);
         assertEquals(OperationStatus.OK,
                 TransactionOperationHelper.bufferSave(request, transactionOf(clientId)).getStatus());
@@ -120,7 +120,7 @@ public class TransactionOpCleanupOrderTest {
     private boolean isVisible(String id) {
         final var request = new FindByIdRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         request.set_id(id);
-        return processor.processMessage(request) instanceof FindByIdResponse found && found.getObject() != null;
+        return processor.processMessage(request) instanceof FindByIdResponse found && found.getDocument() != null;
     }
 
     private static Answer<Object> failingTheFirstFinish(String txId, AtomicInteger failures) {

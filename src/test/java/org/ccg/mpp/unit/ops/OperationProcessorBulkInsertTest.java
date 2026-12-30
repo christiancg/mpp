@@ -74,8 +74,8 @@ public class OperationProcessorBulkInsertTest {
     }
 
     private static String message(boolean failOnUpdate, String documents) {
-        return "{\"type\":\"BULK_SAVE\"," + TARGET + ",\"failOnUpdate\":" + failOnUpdate + ",\"objects\":[" + documents
-                + "]}";
+        return "{\"type\":\"BULK_SAVE\"," + TARGET + ",\"failOnUpdate\":" + failOnUpdate + ",\"documents\":["
+                + documents + "]}";
     }
 
     private OperationResponse bulk(boolean failOnUpdate, String documents) {
@@ -84,7 +84,7 @@ public class OperationProcessorBulkInsertTest {
 
     private String nameOf(String id) {
         return send("{\"type\":\"FIND_BY_ID\"," + TARGET + ",\"_id\":\"" + id + "\"}") instanceof FindByIdResponse found
-                ? found.getObject().get("name").asJsonString().getValue()
+                ? found.getDocument().get("name").asJsonString().getValue()
                 : null;
     }
 

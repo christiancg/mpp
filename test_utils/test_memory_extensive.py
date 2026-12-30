@@ -130,7 +130,7 @@ def create_write_and_drop(c: Conn, coll):
     replies = [
         c.send({"type": "CREATE_COLLECTION", "project": DROP_PROJECT, "collection": coll}),
         c.send({"type": "SAVE", "project": DROP_PROJECT, "collection": coll,
-                "object": {"_id": "only", "v": 1}}),
+                "document": {"_id": "only", "v": 1}}),
         c.send({"type": "FIND_BY_ID", "project": DROP_PROJECT, "collection": coll, "_id": "only"}),
         c.send({"type": "DROP_COLLECTION", "project": DROP_PROJECT, "collection": coll}),
     ]
@@ -199,12 +199,12 @@ def accounting_accuracy(c: Conn, pid):
     for start in range(0, ACCOUNTING_DOCS, BULK_BATCH_SIZE):
         batch = [small_doc(i) for i in range(start, min(start + BULK_BATCH_SIZE, ACCOUNTING_DOCS))]
         r = c.send({"type": "BULK_SAVE", "project": PROJECT, "collection": ACCOUNTING_COLL,
-                    "objects": batch}, timeout=120)
+                    "documents": batch}, timeout=120)
         loaded = loaded and r.get("status") == "OK"
     check(f"{ACCOUNTING_DOCS} small docs loaded into {ACCOUNTING_COLL}", loaded)
     for fld in INDEXED_FIELDS:
         r = c.send({"type": "CREATE_INDEX", "project": PROJECT, "collection": ACCOUNTING_COLL,
-                    "fieldName": fld}, timeout=120)
+                    "field": fld}, timeout=120)
         check(f"CREATE_INDEX {ACCOUNTING_COLL}.{fld}", r.get("status") == "OK",
               detail=str(r) if r.get("status") != "OK" else "")
     time.sleep(3)
@@ -259,7 +259,7 @@ def cache_stays_bounded_during_bulk_load(c: Conn, cap_bytes: float):
     c.send({"type": "CREATE_COLLECTION", "project": PROJECT, "collection": SAMPLED_LOAD_COLL})
     for fld in INDEXED_FIELDS:
         c.send({"type": "CREATE_INDEX", "project": PROJECT, "collection": SAMPLED_LOAD_COLL,
-                "fieldName": fld}, timeout=60)
+                "field": fld}, timeout=60)
     samples: list[float] = []
     stop = threading.Event()
     sampler = threading.Thread(target=sample_cache, args=(stop, samples), daemon=True)
@@ -270,7 +270,7 @@ def cache_stays_bounded_during_bulk_load(c: Conn, cap_bytes: float):
             batch = [dict(small_doc(i), _id=f"load_{i:07d}")
                      for i in range(start, min(start + BULK_BATCH_SIZE, SAMPLED_LOAD_DOCS))]
             r = c.send({"type": "BULK_SAVE", "project": PROJECT, "collection": SAMPLED_LOAD_COLL,
-                        "objects": batch}, timeout=120)
+                        "documents": batch}, timeout=120)
             loaded = loaded and r.get("status") == "OK"
     finally:
         stop.set()
@@ -313,7 +313,7 @@ def bulk_load(c, coll, docs):
     loaded = True
     for start in range(0, len(docs), BULK_BATCH_SIZE):
         r = c.send({"type": "BULK_SAVE", "project": PROJECT, "collection": coll,
-                    "objects": docs[start:start + BULK_BATCH_SIZE]}, timeout=120)
+                    "documents": docs[start:start + BULK_BATCH_SIZE]}, timeout=120)
         loaded = loaded and r.get("status") == "OK"
     return loaded
 
@@ -336,7 +336,7 @@ def test_hot_index_displaces_cold_index(c: Conn, cap_bytes: float):
     check(f"{DISPLACE_DOCS} docs loaded into {DISPLACE_COLL}", bulk_load(c, DISPLACE_COLL, docs))
     for fld in ("cold", "hot"):
         r = c.send({"type": "CREATE_INDEX", "project": PROJECT, "collection": DISPLACE_COLL,
-                    "fieldName": fld}, timeout=120)
+                    "field": fld}, timeout=120)
         check(f"CREATE_INDEX {DISPLACE_COLL}.{fld}", r.get("status") == "OK", detail=str(r))
     time.sleep(2)
     for i in range(3):
@@ -359,7 +359,7 @@ def test_hot_index_displaces_cold_index(c: Conn, cap_bytes: float):
     print(f"  cache with the cold index {with_cold/1024/1024:.2f}MB, after the hot queries "
           f"{with_hot/1024/1024:.2f}MB, cap {cap_bytes/1024/1024:.2f}MB")
     before_drop = cache_bytes(c)
-    r = c.send({"type": "DROP_INDEX", "project": PROJECT, "collection": DISPLACE_COLL, "fieldName": "hot"})
+    r = c.send({"type": "DROP_INDEX", "project": PROJECT, "collection": DISPLACE_COLL, "field": "hot"})
     freed = before_drop - cache_bytes(c)
     resident = r.get("status") == "OK" and freed >= DISPLACE_DOCS * DISPLACE_HOT_PAD
     check(f"dropping the hot index frees its resident list ({freed/1024:.0f}KB >= "
@@ -381,7 +381,7 @@ def test_refused_pk_filter_limit_point_scans(c: Conn, cap_bytes: float):
     check(f"{REFUSED_PK_DOCS} docs loaded into {REFUSED_PK_COLL}", bulk_load(c, REFUSED_PK_COLL, docs))
     for fld in ("category", "n"):
         r = c.send({"type": "CREATE_INDEX", "project": PROJECT, "collection": REFUSED_PK_COLL,
-                    "fieldName": fld}, timeout=120)
+                    "field": fld}, timeout=120)
         check(f"CREATE_INDEX {REFUSED_PK_COLL}.{fld}", r.get("status") == "OK", detail=str(r))
     time.sleep(2)
     steps = [bu.filter_step("category", "EQUALS", "cat7"), {"type": "LIMIT", "limit": 5}]
@@ -402,7 +402,7 @@ def test_refused_pk_filter_limit_point_scans(c: Conn, cap_bytes: float):
     print(f"  FILTER + LIMIT 5 p50={timings[len(timings) // 2]:.1f}ms max={timings[-1]:.1f}ms "
           f"with a refused pk")
     top, response = indexed_ids(c, REFUSED_PK_COLL, [bu.filter_step("n", "GREATER_THAN", 1000),
-                                                     {"type": "SORT", "fieldName": "n", "ascending": True},
+                                                     {"type": "SORT", "field": "n", "ascending": True},
                                                      {"type": "LIMIT", "limit": 5}], analyze=True)
     check("range + SORT + LIMIT 5 answers the five smallest matches in order",
           [row.get("_id") for row in response.get("results") or []] == [f"rp_{i:07d}" for i in range(1001, 1006)],
@@ -436,12 +436,12 @@ def test_refused_index_answers_from_file(c: Conn, cap_bytes: float):
         batch = [{"_id": f"ref_{i:06d}", "email": refused_email(i), "n": i, "bucket": i % 50}
                  for i in range(start, min(start + 1000, REFUSED_INDEX_DOCS))]
         r = c.send({"type": "BULK_SAVE", "project": PROJECT, "collection": REFUSED_INDEX_COLL,
-                    "objects": batch}, timeout=120)
+                    "documents": batch}, timeout=120)
         loaded = loaded and r.get("status") == "OK"
     check(f"{REFUSED_INDEX_DOCS} docs loaded into {REFUSED_INDEX_COLL}", loaded)
     for fld in ("email", "n"):
         r = c.send({"type": "CREATE_INDEX", "project": PROJECT, "collection": REFUSED_INDEX_COLL,
-                    "fieldName": fld}, timeout=120)
+                    "field": fld}, timeout=120)
         check(f"CREATE_INDEX {REFUSED_INDEX_COLL}.{fld}", r.get("status") == "OK", detail=str(r))
     check("the sweep brings the bulk load's resident pk rows back under the cap before the queries",
           bu.wait_until(lambda: cache_bytes(c) <= cap_bytes, timeout_s=15.0),
@@ -523,7 +523,7 @@ def mass_insert(c: Conn, pid, rss_samples: list[float], cache_samples: list[floa
             })
             if len(batch) >= BULK_BATCH_SIZE:
                 r = c.send({"type": "BULK_SAVE", "project": PROJECT,
-                                    "collection": coll, "objects": batch})
+                                    "collection": coll, "documents": batch})
                 if r.get("status") != "OK":
                     check(f"BULK_SAVE coll={coll}", False,
                           detail=f"got {r}")
@@ -546,7 +546,7 @@ def mass_insert(c: Conn, pid, rss_samples: list[float], cache_samples: list[floa
                         rss_samples.append(rss)
         if batch:
             c.send({"type": "BULK_SAVE", "project": PROJECT,
-                            "collection": coll, "objects": batch})
+                            "collection": coll, "documents": batch})
         print(f"    coll_{ci} done — {fmt_snap(snapshot(c), pid)}")
 
     elapsed = time.perf_counter() - t_start
@@ -563,7 +563,7 @@ def create_indexes(c: Conn, pid):
         coll = f"coll_{ci}"
         for fld in INDEXED_FIELDS:
             r = c.send({"type": "CREATE_INDEX", "project": PROJECT,
-                                "collection": coll, "fieldName": fld}, timeout=60)
+                                "collection": coll, "field": fld}, timeout=60)
             check(f"CREATE_INDEX {coll}.{fld}", r.get("status") == "OK",
                   detail=str(r) if r.get("status") != "OK" else "")
     time.sleep(3)

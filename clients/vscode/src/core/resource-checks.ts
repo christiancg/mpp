@@ -14,7 +14,7 @@ export interface ResourceProblem {
     readonly message: string;
 }
 
-const SERVICE = "service";
+const SERVICE = "SERVICE";
 
 function willThrow(reference: ResourceReference, message: string): ResourceProblem {
     return { reference, code: ResourceProblemCode.WILL_THROW, message };
@@ -23,7 +23,7 @@ function willThrow(reference: ResourceReference, message: string): ResourceProbl
 function notAService(reference: ResourceReference, kind: string, where: string): ResourceProblem {
     return willThrow(
         reference,
-        `'${reference.name}' is a ${kind} ${where}, not a service, so resources.instantiate throws when the script runs`,
+        `'${reference.name}' is a ${kind.toLowerCase()} ${where}, not a service, so resources.instantiate throws when the script runs`,
     );
 }
 

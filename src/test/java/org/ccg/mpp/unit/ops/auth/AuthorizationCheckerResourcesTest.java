@@ -51,7 +51,7 @@ public class AuthorizationCheckerResourcesTest {
 
     private static OperationRequest requestFor(String operation) {
         return switch (operation) {
-            case "SAVE" -> new SaveResourceRequest(PROJECT, "flags", "config");
+            case "SAVE" -> new SaveResourceRequest(PROJECT, "flags", "CONFIG");
             case "DELETE" -> new DeleteResourceRequest(PROJECT, "flags");
             default -> {
                 final var list = new ListResourcesRequest(PROJECT);

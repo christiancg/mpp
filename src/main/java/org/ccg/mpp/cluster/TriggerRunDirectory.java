@@ -72,7 +72,7 @@ public class TriggerRunDirectory {
         row.addProperty("project", run.getProject());
         row.addProperty("collection", run.getCollection());
         row.addProperty("trigger", run.getTriggerName());
-        row.addProperty("procedure", run.getProcedureName());
+        row.addProperty("procedureName", run.getProcedureName());
         row.addProperty("event", run.getEventType());
         row.addProperty("attempts", (long) run.getAttempts());
         row.addProperty("lastError", run.getLastError());

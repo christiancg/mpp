@@ -71,7 +71,7 @@ public class PendingMarkBeforeWriteTest {
 
     private static SaveRequest saveOf(String id, String value) {
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObject(document(id, value));
+        request.setDocument(document(id, value));
         request.set_id(id);
         return request;
     }
@@ -168,7 +168,7 @@ public class PendingMarkBeforeWriteTest {
         SaveOperationHelper.executeSave(saveOf(OTHER, "old"));
         pending.clearCollection(TestGlobals.PROJECT, TestGlobals.COLL);
         final var bulk = new BulkSaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        bulk.setObjects(List.of(document(ID, "new"), document(OTHER, "new")));
+        bulk.setDocuments(List.of(document(ID, "new"), document(OTHER, "new")));
 
         SaveOperationHelper.executeBulkSave(bulk);
 
@@ -186,7 +186,7 @@ public class PendingMarkBeforeWriteTest {
     public void test_a_bulk_save_that_lands_nothing_leaves_nothing_pending() {
         replacePageZeroWithADirectory();
         final var bulk = new BulkSaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        bulk.setObjects(List.of(document(ID, "new"), document(OTHER, "new")));
+        bulk.setDocuments(List.of(document(ID, "new"), document(OTHER, "new")));
 
         assertThrows(Exception.class, () -> SaveOperationHelper.executeBulkSave(bulk));
 

@@ -54,7 +54,7 @@ public class SchemaValidationHelperTest {
 
     private SaveRequest save(JsonObject object) {
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObject(object);
+        request.setDocument(object);
         return request;
     }
 
@@ -97,7 +97,7 @@ public class SchemaValidationHelperTest {
     public void test_bulk_all_compliant() {
         installSchema();
         final var request = new BulkSaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObjects(List.of(doc("Alice"), doc("Bob")));
+        request.setDocuments(List.of(doc("Alice"), doc("Bob")));
         assertNull(SchemaValidationHelper.check(request));
     }
 
@@ -107,7 +107,7 @@ public class SchemaValidationHelperTest {
         final var bad = doc(null);
         bad.add("_id", new JsonString("bad-1"));
         final var request = new BulkSaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObjects(List.of(doc("Alice"), bad));
+        request.setDocuments(List.of(doc("Alice"), bad));
         final var response = SchemaValidationHelper.check(request);
         assertNotNull(response);
         assertEquals("400-7", response.getErrorCode());
@@ -173,7 +173,7 @@ public class SchemaValidationHelperTest {
         final var bad = new JsonObject();
         bad.add("_id", new JsonNumber(7));
         final var request = new BulkSaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObjects(List.of(bad));
+        request.setDocuments(List.of(bad));
 
         final var response = SchemaValidationHelper.check(request);
 
@@ -225,7 +225,7 @@ public class SchemaValidationHelperTest {
     public void test_bulk_save_budget_refusal_names_400_23() {
         installRedosSchema();
         final var request = new BulkSaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObjects(List.of(doc("xxy"), doc(DiamondSchemas.hostileName())));
+        request.setDocuments(List.of(doc("xxy"), doc(DiamondSchemas.hostileName())));
 
         final var response = SchemaValidationHelper.check(request);
 
@@ -268,12 +268,12 @@ public class SchemaValidationHelperTest {
         final var request = save(doc("Alice"));
         assertNull(SchemaValidationHelper.check(request));
 
-        request.setObject(doc(null));
+        request.setDocument(doc(null));
         assertNotNull(SchemaValidationHelper.check(request), "a before trigger's replacement is a new document");
 
         final var bulk = new BulkSaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         final var documents = new ArrayList<>(List.of(doc("Alice")));
-        bulk.setObjects(documents);
+        bulk.setDocuments(documents);
         assertNull(SchemaValidationHelper.check(bulk));
         installSchema();
         documents.getFirst().remove("name");
@@ -299,7 +299,7 @@ public class SchemaValidationHelperTest {
         installSchema();
         final var parsed = eJson.fromJson(
                 "{\"type\":\"SAVE\",\"project\":\"" + TestGlobals.PROJECT + "\",\"collection\":\"" + TestGlobals.COLL
-                        + "\",\"object\":{}," + "\"schemaCheck\":{\"payload\":{},\"schema\":{},\"budget\":null}}",
+                        + "\",\"document\":{}," + "\"schemaCheck\":{\"payload\":{},\"schema\":{},\"budget\":null}}",
                 SaveRequest.class);
 
         assertNull(parsed.getSchemaCheck());

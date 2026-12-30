@@ -42,7 +42,7 @@ final class GroupCommitFixture {
         object.addProperty("_id", id);
         object.addProperty("v", value);
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObject(object);
+        request.setDocument(object);
         return request;
     }
 
@@ -67,7 +67,7 @@ final class GroupCommitFixture {
         if (!(response instanceof FindByIdResponse found)) {
             return null;
         }
-        return found.getObject().get("v").asJsonString().getValue();
+        return found.getDocument().get("v").asJsonString().getValue();
     }
 
     long walForces() {

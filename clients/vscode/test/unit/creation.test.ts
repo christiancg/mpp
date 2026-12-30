@@ -21,21 +21,21 @@ function gatewayOf(remote: FakeProject): ClientGateway {
 
 describe("resource templates", () => {
     test("a config is one definition with an empty object value, which a push saves as is", async () => {
-        const files = resourceTemplates("flags", "config");
+        const files = resourceTemplates("flags", "CONFIG");
         expect(files.map(([item]) => item)).toEqual([{ kind: ItemKind.RESOURCE, name: "flags" }]);
         const [entry] = files;
         if (entry === undefined) {
             throw new Error("no definition");
         }
         const [item, content] = entry;
-        expect(decodeResource(item, content)).toMatchObject({ name: "flags", kind: "config", value: {} });
+        expect(decodeResource(item, content)).toMatchObject({ name: "flags", kind: "CONFIG", value: {} });
         const remote = new FakeProject();
         await gatewayOf(remote).write(item, bytesOf(content), undefined, undefined);
-        expect(remote.resources$.saved.at(-1)).toEqual({ name: "flags", kind: "config", value: {}, ifVersion: 0 });
+        expect(remote.resources$.saved.at(-1)).toEqual({ name: "flags", kind: "CONFIG", value: {}, ifVersion: 0 });
     });
 
     test("a service is a definition plus a source, and a push of either creates the service", async () => {
-        const files = resourceTemplates("pool", "service");
+        const files = resourceTemplates("pool", "SERVICE");
         expect(files.map(([item]) => item)).toEqual([
             { kind: ItemKind.RESOURCE, name: "pool" },
             { kind: ItemKind.SERVICE_SOURCE, name: "pool" },
@@ -43,7 +43,7 @@ describe("resource templates", () => {
         const [definition, source] = files.map(([, content]) => content);
         expect(decodeResource({ kind: ItemKind.RESOURCE, name: "pool" }, definition ?? "")).toEqual({
             name: "pool",
-            kind: "service",
+            kind: "SERVICE",
         });
         expect(source).toContain("export function ping()");
         const remote = new FakeProject();
@@ -54,7 +54,7 @@ describe("resource templates", () => {
             undefined,
             bytesOf(definition ?? ""),
         );
-        expect(remote.resources$.saved.at(-1)).toEqual({ name: "pool", kind: "service", source, ifVersion: 0 });
+        expect(remote.resources$.saved.at(-1)).toEqual({ name: "pool", kind: "SERVICE", source, ifVersion: 0 });
     });
 });
 
@@ -129,11 +129,11 @@ describe("index fields", () => {
     });
 
     test.each([
-        [{ fieldName: "a", unique: false, text: false }, "index"],
-        [{ fieldName: "a,b", unique: false, text: false }, "compound index"],
-        [{ fieldName: "a", unique: true, text: false }, "unique index"],
-        [{ fieldName: "a,b", unique: true, text: false }, "unique compound index"],
-        [{ fieldName: "body", unique: false, text: true }, "text index"],
+        [{ field: "a", unique: false, text: false }, "index"],
+        [{ field: "a,b", unique: false, text: false }, "compound index"],
+        [{ field: "a", unique: true, text: false }, "unique index"],
+        [{ field: "a,b", unique: true, text: false }, "unique compound index"],
+        [{ field: "body", unique: false, text: true }, "text index"],
     ])("%j is a %s", (index, kind) => {
         expect(indexKindOf(index)).toBe(kind);
     });

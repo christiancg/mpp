@@ -186,7 +186,7 @@ public class TriggerAdmissionWaitTest {
         final var retriedBefore = triggerExecutor.getRetried();
         triggerExecutor.start(TriggerDispatcher::dispatch);
         final var stored = new BulkSaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        stored.setObjects(burstIds().stream().map(id -> {
+        stored.setDocuments(burstIds().stream().map(id -> {
             final var object = new JsonObject();
             object.addProperty(Globals.PK_FIELD, id);
             return object;

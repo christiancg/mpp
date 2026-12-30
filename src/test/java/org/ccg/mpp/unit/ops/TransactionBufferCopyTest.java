@@ -69,7 +69,7 @@ public class TransactionBufferCopyTest {
 
     private OperationResponse bufferSave(JsonObject object) {
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObject(object);
+        request.setDocument(object);
         request.set_id(object.get("_id").asJsonString().getValue());
         return TransactionOperationHelper.bufferSave(request, transaction());
     }
@@ -82,13 +82,13 @@ public class TransactionBufferCopyTest {
     public void test_the_overlay_holds_the_buffered_payload_itself() {
         assertEquals(OperationStatus.OK, bufferSave(document("shared", "p")).getStatus());
         final var bulk = new BulkSaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        bulk.setObjects(List.of(document("bulk-a", "a"), document("bulk-b", "b")));
+        bulk.setDocuments(List.of(document("bulk-a", "a"), document("bulk-b", "b")));
         assertEquals(OperationStatus.OK, TransactionOperationHelper.bufferBulkSave(bulk, transaction()).getStatus());
 
         final var ops = transaction().getPendingOps();
         assertSame(ops.getFirst().getPayload(), buffered("shared"),
                 "the overlay entry and the buffered op share one document");
-        final var bulkObjects = ops.get(1).getPayload().get(AdminTransactionEntry.OBJECTS_FIELD).asJsonArray();
+        final var bulkObjects = ops.get(1).getPayload().get(AdminTransactionEntry.DOCUMENTS_FIELD).asJsonArray();
         assertSame(bulkObjects.get(0), buffered("bulk-a"));
         assertSame(bulkObjects.get(1), buffered("bulk-b"));
     }
@@ -118,7 +118,7 @@ public class TransactionBufferCopyTest {
 
         final var single = bufferSave(document("too-big", "x".repeat(2048)));
         final var bulk = new BulkSaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        bulk.setObjects(List.of(document("fits", "y"), document("bulk-too-big", "z".repeat(2048))));
+        bulk.setDocuments(List.of(document("fits", "y"), document("bulk-too-big", "z".repeat(2048))));
         final var bulkResponse = TransactionOperationHelper.bufferBulkSave(bulk, transaction());
 
         assertEquals(ErrorCode.DOCUMENT_TOO_LARGE.getCode(), single.getErrorCode());

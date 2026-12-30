@@ -49,14 +49,14 @@ public class TransactionFenceRedriveTest {
         TestUtils.createTestProjectAndCollection();
         DeferredWrites.install();
         final var seed = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        seed.setObject(document("seed"));
+        seed.setDocument(document("seed"));
         seed.set_id("seed");
         assertEquals(OperationStatus.OK, processor.processMessage(seed).getStatus());
         clientId = clientTracker.registerForwardedClient("redriver");
         TestUtils.ensureAdminUser(clientTracker.getAuthenticatedUsername(clientId));
         TransactionOperationHelper.start(clientId);
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObject(document("fenced-doc"));
+        request.setDocument(document("fenced-doc"));
         request.set_id("fenced-doc");
         TransactionOperationHelper.bufferSave(request, clientTracker.getActiveTransaction(clientId));
     }

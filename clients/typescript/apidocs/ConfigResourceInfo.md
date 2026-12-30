@@ -1,10 +1,10 @@
 # ConfigResourceInfo
 
-A `config` resource, as `Resources.list` returns it.
+A `CONFIG` resource, as `Resources.list` returns it.
 
 ## kind
 
-`config`.
+`CONFIG`.
 
 ## value
 

@@ -80,11 +80,11 @@ public class TransactionLimitsTest {
 
     private static String save(String id, String payload) {
         return "{\"type\":\"SAVE\",\"project\":\"" + TestGlobals.PROJECT + "\",\"collection\":\"" + TestGlobals.COLL
-                + "\",\"object\":{\"_id\":\"" + id + "\",\"p\":\"" + payload + "\"}}";
+                + "\",\"document\":{\"_id\":\"" + id + "\",\"p\":\"" + payload + "\"}}";
     }
 
     private static final String BULK_SAVE_TWO = "{\"type\":\"BULK_SAVE\",\"project\":\"" + TestGlobals.PROJECT
-            + "\",\"collection\":\"" + TestGlobals.COLL + "\",\"objects\":[{\"_id\":\"b1\"},{\"_id\":\"b2\"}]}";
+            + "\",\"collection\":\"" + TestGlobals.COLL + "\",\"documents\":[{\"_id\":\"b1\"},{\"_id\":\"b2\"}]}";
     private static final String DELETE_OK1 = "{\"type\":\"DELETE\",\"project\":\"" + TestGlobals.PROJECT
             + "\",\"collection\":\"" + TestGlobals.COLL + "\",\"_id\":\"ok1\"}";
 
@@ -149,7 +149,7 @@ public class TransactionLimitsTest {
     @Test
     public void deleteWithTriggerPayloadCountsDocumentBytes() throws Exception {
         final var fat = "{\"type\":\"SAVE\",\"project\":\"" + TestGlobals.PROJECT + "\",\"collection\":\""
-                + TestGlobals.COLL + "\",\"object\":{\"_id\":\"ok1\",\"p\":\"" + "y".repeat(2000) + "\"}}";
+                + TestGlobals.COLL + "\",\"document\":{\"_id\":\"ok1\",\"p\":\"" + "y".repeat(2000) + "\"}}";
         assertEquals(OperationStatus.OK, processor.processMessage(RequestParser.parseRequest(fat)).getStatus());
         TestUtils.setPrivateField(configuration, "transactionMaxBytes", "1Kb");
         assertEquals(OperationStatus.OK, send(DELETE_OK1).getStatus(), "no trigger: the id alone is buffered");

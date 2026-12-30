@@ -31,7 +31,7 @@ public class DebugSecretRedactionTest {
         ResourceFixtures.installKey();
         ResourceFixtures.clear(TestGlobals.PROJECT);
         assertInstanceOf(SaveResourceResponse.class,
-                ResourceFixtures.save(TestGlobals.PROJECT, "stripeKey", "secret", "\"sk_live_12345\""));
+                ResourceFixtures.save(TestGlobals.PROJECT, "stripeKey", "SECRET", "\"sk_live_12345\""));
     }
 
     @AfterAll

@@ -1,3 +1,3 @@
 # TriggerMode
 
-Whether a trigger runs once per `document` or once per `batch`.
+Whether a trigger runs once per `DOCUMENT` or once per `BATCH`.

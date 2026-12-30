@@ -127,7 +127,7 @@ public class ServiceKindTest {
         final var withValue = service("pgPool", SOURCE);
         withValue.setValue(json("1"));
         assertRefused(ErrorCode.INVALID_RESOURCE, save(withValue, DEFINER));
-        assertRefused(ErrorCode.INVALID_RESOURCE, save(valued("pgPool", "service", null), DEFINER));
+        assertRefused(ErrorCode.INVALID_RESOURCE, save(valued("pgPool", "SERVICE", null), DEFINER));
     }
 
     @Test
@@ -145,7 +145,7 @@ public class ServiceKindTest {
         assertEquals(DEFINER, summary.get("definer").asJsonString().getValue());
         assertEquals("query", summary.get("exports").asJsonArray().get(0).asJsonString().getValue());
         assertTrue(summary.get("options").isJsonObject());
-        assertEquals("running", summary.get("instance").asJsonObject().get("state").asJsonString().getValue());
+        assertEquals("RUNNING", summary.get("instance").asJsonObject().get("state").asJsonString().getValue());
         assertFalse(summary.has("source"));
         assertEquals(SOURCE, listed("pgPool", true).get("source").asJsonString().getValue());
     }

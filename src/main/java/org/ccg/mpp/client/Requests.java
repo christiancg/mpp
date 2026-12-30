@@ -23,7 +23,7 @@ public final class Requests {
     public static final String INTERVAL_MS = "intervalMs";
     public static final String SNAPSHOT_ID = "snapshotId";
     public static final String COLLECTION_NAMES = "collections";
-    private static final String AFTER_ID = "afterId";
+    private static final String AFTER = "after";
     private static final String LIMIT = "limit";
 
     private Requests() {
@@ -66,12 +66,12 @@ public final class Requests {
         return request;
     }
 
-    public static JsonObject readSnapshot(String project, String collection, String snapshotId, String afterId,
+    public static JsonObject readSnapshot(String project, String collection, String snapshotId, String after,
             int limit) {
         final var request = onCollection("READ_SNAPSHOT", project, collection);
         request.add(SNAPSHOT_ID, new JsonString(snapshotId));
-        if (afterId != null) {
-            request.add(AFTER_ID, new JsonString(afterId));
+        if (after != null) {
+            request.add(AFTER, new JsonString(after));
         }
         request.add(LIMIT, new JsonNumber(limit));
         return request;
@@ -139,7 +139,7 @@ public final class Requests {
 
     public static JsonObject bulkSave(String project, String collection, JsonArray documents) {
         final var request = onCollection("BULK_SAVE", project, collection);
-        request.add("objects", documents);
+        request.add("documents", documents);
         return request;
     }
 
@@ -155,20 +155,20 @@ public final class Requests {
         for (final var field : fields) {
             names.add(new JsonString(field));
         }
-        request.add("fieldNames", names);
+        request.add("fields", names);
         return request;
     }
 
     public static JsonObject createUniqueIndex(String project, String collection, String indexName) {
         final var request = onCollection("CREATE_INDEX", project, collection);
-        request.add("fieldName", new JsonString(indexName));
+        request.add("field", new JsonString(indexName));
         request.add("unique", JsonBoolean.TRUE);
         return request;
     }
 
     public static JsonObject createTextIndex(String project, String collection, String fieldName) {
         final var request = onCollection("CREATE_INDEX", project, collection);
-        request.add("fieldName", new JsonString(fieldName));
+        request.add("field", new JsonString(fieldName));
         request.add("text", JsonBoolean.TRUE);
         return request;
     }

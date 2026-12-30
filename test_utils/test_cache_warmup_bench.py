@@ -47,7 +47,7 @@ def setup(c: Conn):
 
     def flush(b):
         r = c.send({"type": "BULK_SAVE", "project": PROJECT,
-                        "collection": COLL, "objects": b})
+                        "collection": COLL, "documents": b})
         return r.get("status") == "OK"
 
     batch = []

@@ -87,7 +87,7 @@ public sealed partial class FileTransferTests
     {
         var content = Enumerable.Range(0, 2 * ProjectFiles.UploadChunkBytes + 5).Select(value => (byte)(value % 251)).ToArray();
         _recorder.Channel.Replies = request => request["type"]!.GetValue<string>() == "MOVE_FILE"
-            ? RecordingChannel.Ok(request, new JsonObject { ["path"] = "/dir/big.bin", ["version"] = "77", ["moved"] = 1 })
+            ? RecordingChannel.Ok(request, new JsonObject { ["path"] = "/dir/big.bin", ["version"] = "77", ["movedCount"] = 1 })
             : RecordingChannel.Ok(request);
         using var source = new MemoryStream(content);
         var written = await Files.UploadAsync("/dir/big.bin", source);

@@ -51,14 +51,14 @@ public final class SaveOperationHelper {
     }
 
     private static OperationResponse reconcileSaveId(SaveRequest saveRequest) {
-        final var object = saveRequest.getObject();
+        final var object = saveRequest.getDocument();
         final var requestId = saveRequest.get_id();
         final var objectId = object.get(Globals.PK_FIELD) instanceof JsonString jsonString
                 ? jsonString.getValue()
                 : null;
         if (requestId != null && objectId != null && !requestId.equals(objectId)) {
             return new OperationResponse(OperationType.SAVE,
-                    "The _id sent with the request does not match the _id inside the object",
+                    "The _id sent with the request does not match the _id inside the document",
                     ErrorCode.VALIDATION_ERROR);
         }
         if (requestId != null && objectId == null) {
@@ -83,7 +83,7 @@ public final class SaveOperationHelper {
         if (idError != null) {
             return idError;
         }
-        final var entry = DbEntry.fromJsonObject(projectName, collName, saveRequest.getObject());
+        final var entry = DbEntry.fromJsonObject(projectName, collName, saveRequest.getDocument());
         entry.setVersion(stampFor(version));
         final var encodedLine = entry.encodeLine();
         final var sizeError = DocumentSizeGuard.check(entry, OperationType.SAVE);
@@ -187,7 +187,7 @@ public final class SaveOperationHelper {
         final var projectName = names.projectName();
         final var collName = names.collName();
         final var entries = new ArrayList<DbEntry>();
-        final var objects = bulkSaveRequest.getObjects();
+        final var objects = bulkSaveRequest.getDocuments();
         for (var i = 0; i < objects.size(); i++) {
             final var entry = DbEntry.fromJsonObject(projectName, collName, objects.get(i));
             final var version = versions != null ? versions.get(i) : null;

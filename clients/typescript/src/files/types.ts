@@ -62,13 +62,13 @@ export interface FileStat {
 export interface FileMoved {
     readonly path: string;
     readonly version: string;
-    readonly moved: number;
+    readonly movedCount: number;
 }
 
 export interface DirectoryMade {
     readonly path: string;
     readonly version: string;
-    readonly created: number;
+    readonly createdCount: number;
 }
 
 export interface StaticMountDefinition {

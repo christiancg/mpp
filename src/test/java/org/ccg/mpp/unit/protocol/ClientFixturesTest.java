@@ -163,7 +163,7 @@ public class ClientFixturesTest {
         }
         final var saves = requests().stream().filter(request -> typeOf(request).equals("SAVE")).toList();
         for (final var typeName : List.of("datetime", "time", "geo", "vector")) {
-            assertTrue(saves.stream().anyMatch(save -> savesCustomType(save.get("object"), typeName)), typeName);
+            assertTrue(saves.stream().anyMatch(save -> savesCustomType(save.get("document"), typeName)), typeName);
         }
     }
 

@@ -1,6 +1,6 @@
 What `Triggers.TestAsync` answered.
 
-@param Decision `accept`, `replace` or `reject`
+@param Decision `ACCEPT`, `REPLACE` or `REJECT`
 @param Document the document the trigger would store
 @param Logs the trigger's log lines
 @param LogsTruncated whether log lines were dropped
@@ -10,7 +10,7 @@ What `Triggers.TestAsync` answered.
 ## TriggerTestResult(string, Document, IReadOnlyList<string>, bool, string, IReadOnlyList<string>)
 Creates the result.
 
-@param Decision `accept`, `replace` or `reject`
+@param Decision `ACCEPT`, `REPLACE` or `REJECT`
 @param Document the document the trigger would store
 @param Logs the trigger's log lines
 @param LogsTruncated whether log lines were dropped
@@ -18,7 +18,7 @@ Creates the result.
 @param Stack the script stack where it refused
 
 ## Decision
-`accept`, `replace` or `reject`.
+`ACCEPT`, `REPLACE` or `REJECT`.
 
 ## Document
 The document the trigger would store, or null.
@@ -30,7 +30,7 @@ The trigger's log lines.
 True when the server dropped log lines to stay within its limit.
 
 ## Reason
-Why the trigger refused the write when `Decision` is `reject`, or null.
+Why the trigger refused the write when `Decision` is `REJECT`, or null.
 
 ## Stack
-The script stack where the trigger refused the write, innermost frame first; empty unless `Decision` is `reject`.
+The script stack where the trigger refused the write, innermost frame first; empty unless `Decision` is `REJECT`.

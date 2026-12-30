@@ -4,20 +4,20 @@ import org.ccg.mpp.ops.OperationType;
 import org.ccg.mpp.utils.TextIndexName;
 
 public class DropIndexRequest extends OperationRequest {
-    private String fieldName;
+    private String field;
     private boolean text;
 
-    public DropIndexRequest(String projectName, String collectionName, String fieldName) {
+    public DropIndexRequest(String projectName, String collectionName, String field) {
         super(OperationType.DROP_INDEX, projectName, collectionName);
-        this.fieldName = fieldName;
+        this.field = field;
     }
 
-    public String getFieldName() {
-        return fieldName;
+    public String getField() {
+        return field;
     }
 
-    public void setFieldName(String fieldName) {
-        this.fieldName = fieldName;
+    public void setField(String field) {
+        this.field = field;
     }
 
     public boolean isText() {
@@ -29,6 +29,6 @@ public class DropIndexRequest extends OperationRequest {
     }
 
     public String indexName() {
-        return text ? TextIndexName.of(fieldName) : fieldName;
+        return text ? TextIndexName.of(field) : field;
     }
 }

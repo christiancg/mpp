@@ -74,7 +74,7 @@ internal sealed class ScriptRequestEncoder(RequestEncoder encoder)
         RequireKindFields(resource);
         var frame = Request("SAVE_RESOURCE", project);
         frame["name"] = resource.Name;
-        frame["kind"] = Lower(resource.Kind);
+        frame["kind"] = WireNames.Upper(resource.Kind.ToString());
         Optional(frame, "value", DocumentValues.Encode(resource.Value, "value", zone));
         Optional(frame, "source", resource.Source);
         Optional(frame, "options", Options(resource.Options));
@@ -103,8 +103,8 @@ internal sealed class ScriptRequestEncoder(RequestEncoder encoder)
         frame["name"] = trigger.Name;
         frame["events"] = Strings(trigger.Events.Select(triggerEvent => WireNames.Upper(triggerEvent.ToString())));
         frame["procedureName"] = trigger.ProcedureName;
-        Optional(frame, "timing", Lower(trigger.Timing));
-        Optional(frame, "mode", Lower(trigger.Mode));
+        Optional(frame, "timing", Upper(trigger.Timing));
+        Optional(frame, "mode", Upper(trigger.Mode));
         Optional(frame, "allowCascade", trigger.AllowCascade);
         Optional(frame, "timeoutMs", Millis(trigger.Timeout));
         Optional(frame, "enabled", trigger.Enabled);
@@ -204,10 +204,10 @@ internal sealed class ScriptRequestEncoder(RequestEncoder encoder)
         Optional(Request("LIST_TRIGGER_RUNS"), "status", status is null ? null : WireNames.Upper(status.ToString()!));
 
     public static JsonObject ResolveTriggerRun(string runId, TriggerRunDecision decision) =>
-        With(With(Request("RESOLVE_TRIGGER_RUN"), "runId", runId), "decision", Lower(decision));
+        With(With(Request("RESOLVE_TRIGGER_RUN"), "runId", runId), "decision", WireNames.Upper(decision.ToString()));
 
-    public static JsonObject ResolveTransaction(string dtxId, TransactionDecision decision) =>
-        With(With(Request("RESOLVE_TRANSACTION"), "dtxId", dtxId), "decision", Lower(decision));
+    public static JsonObject ResolveTransaction(string transactionId, TransactionDecision decision) =>
+        With(With(Request("RESOLVE_TRANSACTION"), "transactionId", transactionId), "decision", WireNames.Upper(decision.ToString()));
 
     public static JsonObject CreateUser(string username, string password, Permissions? granted)
     {
@@ -341,11 +341,7 @@ internal sealed class ScriptRequestEncoder(RequestEncoder encoder)
 
     private static long? Millis(TimeSpan? duration) => duration is { } value ? (long)value.TotalMilliseconds : null;
 
-    private static string? Lower<TEnum>(TEnum? value)
+    private static string? Upper<TEnum>(TEnum? value)
         where TEnum : struct, Enum =>
-        value?.ToString().ToLowerInvariant();
-
-    private static string Lower<TEnum>(TEnum value)
-        where TEnum : struct, Enum =>
-        value.ToString().ToLowerInvariant();
+        value is { } known ? WireNames.Upper(known.ToString()) : null;
 }

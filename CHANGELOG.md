@@ -17,7 +17,7 @@ Protocol version 1, storage format version 1: neither moves before the first rel
 - The VS Code extension types `args` in a procedure by what calls it: `HttpArgs` for an entrypoint's procedure,
   `MiddlewareArgs` for a middleware's, `TriggerArgs` for an after trigger's, the shape of its own `args` for a
   schedule's, and every field of all of them for a procedure nothing binds. It was `any`, so nothing was offered after
-  `args.`. Saving a definition file updates the hints of its procedure.
+  `args.`. Saving a definition file updates the hints of its procedure, even when TypeScript misses the file change.
 - The VS Code extension types `resources.get` and `resources.instantiate` from the mirror's `resources/` files: the
   names of the enabled resources complete, a config answers its value's read-only shape, a secret a string and a
   service a stub of its exported functions, each returning a promise. They answered `any`. A name the mirror lacks is
@@ -196,7 +196,7 @@ Protocol version 1, storage format version 1: neither moves before the first rel
   creating a unique index over existing duplicates is refused and names two of them. `GET_PROJECT_STATS` lists
   `uniqueIndexes`, and dumps, `--push`, the MCP server, every client library and the VS Code extension carry them (see
   [docs/protocol.md](docs/protocol.md)).
-- Atomic updates. `SAVE` takes `set` and `unset` instead of an `object`, with an `_id` or a `condition`, and changes
+- Atomic updates. `SAVE` takes `set` and `unset` instead of a `document`, with an `_id` or a `condition`, and changes
   single fields, nested ones included, reading and writing in one step, so concurrent increments never lose one. A
   `set` entry gives a field a `value`, a copy of another field (`fromField`) or the result of a `MAP` `operator`
   (`SUM`, `SUBS`, ...), always computed from the document as it was before the update. It never inserts, and one
@@ -229,7 +229,7 @@ Protocol version 1, storage format version 1: neither moves before the first rel
   on disk when the field's words don't fit the build's memory share. `DROP_INDEX` takes `"text": true`, `REINDEX` of a field rebuilds its text index too,
   `GET_PROJECT_STATS` lists the fields under a new `textIndexes`, and `analyze` names it `<field>~text`. It replicates
   like any index in a cluster, `--dump`/`--push` and the VS Code extension's `indexes.json` carry it as
-  `{"fieldName", "text": true}`, the MCP index tools take `text`, and every client library has `createText`,
+  `{"field", "text": true}`, the MCP index tools take `text`, and every client library has `createText`,
   `dropText` and `reindexText` (see [docs/protocol.md](docs/protocol.md#pattern-and-word-search)).
 - Live entrypoints: an entrypoint saved with `"live": true` (a `GET`) answers a browser's `EventSource` with
   server-sent events. Its procedure calls `stream()` from the new `live` module with one query or several named ones,
@@ -283,6 +283,27 @@ Protocol version 1, storage format version 1: neither moves before the first rel
 - `LIST_SCRIPTS` and `CANCEL_SCRIPT` are now `LIST_SCRIPT_RUNS` and `CANCEL_SCRIPT_RUN`, and the MCP tools
   `list_script_runs` and `cancel_script_run`, since they act on runs and not on stored scripts. The list comes back in
   `runs`, as in `LIST_TRIGGER_RUNS` (it was `scripts`).
+- A field is named by `field`, and several by `fields`, in every request, as a `FILTER` already did (they were
+  `fieldName` and `fieldNames`). That covers the `SORT`, `GROUP_BY` and `DISTINCT` steps, the `MAP` operators, `CAST`,
+  the entries of `set`, `CREATE_INDEX`, `DROP_INDEX`, `REINDEX`, their MCP tools and a mirror's `indexes.json`.
+- A document travels as `document` in `SAVE` and in the reply of `FIND_BY_ID`, and several as `documents` in
+  `BULK_SAVE`, as `TEST_TRIGGER` already did (they were `object` and `objects`). The rows of `admin/transactions` follow.
+- Fixed values are upper case everywhere, as `events`, `phase` and the run kinds already were: a trigger's `timing`
+  (`AFTER`, `BEFORE`) and `mode` (`DOCUMENT`, `BATCH`), every `decision` (`COMMIT`, `ABORT`, `REPLAY`, `DISCARD`,
+  `ACCEPT`, `REPLACE`, `REJECT`), a resource's `kind` (`CONFIG`, `SECRET`, `SERVICE`), a service instance's `state` and
+  the `outcome` of a run in `script_runs` and in the debugger's `ended` event. The lower case ones are refused. File
+  encodings, the names of debug events and the labels of the metrics keep their lower case.
+- Counts are named like `deletedCount` and `updatedCount`: `DELETE_FILE` answers `deletedCount`, `MOVE_FILE`
+  `movedCount`, `MAKE_DIRECTORY` `createdCount` and `CLOSE_LIVE_STREAMS` `closedCount` (they were `deleted`, `moved`,
+  `created` and `closed`).
+- `READ_SNAPSHOT` pages with `after` and `next`, as `LIST_FILES` does (they were `afterId` and `lastId`).
+- `LIST_TRANSACTIONS` and `RESOLVE_TRANSACTION` name a transaction `transactionId`, the id `START_TRANSACTION` answers
+  (it was `dtxId`).
+- A run names its procedure `procedureName`, as the trigger, schedule or entrypoint behind it does: in
+  `LIST_TRIGGER_RUNS`, the debugger's `stopped` event and `script_runs` (it was `procedure`).
+- `400-44` is named `TOO_MANY_DELETE_MATCHES`, `400-45` `TOO_MANY_UPDATE_MATCHES` and `409-20` `FILE_ALREADY_EXISTS`,
+  like the other limits and conflicts (they were `DELETE_MATCHES_TOO_MANY`, `UPDATE_MATCHES_TOO_MANY` and
+  `FILE_EXISTS`). The codes didn't change.
 - A document is called a document, no longer an entry: in the messages of `400-2`, `400-28`, `404-2` and `500-6` to
   `500-10` and of `SAVE`, `BULK_SAVE` and `DELETE`, in the names of `400-2` (`DOCUMENT_TOO_LARGE`) and `404-2`
   (`DOCUMENT_NOT_FOUND`) in the clients, in the `documentCount` of `GET_PROJECT_STATS` (it was `entryCount`), and in the
@@ -296,8 +317,8 @@ Protocol version 1, storage format version 1: neither moves before the first rel
   says **New Directory...** and **Pull Project into Directory...**.
 - The rows an admin reads in `admin/collection_usage` and `admin/trigger_runs` name their target `project` and
   `collection` (they were `projectName` and `collName`), and those in `admin/transactions` `targetProject` and
-  `targetCollection` (it was `targetColl`). A row of `admin/trigger_runs` also names its `trigger`, `procedure` and
-  `event`, as `LIST_TRIGGER_RUNS` does (they were `triggerName`, `procedureName` and `eventType`).
+  `targetCollection` (it was `targetColl`). A row of `admin/trigger_runs` also names its `trigger` and `event`,
+  as `LIST_TRIGGER_RUNS` does (they were `triggerName` and `eventType`).
 - `AGGREGATE`, `LISTEN` and `LIST_USERS` take their steps in `pipeline`, the word the docs and the clients already use
   (it was `aggregationSteps`), and so do the MCP tools `aggregate` and `list_users`.
 - The code of a procedure or a shared module is `source` when it is saved, as it already was when it is listed and for
@@ -319,7 +340,7 @@ Protocol version 1, storage format version 1: neither moves before the first rel
 - A trigger run that used up its attempts is called dead-lettered everywhere, no longer also a dead run or a dead
   letter. Its `DEAD` status, the `triggerDeadLetter...` keys and the metric keep their names. The VS Code extension
   lists them under **Dead-lettered trigger runs**, and its **Cancel Script** is now **Cancel Script Run**.
-- A trigger with `timing: "before"` is called a before trigger everywhere. It was also called a before hook and a
+- A trigger with `timing: "BEFORE"` is called a before trigger everywhere. It was also called a before hook and a
   before-write hook. The configuration keys are now `beforeTriggerInstructionBudget` and `beforeTriggerTimeoutMs`
   (they were `beforeHook...`), the run kind is `BEFORE_TRIGGER` (it was `BEFORE_HOOK`) in the run history,
   `LIST_SCRIPT_RUNS`, debug sessions and `scriptRunHistoryKinds`, and `400-21` is named `BEFORE_TRIGGER_REJECTED` in the

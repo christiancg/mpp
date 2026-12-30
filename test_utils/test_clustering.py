@@ -109,11 +109,11 @@ def collection_on_every_node(project, coll, timeout_s=30.0) -> bool:
 
 
 def save(port, project, coll, obj):
-    return op(port, {"type": "SAVE", "project": project, "collection": coll, "object": obj})
+    return op(port, {"type": "SAVE", "project": project, "collection": coll, "document": obj})
 
 
 def bulk_save(port, project, coll, objs):
-    return op(port, {"type": "BULK_SAVE", "project": project, "collection": coll, "objects": objs})
+    return op(port, {"type": "BULK_SAVE", "project": project, "collection": coll, "documents": objs})
 
 
 def find_by_id(port, project, coll, _id):
@@ -130,7 +130,7 @@ def aggregate(port, project, coll, steps):
 
 
 def create_index(port, project, coll, field):
-    return op(port, {"type": "CREATE_INDEX", "project": project, "collection": coll, "fieldName": field})
+    return op(port, {"type": "CREATE_INDEX", "project": project, "collection": coll, "field": field})
 
 
 def run_script(port, script, project=None, conn=None) -> dict:
@@ -222,7 +222,7 @@ def all_nodes_see(project, coll, _id, expected_value, field="v", ports=None, tim
     def _seen():
         for p in ports:
             r = find_by_id(p, project, coll, _id)
-            if r.get("status") != "OK" or bu.dig(r, f"object.{field}") != expected_value:
+            if r.get("status") != "OK" or bu.dig(r, f"document.{field}") != expected_value:
                 return False
         return True
 
@@ -635,7 +635,7 @@ def test_write_replication_and_read_routing():
 
 def insert(port, project, coll, obj):
     return op(port, {"type": "SAVE", "project": project, "collection": coll, "failOnUpdate": True,
-                     "object": obj})
+                     "document": obj})
 
 
 def test_fail_on_update_is_decided_by_the_owner():
@@ -657,10 +657,10 @@ def test_fail_on_update_is_decided_by_the_owner():
         check_status("START_TRANSACTION via node-1", conn.send({"type": "START_TRANSACTION"}), "OK")
         check_code("a transactional insert of the committed id -> 409-18", conn.send(
             {"type": "SAVE", "project": PROJECT, "collection": "insert_only", "failOnUpdate": True,
-             "object": {"_id": "once", "v": 5}}), "ERROR", "409-18")
+             "document": {"_id": "once", "v": 5}}), "ERROR", "409-18")
         check_status("a transactional insert of a new id", conn.send(
             {"type": "SAVE", "project": PROJECT, "collection": "insert_only", "failOnUpdate": True,
-             "object": {"_id": "twice", "v": 2}}), "OK")
+             "document": {"_id": "twice", "v": 2}}), "OK")
         check_status("COMMIT_TRANSACTION", conn.send({"type": "COMMIT_TRANSACTION"}), "OK")
     finally:
         conn.close()
@@ -670,7 +670,7 @@ def test_fail_on_update_is_decided_by_the_owner():
 
 def bulk_insert(port, project, coll, objs):
     return op(port, {"type": "BULK_SAVE", "project": project, "collection": coll, "failOnUpdate": True,
-                     "objects": objs})
+                     "documents": objs})
 
 
 def test_bulk_fail_on_update_is_decided_by_the_owner():
@@ -741,8 +741,11 @@ def test_bulk_delete_and_upsert():
                     and tombstone_line_count(n, PROJECT, "bulk") == len(expected)
                     for n in nodes), timeout_s=15.0),
           f"tombstone lines: {[tombstone_line_count(n, PROJECT, 'bulk') for n in nodes]}")
+    batch_ids = {d["_id"] for d in many}
     check("and no node holds any document of the batch",
-          all(not any(d["_id"] in stored_documents(n, PROJECT, "bulk") for d in many) for n in nodes))
+          wait_until(lambda: all(not batch_ids & set(stored_documents(n, PROJECT, "bulk")) for n in nodes),
+                     timeout_s=15.0),
+          f"left: {[sorted(batch_ids & set(stored_documents(n, PROJECT, 'bulk'))) for n in nodes]}")
     reappended = holds_throughout(lambda: all(tombstone_line_count(n, PROJECT, "bulk") == len(expected) for n in nodes),
                                   seconds=ANTI_ENTROPY_INTERVAL_S * 2)
     check("anti-entropy sweeps do not append a tombstone a node already holds", reappended,
@@ -778,7 +781,7 @@ def test_bulk_delete_and_upsert():
     reply = op_with_retry(lambda: op(forwarder.client_port, {
         "type": "SAVE", "project": PROJECT, "collection": "bulk",
         "condition": {"fieldOperatorType": "EQUALS", "field": "phase", "value": "new"},
-        "object": {"phase": "promoted"}}))
+        "document": {"phase": "promoted"}}))
     check_status("a SAVE with a condition sent to a non-owner is forwarded and commits", reply, "OK")
     check_field("it reports the five promoted documents", reply, "updatedCount", 5)
     check("every node sees the merge on a promoted document", all_nodes_see(PROJECT, "bulk", "cu08", "promoted",
@@ -816,7 +819,7 @@ def test_bulk_delete_and_upsert():
           f"got {counted}")
     check("and every node holds their sum", all_nodes_see(PROJECT, "bulk", "cu07", 20 * len(counters), field="hits"))
     script = ('import db from "db"; return db.updateById(db.name, "bulk", "cu07",'
-              ' { set: [{ fieldName: "scripted", operator: { type: "SUM", operands: ["scripted", 1] } }],'
+              ' { set: [{ field: "scripted", operator: { type: "SUM", operands: ["scripted", 1] } }],'
               ' unset: ["phase"] });')
     for node in counted_nodes:
         reply = op_with_retry(lambda: op(node.client_port, {"type": "RUN_SCRIPT", "project": PROJECT,
@@ -845,7 +848,7 @@ def test_concurrent_writers_on_one_owner_share_replication_and_replicas_converge
         try:
             for i in range(saves_each):
                 reply = conn.send({"type": "SAVE", "project": PROJECT, "collection": coll,
-                                   "object": {"_id": f"w{number}-{i}", "v": i}})
+                                   "document": {"_id": f"w{number}-{i}", "v": i}})
                 if reply.get("status") != "OK":
                     failures.append(reply)
             for i in range(deletes_each):
@@ -902,7 +905,7 @@ def test_a_unique_index_is_enforced_from_every_node():
     coll = "unique_docs"
     create_coll(nodes[0].client_port, PROJECT, coll)
     check_status("CREATE_INDEX tenant,email unique via node-1", op_with_retry(lambda: op(nodes[1].client_port, {
-        "type": "CREATE_INDEX", "project": PROJECT, "collection": coll, "fieldName": "tenant,email",
+        "type": "CREATE_INDEX", "project": PROJECT, "collection": coll, "field": "tenant,email",
         "unique": True})), "OK")
     check_status("the first document", op_with_retry(lambda: save(
         nodes[0].client_port, PROJECT, coll, {"_id": "u0", "tenant": "t", "email": "a@x.io"})), "OK")
@@ -923,7 +926,7 @@ def test_a_unique_index_outlives_its_owner():
     coll = owners[victim.index][0]
     port, old_owner_port = nodes[0].client_port, victim.client_port
     check_status("CREATE_INDEX email unique", op_with_retry(lambda: op(port, {
-        "type": "CREATE_INDEX", "project": PROJECT, "collection": coll, "fieldName": "email",
+        "type": "CREATE_INDEX", "project": PROJECT, "collection": coll, "field": "email",
         "unique": True})), "OK")
     check_status("a document written through the owner", op_with_retry(
         lambda: save(port, PROJECT, coll, {"_id": "held", "email": "a@x.io"})), "OK")
@@ -1002,7 +1005,7 @@ def test_a_text_index_replicates_reindexes_and_drops():
               [{"_id": "t1", "title": "Quick brown fox"}, {"_id": "t2", "title": ["lazy dog", "quick cat"]}])
     request = {"project": PROJECT, "collection": coll, "text": True}
     check_status("CREATE_INDEX title text via node-1", op_with_retry(lambda: op(nodes[1].client_port, {
-        "type": "CREATE_INDEX", "fieldName": "title", **request})), "OK")
+        "type": "CREATE_INDEX", "field": "title", **request})), "OK")
     check("it is listed as a text index on every node", wait_until(
         lambda: all(indexes_of(p, PROJECT, coll, "textIndexes") == ["title"] and indexes_of(p, PROJECT, coll) == []
                     for p in all_ports()), timeout_s=20.0))
@@ -1020,10 +1023,10 @@ def test_a_text_index_replicates_reindexes_and_drops():
         lambda: save(nodes[2].client_port, PROJECT, coll, {"_id": "t1", "title": "slow fox"})), "OK")
     check("reaches every node's words", wait_until(lambda: _answers(["t2"]), timeout_s=20.0))
     check_status("REINDEX of the field via node-2", op_with_retry(lambda: op(nodes[2].client_port, {
-        "type": "REINDEX", "project": PROJECT, "collection": coll, "fieldNames": ["title"]})), "OK")
+        "type": "REINDEX", "project": PROJECT, "collection": coll, "fields": ["title"]})), "OK")
     check("every node still answers after the rebuild", wait_until(lambda: _answers(["t2"]), timeout_s=20.0))
     check_status("DROP_INDEX text via node-0", op_with_retry(lambda: op(nodes[0].client_port, {
-        "type": "DROP_INDEX", "fieldName": "title", **request})), "OK")
+        "type": "DROP_INDEX", "field": "title", **request})), "OK")
     check("it is gone from every node", wait_until(
         lambda: all(indexes_of(p, PROJECT, coll, "textIndexes") == [] for p in all_ports()), timeout_s=20.0))
     check("and TEXT scans the same answer", all(ids_of(aggregate(p, PROJECT, coll, query)) == ["t2"]
@@ -1123,7 +1126,7 @@ def test_user_and_permission_replication():
             c.send({"type": "AUTHENTICATE",
                             "username": "cluster_reader", "password": "cluster_reader1234"})
             w = c.send({"type": "SAVE", "project": PROJECT, "collection": "routed",
-                                "object": {"_id": "nope", "v": 0}})
+                                "document": {"_id": "nope", "v": 0}})
             check_code(f"read-only user SAVE via node-{i} is forbidden (403-1)", w, "FORBIDDEN", "403-1")
             rd = c.send({"type": "AGGREGATE", "project": PROJECT, "collection": "routed",
                                  "pipeline": [{"type": "COUNT"}]})
@@ -1508,7 +1511,7 @@ def test_forged_peer_frames_are_refused():
               all_nodes_see(forged_project, "docs", "after", 2))
 
         save_body = {"type": "SAVE", "project": forged_project, "collection": "docs",
-                     "object": {"_id": "forged", "v": 1}}
+                     "document": {"_id": "forged", "v": 1}}
         denied = _forwarded(session, reader, save_body)
         check_code("a forwarded SAVE as a READ-only user answers 403-1", denied, "FORBIDDEN", "403-1")
         check("and is stored on no node",
@@ -1535,10 +1538,10 @@ def test_single_node_transaction():
         check_status("START_TRANSACTION via node-1", conn.send({"type": "START_TRANSACTION"}), "OK")
         check_status("buffered SAVE inside txn", conn.send({
             "type": "SAVE", "project": PROJECT, "collection": "txn",
-            "object": {"_id": "t1", "v": 7}}), "OK")
+            "document": {"_id": "t1", "v": 7}}), "OK")
         ryw = conn.send({"type": "FIND_BY_ID", "project": PROJECT,
                                     "collection": "txn", "_id": "t1"})
-        check_field("read-your-writes sees the buffered doc", ryw, "object.v", 7)
+        check_field("read-your-writes sees the buffered doc", ryw, "document.v", 7)
         check_status("COMMIT_TRANSACTION", conn.send({"type": "COMMIT_TRANSACTION"}), "OK")
     finally:
         conn.close()
@@ -1550,7 +1553,7 @@ def test_single_node_transaction():
         check_status("START_TRANSACTION via node-2", conn.send({"type": "START_TRANSACTION"}), "OK")
         check_status("buffered SAVE inside txn", conn.send({
             "type": "SAVE", "project": PROJECT, "collection": "txn",
-            "object": {"_id": "t2", "v": 8}}), "OK")
+            "document": {"_id": "t2", "v": 8}}), "OK")
         check_status("ROLLBACK_TRANSACTION", conn.send({"type": "ROLLBACK_TRANSACTION"}), "OK")
     finally:
         conn.close()
@@ -1573,7 +1576,7 @@ def test_multi_collection_transaction():
         check_status("START_TRANSACTION (multi-collection)", conn.send({"type": "START_TRANSACTION"}), "OK")
         for c in mc:
             r = conn.send({"type": "SAVE", "project": PROJECT, "collection": c,
-                                      "object": {"_id": "x", "v": 5}})
+                                      "document": {"_id": "x", "v": 5}})
             check_status(f"buffered SAVE into {c}", r, "OK")
         check_status("COMMIT spans all involved owners atomically",
               conn.send({"type": "COMMIT_TRANSACTION"}), "OK")
@@ -1589,14 +1592,14 @@ def test_multi_collection_transaction():
         check_status("START_TRANSACTION (rollback)", conn.send({"type": "START_TRANSACTION"}), "OK")
         for c in mc:
             conn.send({"type": "SAVE", "project": PROJECT, "collection": c,
-                                  "object": {"_id": "y", "v": 6}})
+                                  "document": {"_id": "y", "v": 6}})
         check_status("ROLLBACK_TRANSACTION", conn.send({"type": "ROLLBACK_TRANSACTION"}), "OK")
         check_status("START_TRANSACTION again on the same connection after the rollback",
                      conn.send({"type": "START_TRANSACTION"}), "OK")
         for c in mc:
             check_status(f"next transaction's SAVE into {c} reuses the connection's participant sessions",
                          conn.send({"type": "SAVE", "project": PROJECT, "collection": c,
-                                    "object": {"_id": "z", "v": 7}}), "OK")
+                                    "document": {"_id": "z", "v": 7}}), "OK")
         check_status("COMMIT of the next transaction on the same connection",
                      conn.send({"type": "COMMIT_TRANSACTION"}), "OK")
     finally:
@@ -1649,7 +1652,7 @@ def test_a_transactional_join_sees_a_participants_buffered_writes():
         check_status("START_TRANSACTION", conn.send({"type": "START_TRANSACTION"}), "OK")
         check_status("buffer a new join row on its owner", conn.send({
             "type": "SAVE", "project": PROJECT, "collection": remote,
-            "object": {"_id": "b_new", "k": 1, "v": 2}}), "OK")
+            "document": {"_id": "b_new", "k": 1, "v": 2}}), "OK")
         check_status("buffer the delete of the committed join row", conn.send({
             "type": "DELETE", "project": PROJECT, "collection": remote, "_id": "b_old"}), "OK")
         inside = conn.send({"type": "AGGREGATE", "project": PROJECT, "collection": local,
@@ -1677,10 +1680,10 @@ def test_a_transactional_join_across_two_written_nodes_is_refused():
         check_status("START_TRANSACTION", conn.send({"type": "START_TRANSACTION"}), "OK")
         check_status("buffer a primary row on the edge", conn.send({
             "type": "SAVE", "project": PROJECT, "collection": local,
-            "object": {"_id": "a2", "ref": 2, "v": 2}}), "OK")
+            "document": {"_id": "a2", "ref": 2, "v": 2}}), "OK")
         check_status("buffer a join row on its owner", conn.send({
             "type": "SAVE", "project": PROJECT, "collection": remote,
-            "object": {"_id": "b2", "k": 2, "v": 2}}), "OK")
+            "document": {"_id": "b2", "k": 2, "v": 2}}), "OK")
         refused = conn.send({"type": "AGGREGATE", "project": PROJECT, "collection": local,
                              "pipeline": join})
         check_code("the join is refused with 421-3", refused, "ERROR", "421-3")
@@ -1720,7 +1723,7 @@ def test_a_replica_listener_never_sees_a_partial_transaction():
         check_status("START_TRANSACTION", writer.send({"type": "START_TRANSACTION"}), "OK")
         for id_ in sorted(expected):
             writer.send({"type": "SAVE", "project": PROJECT, "collection": coll,
-                         "object": {"_id": id_, "kind": "repl-txn"}})
+                         "document": {"_id": id_, "kind": "repl-txn"}})
         check_status("COMMIT_TRANSACTION", writer.send({"type": "COMMIT_TRANSACTION"}), "OK")
 
         frames = []
@@ -1755,14 +1758,14 @@ def test_lock_timeout_aborts_the_whole_transaction():
                      holder.send({"type": "START_TRANSACTION"}), "OK")
         check_status("its buffered write is accepted",
                      holder.send({"type": "SAVE", "project": PROJECT, "collection": blocked,
-                                  "object": {"_id": "holder", "v": 1}}), "OK")
+                                  "document": {"_id": "holder", "v": 1}}), "OK")
 
         check_status("the second transaction starts", contender.send({"type": "START_TRANSACTION"}), "OK")
         check_status("its write to the free collection is buffered",
                      contender.send({"type": "SAVE", "project": PROJECT, "collection": spared,
-                                     "object": {"_id": "contender", "v": 1}}), "OK")
+                                     "document": {"_id": "contender", "v": 1}}), "OK")
         timed_out = contender.send({"type": "SAVE", "project": PROJECT, "collection": blocked,
-                                    "object": {"_id": "contender", "v": 1}}, timeout=30.0)
+                                    "document": {"_id": "contender", "v": 1}}, timeout=30.0)
         check("its write to the locked collection does not succeed",
               timed_out.get("errorCode") in ("409-5", "503-8"), f"got {timed_out}")
 
@@ -2414,7 +2417,7 @@ def arrange_admin_changes_for_a_downed_node():
     check_status("CREATE_COLLECTION", _admin({"type": "CREATE_COLLECTION", "project": PROJECT,
                                                 "collection": DOWN_COLL}), "OK")
     check_status("CREATE_INDEX", _admin({"type": "CREATE_INDEX", "project": PROJECT, "collection": DOWN_COLL,
-                                          "fieldName": "f"}), "OK")
+                                          "field": "f"}), "OK")
     check_status("SAVE_PROCEDURE", _admin({"type": "SAVE_PROCEDURE", "project": PROJECT, "name": DOWN_PROC,
                                             "source": "return 1;"}), "OK")
     _admin({"type": "DELETE_USER", "username": DOWN_USER})
@@ -2450,7 +2453,7 @@ def make_admin_changes_while_a_node_is_down():
                                                 "projectPermissions": {PROJECT: "READ_WRITE"},
                                                 "collectionPermissions": {}}), "OK")
     check_status("DROP_INDEX", _admin({"type": "DROP_INDEX", "project": PROJECT, "collection": DOWN_COLL,
-                                        "fieldName": "f"}), "OK")
+                                        "field": "f"}), "OK")
     check_status("DROP_COLLECTION of the granted collection",
                  _admin({"type": "DROP_COLLECTION", "project": PROJECT, "collection": STALE_GRANT_COLL}), "OK")
     check_status("CREATE_COLLECTION re-creates it under the same name",
@@ -2564,7 +2567,7 @@ def test_a_secret_saved_through_any_node_unseals_on_every_node():
     for via, name, value in ((coordinator, "coordinatorSecret", "sealed-on-the-coordinator-4242"),
                              (edge, "edgeSecret", "sealed-before-forwarding-4243")):
         check_status(f"save {name} through node-{via.index}", op_with_retry(lambda v=via, n=name, x=value: (
-            _save_resource(v.client_port, n, "secret", value=x))), "OK")
+            _save_resource(v.client_port, n, "SECRET", value=x))), "OK")
         saved[name] = value
     for name, value in saved.items():
         for node in (node for node in nodes if node.alive):
@@ -2586,7 +2589,7 @@ def test_each_node_starts_its_own_service_instance():
     section("Resources — each node that gets a call starts its own instance of a service")
     script = f"import resources from 'resources'; return await resources.get('{CLUSTER_SERVICE}').ping();"
     check_status("save the service", op_with_retry(lambda: _save_resource(
-        nodes[0].client_port, CLUSTER_SERVICE, "service",
+        nodes[0].client_port, CLUSTER_SERVICE, "SERVICE",
         source="export function ping() { return 'pong'; }")), "OK")
 
     def instances() -> dict:
@@ -2594,13 +2597,13 @@ def test_each_node_starts_its_own_service_instance():
                 for node in nodes if node.alive}
 
     check("every node lists it, stopped until called", wait_until(
-        lambda: all(instance.get("state") == "stopped" for instance in instances().values()), timeout_s=30.0),
+        lambda: all(instance.get("state") == "STOPPED" for instance in instances().values()), timeout_s=30.0),
         detail=str(instances()))
 
     def called_everywhere() -> bool:
         replies = [run_script(port, script, project=RESOURCE_PROJECT) for port in all_ports()]
         return all(reply.get("result") == "pong" for reply in replies) and all(
-            instance.get("state") == "running" for instance in instances().values())
+            instance.get("state") == "RUNNING" for instance in instances().values())
 
     check("calls through every node leave a running instance on each node",
           wait_until(called_everywhere, timeout_s=30.0), detail=str(instances()))
@@ -2656,7 +2659,7 @@ def test_permission_changes_and_dropped_indexes_replicate():
     def _writes_through_node_2():
         return as_user(nodes[2].client_port, DOWN_USER, "after_the_outage1",
                        {"type": "SAVE", "project": PROJECT, "collection": DOWN_COLL,
-                        "object": {"_id": "w1", "f": 1}}).get("status") == "OK"
+                        "document": {"_id": "w1", "f": 1}}).get("status") == "OK"
 
     check("node-2 lets the user write with the permission granted during its outage",
           wait_until(_writes_through_node_2, timeout_s=60.0))
@@ -2703,7 +2706,7 @@ def test_a_restarted_participant_does_not_commit_half_a_transaction():
         check_status("START_TRANSACTION", conn.send({"type": "START_TRANSACTION"}), "OK")
         check_status(f"buffered SAVE into {coll} on node-{participant.index}",
                      conn.send({"type": "SAVE", "project": PROJECT, "collection": coll,
-                                "object": {"_id": "lost_before", "v": 1}}), "OK")
+                                "document": {"_id": "lost_before", "v": 1}}), "OK")
 
         print(f"  Restarting node-{participant.index} mid-transaction ...")
         participant.stop()
@@ -2712,7 +2715,7 @@ def test_a_restarted_participant_does_not_commit_half_a_transaction():
             return
 
         after = conn.send({"type": "SAVE", "project": PROJECT, "collection": coll,
-                           "object": {"_id": "lost_after", "v": 1}})
+                           "document": {"_id": "lost_after", "v": 1}})
         check("the next write to the restarted participant is refused with 409-13",
               after.get("errorCode") == "409-13", f"response={after}")
         commit = conn.send({"type": "COMMIT_TRANSACTION"})
@@ -2776,7 +2779,7 @@ def pad_the_commit(conn, coll, prefix):
     refused = []
     for filler in range(MID_COMMIT_FILLER_OPS):
         response = conn.send({"type": "BULK_SAVE", "project": PROJECT, "collection": coll,
-                              "objects": [{"_id": f"{prefix}{filler}_{n}", "v": filler}
+                              "documents": [{"_id": f"{prefix}{filler}_{n}", "v": filler}
                                           for n in range(MID_COMMIT_FILLER_SIZE)]})
         if response.get("status") != "OK":
             refused.append(response)
@@ -2792,7 +2795,7 @@ def _commit_and_kill_mid_apply(victim, coll, ids):
             return None
         check_status("the ids the replay must skip were buffered", conn.send({
             "type": "BULK_SAVE", "project": PROJECT, "collection": coll,
-            "objects": [{"_id": doc_id, "v": 2} for doc_id in ids]}), "OK")
+            "documents": [{"_id": doc_id, "v": 2} for doc_id in ids]}), "OK")
         pad_the_commit(conn, coll, "filler")
         pending, caught = commit_in_background(conn, victim, tx_id, "localcommit", timeout_s=60.0, interval_s=0.02)
         if not caught:
@@ -2865,10 +2868,10 @@ def test_a_participant_killed_mid_commit_finishes_without_its_coordinator():
     try:
         tx_id = conn.send({"type": "START_TRANSACTION"}).get("transactionId")
         check_status("a write to the coordinator's own collection", conn.send({
-            "type": "SAVE", "project": PROJECT, "collection": quick, "object": {"_id": "mt_edge", "v": 1}}),
+            "type": "SAVE", "project": PROJECT, "collection": quick, "document": {"_id": "mt_edge", "v": 1}}),
                      "OK")
         check_status("a write the participant applies first", conn.send({
-            "type": "SAVE", "project": PROJECT, "collection": slow, "object": {"_id": "mt_first", "v": 1}}),
+            "type": "SAVE", "project": PROJECT, "collection": slow, "document": {"_id": "mt_first", "v": 1}}),
                      "OK")
         pad_the_commit(conn, slow, "mtpad")
         pending, caught = commit_in_background(conn, victim, tx_id, "localcommit", timeout_s=120.0, interval_s=0.02)
@@ -3063,7 +3066,7 @@ def timed_saves(conn: Conn, coll: str, count: int, generation: int) -> float:
     started = time.perf_counter()
     for i in range(count):
         r = conn.send({"type": "SAVE", "project": PROJECT, "collection": coll,
-                       "object": {"_id": f"t{i % 20}", "v": generation, "i": i}})
+                       "document": {"_id": f"t{i % 20}", "v": generation, "i": i}})
         if r.get("status") != "OK":
             return float("inf")
     return time.perf_counter() - started
@@ -3115,7 +3118,7 @@ def test_replica_with_refused_pk_applies_batches():
         check("the replica's pk index was refused, so it served the version checks from pk.idx point scans",
               f"primary-key index of {PROJECT}|{REFUSED_PK_COLL} needs about" in bu.read_log(replica.log_path))
         stale = [d["_id"] for d in docs[:50] if find_by_id(replica.client_port, PROJECT, REFUSED_PK_COLL,
-                                                           d["_id"]).get("object", {}).get("v") != 2]
+                                                           d["_id"]).get("document", {}).get("v") != 2]
         check("reads through the replica answer the updated values", not stale, f"stale: {stale[:5]}")
     finally:
         replica.restart_with()
@@ -3177,7 +3180,7 @@ def drive_to_prepared(edge, watched, frozen, buffered, victim, timeout_s=20.0):
 
 def in_doubt_row(port, tx_id):
     rows = op(port, {"type": "LIST_TRANSACTIONS"}).get("transactions") or []
-    return next((row for row in rows if row.get("dtxId") == tx_id), None)
+    return next((row for row in rows if row.get("transactionId") == tx_id), None)
 
 
 def test_a_prepared_participant_resolves_without_its_coordinator():
@@ -3196,7 +3199,7 @@ def test_a_prepared_participant_resolves_without_its_coordinator():
         for slice_coll in slices:
             check_status(f"buffered SAVE into {slice_coll}", conn.send({
                 "type": "SAVE", "project": PROJECT, "collection": slice_coll,
-                "object": {"_id": "dc", "v": 1}}), "OK")
+                "document": {"_id": "dc", "v": 1}}), "OK")
 
     tx_id = drive_to_prepared(coordinator, watched, frozen, _buffer, coordinator)
     if not check(f"node-{watched.index} durably prepared before the coordinator was killed", tx_id is not None,
@@ -3208,7 +3211,7 @@ def test_a_prepared_participant_resolves_without_its_coordinator():
                      timeout_s=30.0, interval_s=1.0),
           detail=f"row={in_doubt_row(watched.client_port, tx_id)}")
 
-    resolved = op(watched.client_port, {"type": "RESOLVE_TRANSACTION", "dtxId": tx_id, "decision": "commit"},
+    resolved = op(watched.client_port, {"type": "RESOLVE_TRANSACTION", "transactionId": tx_id, "decision": "COMMIT"},
                   timeout=60.0)
     check_status("RESOLVE_TRANSACTION answers rather than wedging on the prepared session's locks",
                  resolved, "OK")
@@ -3310,7 +3313,7 @@ def test_a_post_prepare_write_survives_2pc_recovery():
     check("and is still in-doubt, so the replay under test has not run yet",
           in_doubt_row(victim.client_port, tx_id) is not None, f"transaction={tx_id}")
 
-    resolved = op(victim.client_port, {"type": "RESOLVE_TRANSACTION", "dtxId": tx_id, "decision": "commit"},
+    resolved = op(victim.client_port, {"type": "RESOLVE_TRANSACTION", "transactionId": tx_id, "decision": "COMMIT"},
                   timeout=60.0)
     check_status("the in-doubt slice is force-committed", resolved, "OK")
 
@@ -3425,7 +3428,7 @@ def test_the_client_does_not_resend_a_replication_timeout():
             node.suspend()
         try:
             ran = exec_client(host.client_port, {"type": "SAVE", "project": PROJECT, "collection": coll,
-                                                 "object": {"marker": candidate}})
+                                                 "document": {"marker": candidate}})
         finally:
             for node in frozen:
                 node.resume()
@@ -3604,7 +3607,7 @@ def test_a_triggers_writes_to_another_owner_keep_the_cascade_depth():
         check_status(f"seed the target of {call}",
                      op_with_retry(lambda doc_id=call: save(host.client_port, PROJECT, target,
                                                             {"_id": doc_id, "n": 0})), "OK")
-    changes = "{ set: [{ fieldName: 'n', value: 1 }] }"
+    changes = "{ set: [{ field: 'n', value: 1 }] }"
     by_id = "{ fieldOperatorType: 'EQUALS', field: '_id', value: args.id }"
     hop = (f"import db from 'db'; import args from 'args'; const coll = '{target}';"
            f" if (args.id === 'update') db.update(db.name, coll, {by_id}, {changes});"
@@ -3646,7 +3649,7 @@ def test_forwarded_write_ignores_a_client_supplied_trigger_depth():
         for node in nodes:
             response = op(node.client_port, {"type": "SAVE", "project": PROJECT, "collection": coll,
                                              "triggerDepth": -2000000000,
-                                             "object": {"_id": f"d{node.index}", "v": node.index}})
+                                             "document": {"_id": f"d{node.index}", "v": node.index}})
             if response.get("status") != "OK":
                 return False
         return all_nodes_see(PROJECT, coll, "d0", 0, ports=all_ports(), timeout_s=2.0)
@@ -3671,7 +3674,7 @@ def test_an_escaped_trigger_depth_does_not_suppress_the_owners_trigger():
     for node in (n for n in nodes if n is not host):
         doc_id = f"esc{node.index}"
         line = ('{"type":"SAVE","project":"' + PROJECT + '","collection":"' + watched
-                + '","trigger\\u0044epth":99,"object":{"_id":"' + doc_id + '","v":1}}')
+                + '","trigger\\u0044epth":99,"document":{"_id":"' + doc_id + '","v":1}}')
         conn = authed(node.client_port)
         try:
             check_status(f"SAVE {doc_id} with an escaped triggerDepth through node-{node.index}",
@@ -3837,7 +3840,7 @@ def test_live_streams_span_the_cluster():
     check_status("create a collection", op(nodes[0].client_port, {
         "type": "CREATE_COLLECTION", "project": PROJECT, "collection": coll}), "OK")
     script = ('import { stream } from "live";\n'
-              f'stream({{collection: "{coll}", steps: [{{type: "SORT", fieldName: "_id", ascending: true}}]}});')
+              f'stream({{collection: "{coll}", steps: [{{type: "SORT", field: "_id", ascending: true}}]}});')
     check_status("save a live entrypoint via node-0", op(nodes[0].client_port, {
         "type": "SAVE_ENTRYPOINT", "project": PROJECT, "name": "clusterLive", "method": "GET", "path": "/live",
         "live": True, "procedure": {"name": "clusterLive", "source": script}}), "OK")
@@ -3853,7 +3856,7 @@ def test_live_streams_span_the_cluster():
             stream.status == 200 and (stream.next_event() or {}).get("data") == [] for stream in (first, second)),
               str([(stream.status, stream.headers.get("content-type"), stream.body[:300]) for stream in (first, second)]))
         check_status("save through node-0", op(nodes[0].client_port, {
-            "type": "SAVE", "project": PROJECT, "collection": coll, "object": {"_id": "c1", "qty": 1}}),
+            "type": "SAVE", "project": PROJECT, "collection": coll, "document": {"_id": "c1", "qty": 1}}),
             "OK")
         for index, stream in enumerate((first, second)):
             event = stream.next_event(20)
@@ -3866,7 +3869,7 @@ def test_live_streams_span_the_cluster():
               detail=str(live_open_counts(nodes[0].client_port)))
         closed = op(nodes[0].client_port, {"type": "CLOSE_LIVE_STREAMS", "project": PROJECT,
                                            "entrypointName": "clusterLive"})
-        check("CLOSE_LIVE_STREAMS on node-0 closes the streams on the other nodes", closed.get("closed") == 2,
+        check("CLOSE_LIVE_STREAMS on node-0 closes the streams on the other nodes", closed.get("closedCount") == 2,
               f"got {closed}")
         check("both streams end", all(stream.wait_closed(10) for stream in (first, second)))
     finally:
@@ -4041,7 +4044,7 @@ def test_before_trigger_runs_on_the_owner():
             "source": "export default (doc) => ({ ...doc, v: doc.v * 2, triggered: true });"}), "OK")
         check_status("install the before trigger", conn.send({
             "type": "SAVE_TRIGGER", "project": PROJECT, "collection": "triggered", "name": "double",
-            "events": ["CREATED", "UPDATED"], "procedureName": "triggercalc", "timing": "before"}), "OK")
+            "events": ["CREATED", "UPDATED"], "procedureName": "triggercalc", "timing": "BEFORE"}), "OK")
     finally:
         conn.close()
 
@@ -4060,7 +4063,7 @@ def test_before_trigger_runs_on_the_owner():
             "source": "export default (doc) => { throw new Error('refused by the owner'); };"}), "OK")
         check_status("point the trigger at it", conn.send({
             "type": "SAVE_TRIGGER", "project": PROJECT, "collection": "triggered", "name": "double",
-            "events": ["CREATED", "UPDATED"], "procedureName": "triggerveto", "timing": "before"}), "OK")
+            "events": ["CREATED", "UPDATED"], "procedureName": "triggerveto", "timing": "BEFORE"}), "OK")
     finally:
         conn.close()
 
@@ -4077,7 +4080,7 @@ def test_before_trigger_runs_on_the_owner():
             "source": "export default (doc, ctx) => ({ ...doc, by: ctx.actingUser });"}), "OK")
         check_status("point the trigger at it", conn.send({
             "type": "SAVE_TRIGGER", "project": PROJECT, "collection": "triggered", "name": "double",
-            "events": ["CREATED", "UPDATED"], "procedureName": "triggerwho", "timing": "before"}), "OK")
+            "events": ["CREATED", "UPDATED"], "procedureName": "triggerwho", "timing": "BEFORE"}), "OK")
     finally:
         conn.close()
 
@@ -4691,7 +4694,7 @@ def collection_subject(coll) -> str:
 
 def nodes_agree_on(coll, _id) -> bool:
     held = [stored_documents(n, PROJECT, coll).get(_id) for n in nodes if n.alive]
-    answers = [find_by_id(n.client_port, PROJECT, coll, _id).get("object") for n in nodes if n.alive]
+    answers = [find_by_id(n.client_port, PROJECT, coll, _id).get("document") for n in nodes if n.alive]
     return all(h == held[0] for h in held) and all(a == answers[0] for a in answers)
 
 
@@ -4734,7 +4737,7 @@ def test_a_write_paused_while_its_ownership_moves_is_not_reported_unapplied():
         conn = authed(interim.client_port)
         try:
             pending = BackgroundOp(conn, {"type": "SAVE", "project": PROJECT, "collection": coll,
-                                          "object": {"_id": "own1", "v": 1}})
+                                          "document": {"_id": "own1", "v": 1}})
             if not check_status("the write is parked between its re-check and its apply",
                                 await_fault(interim, point), "OK"):
                 return
@@ -4887,10 +4890,10 @@ def test_a_dropped_commit_ack_is_redriven_and_the_marker_cleared():
             tx_id = conn.send({"type": "START_TRANSACTION"}).get("transactionId")
             check_status("a write to the coordinator's own collection", conn.send({
                 "type": "SAVE", "project": PROJECT, "collection": local,
-                "object": {"_id": "ack_edge", "v": 1}}), "OK")
+                "document": {"_id": "ack_edge", "v": 1}}), "OK")
             check_status("a write to the participant's collection", conn.send({
                 "type": "SAVE", "project": PROJECT, "collection": remote,
-                "object": {"_id": "ack_part", "v": 1}}), "OK")
+                "document": {"_id": "ack_part", "v": 1}}), "OK")
             check_status("the commit is answered OK", conn.send({"type": "COMMIT_TRANSACTION"}), "OK")
         finally:
             conn.close()
@@ -4934,7 +4937,7 @@ def test_a_forwarded_read_the_owner_does_not_answer_is_retryable_not_served_loca
                    find_by_id(edge.client_port, PROJECT, coll, "slow_read"), "ERROR", "503-4")
         check_status("the owner ran the read and dropped its answer", await_fault(owner, point, 5000), "OK")
         r = find_by_id(edge.client_port, PROJECT, coll, "slow_read")
-        check("a retry is answered by the owner", r.get("status") == "OK" and bu.dig(r, "object.v") == 1, str(r))
+        check("a retry is answered by the owner", r.get("status") == "OK" and bu.dig(r, "document.v") == 1, str(r))
     finally:
         restore_after_fault_test()
 
@@ -4956,10 +4959,10 @@ def test_a_participant_halted_between_its_commit_markers_is_not_left_in_doubt():
             tx_id = conn.send({"type": "START_TRANSACTION"}).get("transactionId")
             check_status("a write to the coordinator's own collection", conn.send({
                 "type": "SAVE", "project": PROJECT, "collection": local,
-                "object": {"_id": "mark_edge", "v": 1}}), "OK")
+                "document": {"_id": "mark_edge", "v": 1}}), "OK")
             check_status("a write to the participant's collection", conn.send({
                 "type": "SAVE", "project": PROJECT, "collection": remote,
-                "object": {"_id": "mark_part", "v": 1}}), "OK")
+                "document": {"_id": "mark_part", "v": 1}}), "OK")
             check_status("ARM_FAULT pauses the participant at its prepared marker",
                          arm_fault(victim, point, "PAUSE", match=subject), "OK")
             pending = BackgroundOp(conn, {"type": "COMMIT_TRANSACTION"})
@@ -5005,10 +5008,10 @@ def test_a_coordinator_halted_after_its_decision_record_recovers():
             tx_id = conn.send({"type": "START_TRANSACTION"}).get("transactionId")
             check_status("a write to the coordinator's own collection", conn.send({
                 "type": "SAVE", "project": PROJECT, "collection": local,
-                "object": {"_id": "decided_edge", "v": 1}}), "OK")
+                "document": {"_id": "decided_edge", "v": 1}}), "OK")
             check_status("a write to the participant's collection", conn.send({
                 "type": "SAVE", "project": PROJECT, "collection": remote,
-                "object": {"_id": "decided_part", "v": 1}}), "OK")
+                "document": {"_id": "decided_part", "v": 1}}), "OK")
             check_status("ARM_FAULT pauses the coordinator at its own prepared record",
                          arm_fault(edge, point, "PAUSE", match=subject), "OK")
             pending = BackgroundOp(conn, {"type": "COMMIT_TRANSACTION"})

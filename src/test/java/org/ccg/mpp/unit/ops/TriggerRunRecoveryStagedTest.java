@@ -82,7 +82,7 @@ public class TriggerRunRecoveryStagedTest {
 
     private void save(String id, String value) {
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObject(document(id, value));
+        request.setDocument(document(id, value));
         request.set_id(id);
         assertEquals(OperationStatus.OK, processor.processMessage(request).getStatus());
     }

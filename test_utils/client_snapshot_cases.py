@@ -25,7 +25,7 @@ def _send_all(conn: Conn, label: str, requests: list):
 
 
 def _bulk(project: str, coll: str, objects: list) -> dict:
-    return {"type": "BULK_SAVE", "project": project, "collection": coll, "objects": objects}
+    return {"type": "BULK_SAVE", "project": project, "collection": coll, "documents": objects}
 
 
 def _seed(port: int):
@@ -49,12 +49,12 @@ def _seed(port: int):
 def _transaction_round(conn: Conn, k: int) -> bool:
     requests = [
         {"type": "START_TRANSACTION"},
-        {"type": "SAVE", "project": SNAP, "collection": LEDGER, "object": {"_id": "clock", "n": k}},
-        {"type": "SAVE", "project": SNAP, "collection": EVENTS, "object": {"_id": f"ins-{k:04d}"}},
+        {"type": "SAVE", "project": SNAP, "collection": LEDGER, "document": {"_id": "clock", "n": k}},
+        {"type": "SAVE", "project": SNAP, "collection": EVENTS, "document": {"_id": f"ins-{k:04d}"}},
         {"type": "DELETE", "project": SNAP, "collection": EVENTS, "_id": f"del-{k:04d}"},
         {"type": "DELETE", "project": SNAP, "collection": LEDGER, "_id": f"churn-{k:04d}"},
         {"type": "SAVE", "project": SNAP, "collection": LEDGER,
-         "object": {"_id": f"churn-{k + 300:04d}", "body": GROWN_BODY}},
+         "document": {"_id": f"churn-{k + 300:04d}", "body": GROWN_BODY}},
         {"type": "COMMIT_TRANSACTION"},
     ]
     for request in requests:
@@ -175,7 +175,7 @@ def test_a_snapshot_past_its_budget_is_aborted_and_the_writes_stand(port: int):
         check("the reason names snapshotMaxBytes", "snapshotMaxBytes" in (aborted.get("message") or ""),
               aborted.get("message") or "")
         current = c.send({"type": "FIND_BY_ID", "project": SNAP, "collection": LEDGER, "_id": "r0000"})
-        check("the update is in place", (current.get("object") or {}).get("body") == "updated", json.dumps(current))
+        check("the update is in place", (current.get("document") or {}).get("body") == "updated", json.dumps(current))
         check_status("RELEASE_SNAPSHOT of an aborted snapshot",
                      c.send({"type": "RELEASE_SNAPSHOT", "project": SNAP, "snapshotId": snapshot_id}), "OK")
         c.send({"type": "DROP_PROJECT", "project": SNAP})

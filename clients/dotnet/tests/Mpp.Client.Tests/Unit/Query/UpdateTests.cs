@@ -28,9 +28,9 @@ public sealed class UpdateTests
         var first = Update.Empty.Set("a", 1);
         var second = first.Copy("b", "c").Unset("d");
         Assert.True(Update.Empty.IsEmpty);
-        Assert.Equal("""[{"fieldName":"a","value":1}]""", await SetOf(first));
+        Assert.Equal("""[{"field":"a","value":1}]""", await SetOf(first));
         Assert.False(_recorder.Channel.Last.ContainsKey("unset"));
-        Assert.Equal("""[{"fieldName":"a","value":1},{"fieldName":"b","fromField":"c"}]""", await SetOf(second));
+        Assert.Equal("""[{"field":"a","value":1},{"field":"b","fromField":"c"}]""", await SetOf(second));
         Assert.Equal("""["d"]""", _recorder.Channel.Last["unset"]!.ToJsonString());
         await _recorder.Orders.UpdateByIdAsync("o-1", Update.Empty.Unset("a").Unset("b", "c.d"));
         Assert.Equal("""["a","b","c.d"]""", _recorder.Channel.Last["unset"]!.ToJsonString());
@@ -40,24 +40,24 @@ public sealed class UpdateTests
     [Fact]
     public async Task SetSendsNullALiteralOrAnOperation()
     {
-        Assert.Equal("""[{"fieldName":"a","value":null}]""", await SetOf(Update.Empty.Set("a", null)));
-        Assert.Equal("""[{"fieldName":"a","value":"b"}]""", await SetOf(Update.Empty.Set("a", "b")));
+        Assert.Equal("""[{"field":"a","value":null}]""", await SetOf(Update.Empty.Set("a", null)));
+        Assert.Equal("""[{"field":"a","value":"b"}]""", await SetOf(Update.Empty.Set("a", "b")));
         Assert.Equal(
-            """[{"fieldName":"a","operator":{"type":"SIZE","operand":"b"}}]""",
+            """[{"field":"a","operator":{"type":"SIZE","operand":"b"}}]""",
             await SetOf(Update.Empty.Set("a", MidOps.Size("b"))));
         Assert.Equal(
-            """[{"fieldName":"a.b","operator":{"type":"SUM","operands":["a.b",-2.5]}}]""",
+            """[{"field":"a.b","operator":{"type":"SUM","operands":["a.b",-2.5]}}]""",
             await SetOf(Update.Empty.Increment("a.b", -2.5)));
     }
 
     [Fact]
     public async Task ValuesAreMappedLikeASavedDocument()
     {
-        Assert.Equal("""[{"fieldName":"a","value":{"city":"Lima"}}]""", await SetOf(Update.Empty.Set("a", new Address { City = "Lima" })));
-        Assert.Equal("""[{"fieldName":"a","value":1}]""", await SetOf(Update.Empty.Set("a", OrderStatus.Closed)));
-        Assert.Equal("""[{"fieldName":"a","value":"#geo(1,2)"}]""", await SetOf(Update.Empty.Set("a", new GeoPoint(1, 2))));
+        Assert.Equal("""[{"field":"a","value":{"city":"Lima"}}]""", await SetOf(Update.Empty.Set("a", new Address { City = "Lima" })));
+        Assert.Equal("""[{"field":"a","value":1}]""", await SetOf(Update.Empty.Set("a", OrderStatus.Closed)));
+        Assert.Equal("""[{"field":"a","value":"#geo(1,2)"}]""", await SetOf(Update.Empty.Set("a", new GeoPoint(1, 2))));
         Assert.Equal(
-            """[{"fieldName":"a","value":[{"b":1},{"b":null}]}]""",
+            """[{"field":"a","value":[{"b":1},{"b":null}]}]""",
             await SetOf(Update.Empty.Set("a", new List<Document> { Document.Of("b", 1), Document.Of("b", null) })));
         var snakeCase = new Project(
             RecordingChannel.Context(
@@ -68,7 +68,7 @@ public sealed class UpdateTests
         await snakeCase.UpdateByIdAsync(
             "o-1", Update.Empty.Set("a", new { PaidAt = new DateTime(2024, 1, 1, 10, 0, 0, DateTimeKind.Utc) }));
         Assert.Equal(
-            """[{"fieldName":"a","value":{"paid_at":"#datetime(2024-01-01T10:00)"}}]""",
+            """[{"field":"a","value":{"paid_at":"#datetime(2024-01-01T10:00)"}}]""",
             _recorder.Channel.Last["set"]!.ToJsonString());
     }
 
@@ -103,7 +103,7 @@ public sealed class UpdateTests
         _recorder.Channel.Replies = request => RecordingChannel.Ok(request, new JsonObject { ["updatedCount"] = 2 });
         Assert.Equal(2, await _recorder.Orders.UpdateAsync(Field("status").Eq("pending"), changes));
         Assert.Equal("EQUALS", _recorder.Channel.Last["condition"]!["fieldOperatorType"]!.GetValue<string>());
-        Assert.False(_recorder.Channel.Last.ContainsKey("object"));
+        Assert.False(_recorder.Channel.Last.ContainsKey("document"));
         Assert.Equal(2, await _recorder.TypedOrders.UpdateAsync(order => order.Total < 100, changes));
         Assert.Equal("SMALLER_THAN", _recorder.Channel.Last["condition"]!["fieldOperatorType"]!.GetValue<string>());
         _recorder.Channel.Replies = request => RecordingChannel.Ok(request);
@@ -142,15 +142,15 @@ public sealed class UpdateTests
     public async Task ADocumentMapsInsideATypedValueBothWays()
     {
         _recorder.Channel.Replies = request => RecordingChannel.Ok(
-            request, new JsonObject { ["object"] = new JsonObject { ["_id"] = "h-1", ["extra"] = new JsonObject { ["a"] = 1 } } });
+            request, new JsonObject { ["document"] = new JsonObject { ["_id"] = "h-1", ["extra"] = new JsonObject { ["a"] = 1 } } });
         var holders = _recorder.Shop.Collection<Holder>("holders");
         await holders.SaveAsync(new Holder { Id = "h-1", Extra = Document.Of("a", 1) });
-        Assert.Equal("""{"_id":"h-1","extra":{"a":1}}""", _recorder.Channel.Last["object"]!.ToJsonString());
+        Assert.Equal("""{"_id":"h-1","extra":{"a":1}}""", _recorder.Channel.Last["document"]!.ToJsonString());
         var found = (await holders.FindByIdAsync("h-1"))!;
         Assert.Equal("h-1", found.Id);
         Assert.Equal(Document.Of("a", 1), found.Extra);
         _recorder.Channel.Replies = request => RecordingChannel.Ok(
-            request, new JsonObject { ["object"] = new JsonObject { ["extra"] = new JsonArray() } });
+            request, new JsonObject { ["document"] = new JsonObject { ["extra"] = new JsonArray() } });
         await Assert.ThrowsAsync<MappingException>(() => holders.FindByIdAsync("h-1"));
     }
 

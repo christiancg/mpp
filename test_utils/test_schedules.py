@@ -67,7 +67,7 @@ def counter_value(conn: Conn, doc_id: str) -> int:
     response = conn.find(doc_id)
     if response.get("status") != "OK":
         return 0
-    return int(response.get("object", {}).get("n", 0))
+    return int(response.get("document", {}).get("n", 0))
 
 
 def await_counter(conn: Conn, doc_id: str, at_least: int, timeout=30.0) -> int:
@@ -313,7 +313,7 @@ def test_failure_logs_a_stack(conn: Conn, log_path: str):
 
 def history_rows(conn: Conn, **filters) -> list:
     response = conn.send({"type": "AGGREGATE", "project": PROJECT, "collection": "script_runs",
-                          "pipeline": [{"type": "SORT", "fieldName": "startedAt", "ascending": False}]})
+                          "pipeline": [{"type": "SORT", "field": "startedAt", "ascending": False}]})
     rows = response.get("results") or []
     for field, value in filters.items():
         rows = [row for row in rows if row.get(field) == value]
@@ -338,9 +338,9 @@ def test_run_history(conn: Conn):
     check("a fired schedule is recorded", bool(rows), f"rows={rows!r}")
     if rows:
         row = rows[0]
-        check("the row reports the outcome", row.get("outcome") == "ok", f"row={row!r}")
+        check("the row reports the outcome", row.get("outcome") == "OK", f"row={row!r}")
         check("the row names the procedure behind the schedule",
-              row.get("procedure") == "historied_job", f"row={row!r}")
+              row.get("procedureName") == "historied_job", f"row={row!r}")
         check("the row carries metrics",
               (row.get("metrics") or {}).get("instructions", 0) > 0, f"row={row!r}")
         check("the row names the definer", row.get("username") == ADMIN_USERNAME, f"row={row!r}")
@@ -352,7 +352,7 @@ def test_run_history(conn: Conn):
     check_status("then disable the procedure",
                  conn.save_procedure("historied_job", "return 1;", enabled=False), "OK")
 
-    skipped = await_history(conn, kind="SCHEDULE", name="orphaned", outcome="skipped")
+    skipped = await_history(conn, kind="SCHEDULE", name="orphaned", outcome="SKIPPED")
     check("a schedule that never ran is recorded as skipped", bool(skipped), f"rows={skipped!r}")
     if skipped:
         check("with the reason", "missing or disabled" in (skipped[0].get("errorMessage") or ""),

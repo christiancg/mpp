@@ -75,7 +75,7 @@ public class FacadeDecodingTest {
                 .get("frame");
         recorder.channel.replyWith(request -> frame.deepCopy());
         final var tested = recorder.orders.triggers().test("guard", TriggerEvent.CREATED, Document.of("_id", "o-1"));
-        assertEquals("reject", tested.decision());
+        assertEquals("REJECT", tested.decision());
         assertTrue(tested.document().isEmpty());
         assertEquals("Before trigger 'guard' rejected this write: Error: total missing", tested.reason().orElseThrow());
         assertEquals(List.of("default (main:2:33)", "main"), tested.stack());
@@ -115,9 +115,9 @@ public class FacadeDecodingTest {
         recorder.channel.replyWith(request -> frame.deepCopy());
         final var pending = Filters.field("status").eq("pending");
         assertEquals(3, recorder.orders.updateWhere(pending, Map.of("status", "expired")));
-        assertEquals("expired", recorder.channel.last().get("object").get("status").asString());
+        assertEquals("expired", recorder.channel.last().get("document").get("status").asString());
         assertEquals(3, recorder.orders.updateWhere(pending, new Expiry("o-1", "expired")));
-        final var mapped = recorder.channel.last().get("object");
+        final var mapped = recorder.channel.last().get("document");
         assertEquals("o-1", mapped.get("_id").asString());
         assertFalse(mapped.has("id"));
         assertEquals("pending", recorder.channel.last().get("condition").get("value").asString());
@@ -133,7 +133,7 @@ public class FacadeDecodingTest {
         assertEquals("#datetime(2024-01-01T10:00)", sent.get("set").get(0).get("value").asString());
         assertEquals("late", sent.get("set").get(1).get("value").get("status").asString());
         assertFalse(sent.has("unset"));
-        assertFalse(sent.has("object"));
+        assertFalse(sent.has("document"));
         recorder.orders.updateById("o-1", Update.create().unset("x"));
         assertFalse(recorder.channel.last().has("set"));
         assertEquals("o-1", recorder.channel.last().get("_id").asString());
@@ -188,10 +188,10 @@ public class FacadeDecodingTest {
         assertEquals(2, saved.version());
         assertEquals("alice", saved.definer());
         assertEquals("audit", recorder.orders.triggers().list().get(0).name());
-        assertEquals("after", recorder.shop.listTriggers().get(0).timing());
+        assertEquals("AFTER", recorder.shop.listTriggers().get(0).timing());
         assertEquals("orders", recorder.shop.listTriggers().get(0).collection().orElseThrow());
         final var tested = recorder.orders.triggers().test("t", TriggerEvent.CREATED, Document.of("_id", "o-1"));
-        assertEquals("replace", tested.decision());
+        assertEquals("REPLACE", tested.decision());
         assertTrue(tested.document().isPresent());
         assertTrue(tested.reason().isEmpty());
         assertEquals(List.of(), tested.stack());
@@ -432,6 +432,20 @@ public class FacadeDecodingTest {
         assertTrue(users.get(0).admin());
         final var transactions = recorder.admin.transactions().list();
         assertEquals(42000, transactions.get(0).ageMs());
+        assertEquals("550e8400-e29b-41d4-a716-446655440000", transactions.get(0).transactionId());
+    }
+
+    @Test
+    public void test_a_trigger_run_row_decodes_its_trigger_and_procedure() {
+        recorder.channel.replyWith(request -> {
+            final var reply = request.objectNode().put("status", "OK");
+            reply.putArray("runs").addObject().put("runId", "8f0e").put("trigger", "auditOrders").put("procedureName",
+                    "audit");
+            return reply;
+        });
+        final var run = recorder.admin.triggerRuns().list().get(0);
+        assertEquals("auditOrders", run.trigger().orElseThrow());
+        assertEquals("audit", run.procedureName().orElseThrow());
     }
 
     private record Expiry(String id, String status) {

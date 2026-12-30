@@ -76,7 +76,7 @@ public class ConditionalDeleteBufferTest {
 
     private static String save(String id, int n) {
         return "{\"type\":\"SAVE\",\"project\":\"" + TestGlobals.PROJECT + "\",\"collection\":\"" + TestGlobals.COLL
-                + "\",\"object\":{\"_id\":\"" + id + "\",\"n\":" + n + "}}";
+                + "\",\"document\":{\"_id\":\"" + id + "\",\"n\":" + n + "}}";
     }
 
     private static String deleteWhereNBelow(int bound) {
@@ -162,7 +162,7 @@ public class ConditionalDeleteBufferTest {
 
         final var response = inTransaction(deleteWhereNBelow(3));
 
-        assertEquals(ErrorCode.DELETE_MATCHES_TOO_MANY.getCode(), response.getErrorCode());
+        assertEquals(ErrorCode.TOO_MANY_DELETE_MATCHES.getCode(), response.getErrorCode());
         assertEquals(0, clientTracker.getActiveTransaction(clientId).getPendingOps().size());
     }
 

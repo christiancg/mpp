@@ -32,8 +32,7 @@ public class RequestParserFieldChangeTest {
 
     @Test
     public void test_a_literal_keeps_its_value() {
-        final var literal = assertInstanceOf(FieldAssignment.Literal.class,
-                only("{'fieldName':'price','value':'$5.00'}"));
+        final var literal = assertInstanceOf(FieldAssignment.Literal.class, only("{'field':'price','value':'$5.00'}"));
 
         assertEquals("price", literal.fieldName());
         assertEquals("$5.00", literal.value().asJsonString().getValue());
@@ -41,7 +40,7 @@ public class RequestParserFieldChangeTest {
 
     @Test
     public void test_a_null_value_is_a_literal_and_not_a_missing_one() {
-        final var literal = assertInstanceOf(FieldAssignment.Literal.class, only("{'fieldName':'price','value':null}"));
+        final var literal = assertInstanceOf(FieldAssignment.Literal.class, only("{'field':'price','value':null}"));
 
         assertTrue(literal.value().isJsonNull());
     }
@@ -49,25 +48,25 @@ public class RequestParserFieldChangeTest {
     @Test
     public void test_a_literal_shaped_like_an_entry_stays_a_literal() {
         final var literal = assertInstanceOf(FieldAssignment.Literal.class,
-                only("{'fieldName':'rule','value':{'fieldName':'x','operator':{'type':'SUM'}}}"));
+                only("{'field':'rule','value':{'field':'x','operator':{'type':'SUM'}}}"));
 
-        assertEquals("x", literal.value().asJsonObject().get("fieldName").asJsonString().getValue());
+        assertEquals("x", literal.value().asJsonObject().get("field").asJsonString().getValue());
     }
 
     @Test
     public void test_a_copy_and_an_operator_are_parsed() {
         final var copy = assertInstanceOf(FieldAssignment.FromField.class,
-                only("{'fieldName':'oldPrice','fromField':'price'}"));
+                only("{'field':'oldPrice','fromField':'price'}"));
         final var computed = assertInstanceOf(FieldAssignment.Computed.class,
-                only("{'fieldName':'n','operator':{'type':'SUM','operands':['n',1]}}"));
+                only("{'field':'n','operator':{'type':'SUM','operands':['n',1]}}"));
 
         assertEquals("price", copy.source());
         assertEquals(MidOperationType.SUM, computed.operator().getType());
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"{'fieldName':'a'}", "{'fieldName':'a','value':1,'fromField':'b'}",
-            "{'fieldName':'a','value':null,'operator':{'type':'SUM','operands':[1]}}"})
+    @ValueSource(strings = {"{'field':'a'}", "{'field':'a','value':1,'fromField':'b'}",
+            "{'field':'a','value':null,'operator':{'type':'SUM','operands':[1]}}"})
     public void test_none_or_several_sources_reach_the_validator(String entry) {
         assertEquals("a", assertInstanceOf(FieldAssignment.Ambiguous.class, only(entry)).fieldName());
     }
@@ -85,7 +84,7 @@ public class RequestParserFieldChangeTest {
         assertEquals(List.of(), request.getSet());
         assertTrue(request.changesFields());
         assertTrue(request.updatesMatches());
-        assertNull(request.getObject());
+        assertNull(request.getDocument());
         final var condition = assertInstanceOf(FieldOperator.class, request.matchCondition());
         assertEquals(FieldOperatorType.EQUALS, condition.getFieldOperatorType());
         assertEquals("_id", condition.getField());
@@ -102,13 +101,13 @@ public class RequestParserFieldChangeTest {
 
     @Test
     public void test_null_lists_and_a_plain_save_change_no_fields() {
-        assertFalse(request("'object':{'_id':'a'},'set':null,'unset':null").changesFields());
-        assertFalse(request("'object':{'_id':'a'}").updatesMatches());
+        assertFalse(request("'document':{'_id':'a'},'set':null,'unset':null").changesFields());
+        assertFalse(request("'document':{'_id':'a'}").updatesMatches());
     }
 
     @Test
     public void test_a_generic_serialisation_drops_the_changes_so_a_receiver_refuses_it() {
-        final var written = new EJson().toJson(request("'_id':'a','set':[{'fieldName':'b','value':1}],'unset':['c']"));
+        final var written = new EJson().toJson(request("'_id':'a','set':[{'field':'b','value':1}],'unset':['c']"));
 
         final var read = (SaveRequest) RequestParser.parseRequest(written);
 
@@ -117,9 +116,9 @@ public class RequestParserFieldChangeTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"'set':{}", "'set':['a']", "'set':[{'fieldName':'a','operator':7}]",
-            "'set':[{'fieldName':'a','operator':{'type':'NOPE'}}]", "'set':[{'fieldName':'a','fromField':3}]",
-            "'unset':'a'", "'unset':[3]", "'unset':{}"})
+    @ValueSource(strings = {"'set':{}", "'set':['a']", "'set':[{'field':'a','operator':7}]",
+            "'set':[{'field':'a','operator':{'type':'NOPE'}}]", "'set':[{'field':'a','fromField':3}]", "'unset':'a'",
+            "'unset':[3]", "'unset':{}"})
     public void test_a_set_of_the_wrong_shape_is_an_invalid_command(String members) {
         assertThrows(InvalidRequestException.class, () -> request("'_id':'a'," + members));
     }

@@ -149,7 +149,7 @@ public final class TriggerHelper {
             return StagedTriggerRuns.none();
         }
         final var ids = new LinkedHashSet<String>();
-        for (final var object : request.getObjects()) {
+        for (final var object : request.getDocuments()) {
             final var id = BeforeTriggerHelper.resolveIdForWrite(object);
             if (id != null) {
                 ids.add(id);

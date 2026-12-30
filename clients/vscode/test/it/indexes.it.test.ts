@@ -13,7 +13,7 @@ let mirror: MirrorHarness;
 async function serverIndexes(): Promise<string[] | undefined> {
     return indexesIn(await it.client.project(PROJECT).stats(), PROJECT)
         .get("orders")
-        ?.map((index) => index.fieldName);
+        ?.map((index) => index.field);
 }
 
 beforeAll(async () => {
@@ -66,7 +66,7 @@ describe("indexes in a mirror of a real project", () => {
         const result = await mirror.push();
         expect(result.outcomes.map((outcome) => outcome.kind)).toEqual(["pushed"]);
         expect(indexesIn(await it.client.project(PROJECT).stats(), PROJECT).get("customers")).toEqual([
-            { fieldName: "email", unique: false, text: false },
+            { field: "email", unique: false, text: false },
         ]);
     });
 
@@ -75,7 +75,7 @@ describe("indexes in a mirror of a real project", () => {
         await mirror.pull();
         const path = "collections/members/indexes.json";
         await it.client.project(PROJECT).collection("members").create();
-        await mirror.write(path, '[{"fieldName":"tenantId,email","unique":true}]');
+        await mirror.write(path, '[{"field":"tenantId,email","unique":true}]');
         expect((await mirror.push()).outcomes.map((outcome) => outcome.kind)).toEqual(["pushed"]);
         const members = it.client.project(PROJECT).collection("members");
         await members.save({ _id: "m1", tenantId: "t1", email: "ana@x" });
@@ -84,7 +84,7 @@ describe("indexes in a mirror of a real project", () => {
         });
         const fresh = new MirrorHarness(it.client, PROJECT);
         await fresh.pull();
-        expect(JSON.parse(fresh.read(path))).toEqual([{ fieldName: "tenantId,email", unique: true }]);
+        expect(JSON.parse(fresh.read(path))).toEqual([{ field: "tenantId,email", unique: true }]);
         fresh.dispose();
     });
 
@@ -94,15 +94,15 @@ describe("indexes in a mirror of a real project", () => {
         const path = "collections/articles/indexes.json";
         const project = it.client.project(PROJECT);
         await project.collection("articles").create();
-        await mirror.write(path, '["title", {"fieldName":"title","text":true}]');
+        await mirror.write(path, '["title", {"field":"title","text":true}]');
         expect((await mirror.push()).outcomes.map((outcome) => outcome.kind)).toEqual(["pushed"]);
         expect(indexesIn(await project.stats(), PROJECT).get("articles")).toEqual([
-            { fieldName: "title", unique: false, text: false },
-            { fieldName: "title", unique: false, text: true },
+            { field: "title", unique: false, text: false },
+            { field: "title", unique: false, text: true },
         ]);
         const fresh = new MirrorHarness(it.client, PROJECT);
         await fresh.pull();
-        expect(JSON.parse(fresh.read(path))).toEqual(["title", { fieldName: "title", text: true }]);
+        expect(JSON.parse(fresh.read(path))).toEqual(["title", { field: "title", text: true }]);
         fresh.dispose();
 
         await mirror.write(path, '["title"]');
@@ -115,7 +115,7 @@ describe("indexes in a mirror of a real project", () => {
         mirror.state = result.state;
         expect(result.outcomes.map((outcome) => outcome.kind)).toEqual(["pushed"]);
         expect(indexesIn(await project.stats(), PROJECT).get("articles")).toEqual([
-            { fieldName: "title", unique: false, text: false },
+            { field: "title", unique: false, text: false },
         ]);
     });
 
@@ -128,12 +128,12 @@ describe("indexes in a mirror of a real project", () => {
         await mirror.pull();
         const path = "collections/accounts/indexes.json";
 
-        await mirror.write(path, '[{"fieldName":"phone","unique":true}]');
+        await mirror.write(path, '[{"field":"phone","unique":true}]');
         expect((await mirror.push()).outcomes).toMatchObject([
             { path, kind: "refused", code: "409-26", message: expect.stringContaining("a1 and a2") as string },
         ]);
 
-        await mirror.write(path, '[{"fieldName":"email","unique":true}]');
+        await mirror.write(path, '[{"field":"email","unique":true}]');
         expect((await mirror.push()).outcomes.map((outcome) => outcome.kind)).toEqual(["pushed"]);
         await mirror.write("data/accounts/a3.json", '{"_id":"a3","email":"ANA@x"}');
         expect((await mirror.push()).outcomes).toMatchObject([

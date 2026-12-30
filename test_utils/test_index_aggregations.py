@@ -156,13 +156,13 @@ def bulk_load(c, coll, docs):
     for doc in docs:
         batch.append(doc)
         if len(batch) >= BULK_BATCH_SIZE:
-            r = c.send({"type": "BULK_SAVE", "project": PROJECT, "collection": coll, "objects": batch})
+            r = c.send({"type": "BULK_SAVE", "project": PROJECT, "collection": coll, "documents": batch})
             if r.get("status") != "OK":
                 check_status(f"BULK_SAVE into {coll}", r, "OK")
                 return
             batch = []
     if batch:
-        c.send({"type": "BULK_SAVE", "project": PROJECT, "collection": coll, "objects": batch})
+        c.send({"type": "BULK_SAVE", "project": PROJECT, "collection": coll, "documents": batch})
 
 
 def big_ref_for(v: int) -> str:
@@ -216,7 +216,7 @@ def wait_for_indexes(c: Conn, expected, timeout_s=20.0):
 
 def build_indexes(c, expected):
     for coll, field in expected:
-        c.send({"type": "CREATE_INDEX", "project": PROJECT, "collection": coll, "fieldName": field})
+        c.send({"type": "CREATE_INDEX", "project": PROJECT, "collection": coll, "field": field})
     wait_for_indexes(c, expected)
 
 
@@ -241,8 +241,8 @@ def teardown_fixtures(c):
     c.send({"type": "DROP_PROJECT", "project": PROJECT})
 
 
-DISTINCT_STEPS = [{"type": "DISTINCT", "fieldName": "category"}]
-SORT_STEPS = [{"type": "SORT", "fieldName": "score", "ascending": True}, {"type": "LIMIT", "limit": 10}]
+DISTINCT_STEPS = [{"type": "DISTINCT", "field": "category"}]
+SORT_STEPS = [{"type": "SORT", "field": "score", "ascending": True}, {"type": "LIMIT", "limit": 10}]
 JOIN_STEPS = [{"type": "JOIN", "joinCollection": JOIN_BIG, "localField": "joinKey",
                "remoteField": "joinKey", "asField": "joined"}]
 JOIN_SCAN_STEPS = [dict(JOIN_STEPS[0], remoteField="joinKeyPlain")]
@@ -265,7 +265,7 @@ RANGE_WIDTH = 50
 RANGE_AND_FILTER = {"type": "FILTER", "operator": {"conjunctionType": "AND", "operators": [
     {"fieldOperatorType": "GREATER_THAN_EQUALS", "field": "score", "value": RANGE_LOW},
     {"fieldOperatorType": "SMALLER_THAN", "field": "score", "value": RANGE_LOW + RANGE_WIDTH}]}}
-RANGE_AND_STEPS = [RANGE_AND_FILTER, {"type": "SORT", "fieldName": "score", "ascending": True},
+RANGE_AND_STEPS = [RANGE_AND_FILTER, {"type": "SORT", "field": "score", "ascending": True},
                    {"type": "LIMIT", "limit": 10}]
 
 
@@ -273,7 +273,7 @@ def range_top_k_steps(low, span, ascending, limit, skip=None, field="score"):
     steps = [{"type": "FILTER", "operator": {"conjunctionType": "AND", "operators": [
         {"fieldOperatorType": "GREATER_THAN_EQUALS", "field": field, "value": low},
         {"fieldOperatorType": "SMALLER_THAN", "field": field, "value": low + span}]}},
-             {"type": "SORT", "fieldName": field, "ascending": ascending}]
+             {"type": "SORT", "field": field, "ascending": ascending}]
     if skip is not None:
         steps.append({"type": "SKIP", "skip": skip})
     return steps + [{"type": "LIMIT", "limit": limit}]
@@ -281,7 +281,7 @@ def range_top_k_steps(low, span, ascending, limit, skip=None, field="score"):
 
 def one_bound_top_k_steps(operator, value, ascending, limit, field="score"):
     return [{"type": "FILTER", "operator": {"fieldOperatorType": operator, "field": field, "value": value}},
-            {"type": "SORT", "fieldName": field, "ascending": ascending}, {"type": "LIMIT", "limit": limit}]
+            {"type": "SORT", "field": field, "ascending": ascending}, {"type": "LIMIT", "limit": limit}]
 
 
 RANGE_TOP_K_DESC_STEPS = range_top_k_steps(NUM_DOCS // 8, min(500, NUM_DOCS // 2), False, 50)
@@ -430,7 +430,7 @@ def compare(label, scan_time, unindexed_resp, indexed_time, indexed_resp, signat
 
 
 def save_doc(c, coll, obj) -> dict:
-    return c.send({"type": "SAVE", "project": PROJECT, "collection": coll, "object": obj})
+    return c.send({"type": "SAVE", "project": PROJECT, "collection": coll, "document": obj})
 
 
 def setup_consistency(c):
@@ -490,7 +490,7 @@ def probe_count_with_filter(c):
               detail=f"index={indexed} scan={scanned}")
 
 
-THROWING_MAP = {"type": "MAP", "operators": [{"fieldName": "x", "operator": {
+THROWING_MAP = {"type": "MAP", "operators": [{"field": "x", "operator": {
     "type": "SCRIPT", "script": "export default () => { throw new Error('boom'); }"}}]}
 
 
@@ -500,11 +500,11 @@ def probe_count_after_a_failing_map_script(c):
     scanned = agg(c, CONS, forced_scan([countme, THROWING_MAP, {"type": "COUNT"}]))
     check_code("a COUNT whose MAP script throws fails even when an index could count", indexed, "ERROR", "400-9")
     check_code("exactly as it fails when the filter is answered by a scan", scanned, "ERROR", "400-9")
-    by_unindexed = agg(c, CONS, [{"type": "SORT", "fieldName": "unindexed", "ascending": True}, THROWING_MAP,
+    by_unindexed = agg(c, CONS, [{"type": "SORT", "field": "unindexed", "ascending": True}, THROWING_MAP,
                                  {"type": "COUNT"}])
-    by_indexed = agg(c, CONS, [{"type": "SORT", "fieldName": "status", "ascending": True}, THROWING_MAP,
+    by_indexed = agg(c, CONS, [{"type": "SORT", "field": "status", "ascending": True}, THROWING_MAP,
                                {"type": "COUNT"}])
-    grouped = agg(c, CONS, [{"type": "GROUP_BY", "fieldName": "status"}, THROWING_MAP, {"type": "COUNT"}])
+    grouped = agg(c, CONS, [{"type": "GROUP_BY", "field": "status"}, THROWING_MAP, {"type": "COUNT"}])
     check_code("a COUNT after a scan SORT still runs the MAP script before it", by_unindexed, "ERROR", "400-9")
     check_code("as it does after an index-backed SORT", by_indexed, "ERROR", "400-9")
     check_code("and after a GROUP_BY, whose output size is known up front", grouped, "ERROR", "400-9")
@@ -539,7 +539,7 @@ def probe_group_by(c):
     for i in range(CONS_REPEATS):
         value = f"gv_{i}"
         save_doc(c, CONS, {"_id": f"gi_{i}", "status": value})
-        r = agg(c, CONS, [{"type": "GROUP_BY", "fieldName": "status"}])
+        r = agg(c, CONS, [{"type": "GROUP_BY", "field": "status"}])
         sizes = {d.get("status"): len(d.get("group") or []) for d in (r.get("results") or [])}
         if sizes.get(value) != 1:
             bad += 1
@@ -551,7 +551,7 @@ def probe_sort(c):
     bad = 0
     for i in range(CONS_REPEATS):
         save_doc(c, CONS_SORT, {"_id": f"s_{i}", "score": i})
-        r = agg(c, CONS_SORT, [{"type": "SORT", "fieldName": "score", "ascending": True}])
+        r = agg(c, CONS_SORT, [{"type": "SORT", "field": "score", "ascending": True}])
         scores = [d.get("score") for d in (r.get("results") or [])]
         if scores != sorted(scores) or i not in scores or len(scores) != i + 1:
             bad += 1
@@ -647,7 +647,7 @@ def probe_concurrent_save_during_create_index(c: Conn):
     try:
         time.sleep(0.05)
         c.send({"type": "CREATE_INDEX", "project": PROJECT,
-                    "collection": CONS_CREATE, "fieldName": "tag"})
+                    "collection": CONS_CREATE, "field": "tag"})
         time.sleep(0.05)
     finally:
         stop.set()
@@ -672,12 +672,12 @@ def probe_drop_burst_no_background_errors(c):
         c.send({"type": "CREATE_COLLECTION", "project": burst_project, "collection": coll})
         for j in range(5):
             c.send({"type": "SAVE", "project": burst_project, "collection": coll,
-                        "object": {"_id": f"d{j}", "k": f"v{j}"}})
+                        "document": {"_id": f"d{j}", "k": f"v{j}"}})
         c.send({"type": "DROP_COLLECTION", "project": burst_project, "collection": coll})
     c.send({"type": "CREATE_COLLECTION", "project": burst_project, "collection": "keep"})
     for j in range(5):
         c.send({"type": "SAVE", "project": burst_project, "collection": "keep",
-                    "object": {"_id": f"k{j}", "k": f"v{j}"}})
+                    "document": {"_id": f"k{j}", "k": f"v{j}"}})
     wait_for_background()
     r = c.send({"type": "AGGREGATE", "project": burst_project, "collection": "keep",
                     "pipeline": [{"type": "COUNT"}]})
@@ -692,13 +692,13 @@ def probe_bulk_update_same_page_no_corruption(c):
     c.send({"type": "CREATE_COLLECTION", "project": PROJECT, "collection": coll})
     ids = [f"bu_{i}" for i in range(6)]
     c.send({"type": "BULK_SAVE", "project": PROJECT, "collection": coll,
-                "objects": [{"_id": i, "v": "short"} for i in ids]})
+                "documents": [{"_id": i, "v": "short"} for i in ids]})
     c.send({"type": "BULK_SAVE", "project": PROJECT, "collection": coll,
-                "objects": [{"_id": i, "v": f"updated-longer-value-for-{i}"} for i in ids]})
+                "documents": [{"_id": i, "v": f"updated-longer-value-for-{i}"} for i in ids]})
     bad = 0
     for i in ids:
         r = c.send({"type": "FIND_BY_ID", "project": PROJECT, "collection": coll, "_id": i})
-        if (r.get("object") or {}).get("v") != f"updated-longer-value-for-{i}":
+        if (r.get("document") or {}).get("v") != f"updated-longer-value-for-{i}":
             bad += 1
     c.send({"type": "DROP_COLLECTION", "project": PROJECT, "collection": coll})
     check("bulk update of multiple same-page docs reads back intact (no page corruption)", bad == 0,
@@ -715,7 +715,7 @@ def wait_for_background():
     time.sleep(2)
 
 
-DISTINCT_STATUS_STEPS = [{"type": "DISTINCT", "fieldName": "status"}]
+DISTINCT_STATUS_STEPS = [{"type": "DISTINCT", "field": "status"}]
 
 
 LOGGED_DOCS = 60
@@ -743,9 +743,9 @@ def probe_index_log_after_many_updates(c):
         if sorted(agg_ids(c, CONS_JOIN, steps)) != sorted(agg_ids(c, CONS_JOIN, forced_scan(steps))):
             bad.append(f"FILTER logged_{value}")
     for label, steps, signature in (
-            ("DISTINCT", [{"type": "DISTINCT", "fieldName": "joinKey"}],
+            ("DISTINCT", [{"type": "DISTINCT", "field": "joinKey"}],
              lambda r: sorted({d.get("joinKey") for d in (r.get("results") or [])})),
-            ("GROUP_BY", [{"type": "GROUP_BY", "fieldName": "joinKey"}],
+            ("GROUP_BY", [{"type": "GROUP_BY", "field": "joinKey"}],
              lambda r: sorted((d.get("joinKey"), len(d.get("group") or [])) for d in (r.get("results") or []))),
     ):
         if signature(agg(c, CONS_JOIN, steps)) != signature(agg(c, CONS_JOIN, forced_scan(steps))):
@@ -777,13 +777,13 @@ def probe_large_resident_index_edits_match_the_scan(c):
     build_index(c, CONS_EDITS, "bucket")
     for i in range(EDITS_SHARED):
         save_doc(c, CONS_EDITS, {"_id": f"s_{i:02d}", "bucket": 1})
-    c.send({"type": "BULK_SAVE", "project": PROJECT, "collection": CONS_EDITS, "objects": bucket_docs(1000)},
+    c.send({"type": "BULK_SAVE", "project": PROJECT, "collection": CONS_EDITS, "documents": bucket_docs(1000)},
            timeout=120)
     wait_for_background()
     agg(c, CONS_EDITS, [bu.filter_step("bucket", "EQUALS", 1)])
     for i in range(5):
         save_doc(c, CONS_EDITS, {"_id": f"s_{i:02d}", "bucket": 2})
-    c.send({"type": "BULK_SAVE", "project": PROJECT, "collection": CONS_EDITS, "objects": bucket_docs(5000)},
+    c.send({"type": "BULK_SAVE", "project": PROJECT, "collection": CONS_EDITS, "documents": bucket_docs(5000)},
            timeout=120)
     wait_for_background()
     bad = []
@@ -792,7 +792,7 @@ def probe_large_resident_index_edits_match_the_scan(c):
             ("EQUALS 2", [bu.filter_step("bucket", "EQUALS", 2)]),
             ("EQUALS 1500", [bu.filter_step("bucket", "EQUALS", 1500)]),
             ("GREATER_THAN 5999", [bu.filter_step("bucket", "GREATER_THAN", 5999)]),
-            ("SORT LIMIT", [{"type": "SORT", "fieldName": "bucket", "ascending": False}, {"type": "LIMIT", "limit": 20}]),
+            ("SORT LIMIT", [{"type": "SORT", "field": "bucket", "ascending": False}, {"type": "LIMIT", "limit": 20}]),
     ):
         if agg_ids(c, CONS_EDITS, steps) != agg_ids(c, CONS_EDITS, forced_scan(steps)):
             bad.append(label)
@@ -1134,19 +1134,19 @@ def probe_join_agrees_with_scan_for_non_scalar_keys(c):
 
 def probe_sort_agrees_with_scan(c):
     agree(c, "SORT ascending on a boolean field", AGREE_SORT_BOOL,
-          [{"type": "SORT", "fieldName": "active", "ascending": True}],
+          [{"type": "SORT", "field": "active", "ascending": True}],
           AGREE_SORT_BOOL, "active", extract=agree_ordered_ids, expected=["isFalse", "isTrue"])
     agree(c, "SORT descending on a boolean field", AGREE_SORT_BOOL_DESC,
-          [{"type": "SORT", "fieldName": "active", "ascending": False}],
+          [{"type": "SORT", "field": "active", "ascending": False}],
           AGREE_SORT_BOOL_DESC, "active", extract=agree_ordered_ids, expected=["isTrue", "isFalse"])
     agree(c, "SORT over a mixed-type field", AGREE_SORT_MIXED,
-          [{"type": "SORT", "fieldName": "x", "ascending": True}],
+          [{"type": "SORT", "field": "x", "ascending": True}],
           AGREE_SORT_MIXED, "x", extract=agree_ordered_ids,
           expected=["bool1", "num1", "num2", "str1"])
 
 
 def probe_sort_limit_is_deterministic(c):
-    steps = [{"type": "SORT", "fieldName": "score", "ascending": True}, {"type": "LIMIT", "limit": 1}]
+    steps = [{"type": "SORT", "field": "score", "ascending": True}, {"type": "LIMIT", "limit": 1}]
     scanned = agree_ordered_ids(agg(c, AGREE_SORT_TIES, steps))
     build_index(c, AGREE_SORT_TIES, "score")
     picks = {tuple(agree_ordered_ids(agg(c, AGREE_SORT_TIES, steps))) for _ in range(10)}
@@ -1185,7 +1185,7 @@ def probe_dropping_an_index_spares_a_sibling_field(c):
 def probe_object_sort_keys_break_ties_on_id(c):
     for doc_id, inner in (("z", 1), ("a", 2), ("m", 3)):
         save_doc(c, AGREE_OBJ_SORT, {"_id": doc_id, "meta": {"x": inner}})
-    steps = [{"type": "SORT", "fieldName": "meta", "ascending": True}, {"type": "LIMIT", "limit": 2}]
+    steps = [{"type": "SORT", "field": "meta", "ascending": True}, {"type": "LIMIT", "limit": 2}]
     agree(c, "SORT + LIMIT over object-valued keys", AGREE_OBJ_SORT, steps,
           AGREE_OBJ_SORT, "meta", extract=agree_ordered_ids, expected=["a", "m"])
 
@@ -1193,7 +1193,7 @@ def probe_object_sort_keys_break_ties_on_id(c):
 def probe_custom_values_bucket_the_same_either_way(c):
     save_doc(c, AGREE_CUSTOM, {"_id": "d1", "when": "#datetime(2024-01-01T10:00)"})
     save_doc(c, AGREE_CUSTOM, {"_id": "d2", "when": "#datetime(2024-01-01T10:00:00)"})
-    steps = [{"type": "DISTINCT", "fieldName": "when"}]
+    steps = [{"type": "DISTINCT", "field": "when"}]
     scanned = len(agg(c, AGREE_CUSTOM, steps).get("results") or [])
     build_index(c, AGREE_CUSTOM, "when")
     save_doc(c, AGREE_CUSTOM, {"_id": "d3", "when": "#datetime(2024-02-02T11:00)"})
@@ -1205,7 +1205,7 @@ def probe_custom_values_bucket_the_same_either_way(c):
 def probe_custom_sort_keys_order_by_the_type_comparator(c):
     for doc_id, location in (("x", "#geo(10.0,5.0)"), ("y", "#geo(9.0,5.0)"), ("z", "#geo(8.0,5.0)")):
         save_doc(c, AGREE_CUSTOM_SORT, {"_id": doc_id, "location": location})
-    sort_steps = [{"type": "SORT", "fieldName": "location", "ascending": True}]
+    sort_steps = [{"type": "SORT", "field": "location", "ascending": True}]
     ordered = agree_ordered_ids(agg(c, AGREE_CUSTOM_SORT, sort_steps))
     above = filter_ids(c, AGREE_CUSTOM_SORT, "location", "#geo(9.0,5.0)", "GREATER_THAN")
     check("SORT over geo values follows the same order as GREATER_THAN",
@@ -1218,7 +1218,7 @@ def probe_custom_sort_keys_order_by_the_type_comparator(c):
                          ("c", "#datetime(2024-06-01T10:00:00)")):
         save_doc(c, AGREE_CUSTOM_TIES, {"_id": doc_id, "when": when})
     agree(c, "SORT + LIMIT over two spellings of one instant", AGREE_CUSTOM_TIES,
-          [{"type": "SORT", "fieldName": "when", "ascending": True}, {"type": "LIMIT", "limit": 1}],
+          [{"type": "SORT", "field": "when", "ascending": True}, {"type": "LIMIT", "limit": 1}],
           AGREE_CUSTOM_TIES, "when", extract=agree_ordered_ids, expected=["a"])
 
 
@@ -1284,7 +1284,7 @@ def probe_mixed_number_boxes_group_the_same_either_way(c):
     save_doc(c, AGREE_MIXED_BOX, {"_id": "w1", "score": 2})
     save_doc(c, AGREE_MIXED_BOX, {"_id": "w2", "score": 2.0})
     save_doc(c, AGREE_MIXED_BOX, {"_id": "w3", "score": 3})
-    steps = [{"type": "GROUP_BY", "fieldName": "score"}]
+    steps = [{"type": "GROUP_BY", "field": "score"}]
     agree(c, "GROUP_BY over mixed integer and fractional spellings", AGREE_MIXED_BOX, steps,
           AGREE_MIXED_BOX, "score", extract=lambda r: len(r.get("results") or []), expected=2)
 
@@ -1306,7 +1306,7 @@ def probe_lone_surrogate_values_index_the_same_as_they_scan(c):
               f"count={counted_rows} rows={rows}")
 
     distinct_indexed, distinct_scanned = index_matches_scan(
-        c, AGREE_SURROGATE, [{"type": "DISTINCT", "fieldName": "v"}],
+        c, AGREE_SURROGATE, [{"type": "DISTINCT", "field": "v"}],
         extract=lambda r: sorted(d.get("v") for d in (r.get("results") or [])))
     check("DISTINCT keeps every surrogate value distinct", distinct_indexed == distinct_scanned == sorted(
         values.values()), f"index={distinct_indexed!r} scan={distinct_scanned!r}")
@@ -1396,10 +1396,10 @@ def probe_dotted_group_by_and_distinct_agree_with_scan(c):
         for doc_id, value in (("p1", "x"), ("p2", "y"), ("p3", "x")):
             save_doc(c, coll, {"_id": doc_id, "a": {"b": value}})
     agree(c, "GROUP_BY on a dotted field emits nested keys", AGREE_DOTTED_GROUP,
-          [{"type": "GROUP_BY", "fieldName": "a.b"}], AGREE_DOTTED_GROUP, "a.b",
+          [{"type": "GROUP_BY", "field": "a.b"}], AGREE_DOTTED_GROUP, "a.b",
           extract=agree_nested_keys("a.b"), expected=[("x", ["p1", "p3"], False), ("y", ["p2"], False)])
     agree(c, "DISTINCT on a dotted field emits nested keys", AGREE_DOTTED_DISTINCT,
-          [{"type": "DISTINCT", "fieldName": "a.b"}], AGREE_DOTTED_DISTINCT, "a.b",
+          [{"type": "DISTINCT", "field": "a.b"}], AGREE_DOTTED_DISTINCT, "a.b",
           extract=agree_nested_keys("a.b"), expected=[("x", [], False), ("y", [], False)])
 
 
@@ -1425,12 +1425,12 @@ def probe_a_broad_filter_agrees_with_scan(c):
     for label, steps in (("a 90%-selective range", [bu.filter_step("n", "GREATER_THAN_EQUALS", 600)]),
                          ("a 50%-selective EQUALS", [bu.filter_step("even", "EQUALS", True)]),
                          ("a broad NOT_IN", [bu.filter_step("n", "NOT_IN", [1, 2, 3])]),
-                         ("a GROUP_BY", [{"type": "GROUP_BY", "fieldName": "even"}])):
+                         ("a GROUP_BY", [{"type": "GROUP_BY", "field": "even"}])):
         answer, scan = index_matches_scan(c, AGREE_BROAD, steps,
                                           agree_nested_keys("even") if "GROUP_BY" in str(steps) else agree_ids)
         check(f"{label} over 6000 documents answers what the forced scan answers", answer == scan,
               detail=f"rows={len(answer)} vs {len(scan)}")
-    ordered = [{"type": "SORT", "fieldName": "n", "ascending": False}]
+    ordered = [{"type": "SORT", "field": "n", "ascending": False}]
     answer, scan = index_matches_scan(c, AGREE_BROAD, ordered, agree_ordered_ids)
     check("an unbounded SORT over 6000 documents keeps the forced scan's order", answer == scan)
 
@@ -1508,7 +1508,7 @@ def probe_text_index_agrees_with_scan(c):
                                                if i % 5 else [words[i % len(words)], f"red {i}", i])}
                                     for i in range(3000)))
     r = c.send({"type": "CREATE_INDEX", "project": PROJECT, "collection": AGREE_TEXT_INDEX,
-                "fieldName": "title", "text": True})
+                "field": "title", "text": True})
     check("CREATE_INDEX text over 3000 documents", r.get("status") == "OK", detail=str(r))
     check("a TEXT on whole words reads the text index",
           text_index_used(c, AGREE_TEXT_INDEX, search_steps(text_operator("red shoe"))))
@@ -1756,7 +1756,7 @@ def probe_bulk_save_indexes_every_doc_sharing_a_value(c):
     documents = [{"_id": f"b{i}", "status": "active" if i % 2 == 0 else "archived"} for i in range(5)]
     check_status("BULK_SAVE five documents over two status values",
                  c.send({"type": "BULK_SAVE", "project": PROJECT, "collection": REG_BULK,
-                         "objects": documents}), "OK")
+                         "documents": documents}), "OK")
     wait_for_background()
 
     for status, expected in (("active", ["b0", "b2", "b4"]), ("archived", ["b1", "b3"])):
@@ -1798,7 +1798,7 @@ def probe_sort_keeps_documents_without_the_field(c):
 
     (scanned_ids,), (indexed_ids,) = scanned_then_indexed(
         c, [(REG_SORT, "score")],
-        [lambda: agg_ids(c, REG_SORT, [{"type": "SORT", "fieldName": "score", "ascending": True}])], settle=True)
+        [lambda: agg_ids(c, REG_SORT, [{"type": "SORT", "field": "score", "ascending": True}])], settle=True)
 
     check("an indexed SORT returns the whole collection, not only the documents that have the field",
           len(indexed_ids) == total, detail=f"expected {total}, got {len(indexed_ids)}")
@@ -1867,7 +1867,7 @@ def probe_group_by_integer_min_value(c):
         save_doc(c, REG_MINVALUE, {"_id": f"m{i}", "n": -2147483648})
 
     (scanned,), (indexed,) = scanned_then_indexed(
-        c, [(REG_MINVALUE, "n")], [lambda: agg(c, REG_MINVALUE, [{"type": "GROUP_BY", "fieldName": "n"}])],
+        c, [(REG_MINVALUE, "n")], [lambda: agg(c, REG_MINVALUE, [{"type": "GROUP_BY", "field": "n"}])],
         settle=True)
 
     check("an indexed GROUP_BY on Integer.MIN_VALUE emits one group, as the scan does",
@@ -1917,7 +1917,7 @@ def probe_sort_ties_do_not_depend_on_the_index(c):
 
     def _page():
         return [d.get("_id") for d in (agg(c, REG_TIES, [
-            {"type": "SORT", "fieldName": "score", "ascending": True},
+            {"type": "SORT", "field": "score", "ascending": True},
             {"type": "SKIP", "skip": 3},
             {"type": "LIMIT", "limit": 3}]).get("results") or [])]
 
@@ -1943,7 +1943,7 @@ def probe_a_custom_filter_survives_a_map_step(c):
     geo_filter = {"type": "FILTER", "operator": {"customOperatorName": "distance", "field": "where",
                                                  "value": REG_CUSTOM_WHERE, "comparator": "SMALLER_THAN",
                                                  "distance": 1000}}
-    passthrough_map = {"type": "MAP", "operators": [{"fieldName": "absent"}]}
+    passthrough_map = {"type": "MAP", "operators": [{"field": "absent"}]}
 
     for label, step in (("datetime EQUALS", when_filter), ("geo distance", geo_filter)):
         direct = agg_ids(c, REG_CUSTOM, [step])
@@ -1969,8 +1969,8 @@ def probe_a_conjunction_after_a_row_reshaping_step(c):
             {"fieldOperatorType": "EQUALS", "field": "category", "value": "books"},
             {"fieldOperatorType": "NOT_EQUALS", "field": "category", "value": "music"}]}}
 
-    for reshaper, label in (({"type": "DISTINCT", "fieldName": "category"}, "DISTINCT"),
-                            ({"type": "GROUP_BY", "fieldName": "category"}, "GROUP_BY")):
+    for reshaper, label in (({"type": "DISTINCT", "field": "category"}, "DISTINCT"),
+                            ({"type": "GROUP_BY", "field": "category"}, "GROUP_BY")):
         for kind in ("AND", "XOR", "NAND", "NOR", "OR"):
             r = agg(c, REG_NOID, [reshaper, conjunction(kind)])
             check(f"a {kind} conjunction after {label} answers instead of erroring",
@@ -1996,7 +1996,7 @@ def probe_a_sorted_conjunction_keeps_its_order(c):
             {"fieldOperatorType": "EQUALS", "field": "role", "value": "admin"},
             {"fieldOperatorType": "EQUALS", "field": "active", "value": "yes"}]}}
 
-    sort = {"type": "SORT", "fieldName": "score", "ascending": True}
+    sort = {"type": "SORT", "field": "score", "ascending": True}
     limit = {"type": "LIMIT", "limit": 3}
     for indexed in (False, True):
         if indexed:
@@ -2014,7 +2014,7 @@ def probe_a_conjunction_keeps_equal_rows_without_an_id(c):
     for doc_id, extra in (("d1", "a"), ("d2", "b"), ("d3", "c")):
         save_doc(c, REG_NOID_DUP, {"_id": doc_id, "category": "books", "extra": extra})
     wait_for_background()
-    reshape = {"type": "MAP", "operators": [{"fieldName": "_id"}, {"fieldName": "extra"}]}
+    reshape = {"type": "MAP", "operators": [{"field": "_id"}, {"field": "extra"}]}
     books = {"fieldOperatorType": "EQUALS", "field": "category", "value": "books"}
     plain_count = agg_count(c, REG_NOID_DUP, [reshape, {"type": "FILTER", "operator": books}])
     for kind in ("AND", "OR"):
@@ -2075,7 +2075,7 @@ def probe_a_field_operator_without_a_value_is_refused(c):
     for indexed in (False, True):
         if indexed:
             c.send({"type": "CREATE_INDEX", "project": PROJECT, "collection": REG_VALUELESS,
-                    "fieldName": "name"})
+                    "field": "name"})
             wait_for_background()
         label = "indexed" if indexed else "unindexed"
         for operator_type in ("EQUALS", "NOT_EQUALS", "CONTAINS", "GREATER_THAN", "SMALLER_THAN_EQUALS"):
@@ -2104,12 +2104,12 @@ def probe_a_trailing_dot_cannot_alias_the_primary_key(c):
     for alias in ("_id.", "_id.."):
         check_code(f"a CREATE_INDEX on '{alias}' is refused",
                    c.send({"type": "CREATE_INDEX", "project": PROJECT, "collection": REG_VALUELESS,
-                           "fieldName": alias}), "ERROR", "400-1")
+                           "field": alias}), "ERROR", "400-1")
 
 
 def cast_steps(field, to_type):
     return [{"type": "MAP", "operators": [
-        {"fieldName": field, "operator": {"type": "CAST", "fieldName": "raw", "toType": to_type}}]}]
+        {"field": field, "operator": {"type": "CAST", "field": "raw", "toType": to_type}}]}]
 
 
 CAST_CASES = {
@@ -2143,7 +2143,7 @@ def probe_cast_to_boolean_answers_null_for_an_unparseable_string(c):
 
 
 AVG_FOLD_STEPS = [{"type": "MAP", "operators": [
-    {"fieldName": "derived", "operator": {"type": "AVG", "operands": ["price"]}}]}]
+    {"field": "derived", "operator": {"type": "AVG", "operands": ["price"]}}]}]
 
 
 def probe_a_map_null_result_is_a_real_json_null(c):
@@ -2157,7 +2157,7 @@ def probe_a_map_null_result_is_a_real_json_null(c):
           "derived" in rows.get("unpriced", {}) and rows.get("unpriced", {}).get("derived") is None,
           detail=f"got {rows.get('unpriced')!r}")
 
-    ordered = agg(c, REG_NULLFOLD, AVG_FOLD_STEPS + [{"type": "SORT", "fieldName": "derived", "ascending": True}])
+    ordered = agg(c, REG_NULLFOLD, AVG_FOLD_STEPS + [{"type": "SORT", "field": "derived", "ascending": True}])
     check("a SORT after that MAP is not a server error", ordered.get("status") == "OK",
           detail=f"got {ordered.get('status')!r} {ordered.get('message')!r}")
 
@@ -2176,7 +2176,7 @@ def probe_indexing_a_field_written_as_null_is_consistent(c):
 
     before = filter_ids(c, REG_NULLFOLD, "price", 10)
     created = c.send({"type": "CREATE_INDEX", "project": PROJECT, "collection": REG_NULLFOLD,
-                      "fieldName": "price"})
+                      "field": "price"})
     check("an index builds over a collection holding a null value", created.get("status") == "OK",
           detail=f"got {created.get('status')!r} {created.get('message')!r}")
     wait_for_background()
@@ -2266,7 +2266,7 @@ def limits_suite(c):
     section("Request limits on custom literals, filter operands and MAP results")
     over = "#vector(" + ",".join(["0.5"] * 16385) + ")"
     refused = c.send({"type": "SAVE", "project": PROJECT, "collection": COLL,
-                      "object": {"_id": "vec-over", "embedding": over}})
+                      "document": {"_id": "vec-over", "embedding": over}})
     check("A vector past maxVectorDimensions is not a valid command",
           refused.get("status") == "ERROR" and refused.get("message") == "The request is not valid"
           and refused.get("errorCode") == "400-43",
@@ -2281,8 +2281,8 @@ def limits_suite(c):
                  agg(c, COLL, [{"type": "FILTER", "operator": {"fieldOperatorType": "IN", "field": "category",
                                                                "value": list(range(10000))}}, {"type": "COUNT"}]),
                  "OK")
-    operators = [{"fieldName": "g0", "operator": {"type": "CONCAT", "operands": ["-AAAAAAAA", "-AAAAAAAA"]}}]
-    operators += [{"fieldName": f"g{i}", "operator": {"type": "CONCAT", "operands": [f"g{i - 1}", f"g{i - 1}"]}}
+    operators = [{"field": "g0", "operator": {"type": "CONCAT", "operands": ["-AAAAAAAA", "-AAAAAAAA"]}}]
+    operators += [{"field": f"g{i}", "operator": {"type": "CONCAT", "operands": [f"g{i - 1}", f"g{i - 1}"]}}
                   for i in range(1, 31)]
     check_code("A doubling CONCAT chain stops at the maximum entry size -> 400-28",
                agg(c, COLL, [{"type": "LIMIT", "limit": 1}, {"type": "MAP", "operators": operators}]),
@@ -2297,7 +2297,7 @@ def limits_suite(c):
         {"fieldOperatorType": "EQUALS", "field": "category", "value": i} for i in range(10001)]}
     check_code("An AND with more than maxFilterOperands operands -> 400-27",
                agg(c, COLL, [{"type": "FILTER", "operator": wide_and}]), "ERROR", "400-27")
-    copies = [{"fieldName": f"p{i}", "operator": {"type": "CONCAT", "operands": ["payload"]}}
+    copies = [{"field": f"p{i}", "operator": {"type": "CONCAT", "operands": ["payload"]}}
               for i in range(MAX_ENTRY_BYTES // PAYLOAD_BYTES + 1)]
     check_code("A MAP whose CONCATs add more than maxDocumentSize to one document -> 400-28",
                agg(c, COLL, [{"type": "LIMIT", "limit": 1}, {"type": "MAP", "operators": copies}]), "ERROR", "400-28")
@@ -2307,7 +2307,7 @@ def limits_suite(c):
     join_cap_suite(c)
     check_status("A geo point written with a trailing comma is accepted",
                  c.send({"type": "SAVE", "project": PROJECT, "collection": COLL,
-                         "object": {"_id": "geo-trailing", "location": "#geo(40.0,-74.0,)"}}), "OK")
+                         "document": {"_id": "geo-trailing", "location": "#geo(40.0,-74.0,)"}}), "OK")
     check_status("and stays readable", c.send({"type": "FIND_BY_ID", "project": PROJECT, "collection": COLL,
                                                "_id": "geo-trailing"}), "OK")
     c.send({"type": "DELETE", "project": PROJECT, "collection": COLL, "_id": "geo-trailing"})
@@ -2324,14 +2324,14 @@ def join_cap_suite(c):
     shared = [{"_id": f"jc{i}", "key": "k", "pad": rand_payload(400)} for i in range(3000)]
     check_status("load 3000 documents sharing one join key",
                  c.send({"type": "BULK_SAVE", "project": PROJECT, "collection": JOIN_CAP_COLL,
-                         "objects": shared}),
+                         "documents": shared}),
                  "OK")
     join = [{"type": "LIMIT", "limit": 1}, {"type": "JOIN", "joinCollection": JOIN_CAP_COLL, "localField": "key",
                                              "remoteField": "key", "asField": "matched"}]
     check_code("the scanned JOIN is refused -> 400-28", agg(c, JOIN_CAP_COLL, join), "ERROR", "400-28")
     check_status("index the join key",
                  c.send({"type": "CREATE_INDEX", "project": PROJECT, "collection": JOIN_CAP_COLL,
-                         "fieldName": "key"}), "OK")
+                         "field": "key"}), "OK")
     check_code("the indexed JOIN is refused the same way -> 400-28", agg(c, JOIN_CAP_COLL, join), "ERROR", "400-28")
     counted = agg(c, JOIN_CAP_COLL, [bu.filter_step("key", "EQUALS", "k"), join[1], {"type": "COUNT"}])
     check_code("[FILTER indexed, JOIN, COUNT] is refused rather than counted from the index", counted,
@@ -2511,9 +2511,9 @@ def test_set_and_unset_keep_every_index_equal_to_the_scan(c):
     for field in ("n", "deep.v", "kind,n"):
         build_index(c, REG_FIELD_CHANGES, field)
     changes = ((bu.filter_step("n", "SMALLER_THAN", 100)["operator"], [bu.increment("n", 1000)], None),
-               (bu.filter_step("kind", "EQUALS", "k1")["operator"], [{"fieldName": "deep.v", "fromField": "n"}], None),
+               (bu.filter_step("kind", "EQUALS", "k1")["operator"], [{"field": "deep.v", "fromField": "n"}], None),
                (bu.filter_step("kind", "EQUALS", "k2")["operator"], None, ["deep", "n"]),
-               (bu.filter_step("n", "GREATER_THAN", 1050)["operator"], [{"fieldName": "kind", "value": "k3"}], ["deep.v"]))
+               (bu.filter_step("n", "GREATER_THAN", 1050)["operator"], [{"field": "kind", "value": "k3"}], ["deep.v"]))
     for step, (condition, entries, unset) in enumerate(changes):
         check_status(f"change {step + 1}",
                      bu.change_fields(c, PROJECT, REG_FIELD_CHANGES, condition, entries, unset), "OK")
@@ -2659,7 +2659,7 @@ def check_colliding_groups(c: Conn, coll, values, label):
     built_in = time.perf_counter() - started
     check(f"{label}: CREATE_INDEX over {len(values)} colliding values took {built_in:.2f}s, under "
           f"{COLLIDING_BUDGET_S:.0f}s", built_in < COLLIDING_BUDGET_S)
-    group_by = [{"type": "GROUP_BY", "fieldName": "k"}]
+    group_by = [{"type": "GROUP_BY", "field": "k"}]
     agg(c, coll, [{"type": "SKIP", "skip": 0}, {"type": "COUNT"}])
     if caching_disabled(c) or len(values) >= GROUP_BY_SCAN_ROWS:
         check(f"{label}: GROUP_BY over {len(values)} documents stays on the scan, cached or not",
@@ -2676,7 +2676,7 @@ def check_colliding_groups(c: Conn, coll, values, label):
           group_signature(indexed) == group_signature(agg(c, coll, forced_scan(group_by))))
     check(f"{label}: GROUP_BY answered in {elapsed:.2f}s, under {COLLIDING_BUDGET_S:.0f}s",
           elapsed < COLLIDING_BUDGET_S)
-    distinct = agg(c, coll, [{"type": "DISTINCT", "fieldName": "k"}])
+    distinct = agg(c, coll, [{"type": "DISTINCT", "field": "k"}])
     check(f"{label}: DISTINCT agrees", len(distinct.get("results") or []) == len(values),
           detail=f"rows={len(distinct.get('results') or [])}")
     c.send({"type": "DROP_COLLECTION", "project": PROJECT, "collection": coll})
@@ -2698,8 +2698,8 @@ def test_self_pair_documents_dedupe_fast(c: Conn):
     bulk_load(c, SELF_PAIRS, ({"_id": f"s{i:05d}", f"k{i}": f"k{i}", "v": {f"k{i}": f"k{i}"}} for i in range(half)))
     bulk_load(c, SELF_PAIRS, ({"_id": f"w{i:05d}", f"a{i}": f"b{i}", "v": {f"b{i}": f"a{i}"}} for i in range(half)))
     for label, steps in (("DISTINCT without a field", [{"type": "DISTINCT"}]),
-                         ("DISTINCT on an object field", [{"type": "DISTINCT", "fieldName": "v"}]),
-                         ("GROUP_BY on an object field", [{"type": "GROUP_BY", "fieldName": "v"}])):
+                         ("DISTINCT on an object field", [{"type": "DISTINCT", "field": "v"}]),
+                         ("GROUP_BY on an object field", [{"type": "GROUP_BY", "field": "v"}])):
         started = time.perf_counter()
         answer = agg(c, SELF_PAIRS, steps + [{"type": "COUNT"}])
         elapsed = time.perf_counter() - started
@@ -2725,11 +2725,11 @@ def test_materialising_steps_obey_the_deadline():
             bulk_load(c, COLL, ({"_id": f"t{i:06d}", "kind": f"k{i % 50}", "n": i} for i in range(50_000)))
             build_index(c, COLL, "kind")
             check_code("an index-built GROUP_BY is cut at the deadline",
-                       agg(c, COLL, [{"type": "GROUP_BY", "fieldName": "kind"}]), "ERROR", "408-6")
+                       agg(c, COLL, [{"type": "GROUP_BY", "field": "kind"}]), "ERROR", "408-6")
             check_code("a NOR over the whole collection is cut at the deadline",
                        agg(c, COLL, [three_leg("NOR"), {"type": "COUNT"}]), "ERROR", "408-6")
             check_code("an unbounded SORT is cut at the deadline",
-                       agg(c, COLL, [{"type": "SORT", "fieldName": "kind", "ascending": True}]), "ERROR", "408-6")
+                       agg(c, COLL, [{"type": "SORT", "field": "kind", "ascending": True}]), "ERROR", "408-6")
             c.send({"type": "DROP_PROJECT", "project": PROJECT})
     finally:
         bu.stop_server(proc, port=DEADLINE_PORT)
@@ -2774,7 +2774,7 @@ def large_entry_top_k() -> list:
     return [{"type": "FILTER", "operator": {"conjunctionType": "AND", "operators": [
         {"fieldOperatorType": "GREATER_THAN_EQUALS", "field": "ts", "value": 0},
         {"fieldOperatorType": "EQUALS", "field": "cat", "value": "x"}]}},
-            {"type": "SORT", "fieldName": "ts", "ascending": True}, {"type": "LIMIT", "limit": 20}]
+            {"type": "SORT", "field": "ts", "ascending": True}, {"type": "LIMIT", "limit": 20}]
 
 
 MANY_LEFT = "idxagg_many_left"
@@ -2824,7 +2824,7 @@ def lazy_and(*legs) -> dict:
 
 
 def lazy_sort(ascending=True) -> dict:
-    return {"type": "SORT", "fieldName": "ts", "ascending": ascending}
+    return {"type": "SORT", "field": "ts", "ascending": ascending}
 
 
 def lazy_ids(c, steps) -> list:
@@ -2847,7 +2847,7 @@ def test_filter_map_limit_reads_one_chunk(c):
     section("A source FILTER followed by row-wise steps and a LIMIT fetches one chunk of its candidates")
     category = bu.filter_step("cat", "EQUALS", "c3")
     matches = set(agg_ids(c, LAZY, forced_scan([category])))
-    twice = {"type": "MAP", "operators": [{"fieldName": "twice", "operator": {"type": "MULTIPLY",
+    twice = {"type": "MAP", "operators": [{"field": "twice", "operator": {"type": "MULTIPLY",
                                                                               "operands": ["ts", 2]}}]}
     both = lazy_and(lazy_eq("cat", "c3"), lazy_eq("region", "r2"))
     both_matches = set(agg_ids(c, LAZY, forced_scan([both])))
@@ -2994,9 +2994,9 @@ GROUP_SHAPES = "idxagg_group_shapes"
 GROUP_SHAPES_DOCS = 3000
 GROUP_SHAPES_KINDS = (1, "1", True, None, 1.5, "A", "a", [1, 2], [2, 1], {"x": 1}, False, "#geo(1.0,2.0)")
 SIZE_THEN_REMOVE = {"type": "MAP", "operators": [
-    {"fieldName": "size", "operator": {"type": "SIZE", "operand": "group"}}, {"fieldName": "group"}]}
-SIZE_ONLY = {"type": "MAP", "operators": [{"fieldName": "size", "operator": {"type": "SIZE", "operand": "group"}}]}
-REMOVE_GROUP = {"type": "MAP", "operators": [{"fieldName": "group"}]}
+    {"field": "size", "operator": {"type": "SIZE", "operand": "group"}}, {"field": "group"}]}
+SIZE_ONLY = {"type": "MAP", "operators": [{"field": "size", "operator": {"type": "SIZE", "operand": "group"}}]}
+REMOVE_GROUP = {"type": "MAP", "operators": [{"field": "group"}]}
 
 
 def shape_doc(i: int) -> dict:
@@ -3013,8 +3013,8 @@ def canonical_rows(r) -> list:
 
 
 def check_group_count(c, field, label):
-    steps = [{"type": "GROUP_BY", "fieldName": field}, {"type": "COUNT"}]
-    groups = len(agg(c, GROUP_SHAPES, [{"type": "GROUP_BY", "fieldName": field}]).get("results") or [])
+    steps = [{"type": "GROUP_BY", "field": field}, {"type": "COUNT"}]
+    groups = len(agg(c, GROUP_SHAPES, [{"type": "GROUP_BY", "field": field}]).get("results") or [])
     scan_time, index_time, resp = timed_scan_and_index(c, GROUP_SHAPES, steps, forced_scan(steps))
     check(f"{label}: [GROUP_BY {field}, COUNT] counts the {groups} groups the GROUP_BY emits "
           f"(index {index_time * 1000:.2f} ms, scan {scan_time * 1000:.2f} ms)",
@@ -3023,7 +3023,7 @@ def check_group_count(c, field, label):
 
 
 def check_sized_groups(c, field, label):
-    group = {"type": "GROUP_BY", "fieldName": field}
+    group = {"type": "GROUP_BY", "field": field}
     sized = agg(c, GROUP_SHAPES, [group, SIZE_THEN_REMOVE])
     check_status(f"{label}: GROUP_BY {field} + MAP(SIZE, REMOVE) (OK)", sized, "OK")
     check(f"{label}: GROUP_BY {field} + MAP(SIZE, REMOVE) answers what the sorted two-MAP spelling answers",
@@ -3046,15 +3046,15 @@ def test_group_by_and_distinct_shapes(c):
     check_group_count(c, "cat", "an indexed key")
     if not caching_disabled(c):
         check("[GROUP_BY cat, COUNT] uses the index",
-              index_used(c, GROUP_SHAPES, [{"type": "GROUP_BY", "fieldName": "cat"}, {"type": "COUNT"}]))
+              index_used(c, GROUP_SHAPES, [{"type": "GROUP_BY", "field": "cat"}, {"type": "COUNT"}]))
     check_group_count(c, "sparse", "a key that is null or missing")
     check_group_count(c, "plain", "an unindexed key of mixed kinds")
     for field, label in (("cat", "an indexed key"), ("sparse", "a key that is null or missing"),
                          ("plain", "an unindexed key of mixed kinds")):
         check_sized_groups(c, field, label)
-    distinct = [{"type": "DISTINCT", "fieldName": "plain"}]
+    distinct = [{"type": "DISTINCT", "field": "plain"}]
     scan_time, _, rows = timed_scan_and_index(c, GROUP_SHAPES, distinct, distinct)
-    regrouped = agg(c, GROUP_SHAPES, [{"type": "GROUP_BY", "fieldName": "plain"}, REMOVE_GROUP])
+    regrouped = agg(c, GROUP_SHAPES, [{"type": "GROUP_BY", "field": "plain"}, REMOVE_GROUP])
     check(f"an unindexed DISTINCT of mixed kinds answers one row per value ({scan_time * 1000:.2f} ms)",
           len(rows.get("results") or []) == len(GROUP_SHAPES_KINDS)
           and canonical_rows(rows) == canonical_rows(regrouped),

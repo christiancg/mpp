@@ -1,3 +1,3 @@
 # ResourceKind
 
-What a resource holds: a `config` value, a sealed `secret` or a running `service`.
+What a resource holds: a `CONFIG` value, a sealed `SECRET` or a running `SERVICE`.

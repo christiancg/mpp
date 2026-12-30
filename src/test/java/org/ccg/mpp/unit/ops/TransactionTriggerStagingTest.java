@@ -78,7 +78,7 @@ public class TransactionTriggerStagingTest {
         final var object = new JsonObject();
         object.addProperty("_id", DOC_ID);
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObject(object);
+        request.setDocument(object);
         request.set_id(DOC_ID);
         assertEquals(OperationStatus.OK, TransactionOperationHelper
                 .bufferSave(request, clientTracker.getActiveTransaction(clientId)).getStatus());

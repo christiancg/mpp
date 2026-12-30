@@ -69,7 +69,7 @@ public class Tx2pcLogTest {
             final var document = new JsonObject();
             document.add(Globals.PK_FIELD, new JsonString(id));
             final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-            request.setObject(document);
+            request.setDocument(document);
             request.set_id(id);
             TransactionOperationHelper.bufferSave(request, transaction);
         }

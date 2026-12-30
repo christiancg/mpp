@@ -69,7 +69,7 @@ public class QuotaEnforcementTest {
     private static SaveRequest save(String id) {
         final var request = new SaveRequest(PROJECT, COLL);
         request.set_id(id);
-        request.setObject(document(id));
+        request.setDocument(document(id));
         return request;
     }
 
@@ -85,7 +85,7 @@ public class QuotaEnforcementTest {
         for (final var id : ids) {
             objects.add(document(id));
         }
-        request.setObjects(objects);
+        request.setDocuments(objects);
         return request;
     }
 

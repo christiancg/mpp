@@ -40,7 +40,7 @@ public class FieldChangeTest {
     }
 
     private static String entry(String field, String operator) {
-        return "{'fieldName':'" + field + "','operator':" + operator + "}";
+        return "{'field':'" + field + "','operator':" + operator + "}";
     }
 
     private static double computed(String operator) {
@@ -57,8 +57,8 @@ public class FieldChangeTest {
 
     @Test
     public void test_literals_are_added_and_replaced() {
-        final var changed = set("{'fieldName':'n','value':1},{'fieldName':'new','value':{'a':[1]}},"
-                + "{'fieldName':'text','value':null}");
+        final var changed = set(
+                "{'field':'n','value':1},{'field':'new','value':{'a':[1]}}," + "{'field':'text','value':null}");
 
         assertEquals(document("{'_id':'p','n':1,'m':4,'neg':-3,'text':null,'flag':true,'none':null,'list':[1,2,3],"
                 + "'deep':{'n':5,'keep':'k'},'big':'9007199254740993','new':{'a':[1]}}"), changed);
@@ -66,8 +66,8 @@ public class FieldChangeTest {
 
     @Test
     public void test_nested_paths_keep_their_siblings_and_create_their_parents() {
-        final var changed = set("{'fieldName':'deep.n','value':6},{'fieldName':'x.y.z','value':1},"
-                + "{'fieldName':'none.a','value':2}");
+        final var changed = set(
+                "{'field':'deep.n','value':6},{'field':'x.y.z','value':1}," + "{'field':'none.a','value':2}");
 
         assertEquals(document("{'n':6,'keep':'k'}"), changed.get("deep"));
         assertEquals(document("{'y':{'z':1}}"), changed.get("x"));
@@ -84,7 +84,7 @@ public class FieldChangeTest {
     @Test
     public void test_every_expression_reads_the_document_as_it_was() {
         final var changed = applied("{'_id':'p','a':1,'b':2}",
-                "'set':[{'fieldName':'a','fromField':'b'}," + "{'fieldName':'b','fromField':'a'},"
+                "'set':[{'field':'a','fromField':'b'}," + "{'field':'b','fromField':'a'},"
                         + entry("sum", "{'type':'SUM','operands':['a','b','c']}") + "],'unset':['c']");
 
         assertEquals(document("{'_id':'p','a':2,'b':1,'sum':3}"), changed);
@@ -94,7 +94,7 @@ public class FieldChangeTest {
     public void test_a_copied_object_is_detached_from_the_stored_one() {
         final var stored = document(STORED);
         try (var context = PipelineContext.fromConfiguration(null)) {
-            final var changed = DocumentChange.of(request("'_id':'p','set':[{'fieldName':'copy','fromField':'deep'}]"))
+            final var changed = DocumentChange.of(request("'_id':'p','set':[{'field':'copy','fromField':'deep'}]"))
                     .apply(stored, context);
 
             assertEquals(stored.get("deep"), changed.get("copy"));
@@ -140,8 +140,8 @@ public class FieldChangeTest {
         assertEquals(3, computed("{'type':'SIZE','operand':'list'}"));
         assertEquals("hi!",
                 set(entry("out", "{'type':'CONCAT','operands':['text','-!']}")).get("out").asJsonString().getValue());
-        assertEquals("10", set(entry("out", "{'type':'CAST','fieldName':'n','toType':'STRING'}")).get("out")
-                .asJsonString().getValue());
+        assertEquals("10", set(entry("out", "{'type':'CAST','field':'n','toType':'STRING'}")).get("out").asJsonString()
+                .getValue());
         assertTrue(set(entry("out", "{'type':'SIZE','operand':'n'}")).get("out").isJsonNull());
     }
 
@@ -195,15 +195,15 @@ public class FieldChangeTest {
     @Test
     public void test_copying_a_missing_field_is_refused_and_a_null_one_is_copied() {
         assertEquals("p, can't set out: the document has no field missing",
-                refusal("'set':[{'fieldName':'out','fromField':'missing'}]"));
-        assertTrue(set("{'fieldName':'out','fromField':'none'}").get("out").isJsonNull());
+                refusal("'set':[{'field':'out','fromField':'missing'}]"));
+        assertTrue(set("{'field':'out','fromField':'none'}").get("out").isJsonNull());
     }
 
     @ParameterizedTest
     @CsvSource({"n.a,n", "text.a,text", "list.0,list", "deep.n.a.b,deep.n", "flag.x,flag"})
     public void test_setting_under_a_value_that_is_not_an_object_is_refused(String target, String parent) {
         assertEquals("p, can't set " + target + ": " + parent + " is not an object",
-                refusal("'set':[{'fieldName':'" + target + "','value':1}]"));
+                refusal("'set':[{'field':'" + target + "','value':1}]"));
     }
 
     @Test
@@ -211,7 +211,7 @@ public class FieldChangeTest {
         final var path = String.join(".", Collections.nCopies(Globals.MAX_REQUEST_NESTING_DEPTH, "s"));
 
         assertEquals("p, the result nests deeper than " + Globals.MAX_REQUEST_NESTING_DEPTH + " levels",
-                refusal("'set':[{'fieldName':'" + path + "','fromField':'deep'}]"));
+                refusal("'set':[{'field':'" + path + "','fromField':'deep'}]"));
     }
 
     @Test
@@ -227,8 +227,8 @@ public class FieldChangeTest {
 
     @Test
     public void test_a_conditional_object_still_merges_top_level_fields() {
-        final var request = request(
-                "'condition':{'fieldOperatorType':'EQUALS','field':'n','value':10}," + "'object':{'deep':{'fresh':1}}");
+        final var request = request("'condition':{'fieldOperatorType':'EQUALS','field':'n','value':10},"
+                + "'document':{'deep':{'fresh':1}}");
         try (var context = PipelineContext.fromConfiguration(null)) {
             final var changed = DocumentChange.of(request).apply(document(STORED), context);
 

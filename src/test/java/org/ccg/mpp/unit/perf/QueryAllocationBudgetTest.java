@@ -37,10 +37,10 @@ public class QueryAllocationBudgetTest {
             {"type":"SKIP","skip":9000},{"type":"LIMIT","limit":100}]}""";
     private static final String GROUP_MAP_REMOVE = """
             {"type":"AGGREGATE","project":"%s","collection":"%s","pipeline":[
-            {"type":"GROUP_BY","fieldName":"cat"},
+            {"type":"GROUP_BY","field":"cat"},
             {"type":"MAP","operators":[
-            {"fieldName":"size","operator":{"type":"SIZE","operand":"group"}},
-            {"fieldName":"group"}]}]}""";
+            {"field":"size","operator":{"type":"SIZE","operand":"group"}},
+            {"field":"group"}]}]}""";
     private static final String WARM = """
             {"type":"AGGREGATE","project":"%s","collection":"%s","pipeline":[
             {"type":"SKIP","skip":0}]}""";
@@ -63,7 +63,7 @@ public class QueryAllocationBudgetTest {
                 objects.add(document(i));
             }
             final var request = new BulkSaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-            request.setObjects(objects);
+            request.setDocuments(objects);
             locks.lock(TestGlobals.PROJECT, TestGlobals.COLL);
             try {
                 SaveOperationHelper.executeBulkSave(request);

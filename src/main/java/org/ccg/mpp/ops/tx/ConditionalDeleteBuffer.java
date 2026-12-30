@@ -46,7 +46,7 @@ public final class ConditionalDeleteBuffer {
                 return new OperationResponse(OperationType.DELETE, limit.getErrorCode());
             }
             if (matches.size() > configuration.intValue(ConfigKey.DELETE_MAX_MATCHES)) {
-                return new OperationResponse(OperationType.DELETE, ErrorCode.DELETE_MATCHES_TOO_MANY);
+                return new OperationResponse(OperationType.DELETE, ErrorCode.TOO_MANY_DELETE_MATCHES);
             }
             final var collId = Cache.getCollectionIdentifier(projectName, collName);
             final var prepared = new ArrayList<PreparedDelete>(matches.size());

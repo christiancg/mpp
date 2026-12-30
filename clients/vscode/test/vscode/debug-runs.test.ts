@@ -60,7 +60,7 @@ async function everyKindOfRun(): Promise<void> {
     assert.deepEqual(await http, { id: "o9" });
     await orders
         .triggers()
-        .save({ name: "beforeTrigger", procedureName: "guard", events: ["CREATED"], timing: "before" });
+        .save({ name: "beforeTrigger", procedureName: "guard", events: ["CREATED"], timing: "BEFORE" });
     mark = world.log.mark();
     const saved = orders.save({ _id: "h1", qty: 2 });
     await resumeNext(mark);
@@ -92,7 +92,7 @@ async function warnsOnlyWhileLocksAreHeld(): Promise<void> {
     try {
         await orders
             .triggers()
-            .save({ name: "lockTrigger", procedureName: "guard", events: ["CREATED"], timing: "before" });
+            .save({ name: "lockTrigger", procedureName: "guard", events: ["CREATED"], timing: "BEFORE" });
         vscode.debug.addBreakpoints([world.at("guard", 2)]);
         await sleep(400);
         let mark = world.log.mark();

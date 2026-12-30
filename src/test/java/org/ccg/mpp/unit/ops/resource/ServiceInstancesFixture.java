@@ -93,7 +93,7 @@ abstract class ServiceInstancesFixture {
     }
 
     static void save(String name, String source, String optionsJson, String definer) {
-        final var request = new SaveResourceRequest(PROJECT, name, "service");
+        final var request = new SaveResourceRequest(PROJECT, name, "SERVICE");
         request.setSource(source);
         if (optionsJson != null) {
             request.setOptions(eJson.fromJson(optionsJson, JsonObject.class));

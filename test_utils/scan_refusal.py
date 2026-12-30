@@ -26,7 +26,7 @@ def load(c: Conn, documents: int) -> bool:
     check_status(f"create {SCAN_COLL} for {documents} documents", send(c, {"type": "CREATE_COLLECTION"}), "OK")
     for start in range(0, documents, BULK):
         objects = [{"_id": f"s{i:06d}", "k": i, "pad": "q" * 100} for i in range(start, min(documents, start + BULK))]
-        r = send(c, {"type": "BULK_SAVE", "objects": objects})
+        r = send(c, {"type": "BULK_SAVE", "documents": objects})
         if r.get("status") != "OK":
             return check_status(f"BULK_SAVE into {SCAN_COLL}", r, "OK")
     return True

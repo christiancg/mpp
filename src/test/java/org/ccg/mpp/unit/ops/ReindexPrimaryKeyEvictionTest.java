@@ -64,7 +64,7 @@ public class ReindexPrimaryKeyEvictionTest {
         object.addProperty("_id", id);
         object.addProperty(TAG, "tag-" + id);
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObject(object);
+        request.setDocument(object);
         assertEquals(OperationStatus.OK, processor.processMessage(request).getStatus());
     }
 

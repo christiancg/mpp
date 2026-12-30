@@ -251,8 +251,8 @@ class ScriptRequestEncoder:
         return request("LIST_TRANSACTIONS")
 
     @staticmethod
-    def resolve_transaction(dtx_id: str, decision: TransactionDecision) -> JsonObject:
-        return {**request("RESOLVE_TRANSACTION"), "dtxId": dtx_id, "decision": str(decision)}
+    def resolve_transaction(transaction_id: str, decision: TransactionDecision) -> JsonObject:
+        return {**request("RESOLVE_TRANSACTION"), "transactionId": transaction_id, "decision": str(decision)}
 
     @staticmethod
     def create_user(username: str, password: str, granted: Permissions | None) -> JsonObject:

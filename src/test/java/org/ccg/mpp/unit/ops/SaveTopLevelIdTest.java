@@ -38,7 +38,7 @@ public class SaveTopLevelIdTest {
         final var object = new JsonObject();
         object.addProperty("name", name);
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObject(object);
+        request.setDocument(object);
         request.set_id(id);
         return request;
     }
@@ -48,7 +48,7 @@ public class SaveTopLevelIdTest {
         object.addProperty("_id", id);
         object.addProperty("name", name);
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObject(object);
+        request.setDocument(object);
         request.set_id(id);
         processor.processMessage(request);
     }
@@ -68,8 +68,8 @@ public class SaveTopLevelIdTest {
 
         final var found = findById("doc1");
         assertEquals(OperationStatus.OK, found.getStatus());
-        assertNotNull(found.getObject());
-        assertEquals("beta", found.getObject().get("name").asJsonString().getValue());
+        assertNotNull(found.getDocument());
+        assertEquals("beta", found.getDocument().get("name").asJsonString().getValue());
     }
 
     @Test
@@ -99,7 +99,7 @@ public class SaveTopLevelIdTest {
         object.addProperty("_id", "inside");
         object.addProperty("name", "x");
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObject(object);
+        request.setDocument(object);
         request.set_id("outside");
 
         final var response = processor.processMessage(request);
@@ -112,7 +112,7 @@ public class SaveTopLevelIdTest {
         object.addProperty("_id", "only-in-object");
         object.addProperty("name", "first");
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObject(object);
+        request.setDocument(object);
         processor.processMessage(request);
 
         assertEquals(OperationStatus.OK, findById("only-in-object").getStatus());

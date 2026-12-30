@@ -14,13 +14,13 @@ class TriggerEvent(StrEnum):
 
 
 class TriggerTiming(StrEnum):
-    AFTER = "after"
-    BEFORE = "before"
+    AFTER = "AFTER"
+    BEFORE = "BEFORE"
 
 
 class TriggerMode(StrEnum):
-    DOCUMENT = "document"
-    BATCH = "batch"
+    DOCUMENT = "DOCUMENT"
+    BATCH = "BATCH"
 
 
 class EntrypointMethod(StrEnum):

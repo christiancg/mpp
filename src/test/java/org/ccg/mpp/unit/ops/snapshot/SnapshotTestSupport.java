@@ -79,7 +79,7 @@ final class SnapshotTestSupport {
     }
 
     void save(String id, Object value) {
-        ok("{\"type\":\"SAVE\",\"project\":\"" + PROJECT + "\",\"collection\":\"" + COLL + "\",\"object\":{\""
+        ok("{\"type\":\"SAVE\",\"project\":\"" + PROJECT + "\",\"collection\":\"" + COLL + "\",\"document\":{\""
                 + Globals.PK_FIELD + "\":\"" + id + "\",\"v\":" + eJson.toJson(value) + "}}");
     }
 
@@ -98,7 +98,7 @@ final class SnapshotTestSupport {
         return send(clientId,
                 "{\"type\":\"READ_SNAPSHOT\",\"project\":\"" + PROJECT + "\",\"collection\":\"" + coll
                         + "\",\"snapshotId\":\"" + snapshotId + "\""
-                        + (afterId == null ? "" : ",\"afterId\":\"" + afterId + "\"") + ",\"limit\":" + limit + "}");
+                        + (afterId == null ? "" : ",\"after\":\"" + afterId + "\"") + ",\"limit\":" + limit + "}");
     }
 
     ReadSnapshotResponse page(String snapshotId, String coll, String afterId, int limit) {
@@ -116,7 +116,7 @@ final class SnapshotTestSupport {
             if (page.isDone()) {
                 return documents;
             }
-            afterId = page.getLastId();
+            afterId = page.getNext();
         }
     }
 

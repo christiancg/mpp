@@ -78,7 +78,7 @@ export class CollectionOps<T, R> implements QueryTarget<R> {
     async findById(id: string, dirtyRead: boolean): Promise<R | undefined> {
         const request = this.context.encoder.findById(this.project, this.collection, documentId(id), dirtyRead);
         return emptyOn(ErrorCode.DOCUMENT_NOT_FOUND, undefined, async () => {
-            const found = document(await this.context.channel.send("FIND_BY_ID", request), "object");
+            const found = document(await this.context.channel.send("FIND_BY_ID", request), "document");
             return found === undefined ? undefined : this.codec.decode(found);
         });
     }

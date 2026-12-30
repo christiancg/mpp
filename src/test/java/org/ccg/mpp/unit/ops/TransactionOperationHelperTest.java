@@ -69,21 +69,23 @@ public class TransactionOperationHelperTest {
         return holder;
     }
 
+    private void startWithBufferedSave(UUID clientId, String collection, String id) {
+        TransactionOperationHelper.start(clientId);
+        final var request = new SaveRequest(TestGlobals.PROJECT, collection);
+        final var document = new JsonObject();
+        document.add("_id", new JsonString(id));
+        request.setDocument(document);
+        request.set_id(id);
+        TransactionOperationHelper.bufferSave(request, clientTracker.getActiveTransaction(clientId));
+    }
+
     @Test
     public void test_held_locks_survive_a_failed_cross_thread_release() throws Exception {
         final var coll = "cross_thread_coll";
         processor.processMessage(new org.ccg.mpp.ops.req.CreateCollectionRequest(TestGlobals.PROJECT, coll));
         final var clientId = clientTracker.registerForwardedClient("cross");
         TestUtils.ensureAdminUser(clientTracker.getAuthenticatedUsername(clientId));
-        final var holder = new Thread(() -> {
-            TransactionOperationHelper.start(clientId);
-            final var request = new SaveRequest(TestGlobals.PROJECT, coll);
-            final var object = new JsonObject();
-            object.add("_id", new JsonString("stranded"));
-            request.setObject(object);
-            request.set_id("stranded");
-            TransactionOperationHelper.bufferSave(request, clientTracker.getActiveTransaction(clientId));
-        });
+        final var holder = new Thread(() -> startWithBufferedSave(clientId, coll, "stranded"));
         holder.start();
         holder.join(5000);
         final var transaction = clientTracker.getActiveTransaction(clientId);
@@ -99,13 +101,7 @@ public class TransactionOperationHelperTest {
     public void test_a_commit_keeps_the_transaction_registered_while_a_lock_is_still_held() {
         final var clientId = clientTracker.registerForwardedClient("unreleasable");
         TestUtils.ensureAdminUser(clientTracker.getAuthenticatedUsername(clientId));
-        TransactionOperationHelper.start(clientId);
-        final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        final var object = new JsonObject();
-        object.add("_id", new JsonString("commit-stranded"));
-        request.setObject(object);
-        request.set_id("commit-stranded");
-        TransactionOperationHelper.bufferSave(request, clientTracker.getActiveTransaction(clientId));
+        startWithBufferedSave(clientId, TestGlobals.COLL, "commit-stranded");
         final var transaction = clientTracker.getActiveTransaction(clientId);
         final var notHeldHere = TestGlobals.PROJECT + "|never_locked_coll";
         transaction.getHeldLocks().add(notHeldHere);
@@ -149,7 +145,7 @@ public class TransactionOperationHelperTest {
         final var req = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         final var obj = new JsonObject();
         obj.add("_id", new JsonString(id));
-        req.setObject(obj);
+        req.setDocument(obj);
         req.set_id(id);
         return req;
     }
@@ -337,7 +333,7 @@ public class TransactionOperationHelperTest {
         final var obj = new JsonObject();
         obj.add("_id", new JsonString("txn-bulk-err"));
         objects.add(obj);
-        bulk.setObjects(objects);
+        bulk.setDocuments(objects);
         try (var mocked = mockStatic(TransactionWrites.class, CALLS_REAL_METHODS)) {
             mocked.when(() -> TransactionWrites.isVisible(any(), any(), any(), any()))
                     .thenThrow(new RuntimeException("boom"));

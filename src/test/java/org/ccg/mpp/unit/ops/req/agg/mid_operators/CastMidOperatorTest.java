@@ -25,7 +25,7 @@ public class CastMidOperatorTest {
 
         CastMidOperator operator = new CastMidOperator(null, toType);
 
-        assertNull(operator.getFieldName());
+        assertNull(operator.getField());
         assertEquals(toType, operator.getToType());
     }
 
@@ -36,13 +36,13 @@ public class CastMidOperatorTest {
 
         CastMidOperator operator = new CastMidOperator(fieldName, toType);
 
-        assertEquals("testField", operator.getFieldName());
+        assertEquals("testField", operator.getField());
         assertEquals(CastToType.STRING, operator.getToType());
 
-        operator.setFieldName("newField");
+        operator.setField("newField");
         operator.setToType(CastToType.NUMBER);
 
-        assertEquals("newField", operator.getFieldName());
+        assertEquals("newField", operator.getField());
         assertEquals(CastToType.NUMBER, operator.getToType());
     }
 }

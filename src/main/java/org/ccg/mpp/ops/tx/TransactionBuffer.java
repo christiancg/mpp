@@ -70,7 +70,7 @@ public final class TransactionBuffer {
             if (schemaError != null) {
                 return schemaError;
             }
-            final var object = request.getObject();
+            final var object = request.getDocument();
             final var id = TransactionWrites.ensureId(object, request.get_id());
             final var collId = Cache.getCollectionIdentifier(projectName, collName);
             final var insert = !TransactionWrites.isVisible(transaction, collId,
@@ -120,7 +120,7 @@ public final class TransactionBuffer {
             Runnable onLockTimeout) {
         final var projectName = request.getProjectName();
         final var collName = request.getCollectionName();
-        final var ops = request.getObjects().size();
+        final var ops = request.getDocuments().size();
         return OperationResponse.respondOrError(OperationType.BULK_SAVE, ErrorCode.ERROR_TRANSACTION, () -> {
             final var lockResult = lockedRefusal(transaction, OperationType.BULK_SAVE, projectName, collName, ops,
                     onLockTimeout);
@@ -142,7 +142,7 @@ public final class TransactionBuffer {
             try (var triggers = BulkBeforeTriggers.open(projectName, collName,
                     clientTracker.getAuthenticatedUsername(transaction.getClientId()),
                     SchemaValidationHelper.budgetFor(request))) {
-                for (final var object : request.getObjects()) {
+                for (final var object : request.getDocuments()) {
                     final var id = object.get(Globals.PK_FIELD).asJsonString().getValue();
                     final var isUpdate = TransactionWrites.isVisible(transaction, collId, primaryKeyIndex, id);
                     final var outcome = triggers.apply(isUpdate, object, id, OperationType.BULK_SAVE);
@@ -169,7 +169,7 @@ public final class TransactionBuffer {
             if (refusal != null) {
                 return refusal;
             }
-            payload.add(AdminTransactionEntry.OBJECTS_FIELD, array);
+            payload.add(AdminTransactionEntry.DOCUMENTS_FIELD, array);
             final var versions = new ArrayList<Long>();
             for (var i = 0; i < overlayUpdates.size(); i++) {
                 versions.add(hybridClock.next());
@@ -303,13 +303,13 @@ public final class TransactionBuffer {
             return null;
         }
         return InsertOnlyGuard.bulkRefusal(
-                request.getObjects().stream().map(object -> object.get(Globals.PK_FIELD).asJsonString().getValue())
+                request.getDocuments().stream().map(object -> object.get(Globals.PK_FIELD).asJsonString().getValue())
                         .filter(id -> TransactionWrites.isVisible(transaction, collId, primaryKeyIndex, id)).toList());
     }
 
     private static OperationResponse validateBulkObjects(BulkSaveRequest request) {
         final var seenIds = new HashSet<String>();
-        for (final var object : request.getObjects()) {
+        for (final var object : request.getDocuments()) {
             final var id = TransactionWrites.ensureId(object, null);
             if (!seenIds.add(id)) {
                 return new OperationResponse(OperationType.BULK_SAVE, "Duplicate _id in bulk save request: " + id,

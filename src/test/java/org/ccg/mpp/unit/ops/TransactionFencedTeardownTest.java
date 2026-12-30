@@ -58,7 +58,7 @@ public class TransactionFencedTeardownTest {
         TransactionOperationHelper.start(clientId);
         final var transaction = clientTracker.getActiveTransaction(clientId);
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObject(document(id));
+        request.setDocument(document(id));
         request.set_id(id);
         TransactionOperationHelper.bufferSave(request, transaction);
         TransactionRecordCalls.persistBufferedOps(transaction);
@@ -73,7 +73,7 @@ public class TransactionFencedTeardownTest {
         TransactionOperationHelper.start(clientId);
         final var transaction = clientTracker.getActiveTransaction(clientId);
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObject(document(id));
+        request.setDocument(document(id));
         request.set_id(id);
         TransactionOperationHelper.bufferSave(request, transaction);
         TransactionRecordCalls.persistBufferedOps(transaction);
@@ -97,10 +97,10 @@ public class TransactionFencedTeardownTest {
         final var transaction = clientTracker.getActiveTransaction(clientId);
         final var opIds = List.copyOf(transaction.getBufferedOpIds());
         final var save = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        save.setObject(document("late"));
+        save.setDocument(document("late"));
         save.set_id("late");
         final var bulk = new BulkSaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        bulk.setObjects(List.of(document("late_bulk")));
+        bulk.setDocuments(List.of(document("late_bulk")));
         final var delete = new DeleteRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         delete.set_id("late");
 
@@ -224,7 +224,7 @@ public class TransactionFencedTeardownTest {
         TransactionOperationHelper.start(clientId);
         final var transaction = clientTracker.getActiveTransaction(clientId);
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObject(document("ordinary"));
+        request.setDocument(document("ordinary"));
         request.set_id("ordinary");
         TransactionOperationHelper.bufferSave(request, transaction);
         final var opIds = List.copyOf(transaction.getBufferedOpIds());
@@ -280,7 +280,7 @@ public class TransactionFencedTeardownTest {
         TransactionOperationHelper.start(clientId);
         final var transaction = clientTracker.getActiveTransaction(clientId);
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObject(document("keep"));
+        request.setDocument(document("keep"));
         request.set_id("keep");
         TransactionOperationHelper.bufferSave(request, transaction);
         final var corrupt = new AdminTransactionEntry(transaction.getTransactionId().toString(), "client", 99,

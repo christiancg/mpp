@@ -301,7 +301,7 @@ public class DbCursorTest {
             final var sort = pipeline.get(pipeline.size() - 3).asJsonObject();
             assertEquals("SORT", sort.get("type").asJsonString().getValue(),
                     "each batch must page over the same order, so a SORT on _id precedes SKIP and LIMIT");
-            assertEquals("_id", sort.get("fieldName").asJsonString().getValue());
+            assertEquals("_id", sort.get("field").asJsonString().getValue());
             assertTrue(sort.get("ascending").asJsonBoolean().getValue());
         }
     }
@@ -340,7 +340,7 @@ public class DbCursorTest {
     private static void assertSortsById(JsonArray pipeline, int index) {
         final var sort = pipeline.get(index).asJsonObject();
         assertEquals("SORT", sort.get("type").asJsonString().getValue());
-        assertEquals("_id", sort.get("fieldName").asJsonString().getValue());
+        assertEquals("_id", sort.get("field").asJsonString().getValue());
         assertTrue(sort.get("ascending").asJsonBoolean().getValue());
     }
 

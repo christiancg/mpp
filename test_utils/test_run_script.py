@@ -281,14 +281,14 @@ def setup_data(conn: Conn):
         {"_id": "d3", "name": "gamma", "n": 9, "tags": []},
     ]
     check_status("seed documents",
-                 conn.send({"type": "BULK_SAVE", "project": PROJECT, "collection": COLL, "objects": docs}),
+                 conn.send({"type": "BULK_SAVE", "project": PROJECT, "collection": COLL, "documents": docs}),
                  "OK")
     payload = "x" * BIG_PAYLOAD_CHARS
     seeded = True
     for start in range(0, BIG_DOCS, 50):
         batch = [{"_id": f"big{i:04d}", "payload": payload} for i in range(start, start + 50)]
         response = conn.send({"type": "BULK_SAVE", "project": PROJECT, "collection": BIG_COLL,
-                              "objects": batch})
+                              "documents": batch})
         seeded = seeded and response.get("status") == "OK"
     check(f"seed {BIG_DOCS} large documents into {BIG_COLL}", seeded)
 
@@ -835,7 +835,7 @@ def test_run_metrics(conn: Conn):
 
     walk = conn.run(f'import db from "db";\n'
                     f'const cur = db.cursor(db.name, "{COLL}", '
-                    f'[{{ type: "SORT", fieldName: "_id", ascending: true }}], {{ batchSize: 2 }});\n'
+                    f'[{{ type: "SORT", field: "_id", ascending: true }}], {{ batchSize: 2 }});\n'
                     f'let seen = 0;\n'
                     f'for (const doc of cur) seen++;\n'
                     f'return seen;')
@@ -851,7 +851,7 @@ def test_history_kinds(conn: Conn):
     check_result("an ad-hoc run still works", conn.run("return 'unrecorded';"), "unrecorded")
     time.sleep(1.0)
     response = conn.send({"type": "AGGREGATE", "project": PROJECT, "collection": "script_runs",
-                          "pipeline": [{"type": "SORT", "fieldName": "startedAt", "ascending": False}]})
+                          "pipeline": [{"type": "SORT", "field": "startedAt", "ascending": False}]})
     ad_hoc = [row for row in (response.get("results") or []) if row.get("kind") == "RUN_SCRIPT"]
     check("an ad-hoc run is not recorded under the default kinds", not ad_hoc, f"rows={ad_hoc!r}")
 
@@ -891,18 +891,18 @@ def test_history_kinds_enabled(conn: Conn):
 
     def recorded_runs() -> list:
         response = conn.send({"type": "AGGREGATE", "project": PROJECT, "collection": "script_runs",
-                              "pipeline": [{"type": "SORT", "fieldName": "startedAt", "ascending": False}]})
+                              "pipeline": [{"type": "SORT", "field": "startedAt", "ascending": False}]})
         return [row for row in (response.get("results") or []) if row.get("kind") == "RUN_SCRIPT"]
 
     rows = bu.wait_until(recorded_runs, timeout_s=15.0, interval_s=0.3) or []
     check("the ad-hoc run is recorded once the kind is configured", bool(rows), f"rows={rows!r}")
     if rows:
-        check("the row reports the outcome", rows[0].get("outcome") == "ok", f"row={rows[0]!r}")
+        check("the row reports the outcome", rows[0].get("outcome") == "OK", f"row={rows[0]!r}")
         check("the row carries metrics",
               (rows[0].get("metrics") or {}).get("instructions", 0) > 0, f"row={rows[0]!r}")
         check("an ad-hoc run has no collection of its own", rows[0].get("collection") is None, f"row={rows[0]!r}")
         indexed = conn.send({"type": "CREATE_INDEX", "project": PROJECT, "collection": "script_runs",
-                             "fieldName": "outcome"})
+                             "field": "outcome"})
         check("CREATE_INDEX on script_runs succeeds once a run has created it", indexed.get("status") == "OK",
               f"got {indexed!r}")
         is_null = conn.send({"type": "AGGREGATE", "project": PROJECT, "collection": "script_runs",
@@ -1238,13 +1238,13 @@ def test_host_writes(conn: Conn):
                           ' { _id: "up2", group: "up", n: 2, tmp: 1 }]);\n'
                           f'const n = db.update(db.name, "{COLL}",'
                           ' { fieldOperatorType: "EQUALS", field: "group", value: "up" },'
-                          ' { set: [{ fieldName: "n", operator: { type: "SUM", operands: ["n", 10] } }],'
+                          ' { set: [{ field: "n", operator: { type: "SUM", operands: ["n", 10] } }],'
                           ' unset: ["tmp"] });\n'
                           f'return [n, db.findById(db.name, "{COLL}", "up1"), db.findById(db.name, "{COLL}", "up2").n];'),
                  [2, {"_id": "up1", "group": "up", "n": 11}, 12])
     check_result("updateById says whether the document existed, inside a transaction too",
                  conn.run('import db from "db";\n'
-                          'const hit = { set: [{ fieldName: "n", operator: { type: "SUM", operands: ["n", 1] } }] };\n'
+                          'const hit = { set: [{ field: "n", operator: { type: "SUM", operands: ["n", 1] } }] };\n'
                           'let inside = false;\n'
                           f'db.transaction(() => {{ inside = db.updateById(db.name, "{COLL}", "up1", hit); }});\n'
                           f'return [inside, db.updateById(db.name, "{COLL}", "up1", hit),'
@@ -1253,7 +1253,7 @@ def test_host_writes(conn: Conn):
     check_result("a refused update is an Error the script can catch",
                  conn.run('import db from "db";\n'
                           f'try {{ db.updateById(db.name, "{COLL}", "up1",'
-                          ' { set: [{ fieldName: "x", fromField: "missing" }] }); return "updated"; }'
+                          ' { set: [{ field: "x", fromField: "missing" }] }); return "updated"; }'
                           ' catch (e) { return e.message.includes("the document has no field missing"); }'), True)
     check_failed_script("an update without set or unset is a TypeError",
                         conn.run(f'import db from "db";\ndb.updateById(db.name, "{COLL}", "up1", {{ n: 5 }});'),
@@ -1297,7 +1297,7 @@ def test_a_unique_index_refusal_is_catchable(conn: Conn):
     conn.send({"type": "CREATE_COLLECTION", "project": PROJECT, "collection": unique})
     check_status("CREATE_INDEX email unique",
                  conn.send({"type": "CREATE_INDEX", "project": PROJECT, "collection": unique,
-                            "fieldName": "email", "unique": True}), "OK")
+                            "field": "email", "unique": True}), "OK")
     check_result("the second save throws, names the index and stores nothing; a transaction rolls back",
                  conn.run('import db from "db";\n'
                           f'const c = "{unique}";\n'
@@ -1320,7 +1320,7 @@ def test_host_round_trip_keeps_custom_spelling(conn: Conn):
                  "time": "#time(10:00:00)", "vec": "#vector(1,2)"}
     check_status("write custom values over the wire",
                  conn.send({"type": "SAVE", "project": PROJECT, "collection": COLL,
-                            "object": {"_id": "spell", **spellings}}), "OK")
+                            "document": {"_id": "spell", **spellings}}), "OK")
     check_result("re-save the document read back, untouched and as a structured clone",
                  conn.run('import db from "db";\n'
                           f'const doc = db.findById(db.name, "{COLL}", "spell");\n'
@@ -1329,7 +1329,7 @@ def test_host_round_trip_keeps_custom_spelling(conn: Conn):
                           'return "saved";'), "saved")
     for doc_id in ("spell", "spell-clone"):
         stored = conn.send({"type": "FIND_BY_ID", "project": PROJECT, "collection": COLL,
-                            "_id": doc_id}).get("object") or {}
+                            "_id": doc_id}).get("document") or {}
         for field, spelling in spellings.items():
             check(f"{doc_id}: {field} is stored exactly as written", stored.get(field) == spelling,
                   f"expected {spelling!r}, got {stored.get(field)!r}")
@@ -1340,7 +1340,7 @@ def test_temporal_bridge_keeps_fractions(conn: Conn):
     written = {"at": "#datetime(2024-01-01T10:00:00.123)", "time": "#time(10:00:00.123)"}
     check_status("write sub-second custom values over the wire",
                  conn.send({"type": "SAVE", "project": PROJECT, "collection": COLL,
-                            "object": {"_id": "fraction", **written}}), "OK")
+                            "document": {"_id": "fraction", **written}}), "OK")
     check_result("re-save them rebuilt through toTemporal()",
                  conn.run('import db from "db";\n'
                           f'const doc = db.findById(db.name, "{COLL}", "fraction");\n'
@@ -1348,7 +1348,7 @@ def test_temporal_bridge_keeps_fractions(conn: Conn):
                           "at: DbDateTime.from(doc.at.toTemporal()), time: DbTime.from(doc.time.toTemporal()) });\n"
                           'return "saved";'), "saved")
     stored = conn.send({"type": "FIND_BY_ID", "project": PROJECT, "collection": COLL,
-                        "_id": "fraction"}).get("object") or {}
+                        "_id": "fraction"}).get("document") or {}
     for field, spelling in written.items():
         check(f"{field} keeps its milliseconds through the Temporal bridge", stored.get(field) == spelling,
               f"expected {spelling!r}, got {stored.get(field)!r}")
@@ -1523,7 +1523,7 @@ def test_value_guards(conn: Conn):
         f'db.save(db.name, "{COLL}", {{ _id: "promoted2", loc: "#geo(1,2)" }});'), "OK")
     check_field("promotion keeps the raw wire text rather than normalising it",
                 conn.send({"type": "FIND_BY_ID", "project": PROJECT, "collection": COLL,
-                           "_id": "promoted2"}), "object.loc", "#geo(1,2)")
+                           "_id": "promoted2"}), "document.loc", "#geo(1,2)")
     check_result("JSON.stringify still treats a custom-shaped string as a string",
                  conn.run("return JSON.stringify({ a: '#geo(1,2)', b: 1/0 });"),
                  '{"a":"#geo(1,2)","b":null}')
@@ -1557,7 +1557,7 @@ def test_db_module_arity(conn: Conn):
     check_failed_script("an empty bulkSave array reaches request validation, not the arity guard",
                         conn.run('import db from "db";\n'
                                  f'db.bulkSave(db.name, "{COLL}", []);'),
-                        "400-9", "at least one object")
+                        "400-9", "at least one document")
 
 
 def test_db_insert(conn: Conn):
@@ -1576,9 +1576,9 @@ def test_db_insert(conn: Conn):
         f'db.insert(db.name, "{COLL}", {{ _id: "insert-after", v: 4 }});\n'
         'return refused;'), True)
     check_field("the stored document keeps its first body", conn.send(
-        {"type": "FIND_BY_ID", "project": PROJECT, "collection": COLL, "_id": "insert-once"}), "object.v", 1)
+        {"type": "FIND_BY_ID", "project": PROJECT, "collection": COLL, "_id": "insert-once"}), "document.v", 1)
     check_field("the write after the caught refusal landed", conn.send(
-        {"type": "FIND_BY_ID", "project": PROJECT, "collection": COLL, "_id": "insert-after"}), "object.v", 4)
+        {"type": "FIND_BY_ID", "project": PROJECT, "collection": COLL, "_id": "insert-after"}), "document.v", 4)
     check_failed_script("db.insert without a document is a TypeError",
                         conn.run('import db from "db";\n'
                                  f'db.insert(db.name, "{COLL}", 5);'),
@@ -1616,7 +1616,7 @@ def test_db_delete_refuses_a_non_string_id(conn: Conn):
     for doc_id in ("undefined", "5"):
         check_status(f"save a document whose _id is {doc_id!r} over the wire",
                      conn.send({"type": "SAVE", "project": PROJECT, "collection": COLL,
-                                "object": {"_id": doc_id, "v": 1}}), "OK")
+                                "document": {"_id": doc_id, "v": 1}}), "OK")
     for label, call in (("db.delete with no id", f'db.delete(db.name, "{COLL}")'),
                         ("db.delete with a number id", f'db.delete(db.name, "{COLL}", 5)'),
                         ("db.findById with a number id", f'db.findById(db.name, "{COLL}", 5)'),
@@ -2113,13 +2113,13 @@ def test_result_cap(conn: Conn):
     check_result("a whole-collection read cannot be returned, but its count can",
                  conn.run('import db from "db";\n'
                           f'let n = 0;\nfor (const doc of db.cursor(db.name, "{BIG_COLL}", '
-                          "[{ type: 'SORT', fieldName: '_id', ascending: true }], { batchSize: 20 })) n++;\n"
+                          "[{ type: 'SORT', field: '_id', ascending: true }], { batchSize: 20 })) n++;\n"
                           "return n;"), BIG_DOCS)
 
 
 def test_cursor(conn: Conn):
     section("db.cursor — paged reads")
-    sort = "[{ type: 'SORT', fieldName: '_id', ascending: true }]"
+    sort = "[{ type: 'SORT', field: '_id', ascending: true }]"
     walk = ('import db from "db";\n'
             "const seen = new Set();\n"
             f'for (const doc of db.cursor(db.name, "{BIG_COLL}", {sort}, {{ batchSize: 20 }})) '
@@ -2240,7 +2240,7 @@ def test_a_script_transaction_releases_its_locks_when_its_user_is_deleted_mid_ru
     started = time.time()
     check_status("a write to the collection the transaction had locked is accepted",
                  conn.send({"type": "SAVE", "project": PROJECT, "collection": COLL,
-                            "object": {"_id": "after-doomed", "ok": True}}), "OK")
+                            "document": {"_id": "after-doomed", "ok": True}}), "OK")
     check("and it did not have to wait out a lock timeout", time.time() - started < 4.0,
           f"took {time.time() - started:.1f}s")
     check("the transaction's own write was rolled back",

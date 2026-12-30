@@ -79,13 +79,13 @@ public class ConditionalSaveBufferTest {
 
     private static String save(String id, int n) {
         return "{\"type\":\"SAVE\",\"project\":\"" + TestGlobals.PROJECT + "\",\"collection\":\"" + TestGlobals.COLL
-                + "\",\"object\":{\"_id\":\"" + id + "\",\"n\":" + n + "}}";
+                + "\",\"document\":{\"_id\":\"" + id + "\",\"n\":" + n + "}}";
     }
 
     private static String saveWhereNBelow(int bound, String status) {
         return "{\"type\":\"SAVE\",\"project\":\"" + TestGlobals.PROJECT + "\",\"collection\":\"" + TestGlobals.COLL
                 + "\",\"condition\":{\"fieldOperatorType\":\"SMALLER_THAN\",\"field\":\"n\"," + "\"value\":" + bound
-                + "},\"object\":{\"status\":\"" + status + "\"}}";
+                + "},\"document\":{\"status\":\"" + status + "\"}}";
     }
 
     private static String deleteFirstSeeded() {
@@ -101,7 +101,7 @@ public class ConditionalSaveBufferTest {
         final var response = processor.processMessage(
                 RequestParser.parseRequest("{\"type\":\"FIND_BY_ID\"," + "\"project\":\"" + TestGlobals.PROJECT
                         + "\",\"collection\":\"" + TestGlobals.COLL + "\",\"_id\":\"" + id + "\"}"));
-        final var document = assertInstanceOf(FindByIdResponse.class, response, response.getMessage()).getObject();
+        final var document = assertInstanceOf(FindByIdResponse.class, response, response.getMessage()).getDocument();
         return document.has("status") ? document.get("status").asJsonString().getValue() : null;
     }
 
@@ -109,7 +109,7 @@ public class ConditionalSaveBufferTest {
         final var response = processor.processMessage(
                 RequestParser.parseRequest("{\"type\":\"FIND_BY_ID\"," + "\"project\":\"" + TestGlobals.PROJECT
                         + "\",\"collection\":\"" + TestGlobals.COLL + "\",\"_id\":\"" + id + "\"}"));
-        return assertInstanceOf(FindByIdResponse.class, response).getObject().get("n").asJsonNumber().getValue()
+        return assertInstanceOf(FindByIdResponse.class, response).getDocument().get("n").asJsonNumber().getValue()
                 .intValue();
     }
 
@@ -195,7 +195,7 @@ public class ConditionalSaveBufferTest {
 
         final var response = inTransaction(saveWhereNBelow(3, "done"));
 
-        assertEquals(ErrorCode.UPDATE_MATCHES_TOO_MANY.getCode(), response.getErrorCode());
+        assertEquals(ErrorCode.TOO_MANY_UPDATE_MATCHES.getCode(), response.getErrorCode());
         assertEquals(0, clientTracker.getActiveTransaction(clientId).getPendingOps().size());
     }
 

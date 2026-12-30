@@ -83,14 +83,14 @@ public class BulkBeforeTriggersTest {
     public void test_bulk_save_routes_stored_ids_to_update_triggers_and_new_ids_to_create_triggers() throws Exception {
         final var seed = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         seed.set_id("stored");
-        seed.setObject(BeforeTriggerTestSupport.document("stored"));
+        seed.setDocument(BeforeTriggerTestSupport.document("stored"));
         assertEquals(OperationStatus.OK, IocContainer.get(OperationProcessor.class).processMessage(seed).getStatus());
         BeforeTriggerTestSupport.installBeforeTrigger("onCreate", "oncreate",
                 "export default (d) => ({ ...d, via: 'create' });", EventType.CREATED);
         BeforeTriggerTestSupport.installBeforeTrigger("onUpdate", "onupdate",
                 "export default (d) => ({ ...d, via: 'update' });", EventType.UPDATED);
         final var bulk = new BulkSaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        bulk.setObjects(List.of(BeforeTriggerTestSupport.document("fresh-a"),
+        bulk.setDocuments(List.of(BeforeTriggerTestSupport.document("fresh-a"),
                 BeforeTriggerTestSupport.document("stored"), BeforeTriggerTestSupport.document("fresh-z")));
         final var locks = IocContainer.get(ResourceLocking.class);
         locks.lock(TestGlobals.PROJECT, TestGlobals.COLL);
@@ -101,7 +101,7 @@ public class BulkBeforeTriggersTest {
         }
 
         assertEquals(List.of("create", "update", "create"),
-                bulk.getObjects().stream().map(object -> object.get("via").asJsonString().getValue()).toList());
+                bulk.getDocuments().stream().map(object -> object.get("via").asJsonString().getValue()).toList());
     }
 
     @Test

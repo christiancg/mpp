@@ -79,8 +79,8 @@ def trigger(row: Document) -> TriggerInfo:
         collection=_optional_text(row, "collection"),
         events=_list(row, "events"),
         procedure_name=_text(row, "procedureName"),
-        timing=_optional_text(row, "timing") or "after",
-        mode=_optional_text(row, "mode") or "document",
+        timing=_optional_text(row, "timing") or "AFTER",
+        mode=_optional_text(row, "mode") or "DOCUMENT",
         timeout_ms=_number(row, "timeoutMs"),
         enabled=_flag(row, "enabled", fallback=True),
         version=_number(row, "version"),
@@ -280,7 +280,7 @@ def user(row: Document) -> UserInfo:
 
 def transaction(row: Document) -> TransactionInfo:
     return TransactionInfo(
-        dtx_id=_text(row, "dtxId"),
+        transaction_id=_text(row, "transactionId"),
         coordinator=_optional_text(row, "coordinator"),
         coordinator_reachable=_flag(row, "coordinatorReachable", fallback=False),
         participants=_list(row, "participants"),
@@ -309,7 +309,7 @@ def trigger_run(row: Document) -> TriggerRun:
         project=_optional_text(row, "project"),
         collection=_optional_text(row, "collection"),
         trigger=_optional_text(row, "trigger"),
-        procedure=_optional_text(row, "procedure"),
+        procedure_name=_optional_text(row, "procedureName"),
         event=_optional_text(row, "event"),
         attempts=_number(row, "attempts"),
         last_error=_optional_text(row, "lastError"),

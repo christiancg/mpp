@@ -48,11 +48,11 @@ def create_coll(c, coll, project=PROJECT) -> dict:
 
 
 def save(c, coll, obj, project=PROJECT) -> dict:
-    return c.send({"type": "SAVE", "project": project, "collection": coll, "object": obj})
+    return c.send({"type": "SAVE", "project": project, "collection": coll, "document": obj})
 
 
 def bulk_save(c, coll, objs, project=PROJECT) -> dict:
-    return c.send({"type": "BULK_SAVE", "project": project, "collection": coll, "objects": objs})
+    return c.send({"type": "BULK_SAVE", "project": project, "collection": coll, "documents": objs})
 
 
 def find_by_id(c, coll, _id, project=PROJECT) -> dict:
@@ -136,8 +136,8 @@ def test_set_and_unset_are_judged_on_the_finished_document(c):
     check_code("removing a required field", bu.change_fields(c, PROJECT, COLL, "carl", unset=["name"]), "ERROR",
                "400-7")
     check_code("adding a field the schema does not allow",
-               bu.change_fields(c, PROJECT, COLL, "carl", [{"fieldName": "extra", "value": 1}]), "ERROR", "400-7")
-    stored = find_by_id(c, COLL, "carl").get("object")
+               bu.change_fields(c, PROJECT, COLL, "carl", [{"field": "extra", "value": 1}]), "ERROR", "400-7")
+    stored = find_by_id(c, COLL, "carl").get("document")
     check("the refused changes left the document alone", stored == {"_id": "carl", "name": "Carl", "age": 0},
           f"got {stored}")
 

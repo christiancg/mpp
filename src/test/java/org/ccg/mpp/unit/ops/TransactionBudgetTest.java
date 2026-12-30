@@ -74,7 +74,7 @@ public class TransactionBudgetTest {
 
     private OperationResponse bufferSave(UUID client, String id) {
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObject(document(id));
+        request.setDocument(document(id));
         request.set_id(id);
         return TransactionOperationHelper.bufferSave(request, transactionOf(client));
     }
@@ -108,7 +108,7 @@ public class TransactionBudgetTest {
     public void aBulkSaveReservesItsWholeBatchOrNothing() throws Exception {
         capTotalAtOneDocumentAndAHalf();
         final var bulk = new BulkSaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        bulk.setObjects(List.of(document("bulk-a"), document("bulk-b")));
+        bulk.setDocuments(List.of(document("bulk-a"), document("bulk-b")));
 
         final var refused = TransactionOperationHelper.bufferBulkSave(bulk, transactionOf(clientId));
 

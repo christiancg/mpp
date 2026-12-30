@@ -58,7 +58,7 @@ public class TransactionBulkBeforeTriggerTest {
             objects.add(BeforeTriggerTestSupport.document(id));
         }
         final var request = new BulkSaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObjects(objects);
+        request.setDocuments(objects);
         return request;
     }
 
@@ -83,8 +83,8 @@ public class TransactionBulkBeforeTriggerTest {
         final var request = new FindByIdRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         request.set_id(id);
         final var found = (FindByIdResponse) processor.processMessage(request);
-        assertNotNull(found.getObject());
-        return found.getObject().get("call").asJsonNumber().getValue().intValue();
+        assertNotNull(found.getDocument());
+        return found.getDocument().get("call").asJsonNumber().getValue().intValue();
     }
 
     private static String[] overBudgetIds(String prefix) {

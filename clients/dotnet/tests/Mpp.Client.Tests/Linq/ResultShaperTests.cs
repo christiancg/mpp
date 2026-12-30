@@ -40,7 +40,7 @@ public sealed class ResultShaperTests
         Assert.Equal(["a", "b"], groups[0].Select(o => o.Id));
         var counts = await _harness.Linq.GroupBy(o => o.Status).OrderBy(g => g.Key).Select(g => new { g.Key, Count = g.Count() }).ToListAsync();
         Assert.Equal(2, counts[0].Count);
-        Assert.Contains("\"fieldName\":\"status\",\"ascending\":true", _harness.Channel.Last.ToJsonString(), System.StringComparison.Ordinal);
+        Assert.Contains("\"field\":\"status\",\"ascending\":true", _harness.Channel.Last.ToJsonString(), System.StringComparison.Ordinal);
     }
 
     [Fact]

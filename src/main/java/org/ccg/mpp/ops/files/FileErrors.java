@@ -16,7 +16,7 @@ final class FileErrors {
     static ErrorCode codeOf(ProjectFileException.Reason reason) {
         return switch (reason) {
             case NOT_FOUND -> ErrorCode.FILE_NOT_FOUND;
-            case EXISTS -> ErrorCode.FILE_EXISTS;
+            case EXISTS -> ErrorCode.FILE_ALREADY_EXISTS;
             case KIND_MISMATCH -> ErrorCode.FILE_KIND_MISMATCH;
             case NOT_EMPTY -> ErrorCode.DIRECTORY_NOT_EMPTY;
             case CASE_COLLISION -> ErrorCode.NAME_COLLIDES_ON_DISK;

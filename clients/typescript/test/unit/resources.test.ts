@@ -46,34 +46,34 @@ describe("resource saves", () => {
 
     test("a save sends only the fields given and answers version 0 when the reply has none", async () => {
         const { resources, channel } = setup();
-        expect(await resources.save({ name: "flags", kind: "config", value: null })).toEqual({ version: 0 });
+        expect(await resources.save({ name: "flags", kind: "CONFIG", value: null })).toEqual({ version: 0 });
         expect(channel.last()).toEqual({
             type: "SAVE_RESOURCE",
             project: "shop",
             name: "flags",
-            kind: "config",
+            kind: "CONFIG",
             value: null,
         });
-        await resources.save({ name: "stripeKey", kind: "secret", description: "rotated", enabled: false });
+        await resources.save({ name: "stripeKey", kind: "SECRET", description: "rotated", enabled: false });
         expect(channel.last()).toEqual({
             type: "SAVE_RESOURCE",
             project: "shop",
             name: "stripeKey",
-            kind: "secret",
+            kind: "SECRET",
             description: "rotated",
             enabled: false,
         });
-        await resources.save({ name: "pgPool", kind: "service", source: "export const one = 1;" });
+        await resources.save({ name: "pgPool", kind: "SERVICE", source: "export const one = 1;" });
         expect(channel.last()).toEqual({
             type: "SAVE_RESOURCE",
             project: "shop",
             name: "pgPool",
-            kind: "service",
+            kind: "SERVICE",
             source: "export const one = 1;",
         });
-        await resources.save({ name: "pgPool", kind: "service", source: "", options: { callTimeoutMs: 10 } });
+        await resources.save({ name: "pgPool", kind: "SERVICE", source: "", options: { callTimeoutMs: 10 } });
         expect(channel.last().options).toEqual({ callTimeoutMs: 10 });
-        await resources.save({ name: "pgPool", kind: "service", source: "", options: {} });
+        await resources.save({ name: "pgPool", kind: "SERVICE", source: "", options: {} });
         expect(channel.last().options).toEqual({});
         expect(channel.operations).toEqual(Array(5).fill("SAVE_RESOURCE"));
     });
@@ -82,17 +82,17 @@ describe("resource saves", () => {
         const { resources, channel } = setup();
         await resources.save({
             name: "office",
-            kind: "config",
+            kind: "CONFIG",
             value: { at: GeoPoint.of(1, 2), opened: LocalDateTime.of(2024, 1, 1, 10, 0) },
         });
         expect(channel.last().value).toEqual({ at: "#geo(1,2)", opened: "#datetime(2024-01-01T10:00)" });
-        await resources.save({ name: "token", kind: "secret", value: { user: "u", password: "p" } });
+        await resources.save({ name: "token", kind: "SECRET", value: { user: "u", password: "p" } });
         expect(channel.last().value).toEqual({ user: "u", password: "p" });
     });
 
     test("a value with no JSON form is refused before sending", async () => {
         const { resources, channel } = setup();
-        const save = resources.save({ name: "flags", kind: "config", value: "#geo(1,2)" });
+        const save = resources.save({ name: "flags", kind: "CONFIG", value: "#geo(1,2)" });
         await expect(save).rejects.toBeInstanceOf(MappingError);
         await expect(save).rejects.toThrow("field 'value' looks like a custom value");
         expect(channel.requests).toEqual([]);
@@ -111,7 +111,7 @@ describe("resource listings", () => {
             ...COMMON,
             ...stamps,
             name: "stripeKey",
-            kind: "secret",
+            kind: "SECRET",
             version: 1,
             hasValue: true,
             raw: rows[0],
@@ -120,14 +120,14 @@ describe("resource listings", () => {
             ...COMMON,
             ...stamps,
             name: "pgPool",
-            kind: "service",
+            kind: "SERVICE",
             description: "Postgres pool",
             version: 2,
             options: { callTimeoutMs: 5000 },
             exports: ["query"],
             definer: "alice",
             source: undefined,
-            instance: { state: "stopped", startedAt: undefined, pendingCalls: 0, lastError: undefined },
+            instance: { state: "STOPPED", startedAt: undefined, pendingCalls: 0, lastError: undefined },
             raw: rows[1],
         });
     });
@@ -135,7 +135,7 @@ describe("resource listings", () => {
     test("a list decodes every field of each kind and defaults sparse rows", async () => {
         const config = {
             name: "flags",
-            kind: "config",
+            kind: "CONFIG",
             description: "Feature flags",
             enabled: false,
             version: 3,
@@ -147,19 +147,19 @@ describe("resource listings", () => {
         };
         const service = {
             name: "pgPool",
-            kind: "service",
+            kind: "SERVICE",
             options: { idleTimeoutMs: 1, callTimeoutMs: 2, maxPendingCalls: 3 },
             exports: ["query", "close"],
             definer: "alice",
             source: "export function query() {}",
-            instance: { state: "failed", startedAt: 30, pendingCalls: 4, lastError: "boom" },
+            instance: { state: "FAILED", startedAt: 30, pendingCalls: 4, lastError: "boom" },
         };
         const rows = [
             config,
             service,
-            { name: "bareConfig", kind: "config" },
-            { name: "bareSecret", kind: "secret" },
-            { name: "bareService", kind: "service", options: "odd", instance: [] },
+            { name: "bareConfig", kind: "CONFIG" },
+            { name: "bareSecret", kind: "SECRET" },
+            { name: "bareService", kind: "SERVICE", options: "odd", instance: [] },
             { name: "kindless" },
             "ignored",
         ];
@@ -180,12 +180,12 @@ describe("resource listings", () => {
             raw: { ...config, value: { beta: true, opened: LocalDateTime.of(2024, 1, 1, 10, 0) } },
         });
         expect(fullService).toEqual({ ...COMMON, ...service, raw: service });
-        expect(bareConfig).toEqual({ ...COMMON, name: "bareConfig", kind: "config", value: undefined, raw: rows[2] });
-        expect(bareSecret).toEqual({ ...COMMON, name: "bareSecret", kind: "secret", hasValue: false, raw: rows[3] });
+        expect(bareConfig).toEqual({ ...COMMON, name: "bareConfig", kind: "CONFIG", value: undefined, raw: rows[2] });
+        expect(bareSecret).toEqual({ ...COMMON, name: "bareSecret", kind: "SECRET", hasValue: false, raw: rows[3] });
         expect(bareService).toEqual({
             ...COMMON,
             name: "bareService",
-            kind: "service",
+            kind: "SERVICE",
             options: {},
             exports: [],
             definer: undefined,
@@ -229,7 +229,7 @@ describe("resource listings", () => {
     test("the guards tell each known kind apart and answer false for every other kind", async () => {
         const frame = fixtureFrame("ok.list_resources");
         const rows = [
-            { name: "flags", kind: "config", value: 1 },
+            { name: "flags", kind: "CONFIG", value: 1 },
             ...(frame.resources as JsonObject[]),
             { name: "x", kind: "cache" },
         ];
@@ -254,7 +254,7 @@ describe("resource listings", () => {
             }
             return `${resource.name} is a ${resource.kind}`;
         });
-        expect(described).toEqual(["flags=1", "stripeKey sealed true", "pgPool stopped query", "x is a cache"]);
+        expect(described).toEqual(["flags=1", "stripeKey sealed true", "pgPool STOPPED query", "x is a cache"]);
     });
 });
 

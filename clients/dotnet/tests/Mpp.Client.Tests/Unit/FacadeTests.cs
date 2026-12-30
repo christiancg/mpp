@@ -43,12 +43,12 @@ public sealed class FacadeTests
         Assert.Equal(2, await _recorder.Orders.UpdateWhereAsync(Filters.Field("status").Eq("pending"), new { Status = "expired", Id = "x" }));
         Assert.Equal("SAVE", _recorder.Channel.Last["type"]!.GetValue<string>());
         Assert.Equal("EQUALS", _recorder.Channel.Last["condition"]!["fieldOperatorType"]!.GetValue<string>());
-        Assert.Equal("""{"status":"expired","_id":"x"}""", _recorder.Channel.Last["object"]!.ToJsonString());
+        Assert.Equal("""{"status":"expired","_id":"x"}""", _recorder.Channel.Last["document"]!.ToJsonString());
         Assert.Equal(2, await _recorder.TypedOrders.UpdateWhereAsync(order => order.Total < 100, Document.Of("paid", true)));
         Assert.Equal("SMALLER_THAN", _recorder.Channel.Last["condition"]!["fieldOperatorType"]!.GetValue<string>());
-        Assert.Equal("""{"paid":true}""", _recorder.Channel.Last["object"]!.ToJsonString());
+        Assert.Equal("""{"paid":true}""", _recorder.Channel.Last["document"]!.ToJsonString());
         await _recorder.Orders.UpdateWhereAsync(Filters.Field("paid").Eq(true), new Dictionary<string, object?> { ["Status"] = "done" });
-        Assert.Equal("""{"Status":"done"}""", _recorder.Channel.Last["object"]!.ToJsonString());
+        Assert.Equal("""{"Status":"done"}""", _recorder.Channel.Last["document"]!.ToJsonString());
         _recorder.Channel.Replies = request => RecordingChannel.Ok(request);
         Assert.Equal(0, await _recorder.Orders.UpdateWhereAsync(Filters.Field("status").Eq("pending"), new { Paid = true }));
     }
@@ -77,7 +77,7 @@ public sealed class FacadeTests
         Assert.Equal(("o-3", true), (inserted.Id, inserted.Inserted));
         Assert.Equal("SAVE", _recorder.Channel.Last["type"]!.GetValue<string>());
         Assert.True(_recorder.Channel.Last["failOnUpdate"]!.GetValue<bool>());
-        Assert.Equal("""{"_id":"o-3","status":"new"}""", _recorder.Channel.Last["object"]!.ToJsonString());
+        Assert.Equal("""{"_id":"o-3","status":"new"}""", _recorder.Channel.Last["document"]!.ToJsonString());
         await _recorder.Orders.SaveAsync(Document.Of("_id", "o-3"));
         Assert.Null(_recorder.Channel.Last["failOnUpdate"]);
         _recorder.Channel.Replies = _ => new JsonObject
@@ -131,15 +131,15 @@ public sealed class FacadeTests
         Assert.Equal("READ", user.ProjectPermissions.GetString("shop"));
         Assert.Equal(Document.Empty, user.CollectionPermissions);
         Assert.Equal(["shop"], user.OwnedProjects);
-        Reply("transactions", new JsonArray(new JsonObject { ["dtxId"] = "d", ["coordinator"] = "n1", ["participants"] = new JsonArray("n2"), ["ageMs"] = 5 }));
+        Reply("transactions", new JsonArray(new JsonObject { ["transactionId"] = "d", ["coordinator"] = "n1", ["participants"] = new JsonArray("n2"), ["ageMs"] = 5 }));
         var transaction = (await _recorder.Admin.Transactions().ListAsync()).Single();
-        Assert.Equal(("d", "n1", false, 5L), (transaction.DtxId, transaction.Coordinator, transaction.CoordinatorReachable, transaction.AgeMs));
+        Assert.Equal(("d", "n1", false, 5L), (transaction.TransactionId, transaction.Coordinator, transaction.CoordinatorReachable, transaction.AgeMs));
         Reply("runs", new JsonArray(new JsonObject { ["runId"] = "r", ["kind"] = "RUN_SCRIPT", ["project"] = "shop", ["username"] = "bob" }));
         var run = (await _recorder.Admin.Scripts().ListAsync()).Single();
         Assert.Equal(("r", "RUN_SCRIPT", "shop", "bob", 0L), (run.RunId, run.Kind, run.Project, run.Username, run.AgeMs));
-        Reply("runs", new JsonArray(new JsonObject { ["runId"] = "t", ["status"] = "DEAD", ["attempts"] = 3, ["lastError"] = "boom", ["trigger"] = "audit" }));
+        Reply("runs", new JsonArray(new JsonObject { ["runId"] = "t", ["status"] = "DEAD", ["attempts"] = 3, ["lastError"] = "boom", ["trigger"] = "audit", ["procedureName"] = "recalc" }));
         var triggerRun = (await _recorder.Admin.TriggerRuns().ListAsync()).Single();
-        Assert.Equal(("t", "DEAD", 3L, "boom", "audit"), (triggerRun.RunId, triggerRun.Status, triggerRun.Attempts, triggerRun.LastError, triggerRun.Trigger));
+        Assert.Equal(("t", "DEAD", 3L, "boom", "audit", "recalc"), (triggerRun.RunId, triggerRun.Status, triggerRun.Attempts, triggerRun.LastError, triggerRun.Trigger, triggerRun.ProcedureName));
         Reply("resolved", true);
         Assert.True(await _recorder.Admin.TriggerRuns().ResolveAsync("t", TriggerRunDecision.Replay));
         Reply("cancelled", true);
@@ -149,9 +149,9 @@ public sealed class FacadeTests
     [Fact]
     public async Task DescriptorsFillDefaultsForMissingFields()
     {
-        Reply("triggers", new JsonArray(new JsonObject { ["name"] = "t", ["timing"] = "before", ["mode"] = "batch", ["enabled"] = false, ["collection"] = "orders" }));
+        Reply("triggers", new JsonArray(new JsonObject { ["name"] = "t", ["timing"] = "BEFORE", ["mode"] = "BATCH", ["enabled"] = false, ["collection"] = "orders" }));
         var trigger = (await _recorder.Shop.ListTriggersAsync()).Single();
-        Assert.Equal(("before", "batch", false, "orders"), (trigger.Timing, trigger.Mode, trigger.Enabled, trigger.Collection));
+        Assert.Equal(("BEFORE", "BATCH", false, "orders"), (trigger.Timing, trigger.Mode, trigger.Enabled, trigger.Collection));
         Assert.Equal(string.Empty, trigger.ProcedureName);
         Reply("schedules", new JsonArray(new JsonObject { ["name"] = "s", ["cron"] = "* * * * *", ["enabled"] = false }));
         var schedule = (await _recorder.Shop.Schedules().ListAsync(true)).Single();
@@ -192,7 +192,7 @@ public sealed class FacadeTests
         Assert.Equal(("p", 2L, false, "x"), (procedure.Name, procedure.Version, procedure.Enabled, procedure.Source));
         Reply("triggers", new JsonArray(new JsonObject { ["name"] = "t", ["events"] = new JsonArray("CREATED"), ["procedureName"] = "p" }));
         var trigger = (await _recorder.Orders.Triggers().ListAsync()).Single();
-        Assert.Equal(("t", "after", "document", true), (trigger.Name, trigger.Timing, trigger.Mode, trigger.Enabled));
+        Assert.Equal(("t", "AFTER", "DOCUMENT", true), (trigger.Name, trigger.Timing, trigger.Mode, trigger.Enabled));
         Assert.Equal(["CREATED"], trigger.Events);
         Reply("schedules", new JsonArray(new JsonObject { ["name"] = "s", ["procedureName"] = "p", ["intervalMs"] = 60000, ["nextRunAt"] = 1_700_000_000_000 }));
         var schedule = (await _recorder.Shop.Schedules().ListAsync()).Single();
@@ -221,25 +221,25 @@ public sealed class FacadeTests
         Assert.Equal("r-1", result.RunId);
         _recorder.Channel.Replies = request => RecordingChannel.Ok(request, new JsonObject
         {
-            ["decision"] = "allow",
+            ["decision"] = "ACCEPT",
             ["document"] = new JsonObject { ["_id"] = "o" },
             ["logs"] = new JsonArray(),
         });
         var test = await _recorder.Orders.Triggers().TestAsync("t", Scripting.TriggerEvent.Updated, Document.Of("_id", "o"));
-        Assert.Equal("allow", test.Decision);
+        Assert.Equal("ACCEPT", test.Decision);
         Assert.Equal("o", test.Document!.Id);
         Assert.Null(test.Reason);
         Assert.Empty(test.Stack);
         _recorder.Channel.Replies = request => RecordingChannel.Ok(request, new JsonObject
         {
-            ["decision"] = "reject",
+            ["decision"] = "REJECT",
             ["document"] = null,
             ["reason"] = "total missing",
             ["logs"] = new JsonArray(),
             ["stack"] = new JsonArray("default (main:2:33)", "main"),
         });
         var rejected = await _recorder.Orders.Triggers().TestAsync("t", Scripting.TriggerEvent.Created, Document.Of("_id", "o"));
-        Assert.Equal(("reject", "total missing"), (rejected.Decision, rejected.Reason));
+        Assert.Equal(("REJECT", "total missing"), (rejected.Decision, rejected.Reason));
         Assert.Null(rejected.Document);
         Assert.Equal(["default (main:2:33)", "main"], rejected.Stack);
     }
@@ -252,7 +252,7 @@ public sealed class FacadeTests
             ["_id"] = "o-1",
             ["inserted"] = true,
             ["updated"] = new JsonArray("a"),
-            ["object"] = new JsonObject { ["_id"] = "o-1", ["total"] = 1 },
+            ["document"] = new JsonObject { ["_id"] = "o-1", ["total"] = 1 },
             ["rebuiltFields"] = new JsonArray("email"),
             ["primaryKeyEntries"] = 9,
             ["warnings"] = new JsonArray("w"),

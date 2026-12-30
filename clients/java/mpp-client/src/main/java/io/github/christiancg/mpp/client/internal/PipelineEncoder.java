@@ -31,7 +31,6 @@ public final class PipelineEncoder {
     private static final JsonNodeFactory NODES = JsonNodeFactory.instance;
     private static final String TYPE = "type";
     private static final String FIELD = "field";
-    private static final String FIELD_NAME = "fieldName";
     private static final String VALUE = "value";
     private static final String OPERATOR = "operator";
     private static final String CUSTOM_OPERATOR = "customOperatorName";
@@ -96,7 +95,7 @@ public final class PipelineEncoder {
             final var operators = node.put(TYPE, "MAP").putArray("operators");
             map.operations().forEach(operation -> operators.add(mapOperation(operation)));
         } else if (step instanceof PipelineStep.GroupByStep groupBy) {
-            node.put(TYPE, "GROUP_BY").put(FIELD_NAME, groupBy.field());
+            node.put(TYPE, "GROUP_BY").put(FIELD, groupBy.field());
         } else if (step instanceof PipelineStep.JoinStep join) {
             node.put(TYPE, "JOIN").put("joinCollection", join.collection()).put("localField", join.localField())
                     .put("remoteField", join.remoteField()).put("asField", join.asField());
@@ -105,14 +104,14 @@ public final class PipelineEncoder {
         } else if (step instanceof PipelineStep.DistinctStep distinct) {
             node.put(TYPE, "DISTINCT");
             if (distinct.field() != null) {
-                node.put(FIELD_NAME, distinct.field());
+                node.put(FIELD, distinct.field());
             }
         } else if (step instanceof PipelineStep.LimitStep limit) {
             node.put(TYPE, "LIMIT").put("limit", limit.limit());
         } else if (step instanceof PipelineStep.SkipStep skip) {
             node.put(TYPE, "SKIP").put("skip", skip.skip());
         } else if (step instanceof PipelineStep.SortStep sort) {
-            node.put(TYPE, "SORT").put(FIELD_NAME, sort.field()).put("ascending", sort.ascending());
+            node.put(TYPE, "SORT").put(FIELD, sort.field()).put("ascending", sort.ascending());
         } else {
             reduce((PipelineStep.ReduceStep) step, node.put(TYPE, "REDUCE"));
         }
@@ -130,7 +129,7 @@ public final class PipelineEncoder {
     }
 
     private ObjectNode mapOperation(MapOperation operation) {
-        final var node = NODES.objectNode().put(FIELD_NAME, operation.field());
+        final var node = NODES.objectNode().put(FIELD, operation.field());
         operation.operation().ifPresent(mid -> node.set(OPERATOR, midOperation(mid)));
         operation.condition().ifPresent(condition -> node.set("condition", filter(condition)));
         return node;
@@ -143,7 +142,7 @@ public final class PipelineEncoder {
     }
 
     private ObjectNode assignment(FieldAssignment assignment) {
-        final var node = NODES.objectNode().put(FIELD_NAME, assignment.field());
+        final var node = NODES.objectNode().put(FIELD, assignment.field());
         if (assignment instanceof ValueAssignment literal) {
             node.set(VALUE, value(literal.value()));
         } else if (assignment instanceof CopyAssignment copy) {
@@ -162,7 +161,7 @@ public final class PipelineEncoder {
         } else if (operation instanceof FieldFunction function) {
             node.put(TYPE, function.function().name()).put("operand", function.field());
         } else if (operation instanceof CastOperation cast) {
-            node.put(TYPE, "CAST").put(FIELD_NAME, cast.field()).put("toType", cast.type().name());
+            node.put(TYPE, "CAST").put(FIELD, cast.field()).put("toType", cast.type().name());
             if (cast.customType() != null) {
                 node.put("customTypeName", cast.customType().wireName());
             }

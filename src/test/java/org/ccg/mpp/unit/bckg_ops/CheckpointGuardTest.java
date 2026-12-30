@@ -56,7 +56,7 @@ public class CheckpointGuardTest {
         object.addProperty("_id", id);
         object.addProperty("name", "x");
         final var save = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        save.setObject(object);
+        save.setDocument(object);
         assertEquals(OperationStatus.OK, processor.processMessage(save).getStatus());
     }
 

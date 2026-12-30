@@ -198,7 +198,7 @@ export class MirrorCommands implements vscode.Disposable {
             mirror === undefined
                 ? undefined
                 : await vscode.window.showInputBox({
-                      prompt: `Name of the new ${kind}`,
+                      prompt: `Name of the new ${kind.toLowerCase()}`,
                       validateInput: (value) =>
                           isResourceName(value) ? undefined : "3 to 64 letters, digits, _ and -",
                   });

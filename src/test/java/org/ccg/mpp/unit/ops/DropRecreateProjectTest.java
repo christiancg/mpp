@@ -74,7 +74,7 @@ public class DropRecreateProjectTest {
         final var obj = new JsonObject();
         obj.add(Globals.PK_FIELD, new JsonString("shared"));
         obj.addProperty("value", value);
-        request.setObject(obj);
+        request.setDocument(obj);
         request.set_id("shared");
         assertEquals(OperationStatus.OK, processor.processMessage(request).getStatus());
     }
@@ -91,7 +91,7 @@ public class DropRecreateProjectTest {
         final var response = processor.processMessage(request);
         assertEquals(OperationStatus.OK, response.getStatus());
         assertInstanceOf(FindByIdResponse.class, response);
-        return ((FindByIdResponse) response).getObject().get("value").asJsonString().getValue();
+        return ((FindByIdResponse) response).getDocument().get("value").asJsonString().getValue();
     }
 
     private static File collectionFolder(String projectName, String collName) {

@@ -63,7 +63,7 @@ public class TransactionBeforeTriggerTest {
 
     private org.ccg.mpp.ops.resp.OperationResponse save(String id, UUID clientId) {
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObject(document(id));
+        request.setDocument(document(id));
         request.set_id(id);
         return processor.processMessage(request, clientId);
     }
@@ -72,7 +72,7 @@ public class TransactionBeforeTriggerTest {
         final var request = new FindByIdRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         request.set_id(id);
         final var response = processor.processMessage(request);
-        return response instanceof FindByIdResponse found ? found.getObject() : null;
+        return response instanceof FindByIdResponse found ? found.getDocument() : null;
     }
 
     @Test
@@ -120,7 +120,7 @@ public class TransactionBeforeTriggerTest {
         final var client = newClient();
         processor.processMessage(new StartTransactionRequest(), client);
         final var request = new BulkSaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObjects(List.of(document("t4"), document("t5")));
+        request.setDocuments(List.of(document("t4"), document("t5")));
         assertEquals(OperationStatus.OK, processor.processMessage(request, client).getStatus());
         assertEquals(OperationStatus.OK, processor.processMessage(new CommitTransactionRequest(), client).getStatus());
         assertEquals(20.0, Objects.requireNonNull(find("t4")).get("total").asJsonNumber().getValue().doubleValue());
@@ -135,7 +135,7 @@ public class TransactionBeforeTriggerTest {
         final var client = newClient();
         processor.processMessage(new StartTransactionRequest(), client);
         final var request = new BulkSaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObjects(List.of(document("t6"), document("t7")));
+        request.setDocuments(List.of(document("t6"), document("t7")));
         assertEquals(ErrorCode.BEFORE_TRIGGER_REJECTED.getCode(),
                 processor.processMessage(request, client).getErrorCode());
         processor.processMessage(new CommitTransactionRequest(), client);
@@ -179,7 +179,7 @@ public class TransactionBeforeTriggerTest {
 
     private void bulkRejectedAt(UUID client, String keptId, String vetoedId) {
         final var request = new BulkSaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObjects(List.of(document(keptId), document(vetoedId)));
+        request.setDocuments(List.of(document(keptId), document(vetoedId)));
         assertEquals(ErrorCode.BEFORE_TRIGGER_REJECTED.getCode(),
                 processor.processMessage(request, client).getErrorCode());
     }
@@ -210,7 +210,7 @@ public class TransactionBeforeTriggerTest {
             bulkRejectedAt(client, "t21", "t22");
 
             final var retry = new BulkSaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-            retry.setObjects(List.of(document("t21")));
+            retry.setDocuments(List.of(document("t21")));
             final var response = (BulkSaveResponse) processor.processMessage(retry, client);
 
             assertEquals(List.of("t21"), response.getInserted(),
@@ -229,7 +229,7 @@ public class TransactionBeforeTriggerTest {
         final var object = new JsonObject();
         object.add("qty", new JsonNumber(1));
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObject(object);
+        request.setDocument(object);
 
         assertEquals(ErrorCode.BEFORE_TRIGGER_REJECTED.getCode(),
                 processor.processMessage(request, client).getErrorCode());

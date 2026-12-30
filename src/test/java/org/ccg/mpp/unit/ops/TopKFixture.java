@@ -51,7 +51,7 @@ final class TopKFixture {
     void createIndexedOnTs(List<JsonObject> documents) throws IOException, InterruptedException {
         processor.processMessage(new CreateCollectionRequest(TestGlobals.PROJECT, collName));
         final var bulk = new BulkSaveRequest(TestGlobals.PROJECT, collName);
-        bulk.setObjects(documents);
+        bulk.setDocuments(documents);
         assertEquals(OperationStatus.OK, processor.processMessage(bulk).getStatus());
         processor.processMessage(new CreateIndexRequest(TestGlobals.PROJECT, collName, "ts"));
         drain();
@@ -93,7 +93,7 @@ final class TopKFixture {
 
     void save(JsonObject document) {
         final var request = new SaveRequest(TestGlobals.PROJECT, collName);
-        request.setObject(document);
+        request.setDocument(document);
         final var response = processor.processMessage(request);
         assertEquals(OperationStatus.OK, response.getStatus(), response.getMessage());
     }

@@ -16,7 +16,7 @@ function setup(reply: (request: JsonObject) => JsonObject | undefined = () => un
     channel.replies = (request) =>
         reply(request) ??
         (request.type === "MOVE_FILE"
-            ? ok(request, { path: request.to as string, version: "5", moved: 1 })
+            ? ok(request, { path: request.to as string, version: "5", movedCount: 1 })
             : ok(request));
     return { channel, files: new Project(recordingContext(channel), "shop").files() };
 }
@@ -115,7 +115,7 @@ describe("directory uploads", () => {
             if (request.type === "LIST_FILES") {
                 return ok(request, { entries: [entry("/site/keep.txt"), entry("/site/extra.txt")], next: null });
             }
-            return request.type === "DELETE_FILE" ? ok(request, { deleted: 1 }) : undefined;
+            return request.type === "DELETE_FILE" ? ok(request, { deletedCount: 1 }) : undefined;
         });
         expect(await files.uploadDirectory(local, "/tmp/../site/.", { deleteExtra: true })).toEqual({
             uploaded: 1,
@@ -185,7 +185,7 @@ describe("directory uploads", () => {
                 return ok(request, pages[request.after === undefined ? 0 : 1] ?? {});
             }
             return request.type === "DELETE_FILE"
-                ? ok(request, { deleted: counts[request.path as string] ?? 0 })
+                ? ok(request, { deletedCount: counts[request.path as string] ?? 0 })
                 : undefined;
         });
         expect(await files.uploadDirectory(local, "site", { deleteExtra: true })).toEqual({ uploaded: 2, deleted: 6 });

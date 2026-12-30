@@ -4,7 +4,13 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { prepareJsProject } from "../../src/core/js-project.js";
 import { writeArgsTypes } from "../../src/core/procedure-args.js";
-import { completionsIn, DECLARATIONS_FOLDER, typeErrors, writeProcedure } from "./support/js-check.js";
+import {
+    COMPILING_TIMEOUT_MS,
+    completionsIn,
+    DECLARATIONS_FOLDER,
+    typeErrors,
+    writeProcedure,
+} from "./support/js-check.js";
 
 let root: string;
 
@@ -32,8 +38,6 @@ function completionsAfter(name: string, marker: string): string[] {
 }
 
 const WRONG_NUMBER = "Type 'string' is not assignable to type 'number'.";
-
-const COMPILING_TIMEOUT_MS = 30_000;
 
 describe("args of a procedure", { timeout: COMPILING_TIMEOUT_MS }, () => {
     test("nothing binds it: every shape is offered, and custom args still pass", async () => {

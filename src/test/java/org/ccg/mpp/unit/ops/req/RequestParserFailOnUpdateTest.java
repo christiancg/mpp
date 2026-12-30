@@ -29,12 +29,12 @@ public class RequestParserFailOnUpdateTest {
 
     @Test
     public void test_a_save_without_the_flag_does_not_fail_on_update() {
-        assertFalse(parse(",\"object\":{\"_id\":\"o-1\"}").isFailOnUpdate());
+        assertFalse(parse(",\"document\":{\"_id\":\"o-1\"}").isFailOnUpdate());
     }
 
     @Test
     public void test_the_flag_is_bound_beside_an_object_id() {
-        final var request = parse(",\"failOnUpdate\":true,\"object\":{\"_id\":\"o-1\"}");
+        final var request = parse(",\"failOnUpdate\":true,\"document\":{\"_id\":\"o-1\"}");
 
         assertTrue(request.isFailOnUpdate());
         assertEquals("o-1", request.get_id());
@@ -42,7 +42,7 @@ public class RequestParserFailOnUpdateTest {
 
     @Test
     public void test_the_flag_is_bound_beside_a_request_id() {
-        final var request = parse(",\"failOnUpdate\":true,\"_id\":\"o-1\",\"object\":{\"a\":1}");
+        final var request = parse(",\"failOnUpdate\":true,\"_id\":\"o-1\",\"document\":{\"a\":1}");
 
         assertTrue(request.isFailOnUpdate());
         assertEquals("o-1", request.get_id());
@@ -50,13 +50,13 @@ public class RequestParserFailOnUpdateTest {
 
     @Test
     public void test_false_is_bound_as_false() {
-        assertFalse(parse(",\"failOnUpdate\":false,\"object\":{\"a\":1}").isFailOnUpdate());
+        assertFalse(parse(",\"failOnUpdate\":false,\"document\":{\"a\":1}").isFailOnUpdate());
     }
 
     @Test
     public void test_a_flag_that_is_not_a_boolean_is_an_invalid_command() {
         assertThrows(InvalidRequestException.class,
-                () -> RequestParser.parseRequest(PREFIX + ",\"failOnUpdate\":\"yes\",\"object\":{\"a\":1}}"));
+                () -> RequestParser.parseRequest(PREFIX + ",\"failOnUpdate\":\"yes\",\"document\":{\"a\":1}}"));
     }
 
     private static BulkSaveRequest parseBulk(String rest) {
@@ -66,14 +66,14 @@ public class RequestParserFailOnUpdateTest {
 
     @Test
     public void test_the_flag_is_bound_on_a_bulk_save() {
-        assertTrue(parseBulk(",\"failOnUpdate\":true,\"objects\":[{\"_id\":\"o-1\"}]").isFailOnUpdate());
-        assertFalse(parseBulk(",\"objects\":[{\"_id\":\"o-1\"}]").isFailOnUpdate());
+        assertTrue(parseBulk(",\"failOnUpdate\":true,\"documents\":[{\"_id\":\"o-1\"}]").isFailOnUpdate());
+        assertFalse(parseBulk(",\"documents\":[{\"_id\":\"o-1\"}]").isFailOnUpdate());
     }
 
     @Test
     public void test_a_bulk_flag_that_is_not_a_boolean_is_an_invalid_command() {
         final var thrown = assertThrows(InvalidRequestException.class,
-                () -> parseBulk(",\"failOnUpdate\":1,\"objects\":[{\"_id\":\"o-1\"}]"));
+                () -> parseBulk(",\"failOnUpdate\":1,\"documents\":[{\"_id\":\"o-1\"}]"));
 
         assertEquals(OperationType.BULK_SAVE, thrown.getRequestType());
     }

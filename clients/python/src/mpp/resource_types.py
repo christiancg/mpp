@@ -7,9 +7,9 @@ from mpp.document import Document, Value
 
 
 class ResourceKind(StrEnum):
-    CONFIG = "config"
-    SECRET = "secret"
-    SERVICE = "service"
+    CONFIG = "CONFIG"
+    SECRET = "SECRET"
+    SERVICE = "SERVICE"
 
 
 @dataclass(frozen=True, slots=True)
@@ -35,7 +35,7 @@ class ResourceDefinition:
             if self.source is None or self.value is not None:
                 raise ValueError("a service resource takes a source and no value")
         elif self.source is not None or self.options is not None:
-            raise ValueError(f"a {self.kind} resource takes no source or options")
+            raise ValueError(f"a {self.kind.lower()} resource takes no source or options")
         elif self.kind == ResourceKind.CONFIG and self.value is None:
             raise ValueError("a config resource takes a value")
 

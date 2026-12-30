@@ -367,7 +367,7 @@ public class AggregationJoinStepTest {
             final var save = new SaveRequest(TestGlobals.PROJECT, TestGlobals.JOIN_COLL);
             final var object = new JsonObject();
             object.add(Globals.PK_FIELD, new JsonString("buffered"));
-            save.setObject(object);
+            save.setDocument(object);
             save.set_id("buffered");
             TransactionOperationHelper.bufferSave(save, transaction);
             final var request = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);

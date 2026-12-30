@@ -58,7 +58,7 @@ def test_a_fresh_folder_is_stamped(work_dir: str, port: int) -> bytes:
             check_status("create the collection", c.send({"type": "CREATE_COLLECTION", "project": PROJECT,
                                                           "collection": COLL}), "OK")
             check_status("save a document", c.send({"type": "SAVE", "project": PROJECT, "collection": COLL,
-                                                    "object": DOC}), "OK")
+                                                    "document": DOC}), "OK")
             info = c.send({"type": "SERVER_INFO"}).get("server") or {}
     finally:
         bu.stop_server(proc, port=port)
@@ -106,7 +106,7 @@ def test_an_unstamped_folder_starts_as_format_1(work_dir: str, port: int):
             found = c.send({"type": "FIND_BY_ID", "project": PROJECT, "collection": COLL, "_id": DOC["_id"]})
     finally:
         bu.stop_server(proc, port=port)
-    check("its document is served", (found.get("object") or {}).get("body") == DOC["body"], json.dumps(found))
+    check("its document is served", (found.get("document") or {}).get("body") == DOC["body"], json.dumps(found))
     check("it was stamped as format 1", _read_stamp(work_dir).get("formatVersion") == 1)
 
 
@@ -119,7 +119,7 @@ def test_the_original_stamp_starts_and_serves_the_data(work_dir: str, port: int,
             found = c.send({"type": "FIND_BY_ID", "project": PROJECT, "collection": COLL, "_id": DOC["_id"]})
     finally:
         bu.stop_server(proc, port=port)
-    check("the document written before the refusals is there", (found.get("object") or {}).get("body") == DOC["body"],
+    check("the document written before the refusals is there", (found.get("document") or {}).get("body") == DOC["body"],
           json.dumps(found))
     with open(_stamp_path(work_dir), "rb") as fp:
         check("a matching stamp is never rewritten", fp.read() == original)

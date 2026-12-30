@@ -1,3 +1,3 @@
 # TriggerTiming
 
-When a trigger runs: `after` the write, or `before` it (and may veto or replace the document).
+When a trigger runs: `AFTER` the write, or `BEFORE` it (and may veto or replace the document).

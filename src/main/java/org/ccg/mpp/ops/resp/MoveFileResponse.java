@@ -6,13 +6,13 @@ import org.ccg.mpp.ops.OperationType;
 public class MoveFileResponse extends OperationResponse {
     private final String path;
     private final String version;
-    private final int moved;
+    private final int movedCount;
 
-    public MoveFileResponse(String path, String version, int moved) {
+    public MoveFileResponse(String path, String version, int movedCount) {
         super(OperationType.MOVE_FILE, OperationStatus.OK, "Moved");
         this.path = path;
         this.version = version;
-        this.moved = moved;
+        this.movedCount = movedCount;
     }
 
     public String getPath() {
@@ -23,7 +23,7 @@ public class MoveFileResponse extends OperationResponse {
         return version;
     }
 
-    public int getMoved() {
-        return moved;
+    public int getMovedCount() {
+        return movedCount;
     }
 }

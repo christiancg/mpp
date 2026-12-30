@@ -92,7 +92,7 @@ public class FilesIT extends ServerIT {
         assertEquals("one\ntwo\nthree\n", files.readText("/logs/app.log"));
         final var exists = assertThrows(ConflictException.class,
                 () -> files.writeText("/logs/app.log", "x", WriteOptions.builder().mode(WriteMode.CREATE).build()));
-        assertTrue(exists.hasCode(ErrorCode.FILE_EXISTS));
+        assertTrue(exists.hasCode(ErrorCode.FILE_ALREADY_EXISTS));
         files.writeText("/logs/new.log", "fresh", WriteOptions.builder().ifAbsent().build());
         assertEquals("fresh", files.readText("/logs/new.log"));
     }
@@ -133,7 +133,7 @@ public class FilesIT extends ServerIT {
         files.writeText("/move/a.txt", "a");
         files.writeText("/move/b.txt", "b");
         final var refused = assertThrows(ConflictException.class, () -> files.move("/move/a.txt", "/move/b.txt"));
-        assertTrue(refused.hasCode(ErrorCode.FILE_EXISTS));
+        assertTrue(refused.hasCode(ErrorCode.FILE_ALREADY_EXISTS));
         final var moved = files.move("/move/a.txt", "/move/b.txt", true);
         assertEquals("/move/b.txt", moved.path());
         assertEquals("a", files.readText("/move/b.txt"));
@@ -146,7 +146,7 @@ public class FilesIT extends ServerIT {
     public void test_delete_needs_recursive_for_a_folder_with_content() {
         final var made = files.makeDirectory("/del/a/b");
         assertEquals("/del/a/b", made.path());
-        assertEquals(3, made.created());
+        assertEquals(3, made.createdCount());
         files.writeText("/del/a/b/c.txt", "c");
         final var notEmpty = assertThrows(ConflictException.class, () -> files.delete("/del"));
         assertTrue(notEmpty.hasCode(ErrorCode.DIRECTORY_NOT_EMPTY));

@@ -147,7 +147,7 @@ public final class NameValidations {
         if (isIndexFieldName(fieldName)) {
             return ValidationResult.ok();
         }
-        return ValidationResult.fail("fieldName must be 1-64 characters from A-Z a-z 0-9 _ . -");
+        return ValidationResult.fail("field must be 1-64 characters from A-Z a-z 0-9 _ . -");
     }
 
     static ValidationResult validateProjectName(String projectName, boolean rejectAdmin) {

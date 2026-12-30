@@ -37,7 +37,7 @@ public final class InsertOnlyGuard {
         if (!request.isFailOnUpdate()) {
             return null;
         }
-        final var ids = request.getObjects().stream().map(InsertOnlyGuard::idOf).filter(Objects::nonNull).distinct()
+        final var ids = request.getDocuments().stream().map(InsertOnlyGuard::idOf).filter(Objects::nonNull).distinct()
                 .toList();
         if (ids.isEmpty()) {
             return null;
@@ -62,7 +62,7 @@ public final class InsertOnlyGuard {
 
     private static String unambiguousId(SaveRequest request) {
         final var requestId = request.get_id();
-        final var objectId = idOf(request.getObject());
+        final var objectId = idOf(request.getDocument());
         if (objectId == null) {
             return requestId;
         }

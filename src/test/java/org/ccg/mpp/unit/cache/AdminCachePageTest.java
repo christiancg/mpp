@@ -267,7 +267,7 @@ public class AdminCachePageTest {
         object.addProperty("_id", id);
         object.addProperty("payload", "x".repeat(payload));
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObject(object);
+        request.setDocument(object);
         request.set_id(id);
         return processor.processMessage(request).getStatus();
     }

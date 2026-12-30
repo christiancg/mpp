@@ -46,8 +46,8 @@ public final class ResponseParser {
                     reachesEnd(object));
             case STAT_FILE -> new StatFileResponse(fileInfo(object));
             case LIST_FILES -> new ListFilesResponse(fileInfos(object), text(object, "next"));
-            case MAKE_DIRECTORY ->
-                new MakeDirectoryResponse(text(object, PATH), text(object, VERSION), (int) number(object, "created"));
+            case MAKE_DIRECTORY -> new MakeDirectoryResponse(text(object, PATH), text(object, VERSION),
+                    (int) number(object, "createdCount"));
             default -> new OperationResponse(type, status, message);
         };
     }
@@ -95,7 +95,7 @@ public final class ResponseParser {
     }
 
     private static JsonObject document(final JsonObject object) {
-        final var value = value(object, "object");
+        final var value = value(object, "document");
         return value == null ? null : value.asJsonObject();
     }
 

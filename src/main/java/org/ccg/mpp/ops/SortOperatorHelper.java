@@ -47,7 +47,7 @@ public final class SortOperatorHelper {
 
     static Sorted processSortStep(SortAggregationStep sortStep, Stream<JsonObject> resultStream, String projectName,
             String collName, long bound, long skip, PipelineContext context) throws IOException {
-        final var fieldName = sortStep.getFieldName();
+        final var fieldName = sortStep.getField();
         final var ascending = sortStep.getAscending();
         if (resultStream == null && (bound > 0 || !ScanPreference.indexFetchNotWorthIt(projectName, collName))) {
             final var orderedIds = IndexHelper.getSortedIdsForField(projectName, collName, fieldName,
@@ -142,7 +142,7 @@ public final class SortOperatorHelper {
             return null;
         }
         final var range = SingleRange.of(steps.getFirst());
-        if (range == null || !range.bounds().fieldName().equals(sortStep.getFieldName())) {
+        if (range == null || !range.bounds().fieldName().equals(sortStep.getField())) {
             return IndexOrderTopK.tryWalk(steps, sortStep, projectName, collName, bound, context);
         }
         final var ids = RangeIdWalk.open(projectName, collName, range.bounds(), sortStep.getAscending(), bound,

@@ -22,7 +22,7 @@ Its collection.
 
 The trigger.
 
-## procedure
+## procedureName
 
 The procedure it calls.
 

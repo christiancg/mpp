@@ -67,7 +67,7 @@ public final class TriggerOperationHelper {
         final var mode = request.getMode() == null ? TriggerDefinition.MODE_DOCUMENT : request.getMode();
         if (!TriggerDefinition.MODE_DOCUMENT.equals(mode) && !TriggerDefinition.MODE_BATCH.equals(mode)) {
             return new OperationResponse(OperationType.SAVE_TRIGGER,
-                    ErrorCode.INVALID_TRIGGER.getDefaultMessage() + ": mode must be 'document' or 'batch'",
+                    ErrorCode.INVALID_TRIGGER.getDefaultMessage() + ": mode must be DOCUMENT or BATCH",
                     ErrorCode.INVALID_TRIGGER);
         }
         final var timing = request.getTiming() == null ? TriggerDefinition.TIMING_AFTER : request.getTiming();
@@ -131,7 +131,7 @@ public final class TriggerOperationHelper {
 
     private static OperationResponse validateTiming(String timing, String mode, boolean allowCascade, long timeoutMs) {
         if (!TriggerDefinition.TIMING_AFTER.equals(timing) && !TriggerDefinition.TIMING_BEFORE.equals(timing)) {
-            return invalidTrigger("timing must be 'before' or 'after'");
+            return invalidTrigger("timing must be BEFORE or AFTER");
         }
         if (timeoutMs < 0) {
             return invalidTrigger("timeoutMs must not be negative");

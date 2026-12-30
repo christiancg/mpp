@@ -82,7 +82,7 @@ public class CommitTriggerBatchTest {
             objects.add(object);
         }
         final var request = new BulkSaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObjects(objects);
+        request.setDocuments(objects);
         assertEquals(OperationStatus.OK, TransactionOperationHelper
                 .bufferBulkSave(request, clientTracker.getActiveTransaction(clientId)).getStatus());
         return clientId;

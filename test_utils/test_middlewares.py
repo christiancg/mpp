@@ -63,11 +63,11 @@ class Conn(bu.Conn):
         return next((entry for entry in listed if entry.get("name") == name), {})
 
     def save_doc(self, collection, document) -> dict:
-        return self.send({"type": "SAVE", "project": PROJECT, "collection": collection, "object": document})
+        return self.send({"type": "SAVE", "project": PROJECT, "collection": collection, "document": document})
 
     def find(self, collection, doc_id) -> dict:
         return self.send({"type": "FIND_BY_ID", "project": PROJECT, "collection": collection,
-                          "_id": doc_id}).get("object") or {}
+                          "_id": doc_id}).get("document") or {}
 
     def write_file(self, path, data: bytes) -> dict:
         return self.send({"type": "WRITE_FILE", "project": PROJECT, "path": path,
@@ -80,7 +80,7 @@ class Conn(bu.Conn):
     def run_row(self, run_id) -> dict:
         def found():
             return self.send({"type": "FIND_BY_ID", "project": PROJECT, "collection": "script_runs",
-                              "_id": run_id}).get("object") or None
+                              "_id": run_id}).get("document") or None
 
         return bu.wait_until(found, 20, 0.3) or {}
 
@@ -475,7 +475,7 @@ def test_header_arrays(conn: Conn):
     reply = request("GET", f"{BASE}/cookies/page")
     check("ingress header array is a 500", reply.status == 500, f"got {reply.status}")
     row = conn.run_row(reply.json().get("runId", "")) if reply.status == 500 else {}
-    check("a failed middleware run is recorded", row.get("kind") == "MIDDLEWARE" and row.get("outcome") == "error",
+    check("a failed middleware run is recorded", row.get("kind") == "MIDDLEWARE" and row.get("outcome") == "ERROR",
           f"got {row}")
     cleanup(conn, "ingressArray")
 
@@ -606,7 +606,7 @@ def test_history_rows_when_kind_enabled(conn: Conn):
 
     def rows():
         response = conn.send({"type": "AGGREGATE", "project": PROJECT, "collection": "script_runs",
-                              "pipeline": [{"type": "SORT", "fieldName": "startedAt", "ascending": False}]})
+                              "pipeline": [{"type": "SORT", "field": "startedAt", "ascending": False}]})
         results = response.get("results") or []
         kinds = {row.get("kind") for row in results}
         return results if {"MIDDLEWARE", "ENTRYPOINT"} <= kinds else None
@@ -616,7 +616,7 @@ def test_history_rows_when_kind_enabled(conn: Conn):
     check("a MIDDLEWARE row is written beside the ENTRYPOINT one", bool(middleware_rows), "no MIDDLEWARE row")
     if middleware_rows:
         check("naming the middleware and its procedure", middleware_rows[0].get("name") == "authFilter"
-              and middleware_rows[0].get("procedure") == "authFilterMw", f"got {middleware_rows[0]}")
+              and middleware_rows[0].get("procedureName") == "authFilterMw", f"got {middleware_rows[0]}")
 
 
 def client(cwd: str, *args, stdin: bytes = b""):

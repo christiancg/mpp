@@ -5,7 +5,12 @@ import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { ensureJsConfig, JS_CONFIG_FILE, prepareJsProject, TYPES_FOLDER } from "../../src/core/js-project.js";
 import { itemOf } from "../../src/core/layout.js";
 import { localPaths } from "../../src/core/local.js";
-import { DECLARATIONS_FOLDER as DECLARATIONS, typeErrors, writeProcedure } from "./support/js-check.js";
+import {
+    COMPILING_TIMEOUT_MS,
+    DECLARATIONS_FOLDER as DECLARATIONS,
+    typeErrors,
+    writeProcedure,
+} from "./support/js-check.js";
 
 let root: string;
 
@@ -25,7 +30,7 @@ function diagnostics(): string[] {
     return typeErrors(root);
 }
 
-describe("js project", () => {
+describe("js project", { timeout: COMPILING_TIMEOUT_MS }, () => {
     test("maps procedures/<name> imports onto the mirrored procedure files", async () => {
         await prepareJsProject(root, DECLARATIONS);
         procedure("lib", "export function double(n = 0) { return n * 2; }\n");
@@ -56,7 +61,7 @@ describe("js project", () => {
                 "const id = order?._id;",
                 'const rows = aggregate(db.name, "orders", [',
                 '    { type: "FILTER", operator: { fieldOperatorType: "EQUALS", field: "status", value: "open" } },',
-                '    { type: "SORT", fieldName: "name", ascending: true },',
+                '    { type: "SORT", field: "name", ascending: true },',
                 "]);",
                 "/** @type {number} */",
                 'const updated = db.updateWhere(db.name, "orders", { conjunctionType: "AND", operators: [] }, { a: 1 });',
@@ -226,7 +231,7 @@ describe("js project", () => {
     });
 });
 
-describe("js project update typings", () => {
+describe("js project update typings", { timeout: COMPILING_TIMEOUT_MS }, () => {
     test("db.update and db.updateById take set and unset, and a set entry has exactly one source", async () => {
         await prepareJsProject(root, DECLARATIONS);
         procedure(
@@ -236,10 +241,10 @@ describe("js project update typings", () => {
                 "/** @type {import('db').Changes} */",
                 "const changes = {",
                 "    set: [",
-                '        { fieldName: "status", value: "sold" },',
-                '        { fieldName: "note", value: null },',
-                '        { fieldName: "oldPrice", fromField: "price" },',
-                '        { fieldName: "stock", operator: { type: "SUBS", operands: ["stock", 1] } },',
+                '        { field: "status", value: "sold" },',
+                '        { field: "note", value: null },',
+                '        { field: "oldPrice", fromField: "price" },',
+                '        { field: "stock", operator: { type: "SUBS", operands: ["stock", 1] } },',
                 "    ],",
                 '    unset: ["reservedBy"],',
                 "};",
@@ -247,9 +252,9 @@ describe("js project update typings", () => {
                 'const updated = db.update(db.name, "orders", { script: "" }, changes);',
                 "/** @type {boolean} */",
                 'const found = db.updateById(db.name, "orders", "o-1", { unset: ["note"] });',
-                'db.updateById(db.name, "orders", "o-1", { set: [{ fieldName: "a", value: 1, fromField: "b" }] });',
-                'db.updateById(db.name, "orders", "o-1", { set: [{ fieldName: "a" }] });',
-                'db.updateById(db.name, "orders", "o-1", { set: [{ fieldName: "a", operator: { type: "NOPE" } }] });',
+                'db.updateById(db.name, "orders", "o-1", { set: [{ field: "a", value: 1, fromField: "b" }] });',
+                'db.updateById(db.name, "orders", "o-1", { set: [{ field: "a" }] });',
+                'db.updateById(db.name, "orders", "o-1", { set: [{ field: "a", operator: { type: "NOPE" } }] });',
                 'db.update(db.name, "orders", { script: "" }, { status: "sold" });',
                 "return { updated, found };",
             ].join("\n"),
@@ -258,7 +263,7 @@ describe("js project update typings", () => {
     });
 });
 
-describe("js project crypto typings", () => {
+describe("js project crypto typings", { timeout: COMPILING_TIMEOUT_MS }, () => {
     test("crypto.sign and verify take a JWK or a CryptoKey, and crypto.subtle comes from the DOM library", async () => {
         await prepareJsProject(root, DECLARATIONS);
         procedure(
@@ -277,7 +282,7 @@ describe("js project crypto typings", () => {
     });
 });
 
-describe("js project declarations", () => {
+describe("js project declarations", { timeout: COMPILING_TIMEOUT_MS }, () => {
     test("copies every declaration file, rewrites one only when it changed and drops one that is gone", async () => {
         await prepareJsProject(root, DECLARATIONS);
         const folder = join(root, TYPES_FOLDER);

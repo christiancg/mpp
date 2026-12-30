@@ -137,8 +137,10 @@ public class FileOperationHelperTest {
         assertCode(ErrorCode.FILE_NOT_FOUND, FileOperationHelper.process(statRequest("/none")));
         final var made = new MakeDirectoryRequest(PROJECT);
         made.setPath("/site/img");
-        assertEquals(1, assertInstanceOf(MakeDirectoryResponse.class, FileOperationHelper.process(made)).getCreated());
-        assertEquals(0, assertInstanceOf(MakeDirectoryResponse.class, FileOperationHelper.process(made)).getCreated());
+        assertEquals(1,
+                assertInstanceOf(MakeDirectoryResponse.class, FileOperationHelper.process(made)).getCreatedCount());
+        assertEquals(0,
+                assertInstanceOf(MakeDirectoryResponse.class, FileOperationHelper.process(made)).getCreatedCount());
         final var list = new ListFilesRequest(PROJECT);
         list.setRecursive(true);
         list.setLimit(2);
@@ -148,16 +150,17 @@ public class FileOperationHelperTest {
         final var move = new MoveFileRequest(PROJECT);
         move.setFrom("/site");
         move.setTo("/www");
-        assertEquals(3, assertInstanceOf(MoveFileResponse.class, FileOperationHelper.process(move)).getMoved());
+        assertEquals(3, assertInstanceOf(MoveFileResponse.class, FileOperationHelper.process(move)).getMovedCount());
         move.setFrom("/www");
-        assertEquals(0, assertInstanceOf(MoveFileResponse.class, FileOperationHelper.process(move)).getMoved());
+        assertEquals(0, assertInstanceOf(MoveFileResponse.class, FileOperationHelper.process(move)).getMovedCount());
         move.setTo("/www/inner");
         assertCode(ErrorCode.FILE_PATH_INVALID, FileOperationHelper.process(move));
         final var delete = new DeleteFileRequest(PROJECT);
         delete.setPath("/www");
         assertCode(ErrorCode.DIRECTORY_NOT_EMPTY, FileOperationHelper.process(delete));
         delete.setRecursive(true);
-        assertEquals(3, assertInstanceOf(DeleteFileResponse.class, FileOperationHelper.process(delete)).getDeleted());
+        assertEquals(3,
+                assertInstanceOf(DeleteFileResponse.class, FileOperationHelper.process(delete)).getDeletedCount());
     }
 
     private static StatFileRequest statRequest(String path) {
@@ -169,7 +172,7 @@ public class FileOperationHelperTest {
     @Test
     public void test_every_refusal_maps_to_its_error_code() {
         writeText("/f", "x");
-        assertCode(ErrorCode.FILE_EXISTS, write("/f", "x", "utf8", "CREATE"));
+        assertCode(ErrorCode.FILE_ALREADY_EXISTS, write("/f", "x", "utf8", "CREATE"));
         assertCode(ErrorCode.FILE_KIND_MISMATCH, writeText("/f/child", "x"));
         assertCode(ErrorCode.NAME_COLLIDES_ON_DISK, writeText("/F", "x"));
         assertCode(ErrorCode.FILE_CONTENT_INVALID, write("/g", "%%%", "base64", null));

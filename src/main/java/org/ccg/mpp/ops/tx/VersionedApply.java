@@ -106,7 +106,7 @@ public final class VersionedApply {
             return;
         }
         final var request = new SaveRequest(projectName, collName);
-        request.setObject(object);
+        request.setDocument(object);
         request.set_id(id);
         requireApplied(AdminTransactionEntry.OP_TYPE_SAVE, SaveOperationHelper.executeSave(request, version, sink));
     }
@@ -131,7 +131,7 @@ public final class VersionedApply {
             return;
         }
         final var request = new BulkSaveRequest(projectName, collName);
-        request.setObjects(objects);
+        request.setDocuments(objects);
         requireApplied(AdminTransactionEntry.OP_TYPE_BULK_SAVE,
                 SaveOperationHelper.executeBulkSave(request, versions, sink));
     }

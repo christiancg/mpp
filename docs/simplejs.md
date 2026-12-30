@@ -294,8 +294,8 @@ with nothing.
 ### Project resources
 
 A project's resources are named objects that every script of the project reads through the built-in `resources`
-module. A `config` holds any JSON value (feature flags, endpoints, tuning numbers), a `secret` holds a password, token
-or key that is sealed on disk and never sent back to a client, and a `service` is a long-running module, such as a
+module. A `CONFIG` holds any JSON value (feature flags, endpoints, tuning numbers), a `SECRET` holds a password, token
+or key that is sealed on disk and never sent back to a client, and a `SERVICE` is a long-running module, such as a
 connection pool, that the project's scripts call. Clients manage them with
 [`SAVE_RESOURCE`](protocol.md#save_resource), [`DELETE_RESOURCE`](protocol.md#delete_resource) and
 [`LIST_RESOURCES`](protocol.md#list_resources). Saving and deleting need script `MANAGE`.
@@ -493,7 +493,7 @@ Each node runs at most one instance of each service, started by the first call t
   `resources: service 'x' stopped`. An instance still running when the shutdown budget runs out is cancelled.
 - **Failure.** A turn past one of its [budgets](#service-limits) fails the whole instance, since a call cut off halfway
   may have left shared state, such as the pool, broken. Every call waiting or running rejects with
-  `resources: service 'x' failed: <error>`, `LIST_RESOURCES` shows the instance `failed` with its `lastError`, and the
+  `resources: service 'x' failed: <error>`, `LIST_RESOURCES` shows the instance `FAILED` with its `lastError`, and the
   first call after `serviceRestartBackoffMs` starts a new one.
 - At most `maxServicesPerNode` (64) instances run on one node. A call that would start one more rejects with a
   `ServiceCapacityError`, and a run that lets it escape answers `503-24`. No client retries it, since the run may have
@@ -702,7 +702,7 @@ const inStock = { conjunctionType: "AND", operators: [
     { fieldOperatorType: "EQUALS", field: "_id", value: args.productId },
     { fieldOperatorType: "GREATER_THAN", field: "stock", value: 0 }] };
 const taken = db.update(db.name, "products", inStock,
-    { set: [{ fieldName: "stock", operator: { type: "SUBS", operands: ["stock", 1] } }] });
+    { set: [{ field: "stock", operator: { type: "SUBS", operands: ["stock", 1] } }] });
 return taken === 1 ? "reserved" : "sold out";
 ```
 
@@ -716,7 +716,7 @@ twice or not at all. Nothing stays open on the server, so you can stop iterating
 import db from "db";
 let total = 0;
 for (const order of db.cursor(db.name, "orders",
-        [{ type: "SORT", fieldName: "_id", ascending: true }], { batchSize: 500 })) {
+        [{ type: "SORT", field: "_id", ascending: true }], { batchSize: 500 })) {
     total += order.amount;
 }
 return total;
@@ -1219,7 +1219,7 @@ An after trigger's procedure gets this as `args`:
 ```
 
 `event` is `CREATED`, `UPDATED` or `DELETED`, `actingUser` is who wrote and `definer` is whose authority the run has.
-`firedAt` stays the same on every retry. In `batch` mode there is one run for a whole `BULK_SAVE`, or one per
+`firedAt` stays the same on every retry. In `BATCH` mode there is one run for a whole `BULK_SAVE`, or one per
 collection and event for a transaction, and `documents` replaces `id` and `document`.
 
 ```js
@@ -1277,7 +1277,7 @@ trigger a thin wrapper that imports and calls it.
 
 ### Before triggers
 
-A trigger with `timing: "before"` runs on the writing thread, inside the collection's write lock, before the document
+A trigger with `timing: "BEFORE"` runs on the writing thread, inside the collection's write lock, before the document
 is written. Its procedure exports a function that gets `(document, context)`, with `context` being
 `{event, project, collection, trigger, actingUser, firedAt, id}`.
 
@@ -1307,7 +1307,7 @@ code (`408-1`, `400-11`, `400-12`), and a cancelled one with `408-2`. Every fail
 - Console output is thrown away, since a before trigger runs once per document.
   [`TEST_TRIGGER`](protocol.md#test_trigger) runs a before trigger against a document you give it, writes nothing and
   returns the console output.
-- `batch` mode and `allowCascade` are refused, and the definer is recorded but not checked, because a before trigger
+- `BATCH` mode and `allowCascade` are refused, and the definer is recorded but not checked, because a before trigger
   can't touch the project.
 
 ### Who can change a bound procedure
@@ -1603,7 +1603,7 @@ project (`READ` is not enough), and a `LISTEN` can't contain one (`400-19`).
 Unless `scriptRunHistoryEnabled` is off, every finished run is written to the reserved `script_runs` collection of the
 project it ran in, so you can find out what ran, what it cost and why it failed with an ordinary `AGGREGATE`. A row
 holds the run's identity, outcome, attempt number and metrics, and with `scriptRunHistoryIncludeLogs` its console
-output. `skipped` is an outcome you only see here: a trigger whose definer is gone, a schedule whose procedure was
+output. `SKIPPED` is an outcome you only see here: a trigger whose definer is gone, a schedule whose procedure was
 deleted.
 
 Anyone with `READ` on the project can read every row, including error messages, stacks and logs of runs by other users

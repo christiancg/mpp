@@ -129,8 +129,7 @@ describe("push on save", () => {
         expect(result.outcomes).toMatchObject([
             {
                 kind: "refused",
-                message:
-                    'must be a JSON array of field names or {"fieldName", "unique"} or {"fieldName", "text"} objects',
+                message: 'must be a JSON array of field names or {"field", "unique"} or {"field", "text"} objects',
             },
         ]);
         expect(indexCalls()).toEqual([]);
@@ -200,8 +199,7 @@ describe("MPP: Push", () => {
 });
 
 describe("unique indexes", () => {
-    const UNIQUE =
-        '[\n    "status",\n    {\n        "fieldName": "tenantId,email",\n        "unique": true\n    }\n]\n';
+    const UNIQUE = '[\n    "status",\n    {\n        "field": "tenantId,email",\n        "unique": true\n    }\n]\n';
 
     test("pull writes a unique index as an object", async () => {
         remote.indexes.set("customers", ["status", "tenantId,email"]);
@@ -213,7 +211,7 @@ describe("unique indexes", () => {
     });
 
     test("a save creates each unique index on its own and makes a plain one unique", async () => {
-        await edit(PATH, '[{"fieldName":"status","unique":true},{"fieldName":"a,b","unique":true},"total"]');
+        await edit(PATH, '[{"field":"status","unique":true},{"field":"a,b","unique":true},"total"]');
 
         await onSave();
 
@@ -241,19 +239,14 @@ describe("unique indexes", () => {
     });
 
     test("an unknown key or a unique that is not a boolean is refused", async () => {
-        for (const text of [
-            '[{"fieldName":"a","uniqe":true}]',
-            '[{"fieldName":"a","unique":"yes"}]',
-            "[{}]",
-            "[null]",
-        ]) {
+        for (const text of ['[{"field":"a","uniqe":true}]', '[{"field":"a","unique":"yes"}]', "[{}]", "[null]"]) {
             await edit(PATH, text);
             expect((await onSave()).outcomes.map((outcome) => outcome.kind)).toEqual(["refused"]);
         }
     });
 
     test("one field listed both ways is unique", async () => {
-        await edit(PATH, '["status", {"fieldName":"status","unique":true}]');
+        await edit(PATH, '["status", {"field":"status","unique":true}]');
 
         await onSave();
 
@@ -262,7 +255,7 @@ describe("unique indexes", () => {
 });
 
 describe("text indexes", () => {
-    const BOTH = '[\n    "title",\n    {\n        "fieldName": "title",\n        "text": true\n    }\n]\n';
+    const BOTH = '[\n    "title",\n    {\n        "field": "title",\n        "text": true\n    }\n]\n';
 
     test("pull writes a text index as an object beside an ordinary one on the same field", async () => {
         remote.indexes.set("customers", ["title"]);
@@ -279,12 +272,12 @@ describe("text indexes", () => {
         state = (await pull(root, state, gateway, pullPlan(await inspect(root, state, gateway)))).state;
 
         expect(JSON.parse(readFileSync(join(root, "collections/customers/indexes.json"), "utf8"))).toEqual([
-            { fieldName: "bio", text: true },
+            { field: "bio", text: true },
         ]);
     });
 
     test("a save creates a text index even when an ordinary one holds the field", async () => {
-        await edit(PATH, '["status", {"fieldName":"status","text":true}, {"fieldName":"title","text":true}]');
+        await edit(PATH, '["status", {"field":"status","text":true}, {"field":"title","text":true}]');
 
         await onSave();
 
@@ -334,8 +327,8 @@ describe("text indexes", () => {
 
     test("a text index that is also unique, or a text flag that is not a boolean, is refused", async () => {
         const refusals = [
-            ['[{"fieldName":"a","unique":true,"text":true}]', "a text index cannot be unique"],
-            ['[{"fieldName":"a","text":1}]', "must be a JSON array of field names"],
+            ['[{"field":"a","unique":true,"text":true}]', "a text index cannot be unique"],
+            ['[{"field":"a","text":1}]', "must be a JSON array of field names"],
         ] as const;
         for (const [text, message] of refusals) {
             await edit(PATH, text);
@@ -378,11 +371,11 @@ describe("helpers", () => {
                 [
                     "orders",
                     [
-                        { fieldName: "a", unique: false, text: false },
-                        { fieldName: "b", unique: true, text: false },
+                        { field: "a", unique: false, text: false },
+                        { field: "b", unique: true, text: false },
                     ],
                 ],
-                ["posts", [{ fieldName: "body", unique: false, text: true }]],
+                ["posts", [{ field: "body", unique: false, text: true }]],
             ]),
         );
         expect(indexesIn({}, "shop")).toEqual(new Map());

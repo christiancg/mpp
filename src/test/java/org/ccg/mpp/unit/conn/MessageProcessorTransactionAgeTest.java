@@ -61,8 +61,9 @@ public class MessageProcessorTransactionAgeTest {
                 .exchange("{\"type\":\"AUTHENTICATE\",\"username\":\"" + ADMIN + "\",\"password\":\"password123\"}")
                 .contains("\"OK\""));
         assertTrue(connection.exchange("{\"type\":\"START_TRANSACTION\"}").contains("\"OK\""));
-        assertTrue(connection.exchange("{\"type\":\"SAVE\",\"project\":\"" + TestGlobals.PROJECT
-                + "\",\"collection\":\"" + TestGlobals.COLL + "\",\"object\":{\"_id\":\"aged\"}}").contains("\"OK\""));
+        assertTrue(
+                connection.exchange("{\"type\":\"SAVE\",\"project\":\"" + TestGlobals.PROJECT + "\",\"collection\":\""
+                        + TestGlobals.COLL + "\",\"document\":{\"_id\":\"aged\"}}").contains("\"OK\""));
         assertFalse(collectionIsWritable());
 
         final var deadline = System.nanoTime() + 5_000_000_000L;

@@ -60,7 +60,7 @@ public sealed class ResponseFixtureTests
     public void CustomValuesInAReplyDecodeToTheirTypes()
     {
         var frame = ProtocolFixtures.Responses().Single(fixture => fixture.Name == "ok.find_by_id").Body["frame"]!.AsObject();
-        var found = ResponseDecoder.DocumentOf(frame, "object")!;
+        var found = ResponseDecoder.DocumentOf(frame, "document")!;
         Assert.Equal(new DateTime(2024, 1, 1, 10, 0, 0), found.GetDateTime("openedAt"));
         Assert.Equal(new TimeOnly(9, 30), found.GetTimeOnly("opensAt"));
         Assert.Equal(new GeoPoint(40.71, -74.0), found.GetGeoPoint("location"));

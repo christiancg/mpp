@@ -13,7 +13,7 @@ public sealed record UserInfo(
     Document Raw);
 
 public sealed record TransactionInfo(
-    string DtxId,
+    string TransactionId,
     string? Coordinator,
     bool CoordinatorReachable,
     IReadOnlyList<string> Participants,
@@ -36,7 +36,7 @@ public sealed record TriggerRun(
     string? Project,
     string? Collection,
     string? Trigger,
-    string? Procedure,
+    string? ProcedureName,
     string? Event,
     long Attempts,
     string? LastError,

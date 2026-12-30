@@ -35,10 +35,10 @@ public class SnapshotRequestsTest {
         assertEquals(List.of("orders"), start.getCollections());
 
         final var read = assertInstanceOf(ReadSnapshotRequest.class,
-                RequestParser.parseRequest(readOf(",\"afterId\":\"o-9\",\"limit\":50")));
+                RequestParser.parseRequest(readOf(",\"after\":\"o-9\",\"limit\":50")));
         assertEquals("orders", read.getCollectionName());
         assertEquals(SNAPSHOT_ID, read.getSnapshotId());
-        assertEquals("o-9", read.getAfterId());
+        assertEquals("o-9", read.getAfter());
         assertEquals(50, read.getLimit());
 
         final var release = assertInstanceOf(ReleaseSnapshotRequest.class, RequestParser.parseRequest(
@@ -59,10 +59,10 @@ public class SnapshotRequestsTest {
     @Test
     public void test_read_validation() {
         assertTrue(valid(readOf(",\"limit\":1")));
-        assertTrue(valid(readOf(",\"afterId\":\"o-9\",\"limit\":100000")));
+        assertTrue(valid(readOf(",\"after\":\"o-9\",\"limit\":100000")));
         assertFalse(valid(readOf(",\"limit\":0")));
         assertFalse(valid(readOf(",\"limit\":100001")));
-        assertFalse(valid(readOf(",\"afterId\":\"no spaces\",\"limit\":5")));
+        assertFalse(valid(readOf(",\"after\":\"no spaces\",\"limit\":5")));
         assertFalse(valid("{\"type\":\"READ_SNAPSHOT\",\"project\":\"shop\",\"collection\":\"orders\","
                 + "\"snapshotId\":\"not-a-uuid\",\"limit\":5}"));
         assertFalse(valid("{\"type\":\"READ_SNAPSHOT\",\"project\":\"shop\",\"collection\":\"orders\",\"limit\":5}"));

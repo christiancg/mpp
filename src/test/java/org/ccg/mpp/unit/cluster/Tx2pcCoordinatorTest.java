@@ -88,7 +88,7 @@ public class Tx2pcCoordinatorTest {
         final var req = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         final var obj = new JsonObject();
         obj.add("_id", new JsonString(id));
-        req.setObject(obj);
+        req.setDocument(obj);
         req.set_id(id);
         processor.processMessage(req, clientId);
         clientTracker.markLocalSlice(clientId);
@@ -422,14 +422,14 @@ public class Tx2pcCoordinatorTest {
         assertEquals(OperationStatus.OK, response.getStatus());
         final var transactions = ((org.ccg.mpp.ops.resp.ListTransactionsResponse) response).getTransactions();
         assertEquals(1, transactions.size());
-        assertEquals(dtxId, transactions.getFirst().get("dtxId").asJsonString().getValue());
+        assertEquals(dtxId, transactions.getFirst().get("transactionId").asJsonString().getValue());
     }
 
     @Test
     public void test_resolve_transaction_op_commits() throws Exception {
         final var dtxId = seedDurablePrepared("op-commit");
         final var request = new org.ccg.mpp.ops.req.ResolveTransactionRequest();
-        request.setDtxId(dtxId);
+        request.setTransactionId(dtxId);
         request.setDecision(org.ccg.mpp.ops.req.ResolveTransactionRequest.DECISION_COMMIT);
         assertEquals(OperationStatus.OK, processor.processMessage(request).getStatus());
         assertEquals(OperationStatus.OK, findStatus("op-commit"));

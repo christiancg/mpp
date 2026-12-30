@@ -6,7 +6,7 @@ import org.ccg.mpp.ejson.elements.JsonObject;
 import org.ccg.mpp.ejson.elements.JsonString;
 
 final class StoppedServices implements ServiceLifecycle {
-    static final String STOPPED = "stopped";
+    static final String STOPPED = "STOPPED";
 
     @Override
     public void retire(String projectName, String name) {

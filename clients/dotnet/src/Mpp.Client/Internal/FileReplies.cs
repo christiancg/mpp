@@ -31,9 +31,9 @@ internal static class FileReplies
         Version(row),
         DateTimeOffset.FromUnixTimeMilliseconds(Whole(row, "modifiedAt")));
 
-    public static FileMoved Moved(JsonObject reply) => new(Path(reply), Version(reply), Whole(reply, "moved"));
+    public static FileMoved Moved(JsonObject reply) => new(Path(reply), Version(reply), Whole(reply, "movedCount"));
 
-    public static DirectoryCreated Created(JsonObject reply) => new(Path(reply), Version(reply), Whole(reply, "created"));
+    public static DirectoryCreated Created(JsonObject reply) => new(Path(reply), Version(reply), Whole(reply, "createdCount"));
 
     public static long Whole(JsonObject reply, string field) => ResponseDecoder.WholeOf(reply[field]) ?? 0;
 

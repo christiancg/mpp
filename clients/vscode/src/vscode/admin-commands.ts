@@ -235,7 +235,7 @@ export class AdminCommands {
         }
         const indexed = await this.#use(target.connection, async (client) =>
             (indexesIn(await client.project(target.project).stats(), target.project).get(target.collection) ?? []).map(
-                (index) => index.fieldName,
+                (index) => index.field,
             ),
         );
         const choice = await vscode.window.showQuickPick([ALL_FIELDS, ...new Set(indexed), PRIMARY_KEY], {

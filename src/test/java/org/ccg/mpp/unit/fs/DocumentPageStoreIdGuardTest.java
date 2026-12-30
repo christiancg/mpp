@@ -98,7 +98,7 @@ public class DocumentPageStoreIdGuardTest {
 
     private static void save(OperationProcessor processor, String id) {
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObject(entry(id).getData());
+        request.setDocument(entry(id).getData());
         request.set_id(id);
         assertEquals(OperationStatus.OK, processor.processMessage(request).getStatus());
     }

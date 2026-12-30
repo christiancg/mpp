@@ -130,7 +130,7 @@ public class IndexConsistencyPipelineTest {
             final var obj = new JsonObject();
             obj.add(Globals.PK_FIELD, new JsonString(id));
             obj.addProperty("status", "active");
-            save.setObject(obj);
+            save.setDocument(obj);
             processor.processMessage(save);
         }
         final var req = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
@@ -250,7 +250,7 @@ public class IndexConsistencyPipelineTest {
         final var obj = new JsonObject();
         obj.add(Globals.PK_FIELD, new JsonString(id));
         obj.addProperty("status", value);
-        save.setObject(obj);
+        save.setDocument(obj);
         // Mirror RequestParser, which derives the request _id from the object's PK so an existing id
         // is recognised as an update (without it, every save degrades to an insert).
         save.set_id(id);

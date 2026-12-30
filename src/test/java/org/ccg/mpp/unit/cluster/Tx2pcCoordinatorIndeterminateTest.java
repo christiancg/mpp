@@ -84,7 +84,7 @@ public class Tx2pcCoordinatorIndeterminateTest {
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         final var object = new JsonObject();
         object.add("_id", new JsonString(id));
-        request.setObject(object);
+        request.setDocument(object);
         request.set_id(id);
         processor.processMessage(request, clientId);
         clientTracker.markLocalSlice(clientId);

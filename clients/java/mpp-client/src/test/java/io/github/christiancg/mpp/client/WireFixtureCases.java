@@ -37,7 +37,7 @@ final class WireFixtureCases {
     private static final Filter ACTIVE = field("status").eq("active");
     private static final Document RAW_FILTER = Document.of("type", "FILTER", "operator",
             Document.of("fieldOperatorType", "EQUALS", "field", "status", "value", "active"));
-    private static final Document RAW_SORT = Document.of("type", "SORT", "fieldName", "createdAt", "ascending", false);
+    private static final Document RAW_SORT = Document.of("type", "SORT", "field", "createdAt", "ascending", false);
 
     private WireFixtureCases() {
     }

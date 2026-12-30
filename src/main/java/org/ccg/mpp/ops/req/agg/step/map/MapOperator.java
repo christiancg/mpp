@@ -4,12 +4,12 @@ import org.ccg.mpp.ops.req.agg.BaseOperator;
 
 public class MapOperator {
     private final MapOperationType type;
-    private final String fieldName;
+    private final String field;
     private final BaseOperator condition;
 
-    public MapOperator(MapOperationType type, String fieldName, BaseOperator condition) {
+    public MapOperator(MapOperationType type, String field, BaseOperator condition) {
         this.type = type;
-        this.fieldName = fieldName;
+        this.field = field;
         this.condition = condition;
     }
 
@@ -17,8 +17,8 @@ public class MapOperator {
         return type;
     }
 
-    public String getFieldName() {
-        return fieldName;
+    public String getField() {
+        return field;
     }
 
     public BaseOperator getCondition() {
