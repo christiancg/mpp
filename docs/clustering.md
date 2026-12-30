@@ -229,6 +229,10 @@ A shared module belongs to no project, so it never waits for one to arrive, and 
 A user or permission created a moment ago can answer `403-1` or `401-2` once on a node that hasn't applied it yet, and
 a retry is enough. A password change signs that user out on each node as the change reaches it.
 
+A trigger works the same way, but without an error to retry: a write that reaches the collection's owner before the
+trigger does is stored without running it. When that matters, wait until `LIST_TRIGGERS` shows the trigger on every node
+before writing.
+
 ## Scripts
 
 `RUN_SCRIPT` and `CALL_PROCEDURE` can touch any collection of a project, so there is no owner to send them to.
