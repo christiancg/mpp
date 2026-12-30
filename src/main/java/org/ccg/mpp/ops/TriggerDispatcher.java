@@ -7,6 +7,7 @@ import java.io.UncheckedIOException;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicLong;
 import org.ccg.mpp.bckg_ops.TriggerExecutor;
 import org.ccg.mpp.bckg_ops.events.TriggerEvent;
 import org.ccg.mpp.cache.Cache;
@@ -166,16 +167,20 @@ public final class TriggerDispatcher {
         final var start = System.currentTimeMillis();
         final var triggerRunId = event.getTriggerRunId();
         final var committed = new java.util.concurrent.atomic.AtomicBoolean(triggerRunId == null);
+        final var scriptOperations = new AtomicLong();
         final ScriptResult result;
         try {
             final var host = ProjectHostBindings
                     .of(argsFor(event, definer), project, project.files(),
                             DebugTargets.teeConsole(scriptRun, logger::info), limits(trigger), scriptRun::isCancelled)
                     .debugging(DebugTargets.forProcedure(scriptRun, trigger.getProcedureName(), source));
-            result = triggerRunId == null
+            final var raw = triggerRunId == null
                     ? simpleJs.run(compiled, host)
-                    : simpleJs.run(compiled, host,
-                            body -> runInTransaction(project, triggerRunId, trigger.getName(), body, committed));
+                    : simpleJs.run(compiled, host, body -> runInTransaction(project, triggerRunId, trigger.getName(),
+                            () -> countOperations(project, body, scriptOperations), committed));
+            result = raw.withMetrics(raw.getMetrics().withHostCounters(
+                    triggerRunId == null ? project.operationCount() : scriptOperations.get(),
+                    System.currentTimeMillis() - start));
             scriptRun.noteFailure(result.isError());
         } finally {
             runRegistry.unregister(scriptRun.runId());
@@ -312,6 +317,15 @@ public final class TriggerDispatcher {
                 event.getProjectName(), event.getTriggerName(), event.getProcedureName(), event.getCollName(),
                 event.getType().name(), null, event.getActingUser(), System.currentTimeMillis(), 0L, event.getAttempt(),
                 ScriptRunRecord.OUTCOME_SKIPPED, null, reason, null, null, null, false));
+    }
+
+    private static void countOperations(EnforcingProjectAccess project, Runnable body, AtomicLong scriptOperations) {
+        final var before = project.operationCount();
+        try {
+            body.run();
+        } finally {
+            scriptOperations.set(project.operationCount() - before);
+        }
     }
 
     private static void runInTransaction(EnforcingProjectAccess project, String triggerRunId, String triggerName,

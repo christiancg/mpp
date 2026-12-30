@@ -132,7 +132,7 @@ suite("document browser", () => {
                 fields: '{"archived": true}',
             });
         });
-        assert.deepEqual(update.warnings, ['Update 2 documents of orders with "{\\"archived\\": true}"?']);
+        assert.deepEqual(update.warnings, ['Update 2 documents of orders with {"archived": true}?']);
         assert.equal(page(updated ?? { kind: "done" }).notice, "updated 2 documents");
         assert.equal((await world.client.project(world.project).collection("orders").findById("o2"))?.archived, true);
         let deleted: BrowserReply | undefined;

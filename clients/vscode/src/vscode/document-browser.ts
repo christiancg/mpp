@@ -290,7 +290,7 @@ export class DocumentBrowser implements vscode.Disposable {
         }
         const verb = updating ? "Update" : "Delete";
         const question = updating
-            ? `Update ${plural(count, "document")} of ${target.collection} with ${JSON.stringify(request.fields.trim())}?`
+            ? `Update ${plural(count, "document")} of ${target.collection} with ${request.fields.trim()}?`
             : `Delete ${plural(count, "document")} from ${target.collection}?`;
         const confirmed = await vscode.window.showWarningMessage(
             question,

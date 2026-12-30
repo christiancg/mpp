@@ -480,6 +480,10 @@ Protocol version 1, storage format version 1: neither moves before the first rel
 
 ### Fixed
 
+- A trigger run's row in `script_runs` always reported `dbOperations: 0` and a `durationMs` of 0 in its `metrics`. It now
+  counts the operations its procedure sent, without the transaction the server wraps around it.
+- The confirmation of **Update Matching** in the VS Code extension showed the fields as an escaped string. It shows the
+  JSON as typed.
 - **Push This File** and **Compare with Server** never appeared in the VS Code extension's menus. They now do on the files
   of a mirror.
 - A `MAP` step ignored its `type`, so an `ADD_FIELD` without an `operator` removed the field. A `type` that disagrees with

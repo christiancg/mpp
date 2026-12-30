@@ -1686,13 +1686,15 @@ def test_run_history(conn: Conn):
     check_status("install an auditing trigger",
                  conn.save_trigger("audit_writes", ["CREATED", "UPDATED"], "auditor"), "OK")
     check_status("write a document so it fires", conn.save_doc({"_id": "histdoc1", "n": 1}), "OK")
-    trigger_rows = await_history(conn, kind="TRIGGER", name="audit_writes")
+    trigger_rows = await_history(conn, kind="TRIGGER", name="audit_writes", procedureName="auditor", outcome="OK")
     check("a TRIGGER row is recorded", len(trigger_rows) >= 1, f"rows={trigger_rows!r}")
     if trigger_rows:
         row = trigger_rows[0]
         check("the trigger row names the collection", row.get("collection") == COLL, f"row={row!r}")
         check("the trigger row names the event", row.get("event") in ("CREATED", "UPDATED"), f"row={row!r}")
         check("the trigger row names the definer", row.get("username") == ADMIN_USERNAME, f"row={row!r}")
+        check("the trigger row counts its procedure's save and the read that answers it",
+              (row.get("metrics") or {}).get("dbOperations") == 2, f"row={row!r}")
 
     history_before = len(history_rows(conn))
     check_status("install a trigger on the history collection itself",
