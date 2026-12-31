@@ -37,7 +37,7 @@ describe("server info", () => {
             "Synced writes: true",
             "TLS: false",
         ]);
-        const clustered = { ...single, clusterEnabled: true, nodeId: "n1", aliveMembers: 2, expectedSize: 3 };
+        const clustered = { ...single, clusterEnabled: true, nodeId: "n1", aliveMemberCount: 2, expectedSize: 3 };
         expect(serverInfoLines({ ...USER, node: clustered })).toContain("Cluster: node n1, 2 of 3 members alive");
         expect(serverInfoLines({ ...USER, node: { clusterEnabled: true } })).toContain(
             "Cluster: node ?, ? of ? members alive",

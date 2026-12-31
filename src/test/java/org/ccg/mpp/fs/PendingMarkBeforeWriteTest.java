@@ -14,7 +14,7 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import org.ccg.mpp.bckg_ops.BackgroundTaskManager;
 import org.ccg.mpp.bckg_ops.PendingIndexWrites;
-import org.ccg.mpp.bckg_ops.events.BulkEntityEvent;
+import org.ccg.mpp.bckg_ops.events.BulkDocumentEvent;
 import org.ccg.mpp.cache.Cache;
 import org.ccg.mpp.config.Globals;
 import org.ccg.mpp.ejson.elements.JsonObject;
@@ -173,7 +173,7 @@ public class PendingMarkBeforeWriteTest {
         SaveOperationHelper.executeBulkSave(bulk);
 
         final var queue = TestUtils.queuedBackgroundEvents(stubTaskManager);
-        final var events = queue.stream().filter(BulkEntityEvent.class::isInstance).map(BulkEntityEvent.class::cast)
+        final var events = queue.stream().filter(BulkDocumentEvent.class::isInstance).map(BulkDocumentEvent.class::cast)
                 .toList();
         assertEquals(1, events.size());
         final var event = events.getFirst();

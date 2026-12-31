@@ -394,7 +394,7 @@ public class BeforeTriggerContextTest {
                 EventType.CREATED);
         final var outcome = run(document("a"), EventType.CREATED);
         assertTrue(outcome.isRejected());
-        assertTrue(outcome.rejection().getMessage().contains("Project access is not available"),
+        assertTrue(outcome.rejection().getMessage().contains("db is not available here"),
                 outcome.rejection().getMessage());
     }
 

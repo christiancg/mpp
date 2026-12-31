@@ -174,7 +174,7 @@ public class ServerInfoHelperTest {
 
         assertTrue(node.get("clusterEnabled").asJsonBoolean().getValue());
         assertEquals(NODE_ID, node.get("nodeId").asJsonString().getValue());
-        assertEquals(1, node.get("aliveMembers").asJsonNumber().getValue().intValue());
+        assertEquals(1, node.get("aliveMemberCount").asJsonNumber().getValue().intValue());
         assertEquals(configuration.intValue(ConfigKey.CLUSTER_EXPECTED_SIZE),
                 node.get("expectedSize").asJsonNumber().getValue().intValue());
     }
@@ -186,7 +186,7 @@ public class ServerInfoHelperTest {
         final var node = serverAs(ADMIN).get("node").asJsonObject();
 
         assertFalse(node.has("nodeId"));
-        assertEquals(0, node.get("aliveMembers").asJsonNumber().getValue().intValue());
+        assertEquals(0, node.get("aliveMemberCount").asJsonNumber().getValue().intValue());
     }
 
     @Test

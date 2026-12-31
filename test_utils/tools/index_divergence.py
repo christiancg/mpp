@@ -100,8 +100,8 @@ def malformed_log_lines(collection_folder: str, coll: str, field_name: str) -> l
             for line in malformed_lines_of(os.path.join(collection_folder, name))]
 
 
-def malformed_logs_under(db_root: str) -> list:
-    return [line for folder, _, names in sorted(os.walk(db_root)) for name in sorted(names)
+def malformed_logs_under(data_folder: str) -> list:
+    return [line for folder, _, names in sorted(os.walk(data_folder)) for name in sorted(names)
             if name.endswith(".idxlog") for line in malformed_lines_of(os.path.join(folder, name))]
 
 
@@ -128,8 +128,8 @@ def verdict_of(sighting: Sighting) -> str:
     return STALE_INDEX
 
 
-def sight(db_root: str, project: str, coll: str, field_name: str, doc_id: str) -> Sighting:
-    folder = os.path.join(db_root, project, coll)
+def sight(data_folder: str, project: str, coll: str, field_name: str, doc_id: str) -> Sighting:
+    folder = os.path.join(data_folder, project, coll)
     sighting = Sighting()
     if not os.path.isdir(folder):
         sighting.verdict = NOT_ON_PAGE
@@ -148,8 +148,8 @@ def classify(points: dict, project: str, coll: str, field_name: str, ids: list) 
     rows = []
     for doc_id in ids:
         row = {"id": doc_id}
-        for label, db_root in points.items():
-            row[label] = vars(sight(db_root, project, coll, field_name, doc_id))
+        for label, data_folder in points.items():
+            row[label] = vars(sight(data_folder, project, coll, field_name, doc_id))
         rows.append(row)
     return rows
 

@@ -1,7 +1,7 @@
 import { ConflictError, ForbiddenError, MppError, NotFoundError, type Document, type ResourceInfo } from "mpp-client";
 import { resource } from "mpp-client/internal/descriptors.js";
 
-const STOPPED = { state: "STOPPED", startedAt: null, pendingCalls: 0, lastError: null };
+const STOPPED = { state: "STOPPED", startedAt: null, pendingCallCount: 0, lastError: null };
 
 export class FakeResources {
     readonly rows = new Map<string, Document>();

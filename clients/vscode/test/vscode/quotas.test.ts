@@ -42,8 +42,8 @@ suite("project quotas", () => {
     suiteSetup(async () => {
         await world.setUp();
         const users = world.client.admin().users();
-        await users.create(OWNER, OWNER_PASSWORD, { global: ["CREATE_PROJECT"] });
-        await users.create(READER, READER_PASSWORD, { projects: { [world.project]: "READ" } });
+        await users.create(OWNER, OWNER_PASSWORD, { globalPermissions: ["CREATE_PROJECT"] });
+        await users.create(READER, READER_PASSWORD, { projectPermissions: { [world.project]: "READ" } });
         for (const [name, password] of [
             [OWNER, OWNER_PASSWORD],
             [READER, READER_PASSWORD],
@@ -115,7 +115,7 @@ suite("project quotas", () => {
 
         const above = await withAnswers(["17"], () => vscode.commands.executeCommand("mpp.setQuota", services));
         assert.equal(above.errors.length, 1);
-        assert.match(above.errors[0] ?? "", /mpp\.setQuota: .*above/i);
+        assert.match(above.errors[0] ?? "", /^Set Quota: .*above/i);
         assert.equal((await quotaRow(OWNER, OWNED, "services")).row.limit, 3);
 
         await withAnswers(["16"], () => vscode.commands.executeCommand("mpp.setQuota", services));
@@ -127,7 +127,7 @@ suite("project quotas", () => {
             vscode.commands.executeCommand("mpp.newProject", { type: "connection", connection: OWNER }),
         );
         assert.equal(refused.errors.length, 1);
-        assert.match(refused.errors[0] ?? "", /mpp\.newProject: .*above/i);
+        assert.match(refused.errors[0] ?? "", /^New Project: .*above/i);
         assert.equal((await world.client.listProjects()).includes("quota_greedy"), false);
     });
 

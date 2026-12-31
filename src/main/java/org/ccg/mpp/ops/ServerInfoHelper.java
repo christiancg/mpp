@@ -101,7 +101,7 @@ public final class ServerInfoHelper {
         if (self != null) {
             node.addProperty("nodeId", self.getNodeId());
         }
-        node.addProperty("aliveMembers", membershipService.membershipView().aliveMembers().size());
+        node.addProperty("aliveMemberCount", membershipService.membershipView().aliveMembers().size());
         node.addProperty("expectedSize", clusterConfig.expectedSize());
     }
 }

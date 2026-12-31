@@ -70,8 +70,8 @@ class Entrypoints:
     def list(self) -> builtins.list[EntrypointInfo]:
         return self._runtime.run(self._inner.list())
 
-    def close_live_streams(self, name: str | None = None) -> int:
-        return self._runtime.run(self._inner.close_live_streams(name))
+    def close_live_streams(self, entrypoint_name: str | None = None) -> int:
+        return self._runtime.run(self._inner.close_live_streams(entrypoint_name))
 
 
 class Middlewares:

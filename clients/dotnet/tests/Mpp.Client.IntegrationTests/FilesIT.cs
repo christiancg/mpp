@@ -22,11 +22,11 @@ public sealed class FilesIT(FilesIT.Server fixture) : IClassFixture<FilesIT.Serv
     {
         var bytes = Enumerable.Range(0, 256).Select(value => (byte)value).ToArray();
         var written = await Files.WriteAsync("/round/all-bytes.bin", bytes);
-        Assert.Equal(("/round/all-bytes.bin", 256L), (written.Path, written.Size));
+        Assert.Equal(("/round/all-bytes.bin", 256L), (written.Path, written.SizeBytes));
         Assert.Equal(bytes, await Files.ReadAsync("/round/all-bytes.bin"));
         var window = await Files.ReadRangeAsync("/round/all-bytes.bin", 250, 100);
         Assert.Equal(bytes[250..], window.Content.ToArray());
-        Assert.Equal((250L, 256L, true, written.Version), (window.Offset, window.Size, window.Eof, window.Version));
+        Assert.Equal((250L, 256L, true, written.Version), (window.Offset, window.SizeBytes, window.Eof, window.Version));
         var past = await Files.ReadRangeAsync("/round/all-bytes.bin", 1000);
         Assert.True(past.Content.IsEmpty && past.Eof);
         const string text = "héllo, wörld ✓ 🙂\n";
@@ -47,10 +47,10 @@ public sealed class FilesIT(FilesIT.Server fixture) : IClassFixture<FilesIT.Serv
     {
         await Files.AppendTextAsync("/logs/app.log", "started\n");
         var appended = await Files.AppendAsync("/logs/app.log", "stopped\n"u8.ToArray());
-        Assert.Equal(16, appended.Size);
+        Assert.Equal(16, appended.SizeBytes);
         Assert.Equal("started\nstopped\n", await Files.ReadTextAsync("/logs/app.log"));
         var file = await Files.StatAsync("/logs/app.log");
-        Assert.Equal((FileKind.File, 16L, appended.Version), (file.Kind, file.Size, file.Version));
+        Assert.Equal((FileKind.File, 16L, appended.Version), (file.Kind, file.SizeBytes, file.Version));
         Assert.True(file.UpdatedAt.ToUnixTimeMilliseconds() > 0);
         Assert.Equal(FileKind.Directory, (await Files.StatAsync("/logs")).Kind);
     }
@@ -99,13 +99,13 @@ public sealed class FilesIT(FilesIT.Server fixture) : IClassFixture<FilesIT.Serv
         using (var source = new MemoryStream(content))
         {
             var uploaded = await Files.UploadAsync("/big/blob.bin", source);
-            Assert.Equal(("/big/blob.bin", (long)content.Length), (uploaded.Path, uploaded.Size));
+            Assert.Equal(("/big/blob.bin", (long)content.Length), (uploaded.Path, uploaded.SizeBytes));
         }
-        Assert.Equal(content.Length, (await Files.StatAsync("/big/blob.bin")).Size);
-        using (var destination = new MemoryStream())
+        Assert.Equal(content.Length, (await Files.StatAsync("/big/blob.bin")).SizeBytes);
+        using (var target = new MemoryStream())
         {
-            Assert.Equal(content.Length, await Files.DownloadAsync("/big/blob.bin", destination));
-            Assert.True(content.AsSpan().SequenceEqual(destination.ToArray()));
+            Assert.Equal(content.Length, await Files.DownloadAsync("/big/blob.bin", target));
+            Assert.True(content.AsSpan().SequenceEqual(target.ToArray()));
         }
         var read = await Files.ReadAsync("/big/blob.bin");
         Assert.True(content.AsSpan().SequenceEqual(read));

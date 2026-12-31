@@ -130,7 +130,7 @@ public class BackgroundProcessorThread implements Runnable {
         try {
             PageRowWriteBack.flushDue(System.currentTimeMillis());
         } catch (Exception | Error e) {
-            logger.error("Error while writing back page-occupancy rows: ", e);
+            logger.error("Error while writing back page rows: ", e);
         }
     }
 }

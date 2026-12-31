@@ -112,7 +112,7 @@ public class AuthorizationCheckerProcedureTest {
     }
 
     // The privilege-laundering guard: whoever installs a procedure hands higher-privileged callers code to
-    // execute, and a trigger runs with the installer's authority. Neither may follow from READ_WRITE.
+    // execute, and a trigger runs with the definer's authority. Neither may follow from READ_WRITE.
     @Test
     public void test_read_write_user_may_not_save_procedure() {
         final var writer = userWith(null, PermissionLevel.READ_WRITE);

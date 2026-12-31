@@ -41,7 +41,7 @@ SERVICE_ROW = {
     "exports": ["query", "close"],
     "definer": "alice",
     "source": SOURCE,
-    "instance": {"state": "FAILED", "startedAt": 15, "pendingCalls": 2, "lastError": "boom"},
+    "instance": {"state": "FAILED", "startedAt": 15, "pendingCallCount": 2, "lastError": "boom"},
 }
 CONFIG_ROW = {"name": "flags", "kind": "CONFIG", "value": {"beta": True, "since": "#datetime(2024-01-01T10:00)"}}
 

@@ -70,7 +70,7 @@ def write_mpp_config(memory: int, synced: bool, heap_percent: int = DEFAULT_HEAP
     os.makedirs(GENERATED, exist_ok=True)
     cache_budget_mb = memory * heap_percent // 100 // MIB // CACHE_SHARE_OF_HEAP_DIVISOR
     lines = ["port=8989", "dataPath=db", "logPath=logs", f"defaultAdminUsername={USERNAME}",
-             f"defaultAdminPassword={PASSWORD}", f"maxMemory={cache_budget_mb}mb", "maxConnections=500",
+             f"defaultAdminPassword={PASSWORD}", f"cacheMaxBytes={cache_budget_mb}mb", "maxConnections=500",
              f"syncWrites={str(synced).lower()}", *(extra or [])]
     path = os.path.join(GENERATED, "mpp.cfg")
     with open(path, "w") as handle:
@@ -201,7 +201,7 @@ def _parse(argv: List[str]):
                         help="append a line to the generated mpp.cfg (repeatable), e.g. groupCommitDelayMicros=100")
     parser.add_argument("--no-build", action="store_true")
     parser.add_argument("--heap-percent", type=int, default=DEFAULT_HEAP_PERCENT,
-                        help="-XX:MaxRAMPercentage of the mpp container; maxMemory is set to half the resulting heap")
+                        help="-XX:MaxRAMPercentage of the mpp container; cacheMaxBytes is set to half the resulting heap")
     parser.add_argument("--java-opts", default="",
                         help="extra JVM flags for mpp, passed as JDK_JAVA_OPTIONS; write --java-opts=-XX:SoftMaxHeapSize=1g "
                              "with an equals sign, because a value that starts with a dash is read as a flag")

@@ -391,7 +391,7 @@ describe("admin replies", () => {
                 case "LIST_TRANSACTIONS":
                     return { transactions: [{ transactionId: "d", participants: ["n1"], ageMs: 4 }] };
                 case "LIST_SCRIPT_RUNS":
-                    return { runs: [{ runId: "r", kind: "RUN_SCRIPT", ageMs: 2, node: "n1" }] };
+                    return { runs: [{ runId: "r", kind: "RUN_SCRIPT", ageMs: 2, nodeId: "n1" }] };
                 case "CANCEL_SCRIPT_RUN":
                     return { cancelled: true };
                 case "CLOSE_LIVE_STREAMS":
@@ -400,7 +400,7 @@ describe("admin replies", () => {
                     return {
                         runs: [
                             {
-                                runId: "t",
+                                triggerRunId: "t",
                                 status: "DEAD_LETTERED",
                                 triggerName: "audit",
                                 procedureName: "p",
@@ -420,10 +420,11 @@ describe("admin replies", () => {
             participants: ["n1"],
             ageMs: 4,
         });
-        expect((await admin.scriptRuns().list())[0]).toMatchObject({ runId: "r", node: "n1", project: undefined });
+        expect((await admin.scriptRuns().list())[0]).toMatchObject({ runId: "r", nodeId: "n1", project: undefined });
         expect(await admin.scriptRuns().cancel("r")).toBe(true);
         expect(await admin.scriptRuns().closeLiveStreams()).toBe(12);
         expect((await admin.triggerRuns().list())[0]).toMatchObject({
+            triggerRunId: "t",
             status: "DEAD_LETTERED",
             triggerName: "audit",
             procedureName: "p",

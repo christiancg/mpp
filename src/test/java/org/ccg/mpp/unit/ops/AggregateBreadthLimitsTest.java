@@ -102,7 +102,7 @@ public class AggregateBreadthLimitsTest {
 
     private static String join() {
         return "{\"type\":\"JOIN\",\"joinCollection\":\"" + JOINED
-                + "\",\"localField\":\"n\",\"remoteField\":\"n\",\"asField\":\"m\"}";
+                + "\",\"localField\":\"n\",\"remoteField\":\"n\",\"resultField\":\"m\"}";
     }
 
     @Test

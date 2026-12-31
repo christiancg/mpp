@@ -6,17 +6,17 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
-import org.ccg.mpp.bckg_ops.events.BulkEntityEvent;
+import org.ccg.mpp.bckg_ops.events.BulkDocumentEvent;
 import org.ccg.mpp.bckg_ops.events.CollectionScopedEvent;
-import org.ccg.mpp.bckg_ops.events.EntityEvent;
-import org.ccg.mpp.bckg_ops.events.EntityRef;
+import org.ccg.mpp.bckg_ops.events.CollectionUsageCleanupEvent;
+import org.ccg.mpp.bckg_ops.events.CollectionUsageFlushEvent;
+import org.ccg.mpp.bckg_ops.events.DocumentEvent;
+import org.ccg.mpp.bckg_ops.events.DocumentRef;
 import org.ccg.mpp.bckg_ops.events.Event;
 import org.ccg.mpp.bckg_ops.events.EventType;
 import org.ccg.mpp.bckg_ops.events.IndexPriors;
 import org.ccg.mpp.bckg_ops.events.IndexRepairEvent;
 import org.ccg.mpp.bckg_ops.events.ScriptRunHistoryEvent;
-import org.ccg.mpp.bckg_ops.events.UsageProfileCleanupEvent;
-import org.ccg.mpp.bckg_ops.events.UsageProfileFlushEvent;
 import org.ccg.mpp.bckg_ops.events.WalCheckpointEvent;
 import org.ccg.mpp.cache.Cache;
 import org.ccg.mpp.cache.MemoryManagement;
@@ -109,15 +109,15 @@ public class EventProcessorHelper {
     }
 
     private static boolean isIndexMaintenance(Event event) {
-        return event instanceof EntityEvent || event instanceof BulkEntityEvent;
+        return event instanceof DocumentEvent || event instanceof BulkDocumentEvent;
     }
 
     private static List<WorkUnit> workUnitsOf(List<Event> batch) {
-        final var entityGroups = new LinkedHashMap<String, List<EntityEvent>>();
+        final var entityGroups = new LinkedHashMap<String, List<DocumentEvent>>();
         final var historyGroups = new LinkedHashMap<String, List<ScriptRunHistoryEvent>>();
         final var others = new ArrayList<Event>();
         for (final var event : batch) {
-            if (event instanceof EntityEvent entityEvent) {
+            if (event instanceof DocumentEvent entityEvent) {
                 final var key = entityEvent.getProjectName() + Globals.COLL_IDENTIFIER_SEPARATOR
                         + entityEvent.getCollName() + Globals.COLL_IDENTIFIER_SEPARATOR + entityEvent.getIncarnation();
                 entityGroups.computeIfAbsent(key, _ -> new ArrayList<>()).add(entityEvent);
@@ -133,7 +133,7 @@ public class EventProcessorHelper {
         final var units = new ArrayList<WorkUnit>(entityGroups.size() + historyGroups.size() + others.size());
         for (final var group : entityGroups.entrySet()) {
             final var events = group.getValue();
-            units.add(new WorkUnit(group.getKey(), events, true, budget -> processEntityGroup(events, budget)));
+            units.add(new WorkUnit(group.getKey(), events, true, budget -> processDocumentGroup(events, budget)));
         }
         for (final var group : historyGroups.entrySet()) {
             final var events = group.getValue();
@@ -184,26 +184,26 @@ public class EventProcessorHelper {
         }
     }
 
-    private static String abandonedWork(String collectionIdentifier, Exception cause) {
-        final var target = collectionIdentifier == null ? "" : " on " + collectionIdentifier;
+    private static String abandonedWork(String collIdentifier, Exception cause) {
+        final var target = collIdentifier == null ? "" : " on " + collIdentifier;
         return "Failed to process a background event" + target + ": " + cause.getMessage()
                 + ". Its field indexes may be stale - run REINDEX on that collection.";
     }
 
     private static String collectionOf(Event event) {
         return switch (event) {
-            case EntityEvent entityEvent ->
+            case DocumentEvent entityEvent ->
                 entityEvent.getProjectName() + Globals.COLL_IDENTIFIER_SEPARATOR + entityEvent.getCollName();
-            case BulkEntityEvent bulkEvent ->
+            case BulkDocumentEvent bulkEvent ->
                 bulkEvent.getProjectName() + Globals.COLL_IDENTIFIER_SEPARATOR + bulkEvent.getCollName();
             default -> null;
         };
     }
 
-    private static void processEntityGroup(List<EntityEvent> group, long lockBudgetMs)
+    private static void processDocumentGroup(List<DocumentEvent> group, long lockBudgetMs)
             throws IOException, InterruptedException {
         if (group.size() == 1) {
-            processEntityEvent(group.getFirst(), lockBudgetMs);
+            processDocumentEvent(group.getFirst(), lockBudgetMs);
             return;
         }
         final var first = group.getFirst();
@@ -214,7 +214,7 @@ public class EventProcessorHelper {
             return;
         }
         final var ids = new LinkedHashSet<String>();
-        final var refs = new ArrayList<EntityRef>(group.size());
+        final var refs = new ArrayList<DocumentRef>(group.size());
         for (final var event : group) {
             ids.add(event.getId());
             refs.add(event.getEntity());
@@ -228,23 +228,23 @@ public class EventProcessorHelper {
         clearPendingEvents(group);
     }
 
-    private static void bookGroupPages(String projectName, String collName, List<EntityEvent> group, long incarnation)
+    private static void bookGroupPages(String projectName, String collName, List<DocumentEvent> group, long incarnation)
             throws InterruptedException {
-        final var created = new ArrayList<EntityRef>(group.size());
-        final var others = new ArrayList<EntityRef>(group.size());
+        final var created = new ArrayList<DocumentRef>(group.size());
+        final var others = new ArrayList<DocumentRef>(group.size());
         for (final var event : group) {
             (event.getType() == EventType.CREATED ? created : others).add(event.getEntity());
         }
         AdminOperationHelper.bookWritePathPages(projectName, collName, created, others, incarnation);
     }
 
-    private static void clearPendingEvents(List<EntityEvent> group) {
+    private static void clearPendingEvents(List<DocumentEvent> group) {
         for (final var event : group) {
             clearPendingEvent(event);
         }
     }
 
-    private static void clearPendingEvent(EntityEvent event) {
+    private static void clearPendingEvent(DocumentEvent event) {
         pendingIndexWrites.clear(event.getProjectName(), event.getCollName(), event.getId(),
                 event.getPendingGeneration());
     }
@@ -255,8 +255,8 @@ public class EventProcessorHelper {
 
     private static void processEvent(Event event, long lockBudgetMs) throws IOException, InterruptedException {
         switch (event) {
-            case EntityEvent entityEvent -> processEntityEvent(entityEvent, lockBudgetMs);
-            case BulkEntityEvent bulkEntityEvent -> processBulkEntityEvent(bulkEntityEvent, lockBudgetMs);
+            case DocumentEvent entityEvent -> processDocumentEvent(entityEvent, lockBudgetMs);
+            case BulkDocumentEvent bulkDocumentEvent -> processBulkDocumentEvent(bulkDocumentEvent, lockBudgetMs);
             case ScriptRunHistoryEvent historyEvent -> ScriptRunHistory.writeAll(List.of(historyEvent));
             default -> throw new IllegalStateException("Unexpected value: " + event);
         }
@@ -264,8 +264,8 @@ public class EventProcessorHelper {
 
     public static void processMaintenance(Event event) throws IOException, InterruptedException {
         switch (event) {
-            case UsageProfileFlushEvent _ -> flushUsage();
-            case UsageProfileCleanupEvent _ ->
+            case CollectionUsageFlushEvent _ -> flushUsage();
+            case CollectionUsageCleanupEvent _ ->
                 AdminOperationHelper.cleanupCollectionUsage(memoryManagement.usageRetentionMillis());
             case WalCheckpointEvent _ -> IdleLogCheckpoint.runRequested();
             case IndexRepairEvent repair -> IndexRepairPass.run(repair);
@@ -283,7 +283,7 @@ public class EventProcessorHelper {
         }
     }
 
-    private static void processBulkEntityEvent(BulkEntityEvent event, long lockBudgetMs)
+    private static void processBulkDocumentEvent(BulkDocumentEvent event, long lockBudgetMs)
             throws IOException, InterruptedException {
         final var projectName = event.getProjectName();
         final var collName = event.getCollName();
@@ -304,7 +304,7 @@ public class EventProcessorHelper {
         clearPending(event, event.getUpdated());
     }
 
-    private static void clearPending(BulkEntityEvent event, List<EntityRef> entries) {
+    private static void clearPending(BulkDocumentEvent event, List<DocumentRef> entries) {
         final var ids = new ArrayList<String>(entries.size());
         for (var entry : entries) {
             ids.add(entry.id());
@@ -312,7 +312,7 @@ public class EventProcessorHelper {
         pendingIndexWrites.clear(event.getProjectName(), event.getCollName(), ids, event.getPendingGeneration());
     }
 
-    private static List<String> idsOf(List<EntityRef> inserted, List<EntityRef> updated) {
+    private static List<String> idsOf(List<DocumentRef> inserted, List<DocumentRef> updated) {
         final var ids = new ArrayList<String>(inserted.size() + updated.size());
         for (var entry : inserted) {
             ids.add(entry.id());
@@ -323,7 +323,7 @@ public class EventProcessorHelper {
         return ids;
     }
 
-    private static void processEntityEvent(EntityEvent event, long lockBudgetMs)
+    private static void processDocumentEvent(DocumentEvent event, long lockBudgetMs)
             throws IOException, InterruptedException {
         final var projectName = event.getProjectName();
         final var collName = event.getCollName();

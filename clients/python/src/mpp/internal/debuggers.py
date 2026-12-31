@@ -37,7 +37,7 @@ class Debuggers:
         except BaseException:
             await connection.close()
             raise
-        return AsyncDebugSession(text_of(reply.get("sessionId")) or "", strings(reply.get("nodes")), connection)
+        return AsyncDebugSession(text_of(reply.get("sessionId")) or "", strings(reply.get("nodeIds")), connection)
 
     async def close(self) -> None:
         connections, self._connections = self._connections, []

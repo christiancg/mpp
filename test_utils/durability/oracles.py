@@ -293,7 +293,7 @@ def check_all(conn, history: History, schema: WorkloadSchema) -> list:
 
 def background_idle(conn) -> bool:
     background = conn.send({"type": "GET_PROJECT_STATS"}).get("stats", {}).get("background", {})
-    return background.get("pending", 1) == 0 and background.get("maintenance", 1) == 0
+    return background.get("indexQueued", 1) == 0 and background.get("maintenanceQueued", 1) == 0
 
 
 def check_clean_start(log_path: str, conn, seed: int, work_dir: str = "", log_offset: int = 0,

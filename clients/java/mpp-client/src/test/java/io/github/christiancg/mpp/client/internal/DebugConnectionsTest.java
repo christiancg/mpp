@@ -69,7 +69,7 @@ public class DebugConnectionsTest {
         return new FakeServer((request, session) -> {
             final var reply = FakeServer.ok(request);
             if ("DEBUG_ATTACH".equals(request.get("type").asString())) {
-                reply.put("sessionId", SESSION).putArray("nodes").add("local");
+                reply.put("sessionId", SESSION).putArray("nodeIds").add("local");
                 session.send(reply);
                 if (pushAfterAttach) {
                     session.sendRaw(STOPPED);
@@ -91,7 +91,7 @@ public class DebugConnectionsTest {
             final var handler = new Recorded();
             final var session = debuggers.attach("shop", DebugOptions.defaults(), handler);
             assertEquals(SESSION, session.id());
-            assertEquals(java.util.List.of("local"), session.nodes());
+            assertEquals(java.util.List.of("local"), session.nodeIds());
             final var stopped = assertInstanceOf(DebugStoppedEvent.class, handler.next());
             assertEquals("r-1", stopped.runId());
             assertEquals(java.util.List.of(1), stopped.breakpointIds());

@@ -96,7 +96,7 @@ def test_fs_errors(conn: bu.Conn, project: str, quota_project: str):
 
 
 def test_fs_large_write(conn: bu.Conn, project: str):
-    section(f"fs: a {LARGE_WRITE_BYTES // (1024 * 1024)} MB write goes up in chunks (maxRequestBytes {MAX_REQUEST_BYTES})")
+    section(f"fs: a {LARGE_WRITE_BYTES // (1024 * 1024)} MiB write goes up in chunks (maxRequestBytes {MAX_REQUEST_BYTES})")
     reply = run(conn, project, """
         import fs from "fs";
         const bytes = Buffer.alloc(%d);
@@ -111,7 +111,7 @@ def test_fs_large_write(conn: bu.Conn, project: str):
     for i in range(0, LARGE_WRITE_BYTES, 4096):
         expected[i] = (i // 4096) % 251
     check_field("STAT_FILE reports the whole size", conn.send(
-        {"type": "STAT_FILE", "project": project, "path": "/large/blob.bin"}), "size", LARGE_WRITE_BYTES)
+        {"type": "STAT_FILE", "project": project, "path": "/large/blob.bin"}), "sizeBytes", LARGE_WRITE_BYTES)
     back = read_whole(conn, project, "/large/blob.bin")
     check("READ_FILE window by window returns exactly the script's bytes",
           hashlib.sha256(back).hexdigest() == hashlib.sha256(bytes(expected)).hexdigest(), f"got {len(back)} bytes")

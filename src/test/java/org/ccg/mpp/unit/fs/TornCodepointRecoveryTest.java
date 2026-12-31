@@ -36,7 +36,7 @@ public class TornCodepointRecoveryTest {
         final var config = Configuration.getInstance();
         TestUtils.setPrivateField(config, "dataPath", TestGlobals.PATH);
         final var fileSystem = fs();
-        fileSystem.createBaseDbPath();
+        fileSystem.createDataFolder();
         fileSystem.createAdminProject();
         fileSystem.createProjectFolder(TestGlobals.PROJECT);
         fileSystem.createCollectionFile(TestGlobals.PROJECT, TestGlobals.COLL);
@@ -52,7 +52,7 @@ public class TornCodepointRecoveryTest {
 
     private static FileSystem fs() throws NoSuchFieldException, IllegalAccessException {
         final var fileSystem = new FileSystem();
-        TestUtils.setDbPath(fileSystem, TestGlobals.PATH);
+        TestUtils.setDataPath(fileSystem, TestGlobals.PATH);
         return fileSystem;
     }
 

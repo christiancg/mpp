@@ -151,7 +151,7 @@ public class ScriptingIT extends ServerIT {
         assertFalse(dead.isEmpty());
         assertEquals("always_fails", dead.get(0).procedureName().orElseThrow());
         assertTrue(client.admin().triggerRuns().list().size() >= dead.size());
-        assertTrue(client.admin().triggerRuns().resolve(dead.get(0).runId(), TriggerRunDecision.DISCARD));
+        assertTrue(client.admin().triggerRuns().resolve(dead.get(0).triggerRunId(), TriggerRunDecision.DISCARD));
     }
 
     @Test
@@ -233,9 +233,8 @@ public class ScriptingIT extends ServerIT {
     public void test_middlewares_are_saved_listed_and_deleted() {
         shop.procedures().save(
                 ProcedureDefinition.builder("check_token", "import { next } from \"middleware\";\nnext();").build());
-        final var match = MiddlewareMatch.of(
-                MiddlewareCriteria.builder().methods(EntrypointMethod.POST).pathPrefix("/orders").build(),
-                MiddlewareCriteria.builder().entrypoints("list_orders").build());
+        final var match = MiddlewareMatch.builder().methods(EntrypointMethod.POST).pathPrefix("/orders")
+                .exclude(MiddlewareCriteria.builder().entrypoints("list_orders").build()).build();
         final var byName = shop.middlewares().save(MiddlewareDefinition.builder("auth", MiddlewarePhase.INGRESS)
                 .order(10).match(match).procedureName("check_token").timeout(Duration.ofSeconds(2)).build());
         assertEquals(1, byName.version());
@@ -268,9 +267,10 @@ public class ScriptingIT extends ServerIT {
     public void test_middleware_targets_are_saved_and_listed() {
         shop.procedures().save(ProcedureDefinition
                 .builder("require_session", "import { next } from \"middleware\";\nnext();").build());
-        final var match = MiddlewareMatch.of(
-                MiddlewareCriteria.builder().targets(MiddlewareTarget.FILE).pathPrefix("/admin").build(),
-                MiddlewareCriteria.builder().targets(MiddlewareTarget.FILE).pathPrefix("/admin/public").build());
+        final var match = MiddlewareMatch.builder().targets(MiddlewareTarget.FILE).pathPrefix("/admin")
+                .exclude(
+                        MiddlewareCriteria.builder().targets(MiddlewareTarget.FILE).pathPrefix("/admin/public").build())
+                .build();
         shop.middlewares().save(MiddlewareDefinition.builder("admin_only", MiddlewarePhase.INGRESS).match(match)
                 .procedureName("require_session").build());
         try {

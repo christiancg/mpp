@@ -13,7 +13,7 @@ import org.ccg.mpp.ops.req.agg.FieldOperatorType;
 import org.ccg.mpp.ops.req.agg.mid_operators.ArrayParamMidOperator;
 import org.ccg.mpp.ops.req.agg.mid_operators.CastMidOperator;
 import org.ccg.mpp.ops.req.agg.mid_operators.CastToType;
-import org.ccg.mpp.ops.req.agg.mid_operators.MidOperationType;
+import org.ccg.mpp.ops.req.agg.mid_operators.MidOperatorType;
 import org.ccg.mpp.ops.req.agg.mid_operators.OneParamMidOperator;
 import org.ccg.mpp.ops.req.agg.mid_operators.ScriptMidOperator;
 import org.ccg.mpp.ops.req.agg.operators.FieldOperator;
@@ -54,11 +54,11 @@ public class MapOperatorHelperPathTest {
     @Test
     public void test_add_field_with_a_dotted_name_writes_nested() {
         var result = MapOperatorHelper.processOperator(new AddFieldMapOperator("a.sum", null,
-                new ArrayParamMidOperator(MidOperationType.SUM, operands("a.b", "a.b"))), document());
+                new ArrayParamMidOperator(MidOperatorType.SUM, operands("a.b", "a.b"))), document());
         result = MapOperatorHelper.processOperator(
-                new AddFieldMapOperator("a.abs", null, new OneParamMidOperator(MidOperationType.ABS, "a.b")), result);
+                new AddFieldMapOperator("a.abs", null, new OneParamMidOperator(MidOperatorType.ABS, "a.b")), result);
         result = MapOperatorHelper.processOperator(new AddFieldMapOperator("out.joined", null,
-                new ArrayParamMidOperator(MidOperationType.CONCAT, operands("a.text", "-!"))), result);
+                new ArrayParamMidOperator(MidOperatorType.CONCAT, operands("a.text", "-!"))), result);
         result = MapOperatorHelper.processOperator(
                 new AddFieldMapOperator("out.cast", null, new CastMidOperator("a.b", CastToType.STRING)), result);
 
@@ -84,11 +84,11 @@ public class MapOperatorHelperPathTest {
     @Test
     public void test_a_dotted_result_is_readable_by_a_later_condition() {
         final var mapped = MapOperatorHelper.processOperator(
-                new AddFieldMapOperator("a.abs", null, new OneParamMidOperator(MidOperationType.ABS, "a.b")),
+                new AddFieldMapOperator("a.abs", null, new OneParamMidOperator(MidOperatorType.ABS, "a.b")),
                 document());
         final var condition = new FieldOperator(FieldOperatorType.EQUALS, "a.abs", new JsonNumber(3));
         final var result = MapOperatorHelper.processOperator(
-                new AddFieldMapOperator("flag", condition, new OneParamMidOperator(MidOperationType.SIZE, "a.text")),
+                new AddFieldMapOperator("flag", condition, new OneParamMidOperator(MidOperatorType.SIZE, "a.text")),
                 mapped);
         assertEquals(2d, numberAt(result, "flag"));
     }
@@ -103,7 +103,7 @@ public class MapOperatorHelperPathTest {
     @Test
     public void test_a_null_fold_result_is_written_as_json_null_at_the_path() {
         final var result = MapOperatorHelper.processOperator(new AddFieldMapOperator("x.sum", null,
-                new ArrayParamMidOperator(MidOperationType.SUM, operands("missing"))), document());
+                new ArrayParamMidOperator(MidOperatorType.SUM, operands("missing"))), document());
         assertEquals(JsonNull.INSTANCE, JsonUtils.resolvePath(result, "x.sum"));
     }
 }

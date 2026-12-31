@@ -24,7 +24,7 @@ tested against.
 - [Operations](#operations)
 - [Schema validation](#schema-validation)
 - [HTTP entrypoints](#http-entrypoints)
-- [Users & Permissions](#users--permissions)
+- [Users and permissions](#users-and-permissions)
 - [Permission model](#permission-model)
 - [Fault injection](#fault-injection-testing-and-debugging-only)
 - [Error codes](#error-codes)
@@ -44,7 +44,7 @@ than `AUTHENTICATE`.
 | Limit | Default | Past it |
 |---|---|---|
 | Line size once authenticated (`maxRequestBytes`) | `64Mb` | `400-22`, then the connection is closed |
-| Line size before authenticating | `64Kb` | `400-22`, then the connection is closed |
+| Line size before authenticating | 64 KiB | `400-22`, then the connection is closed |
 | JSON tokens per line: one per 4 bytes of the line limit | | `400-43`, the connection stays open |
 | Time to authenticate (`authTimeoutMs`) | `10000` | `408-4`, then the connection is closed |
 | Unauthenticated connections per address (`maxUnauthenticatedConnectionsPerAddress`) | `16` | `503-14`, then the connection is closed |
@@ -63,13 +63,13 @@ than `AUTHENTICATE`.
 
 A client that stops reading never blocks anyone else, but the server won't wait for it forever:
 
-- A response write that moves less than 64Kb in `clientWriteStallTimeoutMs` (default `30000`) closes the connection,
+- A response write that moves less than 64 KiB in `clientWriteStallTimeoutMs` (default `30000`) closes the connection,
   which rolls back its open transaction. Reading a large response a few kilobytes at a time counts as stalled.
 - When the unread replies pass `clientOutboundQueueMaxBytes` (default `16Mb`), the backlog is dropped, the connection's
   listens end, a `CLOSE_CONNECTION` frame with `413-1` is queued and the connection is closed. A single response bigger
   than the cap still goes out when nothing is waiting behind it.
 - Across all connections, unsent responses are capped by `maxUnsentResponseBytes` (default a quarter of the heap). A
-  read whose response is 64Kb or more and would pass it is answered `503-17` instead, which is safe to retry.
+  read whose response is 64 KiB or more and would pass it is answered `503-17` instead, which is safe to retry.
 
 When the server closes a connection on its own it sends one `CLOSE_CONNECTION` frame with the reason first:
 
@@ -112,7 +112,7 @@ Every reply is one JSON object with `type` (the operation it answers), `status`,
 operation's own fields:
 
 ```json
-{"_id":"o-1","inserted":true,"type":"SAVE","status":"OK","message":"Successfully saved","errorCode":null}
+{"_id":"o-1","inserted":true,"type":"SAVE","status":"OK","message":"Document saved successfully","errorCode":null}
 {"type":"FIND_BY_ID","status":"NOT_FOUND","message":"Document not found","errorCode":"404-2"}
 ```
 
@@ -225,7 +225,7 @@ after the first release: a request or reply field, an operation, an error code. 
 
 ## Writing a client: checklist
 
-- One JSON object per line, UTF-8, `\n`-terminated, at most `maxRequestBytes` bytes (64Kb before authenticating).
+- One JSON object per line, UTF-8, `\n`-terminated, at most `maxRequestBytes` bytes (64 KiB before authenticating).
 - Authenticate first, within `authTimeoutMs`. Authentication belongs to the connection.
 - Match replies first-in, first-out, after taking out `LISTEN` pushes (`isUpdate: true` or `410-1`), debug events
   (`DEBUG_ATTACH` with `isEvent: true` or `410-2`) and unrequested `CLOSE_CONNECTION` frames.
@@ -377,7 +377,7 @@ or replaced and the rest of the document is kept. A nested object replaces the s
 - The condition has the same limits as a filter: `400-27`, `408-6` and `503-20`. A `script` operator in it runs while
   the collection's write lock is held, and needs the [script grant](#permission-model) (`403-1`).
 - Inside a transaction the condition sees the transaction's own writes, and every match counts against
-  `transactionMaxOps` and `transactionMaxBytes` (`400-26`).
+  `transactionMaxOperations` and `transactionMaxBytes` (`400-26`).
 
 With `set` and `unset` instead of a `document`, `SAVE` changes single fields, nested ones included, of the document with
 that `_id` or of every match of a `condition`. Reading and writing happen as one step, so concurrent increments never
@@ -435,7 +435,7 @@ and a schema violation refuses the whole batch.
 ```json
 {"type":"BULK_SAVE","project":"my_project","collection":"my_coll","documents":[{"name":"Alice"},{"_id":"user-2","name":"Bob"}]}
 ```
-The reply carries the ids of the new documents in `inserted` and of the replaced ones in `updated`.
+The reply carries the ids of the new documents in `insertedIds` and of the replaced ones in `updatedIds`.
 
 With `"failOnUpdate": true` the batch only inserts: if any of its `_id`s exists the whole batch is refused with `409-18`
 and nothing is written. The message names the existing ids in request order, at most 10 of them, and then how many more
@@ -493,12 +493,12 @@ With `condition` it deletes every matching document. The condition is the same f
   triggers fire per document or once per request.
 - A `script` operator in the condition runs while the collection's write lock is held, so other writers wait for it.
 - Inside a transaction the condition sees the transaction's own writes, and every match counts against
-  `transactionMaxOps` and `transactionMaxBytes` (`400-26`).
+  `transactionMaxOperations` and `transactionMaxBytes` (`400-26`).
 
 ### `AGGREGATE`
 Every query except a lookup by id is a pipeline of steps. An empty `pipeline` returns every document. Optional
 top-level fields are `"dirtyRead": true` (see [Concurrency & locking](../README.md#concurrency--locking)) and
-`"analyze": true` (see [Explain / Analyze](#explain--analyze)).
+`"analyze": true` (see [Explain and analyze](#explain-and-analyze)).
 
 ```json
 {
@@ -518,7 +518,7 @@ top-level fields are `"dirtyRead": true` (see [Concurrency & locking](../README.
 | `FILTER` | `operator` | A field, conjunction, custom or script operator |
 | `MAP` | `operators` (not empty) | See [`MAP` operators](#map-operators) |
 | `GROUP_BY` | `field` | Emits `{"<field>": key, "group": [...]}`, nested when the field is dotted |
-| `JOIN` | `joinCollection`, `localField`, `remoteField`, `asField` | Needs `READ` on `joinCollection` too |
+| `JOIN` | `joinCollection`, `localField`, `remoteField`, `resultField` | Needs `READ` on `joinCollection` too |
 | `COUNT` | | Returns `{"count": N}` |
 | `DISTINCT` | `field` (optional) | Without it, deduplicates whole documents |
 | `LIMIT` | `limit` (> 0) | |
@@ -630,13 +630,14 @@ index holds the words instead, and answers `TEXT` from the documents that hold e
   included, and lists the field once per rebuilt index in `rebuiltFields`. The stats list it under `textIndexes`, by
   field name. `analyze` names it `title~text` in `indexesUsed`, to tell it from the field index; the `REINDEX` answer
   and the errors name the field.
-- When `maxMemory` has no room for it, an exact word is still answered from its files, and a prefix query scans.
+- When `cacheMaxBytes` has no room for it, an exact word is still answered from its files, and a prefix query scans.
 
 ### `MAP` operators
 
 Each entry of a `MAP` step's `operators` has a `field`, an optional `operator` and an optional `condition` (a filter
 operator). With an `operator` the step sets the field to its result, without one it removes the field, and with a
-`condition` it only does so on the documents that match.
+`condition` it only does so on the documents that match. An optional `type` says which of the two an entry is:
+`ADD_FIELD` needs an `operator` and `REMOVE_FIELD` takes none, and an entry whose `type` disagrees is refused.
 
 ```json
 {"type":"MAP","operators":[
@@ -650,7 +651,7 @@ operator). With an `operator` the step sets the field to its result, without one
 | `SUM`, `SUBTRACT`, `MULTIPLY`, `DIVIDE`, `POW`, `ROOT`, `AVG`, `MAX`, `MIN` | `operands` | Arithmetic over field paths and numbers |
 | `ABS`, `SIZE` | `operand` | Absolute value, or the size of an array |
 | `CONCAT` | `operands` | One string; see below |
-| `CAST` | `field`, `toType`, and `customTypeName` for `JSON_CUSTOM` | The field converted; see below |
+| `CAST` | `field`, `toType`, and `customTypeName` for `CUSTOM` | The field converted; see below |
 | `SCRIPT` | `script` | See [Script operators](#script-operators-simplejs-in-the-pipeline) |
 
 `CONCAT`: a top-level string operand is a field path unless it starts with `-`, which marks a literal. A string inside
@@ -664,7 +665,7 @@ total at most `maxDocumentBytes` bytes. Past either the pipeline stops with `400
   exponent gives `null`.
 - `BOOLEAN` accepts `true` and `false` in any case. A number casts to `value != 0`.
 - `STRING` writes a number the way documents are written, and a custom value as its data.
-- `JSON_CUSTOM` gives `null` when the string isn't a valid value of the named type.
+- `CUSTOM` gives `null` when the string isn't a valid value of the named type.
 
 ### Script operators (SimpleJS in the pipeline)
 
@@ -732,7 +733,7 @@ With an index on the field, `nearest` is approximate: it looks at the vectors wi
 miss a true neighbour. `"exact": true` scans the collection and always returns the real top `k`. A `COUNT` after
 `nearest` returns `min(k, matches)`.
 
-### Explain / Analyze
+### Explain and analyze
 
 Send `"analyze": true` on an `AGGREGATE` to get an `analyzeResult` next to the `results`. It needs no extra permission
 and only applies to `AGGREGATE`. In analyze mode an empty result is `OK` with the analysis, not `404-3`.
@@ -823,7 +824,7 @@ A named field has every index on it rebuilt, its text index included, and appear
 index. A named field without an index is `404-6`. Admin projects can't be reindexed. In a cluster every node rebuilds, and
 the answer is `503-3` when a majority didn't confirm (the rebuild stands where it ran).
 
-`"primaryKey": true` also rebuilds the primary-key index from the page files, then the page metadata. It's the repair
+`"primaryKey": true` also rebuilds the primary-key index from the page files, then the page rows. It's the repair
 for a primary-key index that can't be read (every request on the collection fails until then) or disagrees with the
 pages.
 ```json
@@ -836,8 +837,8 @@ pages.
 - Field indexes aren't rebuilt unless `fields` names them. The changed ids are fixed in the background and indexed
   reads stay correct meanwhile. When the old index couldn't be read, every field index is rebuilt and listed in
   `rebuiltFields`.
-- It refuses with `409-15`, and changes nothing, when a page holds something that isn't a record, the same `_id` twice
-  or a torn last record, or when an unfinished page rewrite is still on disk (a restart recovers that one).
+- It refuses with `409-15`, and changes nothing, when a page holds something that isn't a document, the same `_id` twice
+  or a torn last document, or when an unfinished page rewrite is still on disk (a restart recovers that one).
 
 ### `SAVE_SCHEMA`
 Sets the collection's JSON Schema (draft 2020-12), replacing any previous one. Every later `SAVE` and `BULK_SAVE`
@@ -961,7 +962,7 @@ commit is half applied (`500-33`) is never rolled back this way.
 {"type":"SAVE","status":"ERROR","message":"The transaction was rolled back after being idle too long","errorCode":"409-16"}
 ```
 
-Size: one transaction may buffer at most `transactionMaxOps` operations (default `100000`, one per document of a
+Size: one transaction may buffer at most `transactionMaxOperations` operations (default `100000`, one per document of a
 `BULK_SAVE` or per match of a conditional `SAVE` or `DELETE`) and `transactionMaxBytes` of documents (default `256Mb`).
 The write that would pass either is refused with `400-26`, buffers nothing, and the transaction stays usable. All open
 transactions together may buffer at most `transactionTotalMaxBytes` (default `auto`, a quarter of the heap); past it a
@@ -1329,7 +1330,7 @@ Errors: `403-1` not allowed, `403-5` someone else's service, `404-4` unknown pro
      "createdAt":1765100000000,"updatedAt":1765100500000,"updatedBy":"alice","disabledReason":null,
      "options":{"idleTimeoutMs":300000,"callTimeoutMs":5000,"maxPendingCalls":256},"exports":["query"],
      "definer":"alice","source":"import { connect } from \"shared/postgres\";\n...",
-     "instance":{"state":"RUNNING","startedAt":1765100600000,"pendingCalls":0,"lastError":null}}
+     "instance":{"state":"RUNNING","startedAt":1765100600000,"pendingCallCount":0,"lastError":null}}
   ]
 }
 ```
@@ -1344,7 +1345,7 @@ Every resource has `name`, `kind`, `description`, `enabled`, `version`, `created
 - `SECRET`: `hasValue`, always `true` once saved. Its value is never listed, admins and `includeValues` included.
 - `SERVICE`: `options` as saved, `exports` (the functions scripts may call), `definer`, `source` only with
   `includeValues`, and `instance`, the instance on the node that answered: `state` (`STOPPED`, `STARTING`, `RUNNING`,
-  `STOPPING` or `FAILED`), `startedAt`, `pendingCalls` (calls waiting or running) and `lastError`, the error that failed
+  `STOPPING` or `FAILED`), `startedAt`, `pendingCallCount` (calls waiting or running) and `lastError`, the error that failed
   it, with its secrets masked. A service that was never called on that node, or whose instance was retired, is
   `STOPPED`.
 
@@ -1360,13 +1361,14 @@ listing.
 ```
 ```json
 {"type":"LIST_SCRIPT_RUNS","status":"OK","message":"Ok","runs":[
-  {"runId":"3f6c1e2a-8b47-4d90-9a11-5c2e7d0b4f83","node":"10.0.0.2:8990","kind":"CALL_PROCEDURE",
+  {"runId":"3f6c1e2a-8b47-4d90-9a11-5c2e7d0b4f83","nodeId":"n1","kind":"CALL_PROCEDURE",
    "project":"shop","name":"reprice","username":"alice","ageMs":18244}]}
 ```
 `kind` is `RUN_SCRIPT`, `CALL_PROCEDURE`, `TRIGGER`, `BEFORE_TRIGGER`, `SCHEDULE`, `ENTRYPOINT` or `MIDDLEWARE`. `name`
 is the procedure, trigger, schedule, entrypoint or middleware, the collection for `BEFORE_TRIGGER` (one run covers all
 the before triggers of a write), and `null` for `RUN_SCRIPT`. `username` is whose permissions the run has (the caller,
-or the definer of a trigger, schedule, entrypoint or middleware), and `node` is where it runs.
+the writer for `BEFORE_TRIGGER`, or the definer of a trigger, schedule, entrypoint or middleware), and `nodeId` is the
+node it runs on (`local` on a standalone server).
 
 ### `CANCEL_SCRIPT_RUN` (admin only)
 Stops the run with that `runId`, wherever it runs.
@@ -1406,22 +1408,24 @@ attempts.
 ```
 ```json
 {"type":"LIST_TRIGGER_RUNS","status":"OK","message":"Ok","runs":[
-  {"runId":"8f0e...","node":"10.0.0.4:8990","status":"DEAD_LETTERED","project":"shop","collection":"orders",
+  {"triggerRunId":"8f0e...","nodeId":"n2","status":"DEAD_LETTERED","project":"shop","collection":"orders",
    "triggerName":"auditOrders","procedureName":"audit","event":"UPDATED","attempts":3,
    "lastError":"TypeError: Cannot read properties of null (reading 'total')","ageMs":91234,"nextAttemptAt":0}]}
 ```
 The request's `status` (optional) narrows it to `PENDING` or `DEAD_LETTERED`, and any other value is `400-1`. A `PENDING` run is
-normally gone quickly. A `DEAD_LETTERED` one waits for an operator.
+normally gone quickly. A `DEAD_LETTERED` one waits for an operator. `triggerRunId` names the recorded run and stays the
+same on every attempt, while each attempt has a `runId` of its own in `LIST_SCRIPT_RUNS` and `script_runs`. `nodeId` is
+the node that holds the run (`local` on a standalone server).
 
 ### `RESOLVE_TRIGGER_RUN` (admin only)
 Replays or discards one recorded trigger run, wherever it lives.
 ```json
-{"type":"RESOLVE_TRIGGER_RUN","runId":"8f0e...","decision":"REPLAY"}
+{"type":"RESOLVE_TRIGGER_RUN","triggerRunId":"8f0e...","decision":"REPLAY"}
 {"type":"RESOLVE_TRIGGER_RUN","status":"OK","message":"Ok","resolved":true}
 ```
-- `decision` is `REPLAY` or `DISCARD`. Anything else, or a missing `runId`, is `400-1`.
+- `decision` is `REPLAY` or `DISCARD`. Anything else, or a missing `triggerRunId`, is `400-1`.
 - `REPLAY` starts the attempt count over. `DISCARD` drops the run for good.
-- A `runId` no node holds answers `OK` with `resolved: false`.
+- A `triggerRunId` no node holds answers `OK` with `resolved: false`.
 - A run whose documents no longer exist is discarded instead of replayed.
 
 ### Debugging procedures
@@ -1438,19 +1442,20 @@ debugger (the VS Code extension, or a client's debug API) sends.
   project, or is the user the run runs as (the caller, or the definer of a trigger, schedule, entrypoint or middleware).
   Every other request re-checks `MANAGE` (`403-1`).
 - Everything is refused with `403-2` when `scriptsEnabled=false` and `403-7` when `scriptDebugEnabled=false`.
-- Under clustering the session is shared with every live node, so a run pauses wherever it runs. `nodes` in the replies
-  that change a session lists the nodes that acknowledged it. Requests about a run on another node are forwarded there.
+- Under clustering the session is shared with every live node, so a run pauses wherever it runs. `nodeIds` in the replies
+  that change a session lists the nodes that acknowledged it (`local` on a standalone
+  server). Requests about a run on another node are forwarded there.
 - The session pushes event frames on its connection; see [Debug events](#debug-events).
 
 ### `DEBUG_ATTACH`
 Starts a session on a project.
 ```json
 {"type":"DEBUG_ATTACH","project":"shop","kinds":["ENTRYPOINT","CALL_PROCEDURE"],"pauseOnThrow":false}
-{"type":"DEBUG_ATTACH","status":"OK","message":"Debug session attached","sessionId":"9b2f6c1e-7d3a-4c55-8e21-0f4b8a6d2c11","nodes":["10.0.0.1:9989","10.0.0.2:9989"]}
+{"type":"DEBUG_ATTACH","status":"OK","message":"Debug session attached","sessionId":"9b2f6c1e-7d3a-4c55-8e21-0f4b8a6d2c11","nodeIds":["n1","n2"]}
 ```
 - `kinds` limits the session to runs of those kinds (`RUN_SCRIPT`, `CALL_PROCEDURE`, `TRIGGER`, `SCHEDULE`,
-  `BEFORE_TRIGGER`, `ENTRYPOINT`, `MIDDLEWARE`); missing means all. `pauseOnThrow` pauses where an error is thrown,
-  caught or not.
+  `BEFORE_TRIGGER`, `ENTRYPOINT`, `MIDDLEWARE`); missing means all. A service is never paused, so `SERVICE` is refused
+  with `400-1`. `pauseOnThrow` pauses where an error is thrown, caught or not.
 - Runs of the project already in progress are attached too, so a run stuck in a loop can be paused.
 - Two sessions on one project share its runs in attach order: each run belongs to the first session that matches it.
 - `404-4` for an unknown project, `503-23` when the node holds `maxDebugSessions` sessions.
@@ -1459,7 +1464,7 @@ Starts a session on a project.
 Changes a session's `kinds` and `pauseOnThrow`; a missing field keeps its value.
 ```json
 {"type":"DEBUG_CONFIGURE","sessionId":"9b2f…","kinds":["TRIGGER"],"pauseOnThrow":true}
-{"type":"DEBUG_CONFIGURE","status":"OK","message":"Debug session configured","nodes":["local"]}
+{"type":"DEBUG_CONFIGURE","status":"OK","message":"Debug session configured","nodeIds":["local"]}
 ```
 
 ### `DEBUG_SET_BREAKPOINTS`
@@ -1472,7 +1477,7 @@ Replaces the breakpoints of one procedure, or of one ad-hoc script. An empty `br
 ```json
 {"type":"DEBUG_SET_BREAKPOINTS","status":"OK","message":"Breakpoints set","procedureName":"getOrder","version":3,
  "sourceHash":"5a1b…","breakpoints":[{"id":1,"line":12,"verified":true,"message":null},
- {"id":2,"line":99,"verified":false,"message":"No statement at or after line 99"}],"nodes":["local"]}
+ {"id":2,"line":99,"verified":false,"message":"No statement at or after line 99"}],"nodeIds":["local"]}
 ```
 - Each line moves to the first statement at or after it in the procedure's current version. A line past the last
   statement, or a procedure that doesn't exist (`version` `-1`), answers `verified: false` with the reason.
@@ -1489,7 +1494,7 @@ Replaces the breakpoints of one procedure, or of one ad-hoc script. An empty `br
 ```json
 {"type":"DEBUG_SET_BREAKPOINTS","sessionId":"9b2f…","script":"import args from \"args\";\nconst total = args.qty * 2;\nreturn total;\n","breakpoints":[{"line":2}]}
 {"type":"DEBUG_SET_BREAKPOINTS","status":"OK","message":"Breakpoints set","sourceHash":"c41d…",
- "breakpoints":[{"id":1,"line":2,"verified":true,"message":null}],"nodes":["local"]}
+ "breakpoints":[{"id":1,"line":2,"verified":true,"message":null}],"nodeIds":["local"]}
 ```
 
 - For a script, `sourceHash` is the SHA-256 of `script`; the server keys the breakpoints by it, so two
@@ -1572,13 +1577,13 @@ A session pushes event frames on its connection, at any time after the `DEBUG_AT
 
 ```json
 {"type":"DEBUG_ATTACH","status":"OK","message":"Debug event","errorCode":null,"sessionId":"9b2f…","isEvent":true,
- "event":"stopped","runId":"3c9e…","node":"local","kind":"ENTRYPOINT","procedureName":"getOrder","reason":"breakpoint",
+ "event":"stopped","runId":"3c9e…","nodeId":"local","kind":"ENTRYPOINT","procedureName":"getOrder","reason":"breakpoint",
  "breakpointIds":[1],"module":"procedures/getOrder","line":12,"column":5,"holdsLocks":false}
 ```
 
 | `event` | Fields |
 |---|---|
-| `stopped` | `node`, `kind`, `procedureName`, `reason` (`breakpoint`, `step`, `pause`, `debugger`, `exception`), `breakpointIds`, `module`, `line`, `column`, `holdsLocks` (a before trigger, or a run whose transaction has written, which hold collection locks while paused); `exceptionName` and `exceptionMessage` for `exception`, `conditionError` when a breakpoint's condition threw |
+| `stopped` | `nodeId`, `kind`, `procedureName`, `reason` (`breakpoint`, `step`, `pause`, `debugger`, `exception`), `breakpointIds`, `module`, `line`, `column`, `holdsLocks` (a before trigger, or a run whose transaction has written, which hold collection locks while paused); `errorName` and `errorMessage` for `exception`, `conditionError` when a breakpoint's condition threw |
 | `continued` | none |
 | `output` | `category` (`console`, `logpoint`) and `text` |
 | `ended` | `outcome`: `OK`, `ERROR` or `CANCELLED` |
@@ -1630,7 +1635,7 @@ own collection grant if it has one, otherwise the project grant), and the same g
   can't be negative or above `triggerMaxTimeoutMs`, and a lowered `triggerMaxTimeoutMs` caps it at run time. A run that
   writes holds the collection's write lock until it commits, so call out (a `fetch`) before writing, not after.
   `LIST_TRIGGERS` shows it when it was set.
-- The procedure gets `{event, project, collection, id, document, trigger, actingUser, definer, firedAt, depth}` as its
+- The procedure gets `{event, project, collection, id, document, triggerName, actingUser, definer, firedAt, depth}` as its
   `args`. In `BATCH` mode `documents` replaces `id` and `document`. `firedAt` stays the same on every retry.
 - A failed run is retried with a growing backoff up to `triggerMaxAttempts`, then dead-lettered: kept for
   [`LIST_TRIGGER_RUNS`](#list_trigger_runs-admin-only) and [`RESOLVE_TRIGGER_RUN`](#resolve_trigger_run-admin-only). The
@@ -1717,7 +1722,7 @@ unknown or disabled procedure, `400-14` an unknown event, an event the trigger d
 {"type":"DELETE_TRIGGER","project":"myproject","collection":"orders","name":"auditWrites"}
 ```
 Answers `OK` whether or not the trigger existed. Only its definer, an owner or an admin can delete or replace a trigger
-someone else installed (`403-5`).
+someone else saved (`403-5`).
 
 ### `LIST_TRIGGERS`
 ```json
@@ -1728,8 +1733,8 @@ Needs `READ` on the project.
 
 ### `SAVE_SCHEDULE`
 Runs a procedure on a clock. Needs admin, ownership or `MANAGE`. A schedule touches no collection by itself, so
-no data grant is needed: every `db` call its procedure makes is checked against the definer's grants. Answers `403-2`
-when the server runs with `schedulesEnabled=false`, which also stops installed schedules from firing. Saving an
+no data grant is needed: every `db` call its procedure makes is checked against the definer's grants. Answers `403-9`
+when the server runs with `schedulesEnabled=false`, which also stops saved schedules from firing. Saving an
 existing name replaces it and raises its `version`.
 
 ```json
@@ -1768,7 +1773,7 @@ existing name replaces it and raises its `version`.
   change it can fire twice or skip a tick (see [docs/clustering.md](clustering.md)).
 - When a run can't get a script slot, that occurrence is skipped and recorded as `SKIPPED` in `script_runs`.
 
-Errors: `403-2` schedules disabled, `403-1` not allowed, `403-5` replacing another user's schedule, `404-4` unknown
+Errors: `403-9` schedules disabled, `403-1` not allowed, `403-5` replacing another user's schedule, `404-4` unknown
 project, `404-8` unknown procedure, `400-1` an invalid name, `400-16` neither or both of `cron` and `intervalMs`, a bad
 cron or a negative `timeoutMs`, `400-17` more than `maxSchedulesPerProject`, `400-29` `timeoutMs` over
 `scheduleMaxTimeoutMs`, `400-33` more than `maxSchedulesPerUser` for the user across every project, `400-35`
@@ -1793,7 +1798,7 @@ Answers `OK` whether or not the schedule existed. Only its definer, an owner or 
     {"name":"nightlyRollup","procedureName":"rollup","cron":"0 3 * * *","intervalMs":0,
      "timeoutMs":60000,"enabled":true,"definer":"ops","version":3,
      "createdAt":1756000000000,"updatedAt":1756600000000,"updatedBy":"ops",
-     "nextRunAt":1756699200000,"nodeId":"node-2"}
+     "nextRunAt":1756699200000,"nodeId":"n2"}
   ]
 }
 ```
@@ -2006,7 +2011,7 @@ file changes of a project and copies them to the others (see [clustering.md](clu
  "encoding":"base64","mode":"REPLACE","createParents":true,"ifVersion":"117673399272407040"}
 ```
 ```json
-{"type":"WRITE_FILE","status":"OK","message":"File written","path":"/public/index.html","version":"117673399274242048","size":11}
+{"type":"WRITE_FILE","status":"OK","message":"File written","path":"/public/index.html","version":"117673399274242048","sizeBytes":11}
 ```
 - `content` is the file's bytes, encoded as `encoding` says: `base64` (the default) or `utf8`. Send `""` for an empty
   file. Content that doesn't decode is `400-52`.
@@ -2017,7 +2022,7 @@ file changes of a project and copies them to the others (see [clustering.md](clu
 - `ifVersion` makes the write conditional: it applies only while the file is at that version, and `"0"` means "only
   if it doesn't exist". Otherwise the answer is `409-23`.
 - A directory at `path`, or a file where a parent directory should be, is `409-21`. A file larger than
-  `filesMaxFileBytes` (64 MB by default) is `413-2`, and a project past `filesMaxBytesPerProject` or
+  `filesMaxFileBytes` (64 MiB by default) is `413-2`, and a project past `filesMaxBytesPerProject` or
   `maxFileEntriesPerProject` is `413-3`. A request is bounded by `maxRequestBytes`, so send a large file in chunks: a
   first `CREATE` and then `APPEND`s, to a hidden name, then `MOVE_FILE` it onto the real one so readers never see half
   of it. The client libraries' `upload` does exactly that.
@@ -2028,10 +2033,10 @@ file changes of a project and copies them to the others (see [clustering.md](clu
 ```
 ```json
 {"type":"READ_FILE","status":"OK","message":"File read","path":"/public/index.html","version":"117673399274242048",
- "size":11,"offset":0,"content":"PGgxPmhpPC9oMT4=","encoding":"base64","eof":true}
+ "sizeBytes":11,"offset":0,"content":"PGgxPmhpPC9oMT4=","encoding":"base64","eof":true}
 ```
-Answers at most `length` bytes from `offset` (default `0`), and never more than `filesMaxReadBytes` (16 MB by default),
-so a large file is read window by window; check that `version` stays the same between windows. `size` is the whole
+Answers at most `length` bytes from `offset` (default `0`), and never more than `filesMaxReadBytes` (16 MiB by default),
+so a large file is read window by window; check that `version` stays the same between windows. `sizeBytes` is the whole
 file's size and `eof` says whether this window reaches its end. An `offset` past the end answers an empty window. With
 `encoding` `utf8`, bytes that aren't valid UTF-8 (a binary file, or a window that cuts a character) are `400-52`.
 `404-14` when there is no such file, `409-21` for a directory.
@@ -2041,7 +2046,7 @@ file's size and `eof` says whether this window reaches its end. An `offset` past
 {"type":"STAT_FILE","project":"shop","path":"/public"}
 ```
 ```json
-{"type":"STAT_FILE","status":"OK","message":"File found","path":"/public","kind":"DIRECTORY","size":0,
+{"type":"STAT_FILE","status":"OK","message":"File found","path":"/public","kind":"DIRECTORY","sizeBytes":0,
  "version":"117673399272407040","updatedAt":1795553577765}
 ```
 `kind` is `FILE` or `DIRECTORY` and `updatedAt` is the time of the change that made `version`, in epoch milliseconds.
@@ -2053,7 +2058,7 @@ file's size and `eof` says whether this window reaches its end. An `offset` past
 ```
 ```json
 {"type":"LIST_FILES","status":"OK","message":"Files listed","entries":[
-  {"path":"/public/index.html","kind":"FILE","size":11,"version":"117673399274242048","updatedAt":1795553577793}],
+  {"path":"/public/index.html","kind":"FILE","sizeBytes":11,"version":"117673399274242048","updatedAt":1795553577793}],
  "next":null}
 ```
 Lists the directory `path` (the root when missing), only its children unless `recursive`, in path order. At most `limit`
@@ -2338,7 +2343,7 @@ The replies the server writes itself have a JSON body, `{"error":"<reason>"}`:
 | `408` | The head or the body took longer than `httpReadTimeoutMs` |
 | `411` | The request has a `Transfer-Encoding`. Chunked bodies aren't supported, send a `Content-Length` |
 | `413` | `Content-Length` is over `httpMaxRequestBytes` |
-| `431` | The request head is over 16 KB |
+| `431` | The request head is over 16 KiB |
 | `500` | The script failed, its envelope can't be sent, or the bound procedure is missing or disabled. Or a middleware failed closed: see [Middlewares](#middlewares) |
 | `503` | `httpMaxConnections` connections are open, scripts are disabled, a script limit was reached (with `Retry-After: 1`), or the server is shutting down |
 
@@ -2394,7 +2399,7 @@ X-Content-Type-Options: nosniff
 - **Compression.** When `app.js.br` or `app.js.gz` sits beside `app.js` and `Accept-Encoding` allows it (`br` first,
   `q=0` refuses), that file is sent with `Content-Encoding`, the `Content-Type` of `app.js`, and its own `ETag`. The
   server never compresses anything itself.
-- **Streaming.** A file is sent in 256 KB windows, each read at the version the response started with. A file replaced,
+- **Streaming.** A file is sent in 256 KiB windows, each read at the version the response started with. A file replaced,
   moved or deleted while it is being sent cuts the connection short of `Content-Length`, so a client sees a failed
   download, never a mix of two versions.
 - **Busy.** A request that waits longer than `transactionLockTimeoutMs` for a project operation such as `DROP_PROJECT`,
@@ -2453,7 +2458,7 @@ request are all ordinary middlewares.
   kind, static files included, since the unreadable middleware may be the one guarding them. A failed egress run
   answers its own `500`. A middleware saved with `enabled: false` is skipped instead.
 - **Excluding.** An entrypoint excluded by name stays excluded under that name, so a different entrypoint saved later
-  with the same name is excluded too. A `pathPrefix` exclusion also covers routes saved under it later. Prefer
+  with the same name is excluded too. A `pathPrefix` exclusion also covers entrypoints saved under it later. Prefer
   excluding by name: it's the narrowest rule.
 - **Identity and budgets.** Each middleware runs as its own definer. The chain takes one script slot, counted against
   the entrypoint's definer, the mount's definer for a file, or the first wrapping middleware's definer for an unrouted
@@ -2549,7 +2554,7 @@ With `tlsEnabled=true` the listener speaks HTTPS only, with the same keystore an
 [TLS / secure connections](operations.md#tls--secure-connections)). A plaintext request on that port gets no reply.
 ALPN offers only `http/1.1`. There are no extra keys to set.
 
-## Users & Permissions
+## Users and permissions
 
 A connection has to authenticate before anything else. Only `AUTHENTICATE`, `CLOSE_CONNECTION` and `SERVER_INFO` work
 without it.
@@ -2639,17 +2644,27 @@ Returns memory use, totals, and a breakdown per project and collection.
 ```json
 {"type":"GET_PROJECT_STATS","status":"OK","stats":{
   "memory":{"heapUsedBytes":123456789,"heapMaxBytes":6442450944,"heapCommittedBytes":268435456,
-    "userCacheBytes":2097152,"residentTombstoneBytes":0,"maxMemoryBytes":536870912,
-    "cachingDisabled":false,"cacheUnlimited":false},
-  "triggers":{"enabled":true,"fired":128,"failed":0,"dropped":0,"queued":0},
-  "scripts":{"routingEnabled":true,"running":2,"capacity":16,"available":14,"refused":0,"waited":7,
-    "forwarded":118,"forwardFallbacks":3,"outcomeUnknown":0,"localityWeight":50,"localityPreferred":47,"cancelled":1},
+    "userCacheBytes":2097152,"residentTombstoneBytes":0,"cacheMaxBytes":536870912,
+    "cachingDisabled":false,"cacheUnlimited":false,
+    "adminMetadataCache":{"procedureBytes":18432,"procedureEntryCount":6,"triggerBytes":2048,"triggerEntryCount":2,
+      "schemaBytes":4096,"schemaEntryCount":1,"scheduleBytes":1024,"scheduleEntryCount":1,"entrypointBytes":3072,
+      "entrypointEntryCount":4,"middlewareBytes":512,"middlewareEntryCount":1,"missEntryCount":3}},
+  "inDoubtTransactions":{"count":0,"ids":[]},
+  "triggers":{"enabled":true,"fired":128,"failed":0,"dropped":0,"queued":0,"retried":0,"deadLettered":0,
+    "runLogEnabled":true,"beforeApplied":310,"beforeReplaced":120,"beforeRejected":4,"beforeFailed":0,"pendingRuns":0},
+  "schedules":{"enabled":true,"registered":1,"fired":24,"failed":0,"skipped":0,"dropped":0,"queued":0},
+  "scripts":{"routingEnabled":true,"running":2,"capacity":16,"available":14,"refused":0,
+    "capacityPerUser":32,"capacityPerProject":48,"refusedPerUser":0,"refusedPerProject":0,"waited":7,"forwarded":118,"forwardFallbacks":3,
+    "outcomeUnknown":0,"localityWeight":50,"localityPreferred":47,"cancelled":1,"compiledCacheEntryCount":9,
+    "historyRecorded":152,"historyDropped":0,"historyQueued":0},
+  "background":{"indexQueued":0,"maintenanceQueued":0},
   "liveStreams":{"open":40,"capacity":10000,"refused":0},
   "totals":{"userCount":3,"projectCount":1,"collectionCount":2,"indexCount":1,"pageCount":4,
     "documentCount":5000,"sizeBytes":2560000},
   "projects":[{"name":"my_project","collectionCount":2,"indexCount":1,"pageCount":4,"documentCount":5000,"sizeBytes":2560000,
     "collections":[{"name":"my_coll","indexCount":1,"indexes":["email"],"uniqueIndexes":["email"],"textIndexes":[],"pageCount":2,"documentCount":3000,
       "sizeBytes":1536000}],
+    "files":{"entryCount":12,"sizeBytes":48211},
     "liveStreams":{"open":52,"entrypoints":[{"name":"orderStatus","open":52}]}}]}}
 ```
 For an admin or one of the project's owners, each project also carries `quotas`: every
@@ -2657,7 +2672,31 @@ For an admin or one of the project's owners, each project also carries `quotas`:
 the quota limits (on this node for the runtime ones) and is left out when it couldn't be read. Other users don't get the
 section, since `used` covers the whole project (every collection, file and service), not only what they can read.
 
-`memory.userCacheBytes` is the cache size `maxMemory` is enforced against, and the `heap*` fields are the JVM's own.
+The node-wide sections describe the node that answered, and their counters start at zero with the server:
+
+| Field | Meaning |
+|---|---|
+| `memory.heapUsedBytes`, `memory.heapMaxBytes`, `memory.heapCommittedBytes` | The JVM's heap |
+| `memory.userCacheBytes` | The cache size `cacheMaxBytes` is enforced against |
+| `memory.cacheMaxBytes` | The limit in bytes, with `auto` resolved. `cacheUnlimited` is `true` when the key is `0`, `cachingDisabled` when it is `-1` |
+| `memory.residentTombstoneBytes` | Delete markers held in memory |
+| `memory.adminMetadataCache` | Bytes and number of entries of each kind of cached definition (`procedureBytes`, `procedureEntryCount` and so on), and the "not found" answers kept (`missEntryCount`) |
+| `inDoubtTransactions` | How many distributed transactions are prepared here and unresolved, and their `ids` |
+| `triggers.enabled`, `triggers.runLogEnabled` | `triggersEnabled` and `triggerRunLogEnabled` |
+| `triggers.fired`, `failed`, `retried`, `deadLettered`, `dropped` | After trigger runs dispatched, failed, tried again, set aside after their last attempt, and dropped by a full queue |
+| `triggers.queued`, `triggers.pendingRuns` | Runs waiting in the queue, and runs recorded on disk, dead-lettered ones included |
+| `triggers.beforeApplied`, `beforeReplaced`, `beforeRejected`, `beforeFailed` | Documents the before triggers let through, documents they replaced, writes they refused, and writes refused because one failed (a timeout, a budget, a missing procedure) |
+| `schedules.enabled`, `schedules.registered`, `schedules.queued` | `schedulesEnabled`, the schedules this node knows, and the due runs waiting |
+| `schedules.fired`, `failed`, `skipped`, `dropped` | Scheduled runs dispatched, failed, skipped and dropped by a full queue |
+| `scripts.running`, `capacity`, `available` | Scripts running, `maxConcurrentScripts` and its free slots |
+| `scripts.capacityPerUser`, `capacityPerProject` | `maxConcurrentScriptsPerUser` and `maxConcurrentScriptsPerProject` |
+| `scripts.refused`, `refusedPerUser`, `refusedPerProject`, `waited` | Runs refused by each of the three limits, and runs that waited for a slot and got it |
+| `scripts.routingEnabled`, `localityWeight` | `scriptRoutingEnabled` and `scriptLocalityWeight` |
+| `scripts.forwarded`, `forwardFallbacks`, `outcomeUnknown`, `localityPreferred` | Runs sent to another node, runs kept here because that node couldn't be reached, runs whose node never reported back (`503-7`), and placements that locality decided against load |
+| `scripts.cancelled`, `scripts.compiledCacheEntryCount` | Runs cancelled, and compiled scripts cached |
+| `scripts.historyRecorded`, `historyDropped`, `historyQueued` | `script_runs` rows written, lost and waiting |
+| `background.indexQueued`, `background.maintenanceQueued` | Writes waiting for their index update, and maintenance tasks waiting |
+
 A collection's `indexes` lists its field indexes and `textIndexes` the fields with a text index; `indexCount` counts
 both.
 
@@ -2665,7 +2704,8 @@ Any authenticated user can send it, and the answer only covers what they can see
 else gets the projects [`LIST_PROJECTS`](#list_projects) shows them, the collections in them they own or can read,
 and `totals` over that, without `userCount`. The node-wide sections (`memory`, `inDoubtTransactions`, `triggers`,
 `schedules`, `scripts`, `background`, `liveStreams`) are for admins only. A project's `files` (`{"entryCount","sizeBytes"}`, its [project
-files](#project-files)) appears only for a caller who can read them: an admin, an owner, or `READ` on the project.
+files](#project-files), with `"unreadable":true` when they couldn't be counted) appears
+only for a caller who can read them: an admin, an owner, or `READ` on the project.
 
 The node-wide `liveStreams` counts this node's open [live streams](#live-entrypoints), `maxLiveStreams` as `capacity`,
 and the streams refused since startup. A project's `liveStreams` counts its open streams on every node of the cluster,
@@ -2690,7 +2730,7 @@ past it, or `503-18` when a committed transaction is still being applied.
 starts after `next`, so send it as `after`.
 ```json
 {"type":"READ_SNAPSHOT","project":"shop","collection":"orders","snapshotId":"6f1c0d2e-4b7a-4c1e-9f3a-2d5e8b7c6a10","after":null,"limit":1000}
-{"type":"READ_SNAPSHOT","status":"OK","message":"Ok","errorCode":null,"results":[{"_id":"o-1","total":12}],"next":"o-1","done":false}
+{"type":"READ_SNAPSHOT","status":"OK","message":"Ok","errorCode":null,"documents":[{"_id":"o-1","total":12}],"next":"o-1","done":false}
 {"type":"RELEASE_SNAPSHOT","project":"shop","snapshotId":"6f1c0d2e-4b7a-4c1e-9f3a-2d5e8b7c6a10"}
 ```
 - A snapshot belongs to the connection that opened it. Another connection's id answers `404-13`.
@@ -2725,13 +2765,13 @@ How much comes back depends on who asks:
     "protocolVersion":1,"storageFormatVersion":1,"startedAt":1762790400000,"uptimeMs":5231,
     "http":{"port":8990,"tlsEnabled":false}}}
   ```
-- An admin also gets `node`: `clusterEnabled`, `syncWrites` and `tlsEnabled`, plus `nodeId`, `aliveMembers` and
+- An admin also gets `node`: `clusterEnabled`, `syncWrites` and `tlsEnabled`, plus `nodeId`, `aliveMemberCount` and
   `expectedSize` when clustering is on.
   ```json
   {"type":"SERVER_INFO","status":"OK","message":"Ok","server":{"state":"READY","version":"0.1.0",
     "protocolVersion":1,"storageFormatVersion":1,"startedAt":1762790400000,"uptimeMs":5231,
     "http":{"port":8990,"tlsEnabled":false},
-    "node":{"clusterEnabled":true,"nodeId":"n1","aliveMembers":3,"expectedSize":3,"syncWrites":true,"tlsEnabled":false}}}
+    "node":{"clusterEnabled":true,"nodeId":"n1","aliveMemberCount":3,"expectedSize":3,"syncWrites":true,"tlsEnabled":false}}}
   ```
 
 | `state` | Meaning |
@@ -2799,7 +2839,7 @@ also stops the user from creating it.
 Admins and owners have `MANAGE` on the projects they reach. `true` is read as `RUN` and `false` as `NONE`; any other
 value is `400-1`.
 
-Installing code is its own level, separate from `READ_WRITE`, because triggers, schedules and entrypoints run with
+Saving code is its own level, separate from `READ_WRITE`, because triggers, schedules and entrypoints run with
 their definer's permissions (a static mount runs no code, but it publishes files to anyone who can reach `httpPort`), and a procedure runs with the permissions of whoever calls it, admins included. Starting
 a script doesn't grant anything by itself either: every operation it sends is checked against the caller's data grants.
 Triggers, schedules and entrypoints are the exception, they run as their definer.
@@ -2899,7 +2939,7 @@ Retryable codes are the ones a client may resend on its own (see [Retrying](#ret
 | `400-23` | `ERROR` |  | Schema validation ran out of its step budget |
 | `400-24` | `ERROR` |  | The schema is too complex once its `$ref`s are followed |
 | `400-25` | `ERROR` |  | Too many listens on the connection or the server |
-| `400-26` | `ERROR` |  | The transaction would pass `transactionMaxOps` or `transactionMaxBytes`; the transaction stays usable |
+| `400-26` | `ERROR` |  | The transaction would pass `transactionMaxOperations` or `transactionMaxBytes`; the transaction stays usable |
 | `400-27` | `ERROR` |  | The filter or `MAP` has more operands than `maxFilterOperands` |
 | `400-28` | `ERROR` |  | A `MAP` value or a `JOIN` array exceeds `maxDocumentBytes` |
 | `400-29` | `ERROR` |  | The schedule timeout exceeds `scheduleMaxTimeoutMs` |
@@ -2942,13 +2982,14 @@ Retryable codes are the ones a client may resend on its own (see [Retrying](#ret
 | `401-3` | `ERROR` |  | Wrong username or password |
 | `401-4` | `UNAUTHENTICATED` |  | Too many failed logins on this connection; the connection is closed |
 | `403-1` | `FORBIDDEN` |  | No permission |
-| `403-2` | `FORBIDDEN` |  | Scripts (or schedules) are disabled on this server |
+| `403-2` | `FORBIDDEN` |  | Scripts are disabled on this server |
 | `403-3` | `FORBIDDEN` |  | Fault injection is disabled on this server |
 | `403-4` | `FORBIDDEN` |  | The procedure is used by another user's trigger, schedule, entrypoint, middleware or service |
 | `403-5` | `FORBIDDEN` |  | The trigger, schedule, entrypoint, middleware, static mount or service belongs to another user |
 | `403-6` | `FORBIDDEN` |  | `includeSource`, `includeArgs` or `includeValues` needs script `MANAGE` |
 | `403-7` | `FORBIDDEN` |  | `scriptDebugEnabled` is off |
 | `403-8` | `FORBIDDEN` |  | Only an admin may set a project quota above the server default |
+| `403-9` | `FORBIDDEN` |  | Schedules are disabled on this server |
 | `404-1` | `NOT_FOUND` |  | User not found |
 | `404-2` | `NOT_FOUND` |  | Document not found |
 | `404-3` | `NOT_FOUND` |  | No results |
@@ -3054,6 +3095,17 @@ Retryable codes are the ones a client may resend on its own (see [Retrying](#ret
 | `500-48` | `ERROR` |  | Error saving the resource |
 | `500-49` | `ERROR` |  | Error deleting the resource |
 | `500-50` | `ERROR` |  | Error setting the project quotas |
+| `500-51` | `ERROR` |  | Error listing the procedures |
+| `500-52` | `ERROR` |  | Error listing the triggers |
+| `500-53` | `ERROR` |  | Error listing the schedules |
+| `500-54` | `ERROR` |  | Error listing the entrypoints |
+| `500-55` | `ERROR` |  | Error listing the middlewares |
+| `500-56` | `ERROR` |  | Error listing the static mounts |
+| `500-57` | `ERROR` |  | Error listing the shared modules |
+| `500-58` | `ERROR` |  | Error listing the resources |
+| `500-59` | `ERROR` |  | Error getting the schema |
+| `500-60` | `ERROR` |  | Error calling the procedure |
+| `500-61` | `ERROR` |  | The server failed unexpectedly while handling the request; the cause is in its log |
 | `503-1` | `ERROR` |  | Too many connections; sent as a `CLOSE_CONNECTION` frame, then the connection is closed (with TLS, closed with no frame) |
 | `503-2` | `ERROR` | yes | The cluster has no write quorum |
 | `503-3` | `ERROR` |  | Timed out waiting for the replication quorum. The write did happen, so don't resend it blindly |
@@ -3076,5 +3128,5 @@ Retryable codes are the ones a client may resend on its own (see [Retrying](#ret
 | `503-21` | `ERROR` | yes | Open transactions hold `transactionTotalMaxBytes`; the write wasn't buffered |
 | `503-22` | `ERROR` | yes | The node has `maxSnapshots` snapshots open |
 | `503-23` | `ERROR` | yes | The node holds `maxDebugSessions` debug sessions |
-| `503-24` | `ERROR` |  | The node runs `maxServicesPerNode` service instances, and a run let the `ServiceCapacityError` of a service call escape |
-| `503-25` | `ERROR` |  | The project runs its `services` instances or reserves its `serviceMemoryBytes` on this node, and a run let the `ProjectServiceCapacityError` of a service call escape |
+| `503-24` | `ERROR` |  | The node runs `maxServicesPerNode` service instances, and a run let the `TooManyServicesError` of a service call escape |
+| `503-25` | `ERROR` |  | The project runs its `services` instances or reserves its `serviceMemoryBytes` on this node, and a run let the `ProjectServiceQuotaError` of a service call escape |

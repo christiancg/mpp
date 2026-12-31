@@ -67,7 +67,7 @@ unavailable) and the number is sequential.
 
 ## TOO_MANY_SCHEDULES
 
-`400-17`: The project already has the maximum number of schedules.
+`400-17`: The project has the maximum number of schedules.
 
 ## IMPORT_NOT_FOUND
 
@@ -89,9 +89,9 @@ unavailable) and the number is sequential.
 
 `400-22`: The request exceeds the maximum allowed size.
 
-## SCHEMA_VALIDATION_BUDGET_EXCEEDED
+## SCHEMA_VALIDATION_STEP_BUDGET_EXCEEDED
 
-`400-23`: Schema validation exceeded its evaluation budget.
+`400-23`: Schema validation exceeded its step budget.
 
 ## SCHEMA_TOO_COMPLEX
 
@@ -276,6 +276,10 @@ unavailable) and the number is sequential.
 ## SCRIPTS_DISABLED
 
 `403-2`: Script execution is disabled on this server.
+
+## SCHEDULES_DISABLED
+
+`403-9`: Schedules are disabled on this server.
 
 ## FAULT_INJECTION_DISABLED
 
@@ -505,7 +509,7 @@ unavailable) and the number is sequential.
 
 `413-2`: The file would exceed the maximum file size.
 
-## FILE_QUOTA_EXCEEDED
+## PROJECT_FILE_QUOTA_EXCEEDED
 
 `413-3`: The project's files would exceed their quota.
 
@@ -605,7 +609,7 @@ unavailable) and the number is sequential.
 
 `500-21`: Error reindexing the collection.
 
-## ERROR_GATHERING_STATS
+## ERROR_GATHERING_PROJECT_STATS
 
 `500-22`: Error gathering the project stats.
 
@@ -721,6 +725,50 @@ unavailable) and the number is sequential.
 
 `500-50`: Error setting the project quotas.
 
+## ERROR_LISTING_PROCEDURES
+
+`500-51`: Error listing the procedures.
+
+## ERROR_LISTING_TRIGGERS
+
+`500-52`: Error listing the triggers.
+
+## ERROR_LISTING_SCHEDULES
+
+`500-53`: Error listing the schedules.
+
+## ERROR_LISTING_ENTRYPOINTS
+
+`500-54`: Error listing the entrypoints.
+
+## ERROR_LISTING_MIDDLEWARES
+
+`500-55`: Error listing the middlewares.
+
+## ERROR_LISTING_STATIC_MOUNTS
+
+`500-56`: Error listing the static mounts.
+
+## ERROR_LISTING_SHARED_MODULES
+
+`500-57`: Error listing the shared modules.
+
+## ERROR_LISTING_RESOURCES
+
+`500-58`: Error listing the resources.
+
+## ERROR_GETTING_SCHEMA
+
+`500-59`: Error getting the schema.
+
+## ERROR_CALLING_PROCEDURE
+
+`500-60`: Error calling the procedure.
+
+## INTERNAL_ERROR
+
+`500-61`: The server failed unexpectedly while handling the request.
+
 ## TOO_MANY_CONNECTIONS
 
 `503-1`: Max number of connections reached.
@@ -773,7 +821,7 @@ unavailable) and the number is sequential.
 
 `503-14`: Too many unauthenticated connections from this address.
 
-## LISTEN_RETAINED_BYTES_EXHAUSTED
+## LISTEN_BUDGET_EXHAUSTED
 
 `503-15`: The server holds the maximum bytes of listen registrations, retry later.
 

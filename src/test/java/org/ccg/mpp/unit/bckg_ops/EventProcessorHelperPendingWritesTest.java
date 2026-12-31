@@ -9,8 +9,8 @@ import java.io.IOException;
 import java.util.List;
 import org.ccg.mpp.bckg_ops.EventProcessorHelper;
 import org.ccg.mpp.bckg_ops.PendingIndexWrites;
-import org.ccg.mpp.bckg_ops.events.BulkEntityEvent;
-import org.ccg.mpp.bckg_ops.events.EntityEvent;
+import org.ccg.mpp.bckg_ops.events.BulkDocumentEvent;
+import org.ccg.mpp.bckg_ops.events.DocumentEvent;
 import org.ccg.mpp.bckg_ops.events.Event;
 import org.ccg.mpp.bckg_ops.events.EventType;
 import org.ccg.mpp.data.DbEntry;
@@ -49,9 +49,9 @@ public class EventProcessorHelperPendingWritesTest {
         return DbEntry.fromJsonObject(TestGlobals.PROJECT, TestGlobals.COLL, data);
     }
 
-    private EntityEvent markedEvent(String id) {
+    private DocumentEvent markedEvent(String id) {
         final var generation = pendingIndexWrites.mark(TestGlobals.PROJECT, TestGlobals.COLL, id);
-        return new EntityEvent(EventType.UPDATED, TestGlobals.PROJECT, TestGlobals.COLL, entryWithId(id), 0L,
+        return new DocumentEvent(EventType.UPDATED, TestGlobals.PROJECT, TestGlobals.COLL, entryWithId(id), 0L,
                 generation);
     }
 
@@ -148,7 +148,7 @@ public class EventProcessorHelperPendingWritesTest {
     public void test_a_failed_bulk_event_leaves_inserted_and_updated_ids_pending() {
         pendingIndexWrites.mark(TestGlobals.PROJECT, TestGlobals.COLL, "bulk-new");
         pendingIndexWrites.mark(TestGlobals.PROJECT, TestGlobals.COLL, "bulk-old");
-        final var event = new BulkEntityEvent(TestGlobals.PROJECT, TestGlobals.COLL, List.of(entryWithId("bulk-new")),
+        final var event = new BulkDocumentEvent(TestGlobals.PROJECT, TestGlobals.COLL, List.of(entryWithId("bulk-new")),
                 List.of(entryWithId("bulk-old")));
         try (var mocked = mockStatic(IndexHelper.class)) {
             mocked.when(() -> IndexHelper.bulkUpdateIndexes(anyString(), anyString(), any(), anyLong(), any()))
@@ -219,7 +219,7 @@ public class EventProcessorHelperPendingWritesTest {
 
     @Test
     public void test_a_bulk_index_failure_still_applies_both_page_deltas() {
-        final var event = new BulkEntityEvent(TestGlobals.PROJECT, TestGlobals.COLL, List.of(entryWithId("bulk-in")),
+        final var event = new BulkDocumentEvent(TestGlobals.PROJECT, TestGlobals.COLL, List.of(entryWithId("bulk-in")),
                 List.of(entryWithId("bulk-up")));
         try (var mocked = mockStatic(IndexHelper.class); var admin = mockStatic(AdminOperationHelper.class)) {
             admin.when(() -> AdminOperationHelper.getCollectionEntry(anyString(), anyString())).thenCallRealMethod();
@@ -256,8 +256,8 @@ public class EventProcessorHelperPendingWritesTest {
         final var busyA = markedEvent("busy-a");
         final var busyB = markedEvent("busy-b");
         pendingIndexWrites.mark(TestGlobals.PROJECT, TestGlobals.COLL, "bulk-free");
-        final var other = new BulkEntityEvent(TestGlobals.PROJECT, TestGlobals.COLL, List.of(entryWithId("bulk-free")),
-                List.of());
+        final var other = new BulkDocumentEvent(TestGlobals.PROJECT, TestGlobals.COLL,
+                List.of(entryWithId("bulk-free")), List.of());
         try (var mocked = mockStatic(IndexHelper.class)) {
             mocked.when(() -> IndexHelper.bulkUpdateIndexes(anyString(), anyString(), any(), anyLong(), any()))
                     .thenThrow(new org.ccg.mpp.ex.CollectionBusyException("project|coll", 5L)).thenCallRealMethod();
@@ -284,7 +284,7 @@ public class EventProcessorHelperPendingWritesTest {
     public void test_a_bulk_event_from_before_a_full_rebuild_leaves_later_marks_pending() throws Exception {
         final var generation = pendingIndexWrites.mark(TestGlobals.PROJECT, TestGlobals.COLL,
                 List.of("bulk-a", "bulk-b"));
-        final var staleEvent = new BulkEntityEvent(TestGlobals.PROJECT, TestGlobals.COLL,
+        final var staleEvent = new BulkDocumentEvent(TestGlobals.PROJECT, TestGlobals.COLL,
                 List.of(entryWithId("bulk-a")), List.of(entryWithId("bulk-b")), 0L, generation);
         pendingIndexWrites.clearCollection(TestGlobals.PROJECT, TestGlobals.COLL);
         pendingIndexWrites.mark(TestGlobals.PROJECT, TestGlobals.COLL, List.of("bulk-a", "bulk-b"));
@@ -299,7 +299,7 @@ public class EventProcessorHelperPendingWritesTest {
     public void test_a_current_generation_bulk_event_clears_its_marks() throws Exception {
         pendingIndexWrites.clearCollection(TestGlobals.PROJECT, TestGlobals.COLL);
         final var generation = pendingIndexWrites.mark(TestGlobals.PROJECT, TestGlobals.COLL, List.of("bulk-c"));
-        final var event = new BulkEntityEvent(TestGlobals.PROJECT, TestGlobals.COLL, List.of(entryWithId("bulk-c")),
+        final var event = new BulkDocumentEvent(TestGlobals.PROJECT, TestGlobals.COLL, List.of(entryWithId("bulk-c")),
                 List.of(), 0L, generation);
 
         EventProcessorHelper.processEvent(event);

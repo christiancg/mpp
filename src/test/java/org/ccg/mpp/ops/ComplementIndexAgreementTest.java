@@ -49,7 +49,7 @@ public class ComplementIndexAgreementTest {
     static void seed() throws Exception {
         TestUtils.standardInitialSetup();
         TestUtils.createTestProjectAndCollection();
-        savedMaxMemory = TestUtils.getPrivateField(configuration, "maxMemoryBytes", Long.class);
+        savedMaxMemory = TestUtils.getPrivateField(configuration, "cacheMaxBytes", Long.class);
         processor.processMessage(new CreateCollectionRequest(TestGlobals.PROJECT, COLL));
         final var objects = new ArrayList<JsonObject>();
         for (var i = 0; i < DOCUMENTS; i++) {
@@ -80,7 +80,7 @@ public class ComplementIndexAgreementTest {
     void restore() throws Exception {
         TestUtils.setPrivateField(configuration, "indexScanFallbackPercent",
                 ConfigKey.INDEX_SCAN_FALLBACK_PERCENT.defaultValue());
-        TestUtils.setPrivateField(configuration, "maxMemoryBytes", savedMaxMemory);
+        TestUtils.setPrivateField(configuration, "cacheMaxBytes", savedMaxMemory);
     }
 
     @AfterAll
@@ -145,7 +145,7 @@ public class ComplementIndexAgreementTest {
     public void answersMatchScan() throws Exception {
         TestUtils.setPrivateField(configuration, "indexScanFallbackPercent", 100);
         assertIndexMatchesScan("resident");
-        TestUtils.setPrivateField(configuration, "maxMemoryBytes", Globals.CACHE_DISABLED);
+        TestUtils.setPrivateField(configuration, "cacheMaxBytes", Globals.CACHE_DISABLED);
         cache.evictCollection(TestGlobals.PROJECT, COLL);
         assertIndexMatchesScan("from the index file");
         TestUtils.setPrivateField(configuration, "indexScanFallbackPercent",
@@ -155,7 +155,7 @@ public class ComplementIndexAgreementTest {
 
     @Test
     public void aSelectiveComplementIsServedFromTheIndexFile() throws Exception {
-        TestUtils.setPrivateField(configuration, "maxMemoryBytes", Globals.CACHE_DISABLED);
+        TestUtils.setPrivateField(configuration, "cacheMaxBytes", Globals.CACHE_DISABLED);
         cache.evictCollection(TestGlobals.PROJECT, COLL);
         final var many = new JsonArray();
         for (var i = 0; i < 9; i++) {

@@ -4,7 +4,7 @@ import org.ccg.mpp.ejson.exceptions.SchemaBudgetExceededException;
 import org.ccg.mpp.simplejs.internal.regex.RegexStepBudget;
 
 public final class SchemaBudget implements RegexStepBudget {
-    static final String EXCEEDED_MESSAGE = "Schema validation exceeded its evaluation budget";
+    static final String EXCEEDED_MESSAGE = "Schema validation exceeded its step budget";
 
     private long remaining;
 

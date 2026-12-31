@@ -140,7 +140,7 @@ suite("live entrypoints", () => {
         await world.client
             .admin()
             .users()
-            .create(READER, READER_PASSWORD, { projects: { [world.project]: "READ" } });
+            .create(READER, READER_PASSWORD, { projectPermissions: { [world.project]: "READ" } });
         await world.addConnection(
             { name: READER, host: "localhost", port: world.server.port, username: READER },
             READER_PASSWORD,

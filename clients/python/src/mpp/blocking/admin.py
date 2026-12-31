@@ -79,8 +79,8 @@ class TriggerRuns:
     def list(self, status: TriggerRunStatus | None = None) -> builtins.list[TriggerRun]:
         return self._runtime.run(self._inner.list(status))
 
-    def resolve(self, run_id: str, decision: TriggerRunDecision) -> bool:
-        return self._runtime.run(self._inner.resolve(run_id, decision))
+    def resolve(self, trigger_run_id: str, decision: TriggerRunDecision) -> bool:
+        return self._runtime.run(self._inner.resolve(trigger_run_id, decision))
 
 
 class Admin:

@@ -44,23 +44,28 @@ describe("project files", () => {
     test("binary and text round trips, appends and stats", async () => {
         const bytes = Uint8Array.from({ length: 256 }, (_, index) => index);
         const written = await files.write("/bin/all.bin", bytes);
-        expect(written).toMatchObject({ path: "/bin/all.bin", size: 256 });
+        expect(written).toMatchObject({ path: "/bin/all.bin", sizeBytes: 256 });
         expect(await files.read("/bin/all.bin")).toEqual(bytes);
         expect((await files.readRange("/bin/all.bin", 250, 100)).content).toEqual(bytes.subarray(250));
         const pastEnd = await files.readRange("/bin/all.bin", 1000, 10);
-        expect(pastEnd).toMatchObject({ eof: true, size: 256 });
+        expect(pastEnd).toMatchObject({ eof: true, sizeBytes: 256 });
         expect(pastEnd.content).toEqual(new Uint8Array(0));
 
         await files.write("/text/hello.txt", "héllo, wörld €");
         expect(await files.readText("/text/hello.txt")).toBe("héllo, wörld €");
         await files.append("/text/log.txt", "one\n");
         const appended = await files.append("/text/log.txt", "two\n");
-        expect(appended.size).toBe(8);
+        expect(appended.sizeBytes).toBe(8);
         expect(await files.readText("/text/log.txt")).toBe("one\ntwo\n");
         expect((await files.readTextRange("/text/log.txt", 4, 3)).content).toBe("two");
 
         const stat = await files.stat("/text/log.txt");
-        expect(stat).toMatchObject({ path: "/text/log.txt", kind: FileKind.FILE, size: 8, version: appended.version });
+        expect(stat).toMatchObject({
+            path: "/text/log.txt",
+            kind: FileKind.FILE,
+            sizeBytes: 8,
+            version: appended.version,
+        });
         expect(stat.updatedAt).toBeGreaterThan(0);
         expect((await files.stat("/text")).kind).toBe(FileKind.DIRECTORY);
 
@@ -69,7 +74,7 @@ describe("project files", () => {
         });
         await expect(files.write("/text/log.txt", "x", { ifVersion: "1" })).rejects.toBeInstanceOf(ConflictError);
         const replaced = await files.write("/text/log.txt", "x", { ifVersion: appended.version });
-        expect(replaced.size).toBe(1);
+        expect(replaced.sizeBytes).toBe(1);
     });
 
     test("a listing pages through its entries", async () => {
@@ -115,15 +120,15 @@ describe("project files", () => {
         await expect(missing).rejects.toMatchObject({ rawCode: "404-14" });
     });
 
-    test("a chunked upload of a 9 MB file reads back byte for byte", async () => {
+    test("a chunked upload of a 9 MiB file reads back byte for byte", async () => {
         const data = new Uint8Array(9 * MB + 12345);
         for (let index = 0; index < data.byteLength; index++) {
             data[index] = (index * 31 + (index >> 11)) & 0xff;
         }
         await files.write("/big/blob.bin", "old content");
         const uploaded = await files.upload("/big/blob.bin", slices(data, 700_000));
-        expect(uploaded).toMatchObject({ path: "/big/blob.bin", size: data.byteLength });
-        expect((await files.stat("/big/blob.bin")).size).toBe(data.byteLength);
+        expect(uploaded).toMatchObject({ path: "/big/blob.bin", sizeBytes: data.byteLength });
+        expect((await files.stat("/big/blob.bin")).sizeBytes).toBe(data.byteLength);
         const read = await files.read("/big/blob.bin");
         expect(read.byteLength).toBe(data.byteLength);
         expect(Buffer.from(read).equals(Buffer.from(data))).toBe(true);
@@ -155,7 +160,7 @@ describe("project files", () => {
             await writeFile(join(local, "css", "themes", "dark.css"), "body{color:#fff}");
             await writeFile(join(local, "media.bin"), big);
 
-            expect(await files.uploadDirectory(local, "/mirror/")).toEqual({ uploaded: 4, deleted: 0 });
+            expect(await files.uploadDirectory(local, "/mirror/")).toEqual({ uploadedCount: 4, deletedCount: 0 });
             const listed = await collect(files.list("/mirror", { recursive: true }));
             expect(listed.map((entry) => [entry.path, entry.kind])).toEqual([
                 ["/mirror/css", FileKind.DIRECTORY],
@@ -173,8 +178,8 @@ describe("project files", () => {
             await files.write("/mirror/stale/one.txt", "1");
             await files.write("/mirror/stale/two/three.txt", "3");
             expect(await files.uploadDirectory(local, "/mirror", { deleteExtra: true })).toEqual({
-                uploaded: 4,
-                deleted: 5,
+                uploadedCount: 4,
+                deletedCount: 5,
             });
             const after = (await collect(files.list("/mirror", { recursive: true }))).map((entry) => entry.path);
             expect(after).toEqual(listed.map((entry) => entry.path));

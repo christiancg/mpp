@@ -21,7 +21,7 @@ import org.ccg.mpp.conn.OutboundQueue;
 import org.ccg.mpp.data.FileEncoding;
 import org.ccg.mpp.ejson.EJson;
 import org.ccg.mpp.ejson.elements.JsonObject;
-import org.ccg.mpp.fs.PkRebuild;
+import org.ccg.mpp.fs.PkIndexRebuildPlan;
 import org.ccg.mpp.ioc.IocContainer;
 import org.ccg.mpp.ops.ErrorCode;
 import org.ccg.mpp.ops.OperationType;
@@ -148,7 +148,8 @@ public class ResponseBytesTest {
                 new ListTriggerRunsResponse("ok", rows), new ListTriggersResponse("ok", rows),
                 new ListUsersResponse("ok", rows), new ListenEndedResponse("listen-1", "collection dropped"),
                 new ListenResponse("listen-1", rows, "hash", true), new ListenResponse("listen-2", rows, "h", false),
-                new PkReindexResponse("ok", List.of("f"), new PkRebuild(List.of(), 2, true, List.of(), List.of())),
+                new PkReindexResponse("ok", List.of("f"),
+                        new PkIndexRebuildPlan(List.of(), 2, true, List.of(), List.of())),
                 new ReindexResponse("ok", List.of("f", "g")), new ResolveTriggerRunResponse("ok", false),
                 new ServerInfoResponse("ok", doc), new RunScriptResponse("ok", doc, logs, true, "run-3"),
                 new RunScriptResponse("failed", ErrorCode.ERROR_FINDING_DOCUMENT, logs, false, "run-4"),

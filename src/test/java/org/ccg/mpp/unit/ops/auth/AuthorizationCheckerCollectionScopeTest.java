@@ -98,7 +98,7 @@ public class AuthorizationCheckerCollectionScopeTest {
 
     private List<BaseAggregationStep> joinOnJoinedCollection() {
         final var steps = new ArrayList<BaseAggregationStep>();
-        steps.add(new JoinAggregationStep(JOINED, "localField", "remoteField", "asField"));
+        steps.add(new JoinAggregationStep(JOINED, "localField", "remoteField", "resultField"));
         return steps;
     }
 

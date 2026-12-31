@@ -162,7 +162,7 @@ org/ccg/mpp/unit/bckg_ops/BackgroundTaskManagerTest.java	0.194
 org/ccg/mpp/unit/bckg_ops/CheckpointGuardTest.java	0.050
 org/ccg/mpp/unit/bckg_ops/DirtyMarkerDurabilityTest.java	0.034
 org/ccg/mpp/unit/bckg_ops/DrainFollowOnEventTest.java	0.519
-org/ccg/mpp/unit/bckg_ops/EntityEventIdsOnlyTest.java	0.012
+org/ccg/mpp/unit/bckg_ops/DocumentEventIdsOnlyTest.java	0.012
 org/ccg/mpp/unit/bckg_ops/EventBatchBusyGroupTest.java	0.644
 org/ccg/mpp/unit/bckg_ops/EventBatchCoalescingTest.java	0.101
 org/ccg/mpp/unit/bckg_ops/EventProcessorHelperPendingWritesTest.java	0.152
@@ -181,12 +181,12 @@ org/ccg/mpp/unit/bckg_ops/TriggerExecutorTest.java	0.066
 org/ccg/mpp/unit/bckg_ops/TriggerQueueBytesTest.java	0.171
 org/ccg/mpp/unit/bckg_ops/UncleanStopMarkerTest.java	0.053
 org/ccg/mpp/unit/bckg_ops/WorkerErrorSurvivalTest.java	0.050
-org/ccg/mpp/unit/bckg_ops/events/BulkEntityEventTest.java	0.001
-org/ccg/mpp/unit/bckg_ops/events/EntityEventTest.java	0.004
+org/ccg/mpp/unit/bckg_ops/events/BulkDocumentEventTest.java	0.001
+org/ccg/mpp/unit/bckg_ops/events/DocumentEventTest.java	0.004
 org/ccg/mpp/unit/bckg_ops/events/EventTest.java	0.000
 org/ccg/mpp/unit/bckg_ops/events/ScriptRunHistoryEventTest.java	0.001
 org/ccg/mpp/unit/bckg_ops/events/TriggerEventTest.java	0.001
-org/ccg/mpp/unit/bckg_ops/events/UsageProfileCleanupEventTest.java	0.001
+org/ccg/mpp/unit/bckg_ops/events/CollectionUsageCleanupEventTest.java	0.001
 org/ccg/mpp/unit/cache/AdminCacheBoundsTest.java	0.073
 org/ccg/mpp/unit/cache/AdminCachePageTest.java	0.402
 org/ccg/mpp/unit/cache/AdminCacheProcedureTest.java	0.019
@@ -200,7 +200,7 @@ org/ccg/mpp/unit/cache/CacheCompletenessGateTest.java	0.109
 org/ccg/mpp/unit/cache/CacheSizeEstimatorTest.java	0.009
 org/ccg/mpp/unit/cache/CacheSkipSourceTest.java	0.081
 org/ccg/mpp/unit/cache/CacheTest.java	0.250
-org/ccg/mpp/unit/cache/CacheableResourceTest.java	0.002
+org/ccg/mpp/unit/cache/CachedItemTest.java	0.002
 org/ccg/mpp/unit/cache/ChunkedListPartitionTest.java	0.076
 org/ccg/mpp/unit/cache/ChunkedListTest.java	2.109
 org/ccg/mpp/unit/cache/CollectionIdentifiersTest.java	0.128
@@ -242,7 +242,7 @@ org/ccg/mpp/unit/cache/heap/HeapBoundTest.java	0.003
 org/ccg/mpp/unit/cache/heap/HeapLayoutTest.java	0.033
 org/ccg/mpp/unit/client/ClientMainTest.java	0.043
 org/ccg/mpp/unit/client/ClientOptionsTest.java	0.004
-org/ccg/mpp/unit/client/CommandRunnerTest.java	0.020
+org/ccg/mpp/unit/client/RequestRunnerTest.java	0.020
 org/ccg/mpp/unit/client/ConnectionTest.java	0.359
 org/ccg/mpp/unit/client/DumpIndexesTest.java	0.003
 org/ccg/mpp/unit/client/DumpPagingTest.java	0.042
@@ -963,7 +963,6 @@ org/ccg/mpp/unit/ops/req/validations/RequestValidatorScriptOperatorTest.java	0.0
 org/ccg/mpp/unit/ops/req/validations/RequestValidatorTest.java	0.004
 org/ccg/mpp/unit/ops/req/validations/SchemaRequestValidationTest.java	0.001
 org/ccg/mpp/unit/ops/req/validations/ScriptRequestValidationTest.java	0.002
-org/ccg/mpp/unit/ops/req/validations/ScriptingRequestValidatorTest.java	0.002
 org/ccg/mpp/unit/ops/req/validations/UserRequestValidationTest.java	0.005
 org/ccg/mpp/unit/ops/req/validations/ValidationResultTest.java	0.001
 org/ccg/mpp/unit/ops/resp/AggregateResponseTest.java	0.001
@@ -986,7 +985,7 @@ org/ccg/mpp/unit/ops/resp/ServerInfoResponseTest.java	0.001
 org/ccg/mpp/unit/ops/resp/StopListenResponseTest.java	0.000
 org/ccg/mpp/unit/ops/schedule/CronExpressionTest.java	0.006
 org/ccg/mpp/unit/perf/AllocationBudgetTest.java	1.479
-org/ccg/mpp/unit/perf/PkRebuildAllocationBudgetTest.java	0.396
+org/ccg/mpp/unit/perf/PkIndexRebuildAllocationBudgetTest.java	0.396
 org/ccg/mpp/unit/perf/QueryAllocationBudgetTest.java	1.481
 org/ccg/mpp/unit/perf/ScriptAllocationBudgetTest.java	2.097
 org/ccg/mpp/unit/protocol/ClientFixturesTest.java	0.349

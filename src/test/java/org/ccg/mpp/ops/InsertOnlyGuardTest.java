@@ -37,7 +37,7 @@ public class InsertOnlyGuardTest {
 
     @AfterEach
     public void tearDown() throws Exception {
-        TestUtils.setPrivateField(configuration, "maxMemory", ConfigKey.MAX_MEMORY.defaultValue());
+        TestUtils.setPrivateField(configuration, "cacheMaxBytes", ConfigKey.CACHE_MAX_BYTES.defaultValue());
         TestUtils.releaseAllLocks();
         TestUtils.standardTearDown();
     }
@@ -84,7 +84,7 @@ public class InsertOnlyGuardTest {
 
     @Test
     public void test_a_collection_that_cannot_be_cached_is_answered_from_the_primary_key_file() throws Exception {
-        TestUtils.setPrivateField(configuration, "maxMemory", Globals.CACHE_DISABLED);
+        TestUtils.setPrivateField(configuration, "cacheMaxBytes", Globals.CACHE_DISABLED);
         cache.evictCollection(TestGlobals.PROJECT, TestGlobals.COLL);
 
         assertEquals(ErrorCode.DOCUMENT_ALREADY_EXISTS.getCode(), refusalCode(request("stored", true)));
@@ -156,7 +156,7 @@ public class InsertOnlyGuardTest {
 
     @Test
     public void test_a_batch_on_a_collection_that_cannot_be_cached_reads_the_primary_key_file() throws Exception {
-        TestUtils.setPrivateField(configuration, "maxMemory", Globals.CACHE_DISABLED);
+        TestUtils.setPrivateField(configuration, "cacheMaxBytes", Globals.CACHE_DISABLED);
         cache.evictCollection(TestGlobals.PROJECT, TestGlobals.COLL);
 
         assertEquals(naming("stored"), bulkRefusal(batch(true, "absent", "stored")));

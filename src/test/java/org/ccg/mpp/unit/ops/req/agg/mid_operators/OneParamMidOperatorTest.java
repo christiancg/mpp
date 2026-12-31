@@ -2,14 +2,14 @@ package org.ccg.mpp.unit.ops.req.agg.mid_operators;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import org.ccg.mpp.ops.req.agg.mid_operators.MidOperationType;
+import org.ccg.mpp.ops.req.agg.mid_operators.MidOperatorType;
 import org.ccg.mpp.ops.req.agg.mid_operators.OneParamMidOperator;
 import org.junit.jupiter.api.Test;
 
 public class OneParamMidOperatorTest {
     @Test
     public void test_create_operator_with_valid_params() {
-        MidOperationType type = MidOperationType.ABS;
+        MidOperatorType type = MidOperatorType.ABS;
         String operand = "field1";
 
         OneParamMidOperator operator = new OneParamMidOperator(type, operand);
@@ -20,7 +20,7 @@ public class OneParamMidOperatorTest {
 
     @Test
     public void test_getters_and_setters() {
-        MidOperationType type = MidOperationType.ABS;
+        MidOperatorType type = MidOperatorType.ABS;
         String operand = "field1";
 
         OneParamMidOperator operator = new OneParamMidOperator(type, operand);

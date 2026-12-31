@@ -231,7 +231,7 @@ function serviceInstance(row: Document): ServiceInstanceInfo | undefined {
         : {
               state: text(instance, "state"),
               startedAt: optionalWhole(instance, "startedAt"),
-              pendingCalls: whole(instance, "pendingCalls"),
+              pendingCallCount: whole(instance, "pendingCallCount"),
               lastError: optionalText(instance, "lastError"),
           };
 }
@@ -285,7 +285,7 @@ export function transaction(row: Document): TransactionInfo {
 export function scriptRun(row: Document): ScriptRun {
     return {
         runId: text(row, "runId"),
-        node: optionalText(row, "node"),
+        nodeId: optionalText(row, "nodeId"),
         kind: text(row, "kind"),
         project: optionalText(row, "project"),
         name: optionalText(row, "name"),
@@ -297,7 +297,7 @@ export function scriptRun(row: Document): ScriptRun {
 
 export function triggerRun(row: Document): TriggerRun {
     return {
-        runId: text(row, "runId"),
+        triggerRunId: text(row, "triggerRunId"),
         status: text(row, "status"),
         project: optionalText(row, "project"),
         collection: optionalText(row, "collection"),

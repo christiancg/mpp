@@ -17,7 +17,7 @@ beforeAll(async () => {
     await it.client
         .admin()
         .users()
-        .create("carol", CAROL_PASSWORD, { projects: { shared_shop: DataPermission.READ } });
+        .create("carol", CAROL_PASSWORD, { projectPermissions: { shared_shop: DataPermission.READ } });
     modules = it.client.sharedModules();
 });
 

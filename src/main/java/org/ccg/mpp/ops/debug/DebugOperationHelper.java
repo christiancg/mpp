@@ -91,11 +91,11 @@ public final class DebugOperationHelper {
                 || DebugAuthority.lacksManage(actingUser, session.project())) {
             return null;
         }
-        final var node = session.remoteNode(runRequest.getRunId());
-        if (node == null) {
+        final var address = session.remoteAddress(runRequest.getRunId());
+        if (address == null) {
             return null;
         }
-        final var answer = sessions.relay().forward(node, rawJson, actingUser);
+        final var answer = sessions.relay().forward(address, rawJson, actingUser);
         return answer != null
                 ? answer
                 : eJson.toJson(new OperationResponse(request.getType(), ErrorCode.DEBUG_RUN_NOT_PAUSED));

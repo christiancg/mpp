@@ -12,6 +12,6 @@ A string.
 
 A boolean.
 
-## JSON_CUSTOM
+## CUSTOM
 
 A custom value such as `#geo(...)`.

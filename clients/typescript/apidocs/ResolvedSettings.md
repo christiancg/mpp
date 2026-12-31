@@ -36,7 +36,7 @@ How long `close()` waits for requests in flight. 10 s by default.
 
 ## maxReplyBytes
 
-The largest reply line accepted. 256 MB by default.
+The largest reply line accepted. 256 MiB by default.
 
 ## retryPolicy
 

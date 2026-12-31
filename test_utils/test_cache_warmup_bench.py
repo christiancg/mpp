@@ -126,7 +126,7 @@ def timed_runs(c: Conn, values) -> tuple[list[float], bool]:
 
 def main():
     bu.banner("Cache warmup (cold vs warm) benchmark suite", HOST, PORT)
-    print(f"  Plan: load {DOCS} docs (~{(DOCS * PAYLOAD_BYTES) // (1024*1024)}MB) "
+    print(f"  Plan: load {DOCS} docs (~{(DOCS * PAYLOAD_BYTES) // (1024*1024)}MiB) "
           f"in {PROJECT}.{COLL}, restart to drop the cache, then compare the cold")
     print(f"        disk read against {WARM_RUNS} warm (cached) calls.")
 
@@ -136,7 +136,7 @@ def main():
     loaded = setup(c)
     cb_before = cache_bytes(c)
     check(f"dataset of {DOCS} docs loaded", loaded)
-    stat("cache after insert", f"{cb_before/1024/1024:.2f}MB")
+    stat("cache after insert", f"{cb_before/1024/1024:.2f}MiB")
     c.close()
 
     time.sleep(8)
@@ -146,15 +146,15 @@ def main():
     bu.start_server(bu.REPO_ROOT, SERVER_LOG, xmx="1g")
     c = connect()
     cb_restart = cache_bytes(c)
-    stat("cache after restart", f"{cb_restart/1024/1024:.2f}MB (data is on disk)")
+    stat("cache after restart", f"{cb_restart/1024/1024:.2f}MiB (data is on disk)")
 
     section("Cold call (first FILTER on this collection — reads from disk)")
     cold_ms, cold_ok = time_query(c, "alpha")
     cb_after_cold = cache_bytes(c)
     check("cold query returns OK", cold_ok)
     stat("latency", f"{cold_ms:.2f} ms")
-    stat("cache after", f"{cb_after_cold/1024/1024:.2f}MB  "
-         f"(delta {(cb_after_cold-cb_restart)/1024/1024:+.2f}MB)")
+    stat("cache after", f"{cb_after_cold/1024/1024:.2f}MiB  "
+         f"(delta {(cb_after_cold-cb_restart)/1024/1024:+.2f}MiB)")
 
     section(f"Warm calls ({WARM_RUNS} repetitions of the same query)")
     warm_samples, warm_ok = timed_runs(c, ["alpha"] * WARM_RUNS)

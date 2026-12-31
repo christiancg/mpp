@@ -25,26 +25,26 @@ public final class CacheResidents {
         TestUtils.setPrivateField(cache, "sizes", new UserCacheSizes());
     }
 
-    public static PkIndexList residentPk(UserCache cache, String collectionIdentifier, List<PkIndexEntry> rows) {
+    public static PkIndexList residentPk(UserCache cache, String collIdentifier, List<PkIndexEntry> rows) {
         final var list = PkIndexList.of(rows);
         list.chargeTo(cache.sizes().footprint().newCell(AccessKind.PK_INDEX),
                 CacheSizeEstimator.pkIndexBytesPerEntry(rows));
-        final var replaced = cache.pkIndexes().put(collectionIdentifier, list);
+        final var replaced = cache.pkIndexes().put(collIdentifier, list);
         if (replaced instanceof PkIndexList previous) {
             previous.retireCharge();
         }
         return list;
     }
 
-    public static void residentDocument(UserCache cache, String collectionIdentifier, DbEntry entry) {
+    public static void residentDocument(UserCache cache, String collIdentifier, DbEntry entry) {
         cache.residentDocuments()
-                .computeIfAbsent(collectionIdentifier,
+                .computeIfAbsent(collIdentifier,
                         _ -> new ResidentDocuments(cache.sizes().footprint().newCell(AccessKind.COLLECTION)))
                 .put(entry);
     }
 
-    public static Map<String, DbEntry> residentDocuments(UserCache cache, String collectionIdentifier) {
-        final var resident = cache.residentDocuments().get(collectionIdentifier);
+    public static Map<String, DbEntry> residentDocuments(UserCache cache, String collIdentifier) {
+        final var resident = cache.residentDocuments().get(collIdentifier);
         return resident == null ? null : resident.documents();
     }
 
@@ -52,19 +52,17 @@ public final class CacheResidents {
         return new ResidentCollectionsView(cache);
     }
 
-    public static void residentFieldIndex(UserCache cache, String collectionIdentifier, String indexKey,
+    public static void residentFieldIndex(UserCache cache, String collIdentifier, String indexKey,
             List<FieldIndexEntry<?>> entries) {
         final var measured = CacheSizeEstimator.estimateFieldIndexSize(entries);
-        cache.fieldIndexes().computeIfAbsent(collectionIdentifier, _ -> new ConcurrentHashMap<>()).put(indexKey,
-                entries);
-        cache.sizes().rememberMeasuredFieldIndex(collectionIdentifier, indexKey, measured, entries);
+        cache.fieldIndexes().computeIfAbsent(collIdentifier, _ -> new ConcurrentHashMap<>()).put(indexKey, entries);
+        cache.sizes().rememberMeasuredFieldIndex(collIdentifier, indexKey, measured, entries);
     }
 
-    public static void residentUnmeasuredFieldIndex(UserCache cache, String collectionIdentifier, String indexKey,
+    public static void residentUnmeasuredFieldIndex(UserCache cache, String collIdentifier, String indexKey,
             List<FieldIndexEntry<?>> entries) {
-        cache.fieldIndexes().computeIfAbsent(collectionIdentifier, _ -> new ConcurrentHashMap<>()).put(indexKey,
-                entries);
-        cache.sizes().adjustFieldIndex(collectionIdentifier, indexKey, entries.size(), entries.size(), 0L, 0);
+        cache.fieldIndexes().computeIfAbsent(collIdentifier, _ -> new ConcurrentHashMap<>()).put(indexKey, entries);
+        cache.sizes().adjustFieldIndex(collIdentifier, indexKey, entries.size(), entries.size(), 0L, 0);
     }
 
     public static long footprint(UserCache cache, AccessKind tier) {
@@ -82,8 +80,8 @@ public final class CacheResidents {
         @SuppressWarnings("NullableProblems")
         public Set<Entry<String, Map<String, DbEntry>>> entrySet() {
             final var entries = new LinkedHashSet<Entry<String, Map<String, DbEntry>>>();
-            for (final var collectionIdentifier : cache.residentDocuments().keySet()) {
-                entries.add(new SimpleEntry<>(collectionIdentifier, get(collectionIdentifier)));
+            for (final var collIdentifier : cache.residentDocuments().keySet()) {
+                entries.add(new SimpleEntry<>(collIdentifier, get(collIdentifier)));
             }
             return entries;
         }

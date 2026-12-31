@@ -5,11 +5,11 @@ import static org.ccg.mpp.simplejs.host.ScriptErrorNames.CANCELLED;
 import static org.ccg.mpp.simplejs.host.ScriptErrorNames.EXHAUSTED_MEMORY_MESSAGE;
 import static org.ccg.mpp.simplejs.host.ScriptErrorNames.LIMIT;
 import static org.ccg.mpp.simplejs.host.ScriptErrorNames.MEMORY;
-import static org.ccg.mpp.simplejs.host.ScriptErrorNames.PROJECT_SERVICE_CAPACITY;
+import static org.ccg.mpp.simplejs.host.ScriptErrorNames.PROJECT_SERVICE_QUOTA;
 import static org.ccg.mpp.simplejs.host.ScriptErrorNames.RESULT_PENDING;
 import static org.ccg.mpp.simplejs.host.ScriptErrorNames.RESULT_TOO_LARGE;
-import static org.ccg.mpp.simplejs.host.ScriptErrorNames.SERVICE_CAPACITY;
 import static org.ccg.mpp.simplejs.host.ScriptErrorNames.TIMEOUT;
+import static org.ccg.mpp.simplejs.host.ScriptErrorNames.TOO_MANY_SERVICES;
 
 import java.nio.charset.StandardCharsets;
 import java.util.EnumSet;
@@ -188,7 +188,7 @@ public final class ScriptOperationHelper {
     static ScriptRunRecord historyOf(String runId, ScriptRunKind kind, String projectName, String name, String username,
             long startedAt, long durationMs, ScriptResult result) {
         return new ScriptRunRecord(runId, kind, projectName, name, name, null, null, username, username, startedAt,
-                durationMs, 1, result.isError() ? ScriptRunRecord.OUTCOME_ERROR : ScriptRunRecord.OUTCOME_OK,
+                durationMs, 1, ScriptRunRecord.outcomeOf(result.isError() ? result.getErrorName() : null),
                 result.getErrorName(), result.getErrorMessage(), result.getErrorStack(), result.getMetrics(),
                 result.getLogs(), result.isLogsTruncated());
     }
@@ -206,8 +206,8 @@ public final class ScriptOperationHelper {
             case ARRAY_TOO_LARGE -> ErrorCode.SCRIPT_ARRAY_TOO_LARGE;
             case RESULT_TOO_LARGE -> ErrorCode.SCRIPT_RESULT_TOO_LARGE;
             case RESULT_PENDING -> ErrorCode.SCRIPT_RESULT_PENDING;
-            case SERVICE_CAPACITY -> ErrorCode.TOO_MANY_SERVICES;
-            case PROJECT_SERVICE_CAPACITY -> ErrorCode.PROJECT_SERVICE_QUOTA_EXCEEDED;
+            case TOO_MANY_SERVICES -> ErrorCode.TOO_MANY_SERVICES;
+            case PROJECT_SERVICE_QUOTA -> ErrorCode.PROJECT_SERVICE_QUOTA_EXCEEDED;
             default -> ErrorCode.SCRIPT_FAILED;
         };
     }

@@ -8,7 +8,6 @@ import pytest
 
 from mpp import (
     DirectoryUploadResult,
-    FileEncoding,
     FileWriteMode,
     NotFoundError,
     Project,
@@ -45,12 +44,12 @@ def files(runtime: SyncRuntime, channel: RecordingChannel) -> ProjectFiles:
 
 def test_the_sync_api_writes_and_reads_bytes_and_text(files: ProjectFiles, fake: FakeFiles) -> None:
     binary = bytes(range(256))
-    assert files.write("/all.bin", binary).size == 256
+    assert files.write("/all.bin", binary).size_bytes == 256
     files.write("/note.txt", "a", mode=FileWriteMode.REPLACE)
     files.append("/note.txt", "b")
     assert files.read("/all.bin") == binary
     assert files.read_text("/note.txt") == "ab"
-    assert files.read_range("/note.txt", 1, encoding=FileEncoding.UTF8).content == b"b"
+    assert files.read_range("/note.txt", 1).content == b"b"
     assert fake.files["/note.txt"] == b"ab"
     with pytest.raises(NotFoundError):
         files.read("/missing")
@@ -61,7 +60,7 @@ def test_the_sync_api_uploads_downloads_and_lists(
 ) -> None:
     monkeypatch.setattr("mpp.aio.files.CHUNK_BYTES", 3)
     uploaded = files.upload("/up/data.bin", io.BytesIO(b"abcdefgh"))
-    assert (uploaded.path, uploaded.size) == ("/up/data.bin", 8)
+    assert (uploaded.path, uploaded.size_bytes) == ("/up/data.bin", 8)
     target = io.BytesIO()
     files.download("/up/data.bin", target)
     assert target.getvalue() == b"abcdefgh"
@@ -86,7 +85,7 @@ def test_the_sync_api_uploads_a_directory(
     (tmp_path / "top.txt").write_bytes(b"t")
     fake.put("/site/extra.txt", b"x")
     result = files.upload_directory(tmp_path, "/site/", delete_extra=True)
-    assert result == DirectoryUploadResult(uploaded=2, deleted=1)
+    assert result == DirectoryUploadResult(uploaded_count=2, deleted_count=1)
     assert fake.files == {"/site/sub/a.txt": b"a", "/site/top.txt": b"t"}
     assert channel.last() == {**channel.last(), "type": "DELETE_FILE", "path": "/site/extra.txt"}
     with pytest.raises(NotADirectoryError):

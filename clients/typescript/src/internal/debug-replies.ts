@@ -38,8 +38,8 @@ function numbers(node: Json | undefined): number[] {
     return Array.isArray(node) ? node.filter((item): item is number => typeof item === "number") : [];
 }
 
-export function nodesOf(reply: JsonObject): string[] {
-    return strings(reply.nodes);
+export function nodeIdsOf(reply: JsonObject): string[] {
+    return strings(reply.nodeIds);
 }
 
 function placed(row: JsonObject): PlacedBreakpoint {
@@ -57,7 +57,7 @@ export function breakpointsSet(reply: JsonObject): BreakpointsSet {
         version: numberOf(reply.version) ?? -1,
         sourceHash: optionalText(reply, "sourceHash"),
         breakpoints: objects(reply, "breakpoints").map(placed),
-        nodes: nodesOf(reply),
+        nodeIds: nodeIdsOf(reply),
     };
 }
 
@@ -65,7 +65,7 @@ export function scriptBreakpointsSet(reply: JsonObject): ScriptBreakpointsSet {
     return {
         sourceHash: text(reply, "sourceHash"),
         breakpoints: objects(reply, "breakpoints").map(placed),
-        nodes: nodesOf(reply),
+        nodeIds: nodeIdsOf(reply),
     };
 }
 
@@ -126,7 +126,7 @@ function stopped(push: JsonObject, sessionId: string, runId: string): DebugEvent
         event: "stopped",
         sessionId,
         runId,
-        node: text(push, "node"),
+        nodeId: text(push, "nodeId"),
         kind: text(push, "kind"),
         procedureName: text(push, "procedureName"),
         reason: text(push, "reason"),
@@ -135,8 +135,8 @@ function stopped(push: JsonObject, sessionId: string, runId: string): DebugEvent
         line: whole(push, "line"),
         column: whole(push, "column"),
         holdsLocks: booleanOf(push.holdsLocks, false),
-        exceptionName: optionalText(push, "exceptionName"),
-        exceptionMessage: optionalText(push, "exceptionMessage"),
+        errorName: optionalText(push, "errorName"),
+        errorMessage: optionalText(push, "errorMessage"),
         conditionError: optionalText(push, "conditionError"),
     };
 }

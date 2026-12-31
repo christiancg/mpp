@@ -89,7 +89,7 @@ interface UserCacheDelegate {
         userCache().evictFieldIndex(projectName, collName, indexIdentifier);
     }
 
-    default List<CacheableResource> listCacheableResources() {
-        return userCache().listCacheableResources();
+    default List<CachedItem> listCachedItems() {
+        return userCache().listCachedItems();
     }
 }

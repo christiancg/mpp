@@ -34,10 +34,10 @@ public class ConfigurationValidatorTest {
     @Test
     public void test_maxMemory_zero_and_minus_one_valid(@TempDir Path tempDir) {
         final var zero = baseValid(tempDir);
-        zero.put("maxMemory", "0");
+        zero.put("cacheMaxBytes", "0");
         assertTrue(ConfigurationValidator.validate(zero).isEmpty());
         final var disabled = baseValid(tempDir);
-        disabled.put("maxMemory", "-1");
+        disabled.put("cacheMaxBytes", "-1");
         assertTrue(ConfigurationValidator.validate(disabled).isEmpty());
     }
 
@@ -70,7 +70,7 @@ public class ConfigurationValidatorTest {
 
     @Test
     public void test_invalid_thread_and_log_counts(@TempDir Path tempDir) {
-        assertHasError(tempDir, "backgroundProcessingThreads", "0", "backgroundProcessingThreads");
+        assertHasError(tempDir, "backgroundThreads", "0", "backgroundThreads");
         assertHasError(tempDir, "maxLogFiles", "0", "maxLogFiles");
     }
 
@@ -126,7 +126,7 @@ public class ConfigurationValidatorTest {
 
     @Test
     public void test_invalid_maxMemory(@TempDir Path tempDir) {
-        assertHasError(tempDir, "maxMemory", "nonsense", "maxMemory");
+        assertHasError(tempDir, "cacheMaxBytes", "nonsense", "cacheMaxBytes");
     }
 
     @Test
@@ -468,8 +468,15 @@ public class ConfigurationValidatorTest {
         config.put("maxFailedAuthAttempts", "0");
         config.put("authFailureDelayBaseMs", "0");
         config.put("authFailureDelayMaxMs", "0");
-        config.put("maxConcurrentPasswordChecks", "0");
         assertTrue(ConfigurationValidator.validate(config).isEmpty());
+    }
+
+    @Test
+    public void test_a_derived_password_check_limit_is_written_auto(@TempDir Path tempDir) {
+        final var config = baseValid(tempDir);
+        config.put("maxConcurrentPasswordChecks", "auto");
+        assertTrue(ConfigurationValidator.validate(config).isEmpty());
+        assertHasError(tempDir, "maxConcurrentPasswordChecks", "0", "maxConcurrentPasswordChecks");
     }
 
     @Test

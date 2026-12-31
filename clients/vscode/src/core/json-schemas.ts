@@ -17,6 +17,7 @@ import {
     ResourceFileKind,
     resourceFields,
 } from "./codecs.js";
+import { NAME_PATTERN } from "./layout.js";
 import { PERMISSION_KEYS } from "./permissions.js";
 
 export type JsonSchema = Readonly<Record<string, unknown>>;
@@ -37,7 +38,6 @@ export const GUIDED_KINDS: readonly GuidedKind[] = [
 export const COLLECTION_SCHEMA_META = "https://json-schema.org/draft/2020-12/schema";
 
 const DRAFT = "http://json-schema.org/draft-07/schema#";
-const NAME_PATTERN = "^[A-Za-z0-9_-]{1,64}$";
 const ROOTED_PATH = "^/";
 const COLLECTION_KEY = "^[^|]+\\|[^|]+$";
 const MAX_EXCLUDE_RULES = 16;
@@ -84,7 +84,7 @@ export const FIELD_DOCS: Readonly<Record<string, string>> = {
     "match.exclude": "Rules for requests to leave out. A request is left out when any rule holds for it.",
     "indexes.field": "The indexed field. A compound index joins its fields with commas.",
     "indexes.unique": "Refuses a second document with the same value.",
-    "indexes.text": "A full-text index. It cannot be unique.",
+    "indexes.text": "A text index. It cannot be unique.",
     "permissions.admin": "Whether the user is an administrator.",
     "permissions.globalPermissions": "Server-wide permissions: CREATE_PROJECT and DROP_PROJECT.",
     "permissions.projectPermissions": "Data access per project: READ or READ_WRITE.",

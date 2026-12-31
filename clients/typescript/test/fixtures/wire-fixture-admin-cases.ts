@@ -17,7 +17,7 @@ import {
 import type { FixtureCall } from "./recorder.js";
 
 const LISTEN_ID = "550e8400-e29b-41d4-a716-446655440000";
-const RUN_ID = "8f0e1a2b";
+const TRIGGER_RUN_ID = "8f0e1a2b";
 
 function ddl(cases: Map<string, FixtureCall>): void {
     cases.set("ddl.list_projects", (r) => r.raw(r.encoder.listProjects()));
@@ -79,7 +79,7 @@ function procedures(cases: Map<string, FixtureCall>): void {
         r.shop.procedures().save({ name: "recalc", source: "return 1;" }),
     );
     cases.set("scripting.delete_procedure", (r) => r.shop.procedures().delete("recalc"));
-    cases.set("scripting.list_procedures", (r) => r.shop.procedures().list(true));
+    cases.set("scripting.list_procedures", (r) => r.shop.procedures().list({ includeSource: true }));
     cases.set("scripting.list_procedures_default", (r) => r.shop.procedures().list());
     cases.set("scripting.call_procedure", (r) => r.shop.procedures().call("recalc", { id: "o-1" }));
     cases.set("scripting.call_procedure_no_args", (r) => r.shop.procedures().call("recalc"));
@@ -185,7 +185,7 @@ function triggersAndSchedules(cases: Map<string, FixtureCall>): void {
         r.shop.schedules().save({ name: "poll", procedureName: "poll", intervalMs: 60_000 }),
     );
     cases.set("scripting.delete_schedule", (r) => r.shop.schedules().delete("nightly"));
-    cases.set("scripting.list_schedules", (r) => r.shop.schedules().list(true));
+    cases.set("scripting.list_schedules", (r) => r.shop.schedules().list({ includeArgs: true }));
     cases.set("scripting.list_schedules_default", (r) => r.shop.schedules().list());
 }
 
@@ -303,10 +303,10 @@ function adminScripts(cases: Map<string, FixtureCall>): void {
         r.admin.triggerRuns().list(TriggerRunStatus.DEAD_LETTERED),
     );
     cases.set("scripting.resolve_trigger_run_replay", (r) =>
-        r.admin.triggerRuns().resolve(RUN_ID, TriggerRunDecision.REPLAY),
+        r.admin.triggerRuns().resolve(TRIGGER_RUN_ID, TriggerRunDecision.REPLAY),
     );
     cases.set("scripting.resolve_trigger_run_discard", (r) =>
-        r.admin.triggerRuns().resolve(RUN_ID, TriggerRunDecision.DISCARD),
+        r.admin.triggerRuns().resolve(TRIGGER_RUN_ID, TriggerRunDecision.DISCARD),
     );
 }
 
@@ -315,18 +315,18 @@ function users(cases: Map<string, FixtureCall>): void {
     cases.set("users.create", (r) =>
         r.admin.users().create("bob", "Secret-1234", {
             admin: false,
-            global: [GlobalPermission.CREATE_PROJECT],
-            projects: { shop: DataPermission.READ_WRITE },
-            collections: { "shop|orders": DataPermission.READ },
-            scripts: { shop: ScriptPermission.MANAGE },
+            globalPermissions: [GlobalPermission.CREATE_PROJECT],
+            projectPermissions: { shop: DataPermission.READ_WRITE },
+            collectionPermissions: { "shop|orders": DataPermission.READ },
+            scriptPermissions: { shop: ScriptPermission.MANAGE },
         }),
     );
     cases.set("users.create_minimal", (r) => r.admin.users().create("bob", "Secret-1234"));
     cases.set("users.delete", (r) => r.admin.users().delete("bob"));
     cases.set("users.change_permissions", (r) =>
         r.admin.users().changePermissions("bob", {
-            projects: { shop: DataPermission.READ },
-            scripts: { shop: ScriptPermission.RUN },
+            projectPermissions: { shop: DataPermission.READ },
+            scriptPermissions: { shop: ScriptPermission.RUN },
         }),
     );
     cases.set("users.set_password_own", (r) => r.raw(r.scripts.setPassword("alice", "Secret-1234", "Secret-5678")));

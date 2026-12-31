@@ -32,9 +32,9 @@ class DebugChannel(Protocol):
 
 
 class AsyncDebugSession:
-    def __init__(self, session_id: str, nodes: tuple[str, ...], channel: DebugChannel) -> None:
+    def __init__(self, session_id: str, node_ids: tuple[str, ...], channel: DebugChannel) -> None:
         self._id = session_id
-        self._nodes = nodes
+        self._node_ids = node_ids
         self._channel = channel
         self._detached = False
 
@@ -43,8 +43,8 @@ class AsyncDebugSession:
         return self._id
 
     @property
-    def nodes(self) -> tuple[str, ...]:
-        return self._nodes
+    def node_ids(self) -> tuple[str, ...]:
+        return self._node_ids
 
     @property
     def is_active(self) -> bool:
@@ -54,8 +54,8 @@ class AsyncDebugSession:
         self, *, kinds: Sequence[DebugRunKind] | None = None, pause_on_throw: bool | None = None
     ) -> tuple[str, ...]:
         reply = await self._channel.send("DEBUG_CONFIGURE", debug_requests.configure(self._id, kinds, pause_on_throw))
-        self._nodes = strings(reply.get("nodes"))
-        return self._nodes
+        self._node_ids = strings(reply.get("nodeIds"))
+        return self._node_ids
 
     async def set_breakpoints(self, procedure_name: str, breakpoints: Sequence[Breakpoint]) -> BreakpointsSet:
         reply = await self._channel.send(

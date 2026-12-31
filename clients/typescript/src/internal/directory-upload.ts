@@ -99,19 +99,19 @@ async function deleteExtras(sink: DirectorySink, root: string, tree: LocalTree):
     }
     listed.sort((left, right) => byPath(left.path, right.path));
     const deletedDirectories = new Set<string>();
-    let deleted = 0;
+    let deletedCount = 0;
     for (const entry of listed) {
         const relative = relativeTo(root, entry.path);
         if (relative === undefined || kept.has(relative) || insideDeleted(relative, deletedDirectories)) {
             continue;
         }
         const directory = entry.kind === FileKind.DIRECTORY;
-        deleted += await sink.delete(entry.path, directory);
+        deletedCount += await sink.delete(entry.path, directory);
         if (directory) {
             deletedDirectories.add(relative);
         }
     }
-    return deleted;
+    return deletedCount;
 }
 
 async function requireDirectory(local: string): Promise<void> {
@@ -137,6 +137,6 @@ export async function uploadDirectory(
     for (const file of tree.files) {
         await sink.upload(under(root, file), createReadStream(join(local, file)));
     }
-    const deleted = options.deleteExtra === true ? await deleteExtras(sink, root, tree) : 0;
-    return { uploaded: tree.files.length, deleted };
+    const deletedCount = options.deleteExtra === true ? await deleteExtras(sink, root, tree) : 0;
+    return { uploadedCount: tree.files.length, deletedCount };
 }

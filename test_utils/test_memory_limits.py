@@ -8,9 +8,9 @@ import tempfile
 import time
 
 import base_utils as bu
-import held_rows_budget
-import refused_index_writes
-import scan_refusal
+import held_rows_budget_cases
+import refused_index_writes_cases
+import scan_refusal_cases
 from base_utils import Conn, check, check_status, section
 
 HOST = "127.0.0.1"
@@ -47,11 +47,11 @@ def print_memory_snapshot(label: str, c) -> dict:
     heap_used_mb = float(mem.get("heapUsedBytes", 0)) / (1024 * 1024)
     heap_max_mb = float(mem.get("heapMaxBytes", 0)) / (1024 * 1024)
     cache_mb = float(mem.get("userCacheBytes", 0)) / (1024 * 1024)
-    max_cache_mb = float(mem.get("maxMemoryBytes", 0)) / (1024 * 1024)
+    max_cache_mb = float(mem.get("cacheMaxBytes", 0)) / (1024 * 1024)
     os_free_ratio = 0
-    print(f"  [stats] {label}: heap={heap_used_mb:.1f}/{heap_max_mb:.0f}MB  "
+    print(f"  [stats] {label}: heap={heap_used_mb:.1f}/{heap_max_mb:.0f}MiB  "
           f"heapRatio={(mem.get('heapUsedBytes', 0) / max(mem.get('heapMaxBytes', 1), 1))*100:.1f}%  "
-          f"cache={cache_mb:.2f}MB (cap {max_cache_mb:.0f}MB)  "
+          f"cache={cache_mb:.2f}MiB (cap {max_cache_mb:.0f}MiB)  "
           f"osFree={os_free_ratio*100:.1f}%  "
           f"entries={totals.get('documentCount', 0)} pages={totals.get('pageCount', 0)}")
     return r.get("stats", {})
@@ -65,11 +65,11 @@ def assert_cache_respects_cap(label: str, snapshot: dict):
     if mem.get("cacheUnlimited"):
         print(f"  [skip] {label}: cache unlimited — cap not applicable")
         return
-    cap = mem.get("maxMemoryBytes", 0)
+    cap = mem.get("cacheMaxBytes", 0)
     used = mem.get("userCacheBytes", 0)
     budget = int(cap * CACHE_CAP_TOLERANCE)
     check(
-        f"{label}: userCacheBytes={used} <= maxMemoryBytes*{CACHE_CAP_TOLERANCE}={budget}",
+        f"{label}: userCacheBytes={used} <= cacheMaxBytes*{CACHE_CAP_TOLERANCE}={budget}",
         used <= budget,
         detail=("eviction is keeping the cache within the configured cap"
                 if used <= budget
@@ -83,13 +83,13 @@ def assert_eviction_actually_happened(label: str, snapshot: dict):
     if mem.get("cachingDisabled") or mem.get("cacheUnlimited"):
         print(f"  [skip] {label}: caching disabled or unlimited")
         return
-    cap = mem.get("maxMemoryBytes", 0)
+    cap = mem.get("cacheMaxBytes", 0)
     on_disk = totals.get("sizeBytes", 0)
     used = mem.get("userCacheBytes", 0)
     if on_disk <= cap:
         print(f"  [skip] {label}: on-disk size ({on_disk}B) does not exceed cap "
               f"({cap}B) — eviction is not expected to fire. "
-              f"Lower maxMemory in mpp.cfg to actually exercise this.")
+              f"Lower cacheMaxBytes in mpp.cfg to actually exercise this.")
         return
     check(
         f"{label}: with on-disk={on_disk}B > cap={cap}B, cache holds only {used}B (subset)",
@@ -269,7 +269,7 @@ def test_resident_index_does_not_slow_unrelated_saves(c: Conn):
                  c.send({"type": "AGGREGATE", "project": "mem_project", "collection": RESIDENT_INDEX_COLL,
                          "pipeline": [bu.filter_step("k", "EQUALS", "key-12345")]}, timeout=120), "OK")
     resident_bytes = float(stats(c).get("stats", {}).get("memory", {}).get("userCacheBytes", 0))
-    check(f"the {RESIDENT_INDEX_DOCS}-entry index is resident ({resident_bytes / (1024 * 1024):.1f} MB cached)",
+    check(f"the {RESIDENT_INDEX_DOCS}-entry index is resident ({resident_bytes / (1024 * 1024):.1f} MiB cached)",
           resident_bytes >= RESIDENT_INDEX_DOCS * 50, "the index was not admitted, so nothing below is measured")
     after_ms = best_median_save_ms(c, "after")
     budget_ms = max(baseline_ms * LATENCY_RATIO_BUDGET, baseline_ms + LATENCY_NOISE_FLOOR_MS)
@@ -280,7 +280,7 @@ def test_resident_index_does_not_slow_unrelated_saves(c: Conn):
 
 
 ADMISSION_PORT = int(os.environ.get("MEMORY_ADMISSION_TEST_PORT", "9449"))
-ADMISSION_MAX_MEMORY = "6mb"
+ADMISSION_CACHE_MAX_BYTES = "6mb"
 ADMISSION_PROJECT = "admission_project"
 ADMISSION_ORDERS = "orders"
 ADMISSION_FILLER = "filler"
@@ -316,11 +316,11 @@ def load_admission_fixture(c: Conn):
 
 
 def test_index_admission_evicts_documents_under_a_full_cache():
-    section(f"Index admission evicts documents when scans have filled a {ADMISSION_MAX_MEMORY} cache")
+    section(f"Index admission evicts documents when scans have filled a {ADMISSION_CACHE_MAX_BYTES} cache")
     bu.require_jar()
     work_dir = tempfile.mkdtemp(prefix="mpp-admission-")
     log_path = os.path.join(work_dir, "server.log")
-    bu.write_config(work_dir, ADMISSION_PORT, maxMemory=ADMISSION_MAX_MEMORY, syncWrites=False)
+    bu.write_config(work_dir, ADMISSION_PORT, cacheMaxBytes=ADMISSION_CACHE_MAX_BYTES, syncWrites=False)
     proc = None
     try:
         proc = bu.start_server(work_dir, log_path, port=ADMISSION_PORT)
@@ -341,7 +341,7 @@ def test_index_admission_evicts_documents_under_a_full_cache():
                 c.send({"type": "AGGREGATE", "project": ADMISSION_PROJECT, "collection": ADMISSION_FILLER,
                         "pipeline": [bu.filter_step("payload", "NOT_EQUALS", "none")]}, timeout=120)
             mem = stats(c).get("stats", {}).get("memory", {})
-            filled = mem.get("userCacheBytes", 0) / max(mem.get("maxMemoryBytes", 1), 1)
+            filled = mem.get("userCacheBytes", 0) / max(mem.get("cacheMaxBytes", 1), 1)
             print(f"  [stats] the filler scans left the cache {filled * 100:.0f}% full of documents")
             admission_save_ms(c, "warm")
             full_ms = admission_save_ms(c, "full")
@@ -358,7 +358,7 @@ def test_index_admission_evicts_documents_under_a_full_cache():
 
 
 OWN_PORT = int(os.environ.get("MEMORY_TEST_OWN_PORT", "9448"))
-TIGHT_MAX_MEMORY = "2mb"
+TIGHT_CACHE_MAX_BYTES = "2mb"
 TIGHT_PROJECT = "tight_project"
 TIGHT_COLL = "tight_coll"
 SHARED_COLL = "shared_ids_coll"
@@ -407,8 +407,8 @@ def load_indexed(c: Conn, coll: str, documents: int):
                              "field": field}, timeout=300), "OK")
 
 
-def test_indexed_updates_stay_cheap_under_max_memory(c: Conn):
-    section(f"{TIGHT_UPDATES} updates on {TIGHT_DOCS} documents with 3 indexes under maxMemory={TIGHT_MAX_MEMORY}")
+def test_indexed_updates_stay_cheap_under_cache_max_bytes(c: Conn):
+    section(f"{TIGHT_UPDATES} updates on {TIGHT_DOCS} documents with 3 indexes under cacheMaxBytes={TIGHT_CACHE_MAX_BYTES}")
     c.send({"type": "CREATE_PROJECT", "project": TIGHT_PROJECT})
     load_indexed(c, TIGHT_COLL, TIGHT_DOCS)
     rng = random.Random(20261025)
@@ -419,7 +419,7 @@ def test_indexed_updates_stay_cheap_under_max_memory(c: Conn):
                     "document": {"_id": f"{TIGHT_COLL}-{i:06d}", "n": rng.randrange(60), "s": f"s{rng.randrange(45)}",
                                "t": rng.random() < 0.5, "pad": "u" * 64}})
         if r.get("status") != "OK":
-            check_status("an indexed update under a tight maxMemory", r, "OK")
+            check_status("an indexed update under a tight cacheMaxBytes", r, "OK")
             return
     per_update_ms = (time.perf_counter() - started) * 1000.0 / TIGHT_UPDATES
     converge_started = time.perf_counter()
@@ -452,13 +452,13 @@ def run_tight_memory_phase():
     bu.require_jar()
     work_dir = tempfile.mkdtemp(prefix="mpp-tight-memory-")
     log_path = os.path.join(work_dir, "server.log")
-    bu.write_config(work_dir, OWN_PORT, maxMemory=TIGHT_MAX_MEMORY)
-    print(f"\n  Starting an own server on {HOST}:{OWN_PORT} with maxMemory={TIGHT_MAX_MEMORY} ...")
+    bu.write_config(work_dir, OWN_PORT, cacheMaxBytes=TIGHT_CACHE_MAX_BYTES)
+    print(f"\n  Starting an own server on {HOST}:{OWN_PORT} with cacheMaxBytes={TIGHT_CACHE_MAX_BYTES} ...")
     proc = bu.start_server(work_dir, log_path, port=OWN_PORT)
     try:
         with Conn(port=OWN_PORT) as c:
             c.authenticate(ADMIN_USERNAME, ADMIN_PASSWORD)
-            test_indexed_updates_stay_cheap_under_max_memory(c)
+            test_indexed_updates_stay_cheap_under_cache_max_bytes(c)
             test_correctness_after_the_pk_list_is_evicted(c)
     finally:
         bu.stop_server(proc, port=OWN_PORT)
@@ -493,8 +493,8 @@ def load_auto_memory_fixture(c: Conn) -> list:
     return refused
 
 
-def test_auto_max_memory_follows_heap():
-    section(f"maxMemory=auto takes {AUTO_SHARE:.0%} of a -Xmx{AUTO_XMX} heap and survives {AUTO_DOCS} documents")
+def test_auto_cache_max_bytes_follows_heap():
+    section(f"cacheMaxBytes=auto takes {AUTO_SHARE:.0%} of a -Xmx{AUTO_XMX} heap and survives {AUTO_DOCS} documents")
     bu.require_jar()
     work_dir = tempfile.mkdtemp(prefix="mpp-auto-memory-")
     log_path = os.path.join(work_dir, "server.log")
@@ -506,7 +506,7 @@ def test_auto_max_memory_follows_heap():
             c.authenticate(ADMIN_USERNAME, ADMIN_PASSWORD)
             mem = stats(c).get("stats", {}).get("memory", {})
             heap_max = mem.get("heapMaxBytes", 0)
-            cap = mem.get("maxMemoryBytes", 0)
+            cap = mem.get("cacheMaxBytes", 0)
             check(f"the cache budget is {AUTO_SHARE:.0%} of the heap (cap {cap} of {heap_max} bytes)",
                   heap_max > 0 and abs(cap - heap_max * AUTO_SHARE) <= heap_max * 0.03)
             refused = load_auto_memory_fixture(c)
@@ -524,18 +524,18 @@ def test_auto_max_memory_follows_heap():
                   used <= heap_max * AUTO_SHARE * CACHE_CAP_TOLERANCE)
         bu.stop_server(proc, port=AUTO_PORT)
         proc = None
-        bu.write_config(work_dir, AUTO_PORT, maxMemory="1gb")
+        bu.write_config(work_dir, AUTO_PORT, cacheMaxBytes="1gb")
         proc = bu.start_server(work_dir, log_path, xmx=AUTO_XMX, port=AUTO_PORT)
         with Conn(port=AUTO_PORT) as c:
             c.authenticate(ADMIN_USERNAME, ADMIN_PASSWORD)
             mem = stats(c).get("stats", {}).get("memory", {})
             heap_max = mem.get("heapMaxBytes", 0)
-            cap = mem.get("maxMemoryBytes", 0)
-            check(f"maxMemory=1gb is capped at {CEILING_SHARE:.0%} of the heap (cap {cap} of {heap_max} bytes)",
+            cap = mem.get("cacheMaxBytes", 0)
+            check(f"cacheMaxBytes=1gb is capped at {CEILING_SHARE:.0%} of the heap (cap {cap} of {heap_max} bytes)",
                   heap_max > 0 and abs(cap - heap_max * CEILING_SHARE) <= heap_max * 0.03)
             c.send({"type": "DROP_PROJECT", "project": AUTO_PROJECT}, timeout=120)
         check("the clamp is logged once at startup",
-              bu.read_log(log_path).count("maxMemory=1gb is more than 60% of the JVM heap") == 1)
+              bu.read_log(log_path).count("cacheMaxBytes=1gb is more than 60% of the JVM heap") == 1)
     finally:
         bu.stop_server(proc, port=AUTO_PORT, wait_for_port=False)
         if bu.failure_count():
@@ -564,8 +564,8 @@ def test_usage_profile_flush_keeps_the_background_queue_flat(c: Conn):
             c.send({"type": "FIND_BY_ID", "project": USAGE_PROJECT, "collection": name, "_id": "missing"})
             reads += 1
         background = stats(c).get("stats", {}).get("background", {})
-        worst_maintenance = max(worst_maintenance, background.get("maintenance", 0))
-        worst_pending = max(worst_pending, background.get("pending", 0))
+        worst_maintenance = max(worst_maintenance, background.get("maintenanceQueued", 0))
+        worst_pending = max(worst_pending, background.get("indexQueued", 0))
     print(f"  [usage] {reads} reads, worst maintenance={worst_maintenance}, worst pending={worst_pending}")
     check("at most two usage maintenance events are ever queued", worst_maintenance <= 2)
     check("the gated background queue stays near empty", worst_pending <= 20)
@@ -582,8 +582,8 @@ def test_server_still_alive(c):
 
 def main():
     bu.banner("Memory limits & eviction test suite", HOST, PORT)
-    print(f"  Plan: insert ~{(DOCS_PER_COLLECTION * PAYLOAD_BYTES * 2) // (1024*1024)}MB total")
-    print("        Tune maxMemory in mpp.cfg low (e.g. 4mb) to force eviction.")
+    print(f"  Plan: insert ~{(DOCS_PER_COLLECTION * PAYLOAD_BYTES * 2) // (1024*1024)}MiB total")
+    print("        Tune cacheMaxBytes in mpp.cfg low (e.g. 4mb) to force eviction.")
 
     with Conn() as c:
         r = c.authenticate(ADMIN_USERNAME, ADMIN_PASSWORD)
@@ -642,15 +642,15 @@ def main():
 
     run_tight_memory_phase()
 
-    test_auto_max_memory_follows_heap()
+    test_auto_cache_max_bytes_follows_heap()
 
-    held_rows_budget.test_group_by_over_budget_is_refused_not_oom()
-    held_rows_budget.test_skewed_rows_and_an_indexed_join_fan_in_are_refused()
-    held_rows_budget.test_concurrent_aggregations_share_one_budget()
+    held_rows_budget_cases.test_group_by_over_budget_is_refused_not_oom()
+    held_rows_budget_cases.test_skewed_rows_and_an_indexed_join_fan_in_are_refused()
+    held_rows_budget_cases.test_concurrent_aggregations_share_one_budget()
 
-    refused_index_writes.run_refused_index_phase()
+    refused_index_writes_cases.run_refused_index_phase()
 
-    scan_refusal.run_scan_refusal_phase()
+    scan_refusal_cases.run_scan_refusal_phase()
 
     with Conn() as c:
         c.authenticate(ADMIN_USERNAME, ADMIN_PASSWORD)

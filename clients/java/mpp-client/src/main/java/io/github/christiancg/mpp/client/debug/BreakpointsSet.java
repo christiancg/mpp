@@ -4,10 +4,10 @@ import java.util.List;
 import java.util.Optional;
 
 public record BreakpointsSet(String procedureName, long version, Optional<String> sourceHash,
-        List<PlacedBreakpoint> breakpoints, List<String> nodes) {
+        List<PlacedBreakpoint> breakpoints, List<String> nodeIds) {
     public BreakpointsSet {
         breakpoints = List.copyOf(breakpoints);
-        nodes = List.copyOf(nodes);
+        nodeIds = List.copyOf(nodeIds);
     }
 
     public boolean procedureExists() {

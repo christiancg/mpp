@@ -222,7 +222,7 @@ public class AuthorizationCheckerTest {
     }
 
     private JoinAggregationStep joinStep(String joinCollection) {
-        return new JoinAggregationStep(joinCollection, "localField", "remoteField", "asField");
+        return new JoinAggregationStep(joinCollection, "localField", "remoteField", "resultField");
     }
 
     @Test

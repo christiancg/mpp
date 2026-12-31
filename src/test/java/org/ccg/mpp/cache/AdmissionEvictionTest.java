@@ -53,7 +53,7 @@ public class AdmissionEvictionTest {
     @BeforeEach
     public void setUp() throws Exception {
         TestUtils.standardInitialSetup();
-        savedMaxMemory = TestUtils.getPrivateField(configuration, "maxMemoryBytes", Long.class);
+        savedMaxMemory = TestUtils.getPrivateField(configuration, "cacheMaxBytes", Long.class);
         cache = new UserCache();
         usage = spy(new UsageTracker());
         TestUtils.setPrivateField(cache, "usageTracker", usage);
@@ -62,13 +62,13 @@ public class AdmissionEvictionTest {
 
     @AfterEach
     public void tearDown() throws Exception {
-        TestUtils.setPrivateField(configuration, "maxMemoryBytes", savedMaxMemory);
+        TestUtils.setPrivateField(configuration, "cacheMaxBytes", savedMaxMemory);
         TestUtils.releaseAllLocks();
         TestUtils.standardTearDown();
     }
 
     private void maxMemory(long bytes) throws Exception {
-        TestUtils.setPrivateField(configuration, "maxMemoryBytes", bytes);
+        TestUtils.setPrivateField(configuration, "cacheMaxBytes", bytes);
     }
 
     private static DbEntry document(String collName, String id) {
@@ -344,7 +344,7 @@ public class AdmissionEvictionTest {
         nextQuery();
         assertFalse(admitHot(hot));
         assertTrue(coldResident("cold"));
-        verify(usage, never()).lastAccessFor(any());
+        verify(usage, never()).lastAccessAtFor(any());
 
         nextQuery();
         assertTrue(admitHot(hot));

@@ -1,9 +1,7 @@
 package io.github.christiancg.mpp.client.resources;
 
-import java.time.Duration;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.OptionalInt;
 import java.util.OptionalLong;
 
 public final class ResourceDefinition {
@@ -11,9 +9,7 @@ public final class ResourceDefinition {
     private final ResourceKind kind;
     private final Object value;
     private final String source;
-    private final Duration idleTimeout;
-    private final Duration callTimeout;
-    private final Integer maxPendingCalls;
+    private final ServiceOptions options;
     private final String description;
     private final Boolean enabled;
     private final Long ifVersion;
@@ -23,9 +19,7 @@ public final class ResourceDefinition {
         kind = builder.kind;
         value = builder.value;
         source = builder.source;
-        idleTimeout = builder.idleTimeout;
-        callTimeout = builder.callTimeout;
-        maxPendingCalls = builder.maxPendingCalls;
+        options = builder.options;
         description = builder.description;
         enabled = builder.enabled;
         ifVersion = builder.ifVersion;
@@ -63,16 +57,8 @@ public final class ResourceDefinition {
         return Optional.ofNullable(source);
     }
 
-    public Optional<Duration> idleTimeout() {
-        return Optional.ofNullable(idleTimeout);
-    }
-
-    public Optional<Duration> callTimeout() {
-        return Optional.ofNullable(callTimeout);
-    }
-
-    public OptionalInt maxPendingCalls() {
-        return maxPendingCalls == null ? OptionalInt.empty() : OptionalInt.of(maxPendingCalls);
+    public Optional<ServiceOptions> options() {
+        return Optional.ofNullable(options);
     }
 
     public Optional<String> description() {
@@ -92,9 +78,7 @@ public final class ResourceDefinition {
         private final ResourceKind kind;
         private final Object value;
         private final String source;
-        private Duration idleTimeout;
-        private Duration callTimeout;
-        private Integer maxPendingCalls;
+        private ServiceOptions options;
         private String description;
         private Boolean enabled;
         private Long ifVersion;
@@ -106,18 +90,8 @@ public final class ResourceDefinition {
             this.source = source;
         }
 
-        public Builder idleTimeout(Duration idleTimeout) {
-            this.idleTimeout = Objects.requireNonNull(idleTimeout, "idleTimeout");
-            return this;
-        }
-
-        public Builder callTimeout(Duration callTimeout) {
-            this.callTimeout = Objects.requireNonNull(callTimeout, "callTimeout");
-            return this;
-        }
-
-        public Builder maxPendingCalls(int maxPendingCalls) {
-            this.maxPendingCalls = maxPendingCalls;
+        public Builder options(ServiceOptions options) {
+            this.options = Objects.requireNonNull(options, "options");
             return this;
         }
 
@@ -137,8 +111,7 @@ public final class ResourceDefinition {
         }
 
         public ResourceDefinition build() {
-            if (kind != ResourceKind.SERVICE
-                    && (idleTimeout != null || callTimeout != null || maxPendingCalls != null)) {
+            if (kind != ResourceKind.SERVICE && options != null) {
                 throw new IllegalArgumentException(
                         "only a service resource takes service options, not a " + kind.wireName());
             }

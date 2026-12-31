@@ -10,7 +10,7 @@ import org.ccg.mpp.bckg_ops.ScheduleExecutor;
 import org.ccg.mpp.bckg_ops.ScheduleRegistry;
 import org.ccg.mpp.bckg_ops.TriggerExecutor;
 import org.ccg.mpp.cache.Cache;
-import org.ccg.mpp.cache.CacheableResource;
+import org.ccg.mpp.cache.CachedItem;
 import org.ccg.mpp.cluster.LiveStreamDirectory;
 import org.ccg.mpp.cluster.ScriptPlacement;
 import org.ccg.mpp.config.Configuration;
@@ -48,7 +48,8 @@ public final class ProjectStatsHelper {
     }
 
     public static OperationResponse processGetProjectStats(String actingUser) {
-        return OperationResponse.respondOrError(OperationType.GET_PROJECT_STATS, ErrorCode.ERROR_GATHERING_STATS,
+        return OperationResponse.respondOrError(OperationType.GET_PROJECT_STATS,
+                ErrorCode.ERROR_GATHERING_PROJECT_STATS,
                 () -> new GetProjectStatsResponse("Ok", build(StatsView.of(userOf(actingUser)))));
     }
 
@@ -138,7 +139,7 @@ public final class ProjectStatsHelper {
         scripts.addProperty("localityWeight", (long) configuration.getScriptLocalityWeight());
         scripts.addProperty("localityPreferred", scriptPlacement.getLocalityPreferred());
         scripts.addProperty("cancelled", scriptRunRegistry.getCancelled());
-        scripts.addProperty("compiledCacheEntries", (long) compiledScripts.size());
+        scripts.addProperty("compiledCacheEntryCount", (long) compiledScripts.size());
         scripts.addProperty("historyRecorded", ScriptRunHistory.getRecorded());
         scripts.addProperty("historyDropped", ScriptRunHistory.getDropped());
         scripts.addProperty("historyQueued", (long) backgroundTaskManager.queuedHistory());
@@ -147,8 +148,8 @@ public final class ProjectStatsHelper {
 
     private static JsonObject buildBackgroundStats() {
         final var background = new JsonObject();
-        background.addProperty("pending", (long) backgroundTaskManager.gatedPending());
-        background.addProperty("maintenance", (long) backgroundTaskManager.maintenancePending());
+        background.addProperty("indexQueued", (long) backgroundTaskManager.gatedPending());
+        background.addProperty("maintenanceQueued", (long) backgroundTaskManager.maintenancePending());
         return background;
     }
 
@@ -170,12 +171,12 @@ public final class ProjectStatsHelper {
         memory.addProperty("heapMaxBytes", heapUsage.getMax());
         memory.addProperty("heapCommittedBytes", heapUsage.getCommitted());
         long userCacheBytes = 0L;
-        for (CacheableResource r : cache.listCacheableResources()) {
+        for (CachedItem r : cache.listCachedItems()) {
             userCacheBytes += r.estimatedSizeBytes();
         }
         memory.addProperty("userCacheBytes", userCacheBytes);
         memory.addProperty("residentTombstoneBytes", TombstoneStore.residentBytes());
-        memory.addProperty("maxMemoryBytes", configuration.getMaxMemoryBytes());
+        memory.addProperty("cacheMaxBytes", configuration.getCacheMaxBytes());
         memory.addProperty("cachingDisabled", configuration.isCachingDisabled());
         memory.addProperty("cacheUnlimited", configuration.isCacheUnlimited());
         memory.add("adminMetadataCache", buildAdminMetadataCacheStats());
@@ -186,18 +187,18 @@ public final class ProjectStatsHelper {
         final var stats = cache.metadataCacheStats();
         final var json = new JsonObject();
         json.addProperty("procedureBytes", stats.procedureBytes());
-        json.addProperty("procedureEntries", (long) stats.procedureEntries());
+        json.addProperty("procedureEntryCount", (long) stats.procedureEntries());
         json.addProperty("triggerBytes", stats.triggerBytes());
-        json.addProperty("triggerEntries", (long) stats.triggerEntries());
+        json.addProperty("triggerEntryCount", (long) stats.triggerEntries());
         json.addProperty("schemaBytes", stats.schemaBytes());
-        json.addProperty("schemaEntries", (long) stats.schemaEntries());
+        json.addProperty("schemaEntryCount", (long) stats.schemaEntries());
         json.addProperty("scheduleBytes", stats.scheduleBytes());
-        json.addProperty("scheduleEntries", (long) stats.scheduleEntries());
+        json.addProperty("scheduleEntryCount", (long) stats.scheduleEntries());
         json.addProperty("entrypointBytes", stats.entrypointBytes());
-        json.addProperty("entrypointEntries", (long) stats.entrypointEntries());
+        json.addProperty("entrypointEntryCount", (long) stats.entrypointEntries());
         json.addProperty("middlewareBytes", stats.middlewareBytes());
-        json.addProperty("middlewareEntries", (long) stats.middlewareEntries());
-        json.addProperty("missEntries", (long) stats.missEntries());
+        json.addProperty("middlewareEntryCount", (long) stats.middlewareEntries());
+        json.addProperty("missEntryCount", (long) stats.missEntries());
         return json;
     }
 

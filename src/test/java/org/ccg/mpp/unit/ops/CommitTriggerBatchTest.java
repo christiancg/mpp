@@ -118,7 +118,7 @@ public class CommitTriggerBatchTest {
         }
         final var records = TriggerRunLog.pending();
         assertEquals(40, records.size());
-        assertEquals(40, records.stream().map(AdminTriggerRunEntry::getRunId).distinct().count());
+        assertEquals(40, records.stream().map(AdminTriggerRunEntry::getTriggerRunId).distinct().count());
     }
 
     @Test

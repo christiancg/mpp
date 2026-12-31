@@ -8,8 +8,8 @@ import threading
 import time
 
 import base_utils as bu
-import transaction_kills
-import write_intent_kills
+import transaction_kills_cases
+import write_intent_kills_cases
 from base_utils import check, check_code, check_field, check_status, section
 from durability.oracles import actual_pages, live_records, occupancy_drift, page_files, recorded_pages, settled_drift
 
@@ -145,8 +145,8 @@ class Conn(bu.Conn):
 admin_conn = Conn.authenticated
 
 
-def write_config(work_dir: str, max_memory: str = "256mb", faults: bool = False):
-    bu.write_config(work_dir, PORT, maxMemory=max_memory, maxPageBytes=MAX_PAGE_BYTES,
+def write_config(work_dir: str, cache_max_bytes: str = "256mb", faults: bool = False):
+    bu.write_config(work_dir, PORT, cacheMaxBytes=cache_max_bytes, maxPageBytes=MAX_PAGE_BYTES,
                     maxDocumentBytes=MAX_DOCUMENT_BYTES, scriptsEnabled=True, faultInjectionEnabled=faults, syncWrites=True,
                     walCheckpointBytes=WAL_CHECKPOINT_BYTES, walIdleCheckpointMs=0 if faults else 60000,
                     triggersEnabled=faults)
@@ -192,7 +192,7 @@ def page_metadata_bytes(work_dir: str, project=PROJECT, coll=COLL) -> int:
                for f in os.listdir(folder) if f.endswith(".dat"))
 
 
-PAGE_ROW_REBUILD = "Rebuilt the page-occupancy metadata of"
+PAGE_ROW_REBUILD = "Rebuilt the page rows of"
 
 
 def test_no_final_field_is_mutated_reflectively(log_path: str):
@@ -217,9 +217,9 @@ def test_a_clean_stop_leaves_no_page_row_to_rebuild(rebuilds_before: int, log_pa
 
 def test_page_rows_equal_live_bytes_after_a_kill_with_dirty_rows(work_dir: str):
     section("A kill inside the page-row write-back interval leaves rows the startup rebuilds from the page files")
-    drift = occupancy_drift(recorded_pages(work_dir, PROJECT, write_intent_kills.CONCURRENT_COLL),
-                            actual_pages(work_dir, PROJECT, write_intent_kills.CONCURRENT_COLL))
-    check("every page row equals its page's live bytes and entries", not drift, "; ".join(drift))
+    drift = occupancy_drift(recorded_pages(work_dir, PROJECT, write_intent_kills_cases.CONCURRENT_COLL),
+                            actual_pages(work_dir, PROJECT, write_intent_kills_cases.CONCURRENT_COLL))
+    check("every page row equals its page's live bytes and documents", not drift, "; ".join(drift))
 
 
 def oversized_pages(work_dir: str, coll: str, limit: int, project=PROJECT) -> dict:
@@ -534,7 +534,7 @@ def test_repeated_growing_bulk_updates_vacuum_without_losing_documents(conn: Con
 
 
 def seed_a_collection_whose_page_rows_will_be_lost(conn: Conn, work_dir: str):
-    section("Seed a collection whose page-occupancy rows a crash will lose")
+    section("Seed a collection whose page rows a crash will lose")
     check_status("create the collection",
                  conn.create_coll(LOST_ROWS_COLL), "OK")
     for i in range(LOST_ROWS_DOCS):
@@ -1215,7 +1215,7 @@ def page_metadata_dead_bytes(work_dir: str, project: str, coll: str) -> tuple:
 
 
 def test_admin_page_rows_stay_compact_under_write_back(conn: Conn, work_dir: str):
-    section("A collection's page-row file is compacted once its dead bytes pass the larger of 1 KB and its live bytes")
+    section("A collection's page-row file is compacted once its dead bytes pass the larger of 1 KiB and its live bytes")
     conn.create_coll(COMPACT_ROWS_COLL)
     pad = "p" * 600
     for i in range(COMPACT_ROWS_PAGES * 6):
@@ -1597,7 +1597,7 @@ def test_reads_of_an_unknown_collection_are_refused_cleanly(conn: Conn):
         ("AGGREGATE with a JOIN into it", {"type": "AGGREGATE", "project": PROJECT, "collection": COLL,
                                            "pipeline": [{"type": "JOIN", "joinCollection": "ghost",
                                                                  "localField": "_id", "remoteField": "_id",
-                                                                 "asField": "joined"}]}),
+                                                                 "resultField": "joined"}]}),
         ("LISTEN", {"type": "LISTEN", "project": PROJECT, "collection": "ghost",
                     "pipeline": [{"type": "COUNT"}]}),
         ("FIND_BY_ID under a spelling that differs only in case",
@@ -1619,7 +1619,7 @@ def test_blocking_steps_over_an_unwritten_collection_do_not_exhaust_descriptors(
         ("SORT", [{"type": "SORT", "field": "score", "ascending": True}]),
         ("GROUP_BY", [{"type": "GROUP_BY", "field": "score"}]),
         ("JOIN", [{"type": "JOIN", "joinCollection": COLL, "localField": "score",
-                   "remoteField": "score", "asField": "joined"}]),
+                   "remoteField": "score", "resultField": "joined"}]),
     )
     for label, steps in blocking_pipelines:
         for _ in range(UNWRITTEN_SCANS):
@@ -2791,7 +2791,7 @@ def test_backlog_full_write_is_503_16(conn: Conn):
 def run_backlog_phase():
     work_dir = tempfile.mkdtemp(prefix="mpp-backlog-")
     log_path = os.path.join(work_dir, "server.log")
-    bu.write_config(work_dir, PORT, faultInjectionEnabled=True, backgroundProcessingThreads=1,
+    bu.write_config(work_dir, PORT, faultInjectionEnabled=True, backgroundThreads=1,
                     backgroundQueueMaxEvents=BACKLOG_MAX_EVENTS, backgroundBacklogWaitMs=BACKLOG_WAIT_MS)
     print(f"\n  Starting server on {HOST}:{PORT} with backgroundQueueMaxEvents={BACKLOG_MAX_EVENTS} ...")
     proc = bu.start_server(work_dir, log_path)
@@ -3043,7 +3043,7 @@ def stale_index_agrees_with_scan(conn: Conn) -> bool:
 
 def background_idle(conn: Conn) -> bool:
     background = conn.send({"type": "GET_PROJECT_STATS"}).get("stats", {}).get("background", {})
-    return background.get("maintenance", 1) == 0 and background.get("pending", 1) == 0
+    return background.get("maintenanceQueued", 1) == 0 and background.get("indexQueued", 1) == 0
 
 
 def stale_repairs_since(log_path: str, offset: int) -> int:
@@ -3255,7 +3255,7 @@ def test_an_index_log_left_unfolded_at_shutdown_replays_at_startup(proc, work_di
 def run_idle_index_fold_phase():
     work_dir = tempfile.mkdtemp(prefix="mpp-idle-fold-")
     log_path = os.path.join(work_dir, "server.log")
-    bu.write_config(work_dir, PORT, maxMemory="256mb")
+    bu.write_config(work_dir, PORT, cacheMaxBytes="256mb")
     proc = bu.start_server(work_dir, log_path)
     try:
         with admin_conn() as conn:
@@ -3334,7 +3334,7 @@ def test_large_document_updates_keep_every_page_within_max_page_bytes(conn: Conn
 
 def test_a_small_hot_collection_converges_on_disk(conn: Conn, work_dir: str) -> dict:
     section(f"{SMALL_UPDATES} updates of a {SMALL_DOCS}-document collection keep its pages within twice its live"
-            f" bytes plus the {COMPACT_FLOOR_BYTES // 1024} KB floor")
+            f" bytes plus the {COMPACT_FLOOR_BYTES // 1024} KiB floor")
     check_status("create the small hot collection", conn.create_coll(SMALL_COLL, project=PLACEMENT_PROJECT), "OK")
     expected = {}
     refused = []
@@ -3368,7 +3368,7 @@ def test_a_small_hot_collection_converges_on_disk(conn: Conn, work_dir: str) -> 
 def run_page_placement_phase():
     work_dir = tempfile.mkdtemp(prefix="mpp-placement-")
     log_path = os.path.join(work_dir, "server.log")
-    bu.write_config(work_dir, PORT, syncWrites=True, maxMemory="256mb")
+    bu.write_config(work_dir, PORT, syncWrites=True, cacheMaxBytes="256mb")
     proc = bu.start_server(work_dir, log_path, xmx="1g")
     try:
         with admin_conn() as conn:
@@ -3436,13 +3436,13 @@ def test_many_page_relocations_read_back(conn: Conn, work_dir: str, expected: di
         if not drift or time.monotonic() > deadline:
             break
         time.sleep(0.2)
-    check("every page row equals its page's live bytes and entries", not drift, "; ".join(drift[:5]))
+    check("every page row equals its page's live bytes and documents", not drift, "; ".join(drift[:5]))
 
 
 def run_many_page_relocation_kill_phase():
     work_dir = tempfile.mkdtemp(prefix="mpp-relocation-")
     log_path = os.path.join(work_dir, "server.log")
-    bu.write_config(work_dir, PORT, syncWrites=True, maxMemory="256mb", maxPageBytes="4kb",
+    bu.write_config(work_dir, PORT, syncWrites=True, cacheMaxBytes="256mb", maxPageBytes="4kb",
                     maxDocumentBytes=MAX_DOCUMENT_BYTES)
     proc = bu.start_server(work_dir, log_path)
     expected = {}
@@ -3519,7 +3519,7 @@ def stream_bulk_saves_until_killed(proc) -> int:
 def wait_for_the_repair(conn: Conn, log_path: str, offset: int, started: float) -> float:
     while time.monotonic() - started < REPAIR_DEADLINE_S:
         background = conn.send({"type": "GET_PROJECT_STATS"}).get("stats", {}).get("background", {})
-        idle = background.get("maintenance", 1) == 0 and background.get("pending", 1) == 0
+        idle = background.get("maintenanceQueued", 1) == 0 and background.get("indexQueued", 1) == 0
         if idle and REPAIRED_LINE in bu.read_log(log_path)[offset:]:
             return time.monotonic() - started
         time.sleep(0.2)
@@ -3560,7 +3560,7 @@ def test_kill_during_bulk_repairs_each_index_once(work_dir: str, log_path: str, 
 def run_kill_during_bulk_repair_phase():
     work_dir = tempfile.mkdtemp(prefix="mpp-bulk-repair-")
     log_path = os.path.join(work_dir, "server.log")
-    bu.write_config(work_dir, PORT, syncWrites=True, maxMemory="64mb")
+    bu.write_config(work_dir, PORT, syncWrites=True, cacheMaxBytes="64mb")
     print(f"\n  Starting server on {HOST}:{PORT} for a kill -9 inside a BULK_SAVE stream ...")
     proc = bu.start_server(work_dir, log_path, xmx="1g")
     try:
@@ -3685,7 +3685,7 @@ def main():
         tear_an_admin_page_tail(work_dir)
         plant_an_unlogged_index_marker(work_dir)
         linked = link_the_collection_folder_elsewhere(work_dir)
-        write_config(work_dir, max_memory=CACHE_DISABLED)
+        write_config(work_dir, cache_max_bytes=CACHE_DISABLED)
         print(f"  Restarting server on {HOST}:{PORT} with the cache disabled ...")
         proc = bu.start_server(work_dir, log_path)
         test_an_unclean_stop_is_reported_at_the_next_startup(log_path, log_offset)
@@ -3741,16 +3741,16 @@ def main():
         bu.stop_server(proc)
         proc = None
 
-        proc, kill_rounds = write_intent_kills.run(work_dir, log_path, admin_conn,
-                                                   lambda: write_config(work_dir, faults=True))
+        proc, kill_rounds = write_intent_kills_cases.run(work_dir, log_path, admin_conn,
+                                                         lambda: write_config(work_dir, faults=True))
         with admin_conn() as conn:
-            write_intent_kills.test_every_killed_write_recovers_to_what_its_log_committed(conn, work_dir,
-                                                                                               kill_rounds)
-            latest = write_intent_kills.churn(conn)
-            write_intent_kills.test_update_churn_keeps_every_page_within_a_quarter_of_dead_space(conn, work_dir, latest,
-                                                                                                MAX_PAGE_BYTES)
-            write_intent_kills.test_pk_idx_compacts_under_update_churn(work_dir, latest)
-        acknowledged = write_intent_kills.write_concurrently(admin_conn, 1)
+            write_intent_kills_cases.test_every_killed_write_recovers_to_what_its_log_committed(
+                conn, work_dir, kill_rounds)
+            latest = write_intent_kills_cases.churn(conn)
+            write_intent_kills_cases.test_update_churn_keeps_every_page_within_a_quarter_of_dead_space(
+                conn, work_dir, latest, MAX_PAGE_BYTES)
+            write_intent_kills_cases.test_pk_idx_compacts_under_update_churn(work_dir, latest)
+        acknowledged = write_intent_kills_cases.write_concurrently(admin_conn, 1)
         rebuilds_before = page_row_rebuilds(log_path)
         bu.stop_server(proc)
         proc = None
@@ -3758,22 +3758,22 @@ def main():
         print(f"  Restarting server on {HOST}:{PORT} ...")
         proc = bu.start_server(work_dir, log_path)
         test_a_clean_stop_leaves_no_page_row_to_rebuild(rebuilds_before, log_path)
-        write_intent_kills.test_page_rows_equal_live_bytes_after_a_restart(work_dir, recorded_pages)
+        write_intent_kills_cases.test_page_rows_equal_live_bytes_after_a_restart(work_dir, recorded_pages)
         with admin_conn() as conn:
-            write_intent_kills.test_every_concurrent_write_landed(conn, acknowledged)
-        acknowledged.update(write_intent_kills.write_concurrently(admin_conn, 2))
+            write_intent_kills_cases.test_every_concurrent_write_landed(conn, acknowledged)
+        acknowledged.update(write_intent_kills_cases.write_concurrently(admin_conn, 2))
         proc.kill()
         proc.wait(timeout=30)
 
         print(f"  Restarting server on {HOST}:{PORT} after a kill with page rows still unwritten ...")
         proc = bu.start_server(work_dir, log_path)
         with admin_conn() as conn:
-            write_intent_kills.test_every_concurrent_write_landed(conn, acknowledged)
+            write_intent_kills_cases.test_every_concurrent_write_landed(conn, acknowledged)
         test_page_rows_equal_live_bytes_after_a_kill_with_dirty_rows(work_dir)
         bu.stop_server(proc)
         proc = None
 
-        transaction_kills.run(admin_conn, lambda kill_dir: write_config(kill_dir, faults=True))
+        transaction_kills_cases.run(admin_conn, lambda kill_dir: write_config(kill_dir, faults=True))
         run_backlog_phase()
         run_bounded_shutdown_phase()
         run_reindex_kill_phase()

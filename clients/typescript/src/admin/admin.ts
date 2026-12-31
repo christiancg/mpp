@@ -119,10 +119,10 @@ export class TriggerRuns {
         return documents(reply, "runs").map(triggerRun);
     }
 
-    async resolve(runId: string, decision: TriggerRunDecision): Promise<boolean> {
+    async resolve(triggerRunId: string, decision: TriggerRunDecision): Promise<boolean> {
         const reply = await this.#context.channel.send(
             "RESOLVE_TRIGGER_RUN",
-            this.#context.scripts.resolveTriggerRun(runId, decision),
+            this.#context.scripts.resolveTriggerRun(triggerRunId, decision),
         );
         return booleanOf(reply.resolved, false);
     }

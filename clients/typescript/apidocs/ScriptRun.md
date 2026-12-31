@@ -6,9 +6,9 @@ A running script.
 
 Its id.
 
-## node
+## nodeId
 
-The node it runs on.
+The id of the node it runs on, `local` on a standalone server.
 
 ## kind
 

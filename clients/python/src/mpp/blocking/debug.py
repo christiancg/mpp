@@ -31,8 +31,8 @@ class DebugSession:
         return self._inner.id
 
     @property
-    def nodes(self) -> tuple[str, ...]:
-        return self._inner.nodes
+    def node_ids(self) -> tuple[str, ...]:
+        return self._inner.node_ids
 
     @property
     def is_active(self) -> bool:

@@ -79,18 +79,18 @@ public class PendingIndexWrites {
     }
 
     private long mark(String projectName, String collName, Iterable<String> ids, boolean unlogged) {
-        final var collId = Cache.getCollectionIdentifier(projectName, collName);
-        final var markerLock = markerLockFor(collId);
+        final var collIdentifier = Cache.getCollectionIdentifier(projectName, collName);
+        final var markerLock = markerLockFor(collIdentifier);
         markerLock.lock();
         try {
-            final var byId = pending.computeIfAbsent(collId, _ -> new ConcurrentHashMap<>());
+            final var byId = pending.computeIfAbsent(collIdentifier, _ -> new ConcurrentHashMap<>());
             for (var id : ids) {
                 byId.merge(id, 1, Integer::sum);
             }
             if (unlogged) {
                 markDirty(projectName, collName);
             }
-            return pins.computeIfAbsent(collId, _ -> epoch.get());
+            return pins.computeIfAbsent(collIdentifier, _ -> epoch.get());
         } finally {
             markerLock.unlock();
         }
@@ -109,12 +109,12 @@ public class PendingIndexWrites {
         clearIn(projectName, collName, Cache.getCollectionIdentifier(projectName, collName), id, generation);
     }
 
-    private void clearIn(String projectName, String collName, String collId, String id, long generation) {
-        final var markerLock = markerLockFor(collId);
+    private void clearIn(String projectName, String collName, String collIdentifier, String id, long generation) {
+        final var markerLock = markerLockFor(collIdentifier);
         markerLock.lock();
         try {
-            final var pin = pins.get(collId);
-            final var byId = pending.get(collId);
+            final var pin = pins.get(collIdentifier);
+            final var byId = pending.get(collIdentifier);
             if (pin == null || generation < pin || byId == null) {
                 return;
             }
@@ -128,20 +128,20 @@ public class PendingIndexWrites {
     }
 
     public void clear(String projectName, String collName, Iterable<String> ids, long generation) {
-        final var collId = Cache.getCollectionIdentifier(projectName, collName);
+        final var collIdentifier = Cache.getCollectionIdentifier(projectName, collName);
         for (var id : ids) {
-            clearIn(projectName, collName, collId, id, generation);
+            clearIn(projectName, collName, collIdentifier, id, generation);
         }
     }
 
     public void clearCollection(String projectName, String collName) {
-        final var collId = Cache.getCollectionIdentifier(projectName, collName);
-        final var markerLock = markerLockFor(collId);
+        final var collIdentifier = Cache.getCollectionIdentifier(projectName, collName);
+        final var markerLock = markerLockFor(collIdentifier);
         markerLock.lock();
         try {
             epoch.incrementAndGet();
-            pins.remove(collId);
-            pending.remove(collId);
+            pins.remove(collIdentifier);
+            pending.remove(collIdentifier);
         } finally {
             markerLock.unlock();
         }
@@ -151,15 +151,15 @@ public class PendingIndexWrites {
         final var prefix = projectName + Globals.COLL_IDENTIFIER_SEPARATOR;
         final var collIds = new HashSet<>(pending.keySet());
         collIds.addAll(pins.keySet());
-        for (final var collId : collIds) {
-            if (collId.startsWith(prefix)) {
-                clearCollection(projectName, collId.substring(prefix.length()));
+        for (final var collIdentifier : collIds) {
+            if (collIdentifier.startsWith(prefix)) {
+                clearCollection(projectName, collIdentifier.substring(prefix.length()));
             }
         }
     }
 
-    private ReentrantLock markerLockFor(String collId) {
-        return markerLocks[Math.floorMod(collId.hashCode(), markerLocks.length)];
+    private ReentrantLock markerLockFor(String collIdentifier) {
+        return markerLocks[Math.floorMod(collIdentifier.hashCode(), markerLocks.length)];
     }
 
     private static ReentrantLock[] markerLockStripes() {

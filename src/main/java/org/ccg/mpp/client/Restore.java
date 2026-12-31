@@ -31,7 +31,7 @@ public final class Restore {
     public int run() {
         final var existing = Set.copyOf(DumpScope.stringsOf(connection.sendOk(Requests.listProjects()), "projects"));
         final var lines = new CountingLines(readerOf(in).lines().iterator(), existing);
-        final var runner = new CommandRunner(connection, err, false, true);
+        final var runner = new RequestRunner(connection, err, false, true);
         var restored = 0;
         try {
             final var result = runner.run(lines);

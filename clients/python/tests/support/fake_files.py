@@ -70,7 +70,7 @@ class FakeFiles:
         if request["mode"] == "APPEND":
             stored = self.files.get(path, b"") + stored
         version = self.put(path, stored)
-        return ok(request, path=path, version=version, size=len(stored))
+        return ok(request, path=path, version=version, sizeBytes=len(stored))
 
     def _read(self, request: JsonObject) -> JsonObject:
         path = str(request["path"])
@@ -87,7 +87,7 @@ class FakeFiles:
             request,
             path=path,
             version=str(self.versions[path]),
-            size=len(stored),
+            sizeBytes=len(stored),
             offset=offset,
             content=content,
             encoding=request["encoding"],
@@ -110,8 +110,8 @@ class FakeFiles:
 
     def _entry(self, name: str) -> JsonObject:
         if name in self.directories:
-            return {"path": name, "kind": "DIRECTORY", "size": 0, "version": "1", "updatedAt": 7}
-        return {"path": name, "kind": "FILE", "size": len(self.files[name]), "version": "1", "updatedAt": 7}
+            return {"path": name, "kind": "DIRECTORY", "sizeBytes": 0, "version": "1", "updatedAt": 7}
+        return {"path": name, "kind": "FILE", "sizeBytes": len(self.files[name]), "version": "1", "updatedAt": 7}
 
     def _list(self, request: JsonObject) -> JsonObject:
         names = sorted(name for name in [*self.files, *self.directories] if self._listed(request, name))

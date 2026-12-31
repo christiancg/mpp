@@ -19,7 +19,7 @@ import tools.jackson.databind.json.JsonMapper;
 public record MppProperties(@DefaultValue("localhost:8989") List<String> hosts, String username, String password,
         String project, Integer poolSize, Duration connectTimeout, Duration requestTimeout, Duration acquireTimeout,
         Duration shutdownTimeout, DataSize maxReplyBytes, ZoneId temporalZone, @DefaultValue Tls tls,
-        @DefaultValue Retry retry) {
+        @DefaultValue Retry retryPolicy) {
     private static final char PORT_SEPARATOR = ':';
 
     public record Tls(boolean enabled, boolean insecure, Path trustStore, String trustStorePassword,
@@ -63,7 +63,7 @@ public record MppProperties(@DefaultValue("localhost:8989") List<String> hosts, 
         if (objectMapper != null) {
             builder.objectMapper(objectMapper);
         }
-        return builder.retryPolicy(retry.toPolicy());
+        return builder.retryPolicy(retryPolicy.toPolicy());
     }
 
     static ServerAddress address(String host) {

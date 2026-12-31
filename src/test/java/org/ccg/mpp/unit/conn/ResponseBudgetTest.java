@@ -61,8 +61,8 @@ public class ResponseBudgetTest {
     }
 
     @Test
-    public void aZeroLimitResolvesToAQuarterOfTheHeap() {
-        final var resolved = new ResponseBudget(() -> 0L);
+    public void anAutoLimitResolvesToAQuarterOfTheHeap() {
+        final var resolved = new ResponseBudget();
 
         assertEquals(Runtime.getRuntime().maxMemory() / 4, resolved.limit());
         assertEquals(LIMIT, budget.limit());

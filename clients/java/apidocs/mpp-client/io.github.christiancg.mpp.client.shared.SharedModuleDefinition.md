@@ -1,6 +1,6 @@
 A shared module to save: a SimpleJS module shared either with a list of projects or with all of them. Built with
-`SharedModuleDefinition.builder(name, source)` followed by exactly one of `sharedWith(projects)` or
-`sharedWithAllProjects()`. Every optional field left unset takes the server's default.
+`SharedModuleDefinition.builder(name, source)` followed by exactly one of `projects(names)` or
+`allProjects()`. Every optional field left unset takes the server's default.
 
 ## builder(String, String)
 

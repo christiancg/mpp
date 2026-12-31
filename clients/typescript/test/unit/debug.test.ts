@@ -100,14 +100,14 @@ describe("debug sessions", () => {
         const session = await (await start()).project("shop").debug({ kinds: ["CALL_PROCEDURE"], pauseOnThrow: true });
         expect(session.id).toBe(SESSION_ID);
         expect(session.project).toBe("shop");
-        expect(session.nodes).toEqual(["10.0.0.1:9989", "10.0.0.2:9989"]);
+        expect(session.nodeIds).toEqual(["n1", "n2"]);
         expect(session.isActive).toBe(true);
         expect(server?.sessions).toHaveLength(2);
         expect(lastSession().requests).toEqual([
             { type: "DEBUG_ATTACH", project: "shop", kinds: ["CALL_PROCEDURE"], pauseOnThrow: true },
         ]);
         expect(await session.configure({ kinds: ["TRIGGER"] })).toEqual(["local"]);
-        expect(session.nodes).toEqual(["local"]);
+        expect(session.nodeIds).toEqual(["local"]);
     });
 
     test("every request decodes its reply", async () => {
@@ -121,7 +121,7 @@ describe("debug sessions", () => {
                 { id: 1, line: 12, verified: true, message: undefined },
                 { id: 2, line: 99, verified: false, message: "No statement at or after line 99" },
             ],
-            nodes: ["local"],
+            nodeIds: ["local"],
         });
         const trace = await session.stackTrace(RUN_ID);
         expect(trace.totalFrames).toBe(2);
@@ -197,7 +197,7 @@ describe("debug sessions", () => {
                         message: "Breakpoints set",
                         sourceHash: "c41d",
                         breakpoints: [{ id: 4, line: 2, verified: true, message: null }],
-                        nodes: ["local", "10.0.0.2:9989"],
+                        nodeIds: ["n1", "n2"],
                     }),
                 );
                 return true;
@@ -209,9 +209,9 @@ describe("debug sessions", () => {
         expect(placed).toEqual({
             sourceHash: "c41d",
             breakpoints: [{ id: 4, line: 2, verified: true, message: undefined }],
-            nodes: ["local", "10.0.0.2:9989"],
+            nodeIds: ["n1", "n2"],
         });
-        expect(session.nodes).toEqual(["local", "10.0.0.2:9989"]);
+        expect(session.nodeIds).toEqual(["n1", "n2"]);
         expect(lastSession().requests.at(-1)).toEqual({
             type: "DEBUG_SET_BREAKPOINTS",
             sessionId: SESSION_ID,
@@ -253,7 +253,7 @@ describe("debug sessions", () => {
             event: "stopped",
             sessionId: SESSION_ID,
             runId: RUN_ID,
-            node: "local",
+            nodeId: "n1",
             kind: "ENTRYPOINT",
             procedureName: "getOrder",
             reason: "breakpoint",
@@ -262,11 +262,11 @@ describe("debug sessions", () => {
             line: 12,
             column: 5,
             holdsLocks: false,
-            exceptionName: undefined,
-            exceptionMessage: undefined,
+            errorName: undefined,
+            errorMessage: undefined,
             conditionError: undefined,
         });
-        expect(events[1]).toMatchObject({ reason: "exception", exceptionName: "TypeError", holdsLocks: true });
+        expect(events[1]).toMatchObject({ reason: "exception", errorName: "TypeError", holdsLocks: true });
         for (const name of ["continued", "output", "ended", "released"]) {
             lastSession().send(fixture(`frames.debug_${name}`));
         }

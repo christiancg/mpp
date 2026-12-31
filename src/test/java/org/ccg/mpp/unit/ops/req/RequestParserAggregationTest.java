@@ -15,7 +15,7 @@ import org.ccg.mpp.ops.req.agg.BaseOperator;
 import org.ccg.mpp.ops.req.agg.ConjunctionOperatorType;
 import org.ccg.mpp.ops.req.agg.FieldOperatorType;
 import org.ccg.mpp.ops.req.agg.mid_operators.ArrayParamMidOperator;
-import org.ccg.mpp.ops.req.agg.mid_operators.MidOperationType;
+import org.ccg.mpp.ops.req.agg.mid_operators.MidOperatorType;
 import org.ccg.mpp.ops.req.agg.operators.ConjunctionOperator;
 import org.ccg.mpp.ops.req.agg.operators.CustomOperator;
 import org.ccg.mpp.ops.req.agg.operators.FieldOperator;
@@ -28,6 +28,7 @@ import org.ccg.mpp.ops.req.agg.step.ReduceAggregationStep;
 import org.ccg.mpp.ops.req.agg.step.SkipAggregationStep;
 import org.ccg.mpp.ops.req.agg.step.map.AddFieldMapOperator;
 import org.ccg.mpp.ops.req.agg.step.map.MapOperator;
+import org.ccg.mpp.ops.req.validations.RequestValidator;
 import org.junit.jupiter.api.Test;
 
 public class RequestParserAggregationTest {
@@ -176,7 +177,7 @@ public class RequestParserAggregationTest {
         assertEquals("result", addFieldOperator.getField());
         assertInstanceOf(ArrayParamMidOperator.class, addFieldOperator.getOperator());
         ArrayParamMidOperator midOperator = (ArrayParamMidOperator) addFieldOperator.getOperator();
-        assertEquals(MidOperationType.SUM, midOperator.getType());
+        assertEquals(MidOperatorType.SUM, midOperator.getType());
     }
 
     @Test
@@ -216,7 +217,7 @@ public class RequestParserAggregationTest {
                   {"type":"GROUP_BY","field":"category"},
                   {"type":"COUNT"},
                   {"type":"DISTINCT","field":"name"},
-                  {"type":"JOIN","joinCollection":"other","localField":"id","remoteField":"refId","asField":"joined"},
+                  {"type":"JOIN","joinCollection":"other","localField":"id","remoteField":"refId","resultField":"joined"},
                   {"type":"LIMIT","limit":10},
                   {"type":"SKIP","skip":5},
                   {"type":"SORT","field":"score","ascending":true}
@@ -254,7 +255,7 @@ public class RequestParserAggregationTest {
                 [{"type":"FILTER","operator":{"fieldOperatorType":"EQUALS","field":"a","value":1}},
                  {"type":"MAP","operators":[{"field":"b"}]},
                  {"type":"GROUP_BY","field":"c"},
-                 {"type":"JOIN","joinCollection":"other","localField":"l","remoteField":"r","asField":"j"},
+                 {"type":"JOIN","joinCollection":"other","localField":"l","remoteField":"r","resultField":"j"},
                  {"type":"COUNT"},
                  {"type":"DISTINCT","field":"d"},
                  {"type":"LIMIT","limit":5},
@@ -270,7 +271,7 @@ public class RequestParserAggregationTest {
         assertInstanceOf(FilterAggregationStep.class, parsed.get(0));
         assertInstanceOf(MapAggregationStep.class, parsed.get(1));
         assertEquals("c", ((GroupByAggregationStep) parsed.get(2)).getField());
-        assertEquals("j", ((JoinAggregationStep) parsed.get(3)).getAsField());
+        assertEquals("j", ((JoinAggregationStep) parsed.get(3)).getResultField());
         assertEquals(5, ((LimitAggregationStep) parsed.get(6)).getLimit());
         assertEquals(2, ((SkipAggregationStep) parsed.get(7)).getSkip());
         assertEquals("sum", ((ReduceAggregationStep) parsed.get(9)).getResultField());
@@ -289,5 +290,23 @@ public class RequestParserAggregationTest {
         final var message = "{\"type\":\"AGGREGATE\",\"project\":\"testProject\",\"collection\":\"c\",\"pipeline\":[{\"limit\":1}]}";
 
         assertThrows(InvalidRequestException.class, () -> RequestParser.parseRequest(message));
+    }
+
+    private static OperationRequest mapWith(String operator) {
+        return RequestParser.parseRequest("{\"type\":\"AGGREGATE\",\"project\":\"shop\",\"collection\":\"orders\","
+                + "\"pipeline\":[{\"type\":\"MAP\",\"operators\":[" + operator + "]}]}");
+    }
+
+    @Test
+    public void test_a_map_operator_type_must_agree_with_its_operator() {
+        final var absolute = "\"operator\":{\"type\":\"ABS\",\"operand\":\"n\"}";
+        assertTrue(RequestValidator.validate(mapWith("{\"type\":\"ADD_FIELD\",\"field\":\"a\"," + absolute + "}"))
+                .isValid());
+        assertTrue(RequestValidator.validate(mapWith("{\"type\":\"REMOVE_FIELD\",\"field\":\"a\"}")).isValid());
+        assertTrue(RequestValidator.validate(mapWith("{\"type\":null,\"field\":\"a\"}")).isValid());
+        assertFalse(RequestValidator.validate(mapWith("{\"type\":\"ADD_FIELD\",\"field\":\"a\"}")).isValid());
+        assertEquals("MAP REMOVE_FIELD takes no operator", RequestValidator
+                .validate(mapWith("{\"type\":\"REMOVE_FIELD\",\"field\":\"a\"," + absolute + "}")).getErrorMessage());
+        assertThrows(InvalidRequestException.class, () -> mapWith("{\"type\":\"RENAME_FIELD\",\"field\":\"a\"}"));
     }
 }

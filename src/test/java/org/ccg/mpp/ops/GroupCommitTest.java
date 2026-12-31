@@ -270,12 +270,12 @@ public class GroupCommitTest {
     @Test
     @RequiresDirectorySync
     public void test_a_dropped_collection_leaves_no_queue() throws Exception {
-        final var collId = Cache.getCollectionIdentifier(TestGlobals.PROJECT, TestGlobals.COLL);
-        assertTrue(queues().containsKey(collId), "the seed save queued itself");
+        final var collIdentifier = Cache.getCollectionIdentifier(TestGlobals.PROJECT, TestGlobals.COLL);
+        assertTrue(queues().containsKey(collIdentifier), "the seed save queued itself");
 
         assertEquals(OperationStatus.OK,
                 processor.processMessage(new DropCollectionRequest(TestGlobals.PROJECT, TestGlobals.COLL)).getStatus());
-        assertFalse(queues().containsKey(collId));
+        assertFalse(queues().containsKey(collIdentifier));
 
         GroupCommit.queuedFor(TestGlobals.PROJECT, "other_coll");
         GroupCommit.queuedFor("other_project", TestGlobals.COLL);

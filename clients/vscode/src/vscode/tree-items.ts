@@ -63,7 +63,7 @@ function hoverOf(kind: ItemKind, info: Document | undefined): vscode.MarkdownStr
     if (kind === ItemKind.RESOURCE) {
         return new vscode.MarkdownString(resourceSummary(info).join("\n"));
     }
-    const lines = SERVER_OWNED.concat(["size"])
+    const lines = SERVER_OWNED.concat(["sizeBytes"])
         .filter((key) => info[key] !== undefined && info[key] !== null)
         .map((key) => `- **${key}**: ${JSON.stringify(info[key])}`);
     return lines.length === 0 ? undefined : new vscode.MarkdownString(lines.join("\n"));

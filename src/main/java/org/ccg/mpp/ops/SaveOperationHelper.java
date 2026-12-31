@@ -8,9 +8,9 @@ import java.util.Map;
 import java.util.Set;
 import org.ccg.mpp.bckg_ops.BackgroundTaskManager;
 import org.ccg.mpp.bckg_ops.PendingIndexWrites;
-import org.ccg.mpp.bckg_ops.events.BulkEntityEvent;
-import org.ccg.mpp.bckg_ops.events.EntityEvent;
-import org.ccg.mpp.bckg_ops.events.EntityRef;
+import org.ccg.mpp.bckg_ops.events.BulkDocumentEvent;
+import org.ccg.mpp.bckg_ops.events.DocumentEvent;
+import org.ccg.mpp.bckg_ops.events.DocumentRef;
 import org.ccg.mpp.bckg_ops.events.Event;
 import org.ccg.mpp.bckg_ops.events.EventType;
 import org.ccg.mpp.cache.Cache;
@@ -139,13 +139,14 @@ public final class SaveOperationHelper {
         }
         pkRows.store(savedPkIndexEntry, eventType == EventType.UPDATED);
         cache.addEntryToCache(projectName, collName, entry);
-        submit(new EntityEvent(eventType, projectName, collName, EntityRef.of(entry, priors),
+        submit(new DocumentEvent(eventType, projectName, collName, DocumentRef.of(entry, priors),
                 CollectionIncarnation.current(projectName, collName), pendingGeneration),
                 saveRequest.isBackgroundFollowOn());
         sink.markDirty(projectName, collName);
         cache.signalIfOverBudget();
         CollectionAccessHelper.recordCollectionAccess(projectName, collName);
-        return new SaveResponse("Successfully saved", savedPkIndexEntry.getValue(), eventType == EventType.CREATED);
+        return new SaveResponse("Document saved successfully", savedPkIndexEntry.getValue(),
+                eventType == EventType.CREATED);
     }
 
     private static void adoptResidentId(DbEntry entry, PkIndexEntry residentRow) {
@@ -305,7 +306,7 @@ public final class SaveOperationHelper {
         if (populateCache) {
             CollectionAccessHelper.recordCollectionAccess(projectName, collName);
         }
-        return new BulkSaveResponse("Successfully saved documents", idsOf(insertedDbEntries), idsOf(updatedDbEntries));
+        return new BulkSaveResponse("Documents saved successfully", idsOf(insertedDbEntries), idsOf(updatedDbEntries));
     }
 
     private static List<PkIndexEntry> rowsOf(List<IndexedDbEntry> entries) {
@@ -349,7 +350,7 @@ public final class SaveOperationHelper {
                 cache.evictEntry(projectName, collName, entry.get_id());
             }
         }
-        submit(new BulkEntityEvent(projectName, collName, writes.inserted(), writes.updated(),
+        submit(new BulkDocumentEvent(projectName, collName, writes.inserted(), writes.updated(),
                 CollectionIncarnation.current(projectName, collName), pendingGeneration, writes.priors()), followOn);
         sink.markDirty(projectName, collName);
     }
@@ -385,7 +386,7 @@ public final class SaveOperationHelper {
                     encodedLine, followOn);
             batch.markDirty(projectName, collName);
             CollectionAccessHelper.recordCollectionAccess(projectName, collName);
-            return new SaveResponse("Successfully saved", relocatedPkIndexEntry.getValue());
+            return new SaveResponse("Document saved successfully", relocatedPkIndexEntry.getValue());
         }
     }
 
@@ -428,15 +429,15 @@ public final class SaveOperationHelper {
         }
         cache.updatePageSizeInMemory(projectName, collName, idxEntry.getPage(), -idxEntry.getLength(), -1);
         cache.evictEntry(projectName, collName, entry.get_id());
-        submit(new EntityEvent(EventType.DELETED, projectName, collName,
-                EntityRef.of(oldEntry, PriorIndexedValues.of(priorFields, oldEntry)),
+        submit(new DocumentEvent(EventType.DELETED, projectName, collName,
+                DocumentRef.of(oldEntry, PriorIndexedValues.of(priorFields, oldEntry)),
                 CollectionIncarnation.current(projectName, collName), deleteGeneration), followOn);
         cache.updatePageSizeInMemory(projectName, collName, relocatedPkIndexEntry.getPage(),
                 relocatedPkIndexEntry.getLength());
         pkRows.store(relocatedPkIndexEntry, true);
         cache.addEntryToCache(projectName, collName, entry);
-        submit(new EntityEvent(EventType.CREATED, projectName, collName,
-                EntityRef.of(entry, PriorIndexedValues.of(priorFields, null)),
+        submit(new DocumentEvent(EventType.CREATED, projectName, collName,
+                DocumentRef.of(entry, PriorIndexedValues.of(priorFields, null)),
                 CollectionIncarnation.current(projectName, collName), createGeneration), followOn);
         return relocatedPkIndexEntry;
     }

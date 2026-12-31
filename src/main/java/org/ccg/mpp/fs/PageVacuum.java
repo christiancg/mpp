@@ -74,8 +74,8 @@ final class PageVacuum {
             }
             return vacuumAfterWrite(projectName, collName, pageNumber, residentRows, known, WrittenRows.NONE);
         }
-        final var pageRows = PageRows.of(pkIndexStore, residentRows, projectName, collName, pageNumber);
-        if (placement == null && stayPlacement(compact, PageRows.liveBytes(pageRows), fileLength, appendedBytes,
+        final var pageRows = PagePkRows.of(pkIndexStore, residentRows, projectName, collName, pageNumber);
+        if (placement == null && stayPlacement(compact, PagePkRows.liveBytes(pageRows), fileLength, appendedBytes,
                 maxPageBytes) != PagePlacement.VACUUM_THEN_APPEND) {
             return null;
         }
@@ -126,7 +126,7 @@ final class PageVacuum {
             PageOccupancy after, WrittenRows written) throws IOException {
         final var page = paths.collectionPage(projectName, collName, pageNumber);
         return rewrite(projectName, collName, pageNumber, lines -> {
-            final var rows = PageRows.forLines(pkIndexStore, residentRows, projectName, collName, lines);
+            final var rows = PagePkRows.forLines(pkIndexStore, residentRows, projectName, collName, lines);
             final var found = lines.isEmpty() ? null : rowsOfLines(lines, rows, pageNumber, after, written);
             if (found != null) {
                 return found;

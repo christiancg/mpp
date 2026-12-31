@@ -12,18 +12,18 @@ Separates project and collection in a collection grant's key: `shop|orders`.
 
 @return `true` for a superadmin, who may do everything
 
-## global()
+## globalPermissions()
 
 @return the server-wide permissions
 
-## projects()
+## projectPermissions()
 
 @return the access per project
 
-## collections()
+## collectionPermissions()
 
 @return the access per `project|collection`
 
-## scripts()
+## scriptPermissions()
 
 @return the script access per project

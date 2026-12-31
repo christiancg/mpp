@@ -162,7 +162,9 @@ async function pushed(name: string, source: string): Promise<void> {
     await replaceText(world.file(name), source);
     await until(
         async () =>
-            (await world.client.project(world.project).procedures().list(true)).find((p) => p.name === name)?.source,
+            (await world.client.project(world.project).procedures().list({ includeSource: true })).find(
+                (p) => p.name === name,
+            )?.source,
         (onServer) => onServer === source,
         `the push of ${name} to reach the server`,
     );

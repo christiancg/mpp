@@ -212,7 +212,7 @@ final class GroupCommit {
 
     static void forgetProject(String projectName) {
         final var prefix = projectName + Globals.COLL_IDENTIFIER_SEPARATOR;
-        queues.keySet().removeIf(collId -> collId.startsWith(prefix));
+        queues.keySet().removeIf(collIdentifier -> collIdentifier.startsWith(prefix));
     }
 
     private static GroupQueue queueOf(String projectName, String collName) {

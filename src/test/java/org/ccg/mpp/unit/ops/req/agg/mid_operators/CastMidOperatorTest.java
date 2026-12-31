@@ -5,7 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 
 import org.ccg.mpp.ops.req.agg.mid_operators.CastMidOperator;
 import org.ccg.mpp.ops.req.agg.mid_operators.CastToType;
-import org.ccg.mpp.ops.req.agg.mid_operators.MidOperationType;
+import org.ccg.mpp.ops.req.agg.mid_operators.MidOperatorType;
 import org.junit.jupiter.api.Test;
 
 public class CastMidOperatorTest {
@@ -16,7 +16,7 @@ public class CastMidOperatorTest {
 
         CastMidOperator operator = new CastMidOperator(fieldName, toType);
 
-        assertEquals(MidOperationType.CAST, operator.getType());
+        assertEquals(MidOperatorType.CAST, operator.getType());
     }
 
     @Test

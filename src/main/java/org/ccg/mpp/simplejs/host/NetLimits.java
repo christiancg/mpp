@@ -18,14 +18,14 @@ public record NetLimits(boolean enabled, List<String> allowlist, long connectTim
                 entries(configuration.stringValue(ConfigKey.SCRIPT_NET_ALLOWLIST)),
                 configuration.longValue(ConfigKey.SCRIPT_NET_CONNECT_TIMEOUT_MS),
                 configuration.longValue(ConfigKey.SCRIPT_NET_READ_TIMEOUT_MS),
-                configuration.intValue(ConfigKey.SCRIPT_NET_MAX_SOCKETS),
+                configuration.intValue(ConfigKey.MAX_SOCKETS_PER_RUN),
                 configuration.sizeValue(ConfigKey.SCRIPT_NET_MAX_BYTES));
     }
 
     public static NetLimits forService(Configuration configuration) {
         final var base = fromConfiguration(configuration);
         return new NetLimits(base.enabled(), base.allowlist(), base.connectTimeoutMillis(), base.readTimeoutMillis(),
-                configuration.intValue(ConfigKey.SERVICE_NET_MAX_SOCKETS), UNLIMITED_BYTES);
+                configuration.intValue(ConfigKey.MAX_SOCKETS_PER_SERVICE), UNLIMITED_BYTES);
     }
 
     private static List<String> entries(String value) {

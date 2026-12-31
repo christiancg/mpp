@@ -15,7 +15,7 @@ public class BulkSaveResponseTest {
     public void test_bulk_save_response_with_non_empty_lists() {
         List<String> inserted = Arrays.asList("doc1", "doc2");
         List<String> updated = Arrays.asList("doc3", "doc4");
-        String message = "Successfully saved documents";
+        String message = "Documents saved successfully";
 
         BulkSaveResponse response = new BulkSaveResponse(message, inserted, updated);
 

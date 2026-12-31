@@ -136,14 +136,14 @@ public class TriggerStartupReplayTest {
     private Set<String> pendingRunIds() throws Exception {
         final var runIds = new HashSet<String>();
         for (final var entry : TriggerRunLog.pending()) {
-            runIds.add(entry.getRunId());
+            runIds.add(entry.getTriggerRunId());
         }
         return runIds;
     }
 
     private List<String> queuedRunIds() {
         letTheExecutorSettle();
-        return captured.stream().map(TriggerEvent::getRunId).toList();
+        return captured.stream().map(TriggerEvent::getTriggerRunId).toList();
     }
 
     private static void letTheExecutorSettle() {

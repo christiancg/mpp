@@ -30,7 +30,7 @@ final class WriteAheadLog {
     }
 
     private WalLogPath logOf(String projectName, String collName) {
-        final var root = paths.dbPath();
+        final var root = paths.dataPath();
         final var last = lastLog;
         if (last != null && last.names(root, projectName, collName)) {
             return last;

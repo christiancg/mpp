@@ -32,7 +32,7 @@ public class FencedCollectionReadTest {
 
     private final Configuration configuration = Configuration.getInstance();
     private final ResourceLocking locks = IocContainer.get(ResourceLocking.class);
-    private final String collId = Cache.getCollectionIdentifier(TestGlobals.PROJECT, TestGlobals.COLL);
+    private final String collIdentifier = Cache.getCollectionIdentifier(TestGlobals.PROJECT, TestGlobals.COLL);
     private final CountDownLatch held = new CountDownLatch(1);
     private final CountDownLatch release = new CountDownLatch(1);
     private Thread holder;
@@ -59,7 +59,7 @@ public class FencedCollectionReadTest {
         holder = Thread.ofPlatform().start(() -> {
             try {
                 locks.lock(TestGlobals.PROJECT, TestGlobals.COLL);
-                locks.fence(List.of(collId));
+                locks.fence(List.of(collIdentifier));
                 held.countDown();
                 release.await();
                 locks.release(TestGlobals.PROJECT, TestGlobals.COLL);
@@ -71,14 +71,15 @@ public class FencedCollectionReadTest {
     }
 
     private OperationResponse read() {
-        return OperationLocks.withReadLocks(false, List.of(collId), OperationType.AGGREGATE,
+        return OperationLocks.withReadLocks(false, List.of(collIdentifier), OperationType.AGGREGATE,
                 ErrorCode.ERROR_AGGREGATING,
                 () -> new OperationResponse(OperationType.AGGREGATE, OperationStatus.OK, "read"));
     }
 
     private OperationResponse pointRead() {
-        return OperationLocks.withPointReadLock(false, collId, OperationType.FIND_BY_ID, ErrorCode.ERROR_AGGREGATING,
-                false, () -> new OperationResponse(OperationType.FIND_BY_ID, OperationStatus.OK, "read"));
+        return OperationLocks.withPointReadLock(false, collIdentifier, OperationType.FIND_BY_ID,
+                ErrorCode.ERROR_AGGREGATING, false,
+                () -> new OperationResponse(OperationType.FIND_BY_ID, OperationStatus.OK, "read"));
     }
 
     @Test
@@ -116,7 +117,7 @@ public class FencedCollectionReadTest {
                 locks.lock(TestGlobals.PROJECT, TestGlobals.COLL);
                 held.countDown();
                 fenceNow.await();
-                locks.fence(List.of(collId));
+                locks.fence(List.of(collIdentifier));
                 release.await();
                 locks.release(TestGlobals.PROJECT, TestGlobals.COLL);
             } catch (InterruptedException e) {
@@ -141,14 +142,14 @@ public class FencedCollectionReadTest {
         release.countDown();
         holder.join(5_000L);
 
-        assertFalse(locks.fences(List.of(collId)));
+        assertFalse(locks.fences(List.of(collIdentifier)));
         assertEquals(OperationStatus.OK, read().getStatus());
     }
 
     @Test
     public void aFenceNeedsTheWriteLock() {
-        locks.fence(List.of(collId));
+        locks.fence(List.of(collIdentifier));
 
-        assertFalse(locks.fences(List.of(collId)));
+        assertFalse(locks.fences(List.of(collIdentifier)));
     }
 }

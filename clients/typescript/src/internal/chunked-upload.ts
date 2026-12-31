@@ -69,17 +69,17 @@ export async function* rechunk(source: AsyncIterable<Uint8Array>, size: number):
 }
 
 async function stage(sink: UploadSink, staging: string, source: UploadSource, chunkBytes: number): Promise<number> {
-    let size = 0;
+    let sizeBytes = 0;
     let mode: FileWriteMode = FileWriteMode.CREATE;
     for await (const chunk of rechunk(pieces(source), chunkBytes)) {
         await sink.write(staging, chunk, mode);
         mode = FileWriteMode.APPEND;
-        size += chunk.byteLength;
+        sizeBytes += chunk.byteLength;
     }
     if (mode === FileWriteMode.CREATE) {
         await sink.write(staging, new Uint8Array(0), mode);
     }
-    return size;
+    return sizeBytes;
 }
 
 export async function upload(
@@ -90,9 +90,9 @@ export async function upload(
 ): Promise<FileWritten> {
     const staging = stagingPath(path);
     try {
-        const size = await stage(sink, staging, source, chunkBytes);
+        const sizeBytes = await stage(sink, staging, source, chunkBytes);
         const placed = await sink.move(staging, path);
-        return { path: placed.path, version: placed.version, size };
+        return { path: placed.path, version: placed.version, sizeBytes };
     } catch (failure) {
         await sink.discard(staging).catch(() => undefined);
         throw failure;

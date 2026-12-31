@@ -14,7 +14,7 @@ import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.List;
 import org.ccg.mpp.data.PkIndexEntry;
-import org.ccg.mpp.ex.PkRebuildRefusedException;
+import org.ccg.mpp.ex.PkIndexRebuildRefusedException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -34,7 +34,7 @@ public class PkIndexRebuildTest {
         f = new StorageFixture(tmp, PROJECT, COLL);
     }
 
-    private PkRebuild rebuild() throws IOException {
+    private PkIndexRebuildPlan rebuild() throws IOException {
         final var pages = new ArrayList<Long>();
         for (var page = 0L; f.page(page).exists(); page++) {
             pages.add(page);
@@ -63,7 +63,7 @@ public class PkIndexRebuildTest {
 
     private void assertRefusedAndUntouched(String expectedReason) throws IOException {
         final var before = pkBytes();
-        final var refused = assertThrows(PkRebuildRefusedException.class, this::rebuild);
+        final var refused = assertThrows(PkIndexRebuildRefusedException.class, this::rebuild);
         assertTrue(refused.getMessage().contains(expectedReason), refused.getMessage());
         assertArrayEquals(before, pkBytes(), "a refused rebuild must leave pk.idx byte-identical");
     }

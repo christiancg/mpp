@@ -56,7 +56,8 @@ public class TriggerRunDropAndSweepTest {
 
     @AfterEach
     void restore() throws Exception {
-        for (final var key : List.of(ConfigKey.TRIGGER_RUN_RETENTION_MS, ConfigKey.TRIGGER_DEAD_LETTER_RETENTION_MS)) {
+        for (final var key : List.of(ConfigKey.TRIGGER_RUN_RETENTION_MS,
+                ConfigKey.TRIGGER_DEAD_LETTERED_RUN_RETENTION_MS)) {
             TestUtils.setPrivateField(configuration, key.key(), key.defaultValue());
         }
     }
@@ -109,7 +110,7 @@ public class TriggerRunDropAndSweepTest {
         TriggerRunLog.markAttempt(deadRun, TriggerRunStatus.DEAD_LETTERED, 3, "Error: boom", 0L);
         final var pendingRun = recordRun(TestGlobals.PROJECT, TestGlobals.COLL, "still-pending");
         TestUtils.setPrivateField(configuration, "triggerRunRetentionMs", 1L);
-        TestUtils.setPrivateField(configuration, "triggerDeadLetterRetentionMs", 1L);
+        TestUtils.setPrivateField(configuration, "triggerDeadLetteredRunRetentionMs", 1L);
         Thread.sleep(10L);
 
         TriggerRunRecovery.sweep();

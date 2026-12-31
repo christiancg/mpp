@@ -17,7 +17,7 @@ public final class IndexPriors {
         this.byField = byField;
     }
 
-    public static IndexPriors of(List<EntityRef> refs) {
+    public static IndexPriors of(List<DocumentRef> refs) {
         final var fields = fieldsEveryRefCarries(refs);
         if (fields.isEmpty()) {
             return NONE;
@@ -33,20 +33,20 @@ public final class IndexPriors {
         return new IndexPriors(byField);
     }
 
-    public static IndexPriors of(List<EntityRef> inserted, List<EntityRef> updated) {
+    public static IndexPriors of(List<DocumentRef> inserted, List<DocumentRef> updated) {
         if (inserted.isEmpty()) {
             return of(updated);
         }
         if (updated.isEmpty()) {
             return of(inserted);
         }
-        final var refs = new ArrayList<EntityRef>(inserted.size() + updated.size());
+        final var refs = new ArrayList<DocumentRef>(inserted.size() + updated.size());
         refs.addAll(inserted);
         refs.addAll(updated);
         return of(refs);
     }
 
-    private static Set<String> fieldsEveryRefCarries(List<EntityRef> refs) {
+    private static Set<String> fieldsEveryRefCarries(List<DocumentRef> refs) {
         Set<String> fields = null;
         for (final var ref : refs) {
             final var priors = ref.priorIndexed();

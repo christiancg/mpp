@@ -19,7 +19,7 @@ beforeAll(async () => {
     await it.client
         .admin()
         .users()
-        .create(READER, READER_PASSWORD, { projects: { [PROJECT]: "READ" } });
+        .create(READER, READER_PASSWORD, { projectPermissions: { [PROJECT]: "READ" } });
     reader = await MppClient.connect(it.settings({ credentials: { username: READER, password: READER_PASSWORD } }));
     mirror = new MirrorHarness(reader, PROJECT);
 });

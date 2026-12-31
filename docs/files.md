@@ -83,7 +83,7 @@ The two per-project keys are the defaults of the project's `fileBytes` and `file
 [quotas](protocol.md#set_project_quotas), which a project can override.
 
 A project's file index is loaded into memory the first time its files are used, about 200 bytes per file or directory.
-`GET_PROJECT_STATS` shows each project's `files.entries` and `files.bytes` to the callers who can read its files.
+`GET_PROJECT_STATS` shows each project's `files.entryCount` and `files.sizeBytes` to the callers who can read its files.
 
 ## Durability
 

@@ -32,20 +32,20 @@ export interface DirectoryUploadOptions {
 }
 
 export interface DirectoryUploadResult {
-    readonly uploaded: number;
-    readonly deleted: number;
+    readonly uploadedCount: number;
+    readonly deletedCount: number;
 }
 
 export interface FileWritten {
     readonly path: string;
     readonly version: string;
-    readonly size: number;
+    readonly sizeBytes: number;
 }
 
 export interface FileRange<C> {
     readonly path: string;
     readonly version: string;
-    readonly size: number;
+    readonly sizeBytes: number;
     readonly offset: number;
     readonly content: C;
     readonly eof: boolean;
@@ -54,7 +54,7 @@ export interface FileRange<C> {
 export interface FileInfo {
     readonly path: string;
     readonly kind: FileKind;
-    readonly size: number;
+    readonly sizeBytes: number;
     readonly version: string;
     readonly updatedAt: number;
 }

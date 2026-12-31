@@ -5,7 +5,7 @@ admin users; any authenticated user lists the ones shared with the projects they
 
 ```java
 client.sharedModules().save(SharedModuleDefinition.builder("money", "export const cents = n => Math.round(n * 100);")
-        .sharedWith("shop", "billing").build());
+        .projects("shop", "billing").build());
 ```
 
 ## SharedModules(ClientContext)

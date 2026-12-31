@@ -131,7 +131,7 @@ public class TriggerPostCommitErrorTest {
     }
 
     private static AdminTriggerRunEntry runRecord(String runId) throws Exception {
-        return TriggerRunLog.pending().stream().filter(entry -> entry.getRunId().equals(runId)).findFirst()
+        return TriggerRunLog.pending().stream().filter(entry -> entry.getTriggerRunId().equals(runId)).findFirst()
                 .orElseThrow();
     }
 

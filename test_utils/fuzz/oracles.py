@@ -258,7 +258,7 @@ def join_queries(fields: list, partners: list) -> list:
         for field in fields:
             queries.append(Query(f"JOIN {project}|{coll} on {field}",
                                  [{"type": "JOIN", "joinCollection": coll, "localField": field,
-                                   "remoteField": field, "asField": "joined"}],
+                                   "remoteField": field, "resultField": "joined"}],
                                  False, RESHAPING_QUERY))
     return queries
 

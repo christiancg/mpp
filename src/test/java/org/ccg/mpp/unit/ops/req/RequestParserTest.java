@@ -6,7 +6,6 @@ import java.util.List;
 import org.ccg.mpp.ejson.elements.JsonObject;
 import org.ccg.mpp.ex.InvalidRequestException;
 import org.ccg.mpp.ops.OperationType;
-import org.ccg.mpp.ops.req.AggregateRequest;
 import org.ccg.mpp.ops.req.BulkSaveRequest;
 import org.ccg.mpp.ops.req.CloseConnectionRequest;
 import org.ccg.mpp.ops.req.CreateCollectionRequest;
@@ -23,10 +22,6 @@ import org.ccg.mpp.ops.req.OperationRequest;
 import org.ccg.mpp.ops.req.ReindexRequest;
 import org.ccg.mpp.ops.req.RequestParser;
 import org.ccg.mpp.ops.req.SaveRequest;
-import org.ccg.mpp.ops.req.agg.BaseAggregationStep;
-import org.ccg.mpp.ops.req.agg.step.MapAggregationStep;
-import org.ccg.mpp.ops.req.agg.step.map.MapOperator;
-import org.ccg.mpp.ops.req.agg.step.map.RemoveFieldMapOperator;
 import org.ccg.mpp.ops.req.validations.RequestValidator;
 import org.junit.jupiter.api.Test;
 
@@ -136,18 +131,11 @@ public class RequestParserTest {
     }
 
     @Test
-    public void test_casting_operations() {
-        String message = "{ \"type\": \"AGGREGATE\", \"project\": \"testProject\", \"collection\": \"testCollection\", \"pipeline\": [{\"type\": \"MAP\", \"operators\": [{ \"type\": \"CAST\", \"field\": \"age\", \"toType\": \"STRING\" }]}] }";
-        AggregateRequest request = (AggregateRequest) RequestParser.parseRequest(message);
-        assertNotNull(request);
-        assertEquals(1, request.getPipeline().size());
-        BaseAggregationStep step = request.getPipeline().getFirst();
-        assertInstanceOf(MapAggregationStep.class, step);
-        MapAggregationStep mapStep = (MapAggregationStep) step;
-        assertEquals(1, mapStep.getOperators().size());
-        MapOperator operator = mapStep.getOperators().getFirst();
-        RemoveFieldMapOperator addFieldOperator = (RemoveFieldMapOperator) operator;
-        assertEquals("age", addFieldOperator.getField());
+    public void test_a_cast_written_as_the_map_operator_itself_is_refused() {
+        final var message = """
+                {"type":"AGGREGATE","project":"testProject","collection":"testCollection",
+                 "pipeline":[{"type":"MAP","operators":[{"type":"CAST","field":"age","toType":"STRING"}]}]}""";
+        assertThrows(InvalidRequestException.class, () -> RequestParser.parseRequest(message));
     }
 
     @Test

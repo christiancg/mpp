@@ -5,7 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 
 import org.ccg.mpp.ops.req.agg.BaseOperator;
 import org.ccg.mpp.ops.req.agg.OperatorType;
-import org.ccg.mpp.ops.req.agg.step.map.MapOperationType;
+import org.ccg.mpp.ops.req.agg.step.map.MapOperatorType;
 import org.ccg.mpp.ops.req.agg.step.map.RemoveFieldMapOperator;
 import org.junit.jupiter.api.Test;
 
@@ -17,7 +17,7 @@ public class RemoveFieldMapOperatorTest {
 
         RemoveFieldMapOperator operator = new RemoveFieldMapOperator(fieldName, condition);
 
-        assertEquals(MapOperationType.REMOVE_FIELD, operator.getType());
+        assertEquals(MapOperatorType.REMOVE_FIELD, operator.getType());
         assertEquals(fieldName, operator.getField());
         assertEquals(condition, operator.getCondition());
     }
@@ -29,7 +29,7 @@ public class RemoveFieldMapOperatorTest {
         RemoveFieldMapOperator operator = new RemoveFieldMapOperator(null, condition);
 
         assertNull(operator.getField());
-        assertEquals(MapOperationType.REMOVE_FIELD, operator.getType());
+        assertEquals(MapOperatorType.REMOVE_FIELD, operator.getType());
         assertEquals(condition, operator.getCondition());
     }
 }

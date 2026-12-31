@@ -86,7 +86,7 @@ def test_upload_and_download(cwd: str, client, port: int):
                   and remote.get(f"{SITE}/drafts/later") == "DIRECTORY", json.dumps(remote)[:400])
             check("no staging sibling is left behind", not any(".upload-" in path for path in remote), str(remote))
             remote_big = read_remote(conn, PROJECT, f"{SITE}/media/video/big.bin")
-            check("the 9 MB file arrived byte for byte",
+            check("the 9 MiB file arrived byte for byte",
                   _digest(remote_big) == _digest(files["media/video/big.bin"]), _digest(remote_big))
             check_status("add a remote file the directory doesn't have", conn.send({
                 "type": "WRITE_FILE", "project": PROJECT, "path": f"{SITE}/stale/old.txt", "content": "old",

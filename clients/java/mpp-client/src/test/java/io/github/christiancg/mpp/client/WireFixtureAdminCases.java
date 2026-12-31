@@ -146,9 +146,9 @@ final class WireFixtureAdminCases {
     private static void sharedModules(Map<String, Consumer<Recorder>> cases) {
         cases.put("scripting.save_shared_module",
                 r -> r.sharedModules.save(SharedModuleDefinition.builder("postgres", "export const one = 1;")
-                        .description("driver").sharedWith("shop", "billing").enabled(true).ifVersion(2).build()));
+                        .description("driver").projects("shop", "billing").enabled(true).ifVersion(2).build()));
         cases.put("scripting.save_shared_module_all_projects", r -> r.sharedModules
-                .save(SharedModuleDefinition.builder("text", "export const one = 1;").sharedWithAllProjects().build()));
+                .save(SharedModuleDefinition.builder("text", "export const one = 1;").allProjects().build()));
         cases.put("scripting.delete_shared_module", r -> r.sharedModules.delete("postgres"));
         cases.put("scripting.list_shared_modules", r -> r.sharedModules.list("shop", true));
         cases.put("scripting.list_shared_modules_default", r -> r.sharedModules.list());
@@ -183,25 +183,20 @@ final class WireFixtureAdminCases {
 
     private static void middlewares(Map<String, Consumer<Recorder>> cases) {
         cases.put("scripting.save_middleware",
-                r -> r.shop
-                        .middlewares().save(
-                                MiddlewareDefinition
-                                        .builder("auth", MiddlewarePhase.INGRESS).order(
-                                                10)
-                                        .match(MiddlewareMatch.of(
-                                                MiddlewareCriteria.builder()
-                                                        .methods(EntrypointMethod.POST, EntrypointMethod.DELETE)
-                                                        .pathPrefix("/orders").build(),
-                                                MiddlewareCriteria.builder().entrypoints("listOrders").build()))
-                                        .procedureName("checkToken").timeout(Duration.ofSeconds(2))
-                                        .description("Bearer-token filter").enabled(true).ifVersion(2).build()));
-        cases.put("scripting.save_middleware_targets", r -> r.shop.middlewares().save(MiddlewareDefinition
-                .builder("adminOnly", MiddlewarePhase.INGRESS).order(10)
-                .match(MiddlewareMatch.of(
-                        MiddlewareCriteria.builder().targets(MiddlewareTarget.FILE).pathPrefix("/admin").build(),
-                        MiddlewareCriteria.builder().targets(MiddlewareTarget.FILE).pathPrefix("/admin/public")
-                                .build()))
-                .procedureName("requireSession").build()));
+                r -> r.shop.middlewares().save(MiddlewareDefinition.builder("auth", MiddlewarePhase.INGRESS).order(10)
+                        .match(MiddlewareMatch.builder().methods(EntrypointMethod.POST, EntrypointMethod.DELETE)
+                                .pathPrefix("/orders")
+                                .exclude(MiddlewareCriteria.builder().entrypoints("listOrders").build()).build())
+                        .procedureName("checkToken").timeout(Duration.ofSeconds(2)).description("Bearer-token filter")
+                        .enabled(true).ifVersion(2).build()));
+        cases.put("scripting.save_middleware_targets",
+                r -> r.shop.middlewares()
+                        .save(MiddlewareDefinition.builder("adminOnly", MiddlewarePhase.INGRESS).order(10)
+                                .match(MiddlewareMatch.builder().targets(MiddlewareTarget.FILE).pathPrefix("/admin")
+                                        .exclude(MiddlewareCriteria.builder().targets(MiddlewareTarget.FILE)
+                                                .pathPrefix("/admin/public").build())
+                                        .build())
+                                .procedureName("requireSession").build()));
         cases.put("scripting.save_middleware_inline",
                 r -> r.shop.middlewares()
                         .save(MiddlewareDefinition.builder("cors", MiddlewarePhase.EGRESS)

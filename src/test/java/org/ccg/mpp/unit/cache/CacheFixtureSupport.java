@@ -22,20 +22,20 @@ abstract class CacheFixtureSupport {
         TestUtils.standardTearDown();
     }
 
-    protected static void injectCachedEntry(String collId, DbEntry entry) {
-        CacheResidents.residentDocument(IocContainer.get(org.ccg.mpp.cache.UserCache.class), collId, entry);
+    protected static void injectCachedEntry(String collIdentifier, DbEntry entry) {
+        CacheResidents.residentDocument(IocContainer.get(org.ccg.mpp.cache.UserCache.class), collIdentifier, entry);
     }
 
-    protected static void injectPkIndex(String collId, List<org.ccg.mpp.data.PkIndexEntry> entries) {
-        CacheResidents.residentPk(IocContainer.get(org.ccg.mpp.cache.UserCache.class), collId, entries);
+    protected static void injectPkIndex(String collIdentifier, List<org.ccg.mpp.data.PkIndexEntry> entries) {
+        CacheResidents.residentPk(IocContainer.get(org.ccg.mpp.cache.UserCache.class), collIdentifier, entries);
     }
 
-    protected static void injectPages(String collId, List<org.ccg.mpp.data.admin.AdminPageEntry> pageList)
+    protected static void injectPages(String collIdentifier, List<org.ccg.mpp.data.admin.AdminPageEntry> pageList)
             throws NoSuchFieldException, IllegalAccessException {
         final var type = new ReflectionUtils.TypeToken<Map<String, List<org.ccg.mpp.data.admin.AdminPageEntry>>>() {
         };
         final var adminCache = IocContainer.get(org.ccg.mpp.cache.AdminCache.class);
         final var pages = TestUtils.getPrivateField(TestUtils.pageCacheOf(adminCache), "pages", type);
-        pages.put(collId, pageList);
+        pages.put(collIdentifier, pageList);
     }
 }

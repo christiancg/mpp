@@ -155,7 +155,7 @@ public final class Dump {
         if (!done && next == null) {
             throw DumpScope.unexpectedReply(NEXT);
         }
-        return new SnapshotPage(DumpScope.objectsOf(reply, "results"), next, done);
+        return new SnapshotPage(DumpScope.objectsOf(reply, "documents"), next, done);
     }
 
     private JsonObject pageReply(DumpSnapshot snapshot, String project, String collection, String afterId, int limit) {

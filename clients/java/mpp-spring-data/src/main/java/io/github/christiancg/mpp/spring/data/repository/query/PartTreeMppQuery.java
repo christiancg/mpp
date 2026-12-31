@@ -49,7 +49,9 @@ public class PartTreeMppQuery implements RepositoryQuery {
             spec = spec.limited(accessor.getLimit().max());
         }
         if (tree.isDelete()) {
-            return returnsNumber() ? (Object) operations.deleteMatching(type, spec) : operations.delete(type, spec);
+            return returnsNumber()
+                    ? (Object) operations.deleteMatching(type, spec)
+                    : operations.findAndDelete(type, spec);
         }
         if (tree.isCountProjection()) {
             return operations.count(type, spec.filter().orElse(null));

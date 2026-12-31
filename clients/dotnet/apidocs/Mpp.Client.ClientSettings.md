@@ -21,7 +21,7 @@ The servers to connect to, tried in order. At least one; `localhost:8989` by def
 The `System.Text.Json` options used to map typed documents. The client works on a copy and adds its converters for the custom value types, the `_id` alias of an `Id` member and `[MppVector]`. When null, camel-case names and strict number handling are used.
 
 ## MaxReplyBytes
-The largest reply the client reads; a bigger one is discarded and fails the request. Positive; 256 MB by default.
+The largest reply the client reads; a bigger one is discarded and fails the request. Positive; 256 MiB by default.
 
 ## PoolSize
 The maximum number of pooled connections. At least 1; 8 by default.

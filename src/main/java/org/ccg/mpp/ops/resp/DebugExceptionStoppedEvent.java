@@ -3,21 +3,21 @@ package org.ccg.mpp.ops.resp;
 import java.util.List;
 
 public class DebugExceptionStoppedEvent extends DebugStoppedEvent {
-    private final String exceptionName;
-    private final String exceptionMessage;
+    private final String errorName;
+    private final String errorMessage;
 
-    public DebugExceptionStoppedEvent(String sessionId, String runId, Where where, boolean holdsLocks,
-            String exceptionName, String exceptionMessage) {
+    public DebugExceptionStoppedEvent(String sessionId, String runId, Where where, boolean holdsLocks, String errorName,
+            String errorMessage) {
         super(sessionId, runId, where, "exception", List.of(), holdsLocks);
-        this.exceptionName = exceptionName;
-        this.exceptionMessage = exceptionMessage;
+        this.errorName = errorName;
+        this.errorMessage = errorMessage;
     }
 
-    public String getExceptionName() {
-        return exceptionName;
+    public String getErrorName() {
+        return errorName;
     }
 
-    public String getExceptionMessage() {
-        return exceptionMessage;
+    public String getErrorMessage() {
+        return errorMessage;
     }
 }

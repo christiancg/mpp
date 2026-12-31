@@ -32,7 +32,7 @@ beforeAll(async () => {
     await it.client
         .admin()
         .users()
-        .create("carol", CAROL_PASSWORD, { projects: { resources_shop: DataPermission.READ } });
+        .create("carol", CAROL_PASSWORD, { projectPermissions: { resources_shop: DataPermission.READ } });
     resources = shop.resources();
 });
 

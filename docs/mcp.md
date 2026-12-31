@@ -65,7 +65,7 @@ A read-only analyst:
 ```
 
 Triggers, schedules, entrypoints, middlewares and static mounts the assistant saves run as this user afterwards, so
-its grants are also what those can do once installed.
+its grants are also what those can do once saved.
 
 Pass the password through the `MPP_PASSWORD` environment variable, never `--password`: command-line arguments show in
 the process list and end up stored in the host's configuration.
@@ -308,14 +308,14 @@ A first prompt that builds a small app:
 ### What an app exposes
 
 Everything an app serves over HTTP is public: the HTTP listener asks for no credentials. An entrypoint runs its
-procedure as its definer, the user the session acts as, for anyone who can reach the port, so a `DELETE` route deletes
+procedure as its definer, the user the session acts as, for anyone who can reach the port, so a `DELETE` entrypoint deletes
 for everyone; a static mount serves every file under its directory. The tool descriptions and the session's instructions
 tell the assistant this, but it builds what it's asked for. Before an app is reachable by anyone but you:
 
 - Let the assistant act as a user with only the grants the app needs (see [Choose the user it acts as](#choose-the-user-it-acts-as)):
   that is the most an entrypoint it saves can do.
 - Ask for an `INGRESS` [middleware](protocol.md#middlewares) that rejects requests without a valid token in front of the
-  routes that write, or all of them.
+  entrypoints that write, or all of them.
 - Keep private files out of a mounted directory.
 - Keep the HTTP port off the network until then: `httpBindAddress` (see
   [HTTP entrypoints](operations.md#http-entrypoints)) binds it to one interface, such as `127.0.0.1`.
@@ -338,7 +338,7 @@ Fourteen operations have no tool:
 - A reply longer than 100,000 characters is cut, and the assistant is told how long it was and to narrow the request
   (a `LIMIT` step, a `MAP` that keeps fewer fields, a `READ_FILE` length).
 - A session runs one call at a time, in order.
-- `http_request` reads a response body of at most 16 MB and waits at most 310 seconds for it, a little over the longest
+- `http_request` reads a response body of at most 16 MiB and waits at most 310 seconds for it, a little over the longest
   entrypoint timeout (`entrypointMaxTimeoutMs`).
 - A [transaction](protocol.md#transactions) is rolled back by the server after `transactionIdleTimeoutMs` (30 s by
   default) without a request, and a slow model turn can take that long. The next call then answers `409-16`.

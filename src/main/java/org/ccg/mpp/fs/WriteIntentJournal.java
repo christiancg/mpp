@@ -108,7 +108,7 @@ final class WriteIntentJournal {
     }
 
     List<File> findLogs() throws IOException {
-        final var root = new File(paths.dbPath()).toPath();
+        final var root = new File(paths.dataPath()).toPath();
         if (!Files.isDirectory(root)) {
             return List.of();
         }

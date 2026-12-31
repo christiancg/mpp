@@ -32,7 +32,7 @@ from mpp import (
 from tests.fixtures.recorder import FixtureCall
 
 LISTEN_ID = "550e8400-e29b-41d4-a716-446655440000"
-RUN_ID = "8f0e1a2b"
+TRIGGER_RUN_ID = "8f0e1a2b"
 NIGHTLY_ARGS: Document = {"days": 1}
 SERVICE_SOURCE = "export async function query(sql, params) { return [sql, params]; }"
 
@@ -301,10 +301,10 @@ def _admin_scripts(cases: dict[str, FixtureCall]) -> None:
         TriggerRunStatus.DEAD_LETTERED
     )
     cases["scripting.resolve_trigger_run_replay"] = lambda r: r.admin.trigger_runs().resolve(
-        RUN_ID, TriggerRunDecision.REPLAY
+        TRIGGER_RUN_ID, TriggerRunDecision.REPLAY
     )
     cases["scripting.resolve_trigger_run_discard"] = lambda r: r.admin.trigger_runs().resolve(
-        RUN_ID, TriggerRunDecision.DISCARD
+        TRIGGER_RUN_ID, TriggerRunDecision.DISCARD
     )
 
 
@@ -316,15 +316,18 @@ def _users(cases: dict[str, FixtureCall]) -> None:
         Permissions(
             admin=False,
             global_permissions=(GlobalPermission.CREATE_PROJECT,),
-            projects={"shop": DataPermission.READ_WRITE},
-            collections={"shop|orders": DataPermission.READ},
-            scripts={"shop": ScriptPermission.MANAGE},
+            project_permissions={"shop": DataPermission.READ_WRITE},
+            collection_permissions={"shop|orders": DataPermission.READ},
+            script_permissions={"shop": ScriptPermission.MANAGE},
         ),
     )
     cases["users.create_minimal"] = lambda r: r.admin.users().create("bob", "Secret-1234")
     cases["users.delete"] = lambda r: r.admin.users().delete("bob")
     cases["users.change_permissions"] = lambda r: r.admin.users().change_permissions(
-        "bob", Permissions(projects={"shop": DataPermission.READ}, scripts={"shop": ScriptPermission.RUN})
+        "bob",
+        Permissions(
+            project_permissions={"shop": DataPermission.READ}, script_permissions={"shop": ScriptPermission.RUN}
+        ),
     )
     cases["users.set_password_own"] = lambda r: r.raw(r.scripts.set_password("alice", "Secret-1234", "Secret-5678"))
     cases["users.set_password_admin"] = lambda r: r.admin.users().set_password("bob", "Secret-5678")

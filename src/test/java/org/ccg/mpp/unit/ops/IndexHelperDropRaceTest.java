@@ -91,7 +91,7 @@ public class IndexHelperDropRaceTest {
                     taken.countDown();
                     drop.await();
                     IndexHelper.dropIndex(TestGlobals.PROJECT, TestGlobals.COLL, FIELD);
-                    AdminOperationHelper.deleteIndex(TestGlobals.PROJECT, TestGlobals.COLL, FIELD);
+                    AdminOperationHelper.dropIndex(TestGlobals.PROJECT, TestGlobals.COLL, FIELD);
                 } finally {
                     locks.release(TestGlobals.PROJECT, TestGlobals.COLL);
                 }

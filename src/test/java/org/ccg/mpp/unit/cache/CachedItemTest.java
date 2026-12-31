@@ -1,0 +1,44 @@
+package org.ccg.mpp.unit.cache;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import org.ccg.mpp.cache.AccessKind;
+import org.ccg.mpp.cache.CachedItem;
+import org.junit.jupiter.api.Test;
+
+public class CachedItemTest {
+
+    @Test
+    public void test_record_accessors() {
+        final var r = new CachedItem(AccessKind.FIELD_INDEX, "project", "coll", "field", 1024L);
+        assertEquals(AccessKind.FIELD_INDEX, r.kind());
+        assertEquals("project", r.projectName());
+        assertEquals("coll", r.collName());
+        assertEquals("field", r.indexKey());
+        assertEquals(1024L, r.estimatedSizeBytes());
+    }
+
+    @Test
+    public void test_equals_and_hashCode() {
+        final var r1 = new CachedItem(AccessKind.PK_INDEX, "project", "coll", null, 0L);
+        final var r2 = new CachedItem(AccessKind.PK_INDEX, "project", "coll", null, 0L);
+        assertEquals(r1, r2);
+        assertEquals(r1.hashCode(), r2.hashCode());
+    }
+
+    @Test
+    public void test_indexed_field_of_strips_the_type_suffix() {
+        assertEquals("status", CachedItem.indexedFieldOf("status|String"));
+    }
+
+    @Test
+    public void test_indexed_field_of_a_hash_key() {
+        assertEquals("tags",
+                CachedItem.indexedFieldOf(org.ccg.mpp.cache.Cache.getHashIndexIdentifier("tags", "Array")));
+    }
+
+    @Test
+    public void test_indexed_field_of_a_key_without_separator() {
+        assertEquals("plain", CachedItem.indexedFieldOf("plain"));
+    }
+}

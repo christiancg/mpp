@@ -1,5 +1,6 @@
 import * as vscode from "vscode";
-import { isResourceName, secretSave } from "../core/resources.js";
+import { nameProblem } from "../core/layout.js";
+import { secretSave } from "../core/resources.js";
 import type { ConnectionStore } from "./connection-store.js";
 import type { Output } from "./output.js";
 import type { TreeNode } from "./server-tree.js";
@@ -10,7 +11,7 @@ export type SecretTarget = Extract<TreeNode, { type: "item" }> | Extract<TreeNod
 function askName(): Thenable<string | undefined> {
     return vscode.window.showInputBox({
         prompt: "Name of the new secret",
-        validateInput: (value) => (isResourceName(value) ? undefined : "3 to 64 letters, digits, _ and -"),
+        validateInput: nameProblem,
     });
 }
 

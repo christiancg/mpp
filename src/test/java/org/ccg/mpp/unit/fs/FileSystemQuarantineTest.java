@@ -22,7 +22,7 @@ public class FileSystemQuarantineTest {
     public void setUp() throws Exception {
         TestUtils.standardInitialSetup();
         fileSystem = new FileSystem();
-        TestUtils.setDbPath(fileSystem, TestGlobals.PATH);
+        TestUtils.setDataPath(fileSystem, TestGlobals.PATH);
     }
 
     @AfterEach

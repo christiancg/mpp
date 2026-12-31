@@ -39,14 +39,14 @@ public class IndexIdCountsTest {
     public void setUp() throws Exception {
         TestUtils.standardInitialSetup();
         TestUtils.createTestProjectAndCollection();
-        savedMaxMemory = TestUtils.getPrivateField(configuration, "maxMemoryBytes", Long.class);
+        savedMaxMemory = TestUtils.getPrivateField(configuration, "cacheMaxBytes", Long.class);
         world = new RefusedTypeWorld(FIELD, POOL);
     }
 
     @AfterEach
     public void tearDown() throws Exception {
         idCounts.forgetProject(FieldIndexBatchSupport.PROJECT);
-        TestUtils.setPrivateField(configuration, "maxMemoryBytes", savedMaxMemory);
+        TestUtils.setPrivateField(configuration, "cacheMaxBytes", savedMaxMemory);
         TestUtils.releaseAllLocks();
         TestUtils.standardTearDown();
     }
@@ -134,7 +134,7 @@ public class IndexIdCountsTest {
                 assertEquals(fullLoadCount(type), known(type), type.getSimpleName() + " after round " + round);
             }
         }
-        TestUtils.setPrivateField(configuration, "maxMemoryBytes", Globals.CACHE_DISABLED);
+        TestUtils.setPrivateField(configuration, "cacheMaxBytes", Globals.CACHE_DISABLED);
         mutate(random, true);
         for (final var type : TYPES) {
             final var known = known(type);

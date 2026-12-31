@@ -34,8 +34,8 @@ import org.ccg.mpp.ops.req.agg.step.LimitAggregationStep;
 import org.ccg.mpp.ops.req.agg.step.MapAggregationStep;
 import org.ccg.mpp.ops.req.agg.step.SkipAggregationStep;
 import org.ccg.mpp.ops.req.agg.step.SortAggregationStep;
-import org.ccg.mpp.ops.req.agg.step.map.MapOperationType;
 import org.ccg.mpp.ops.req.agg.step.map.MapOperator;
+import org.ccg.mpp.ops.req.agg.step.map.MapOperatorType;
 import org.ccg.mpp.ops.req.agg.step.map.RemoveFieldMapOperator;
 import org.ccg.mpp.test.TestGlobals;
 import org.ccg.mpp.test.TestUtils;
@@ -65,7 +65,7 @@ public class AggregationPipelineTest {
         var filterOp = new FieldOperator(FieldOperatorType.EQUALS, "field1", new JsonString("value1"));
         steps.add(new FilterAggregationStep(filterOp));
 
-        var mapOps = List.of(new MapOperator(MapOperationType.ADD_FIELD, "field2", null));
+        var mapOps = List.of(new MapOperator(MapOperatorType.ADD_FIELD, "field2", null));
         steps.add(new MapAggregationStep(mapOps));
 
         steps.add(new GroupByAggregationStep("newField2"));
@@ -88,7 +88,7 @@ public class AggregationPipelineTest {
                         new FieldOperator(FieldOperatorType.EQUALS, "field1", new JsonString("value1"))),
                 new MapAggregationStep(List.of(new RemoveFieldMapOperator("field", null))),
                 new GroupByAggregationStep("field"),
-                new JoinAggregationStep("joinCollection", "localField", "remoteField", "asField"),
+                new JoinAggregationStep("joinCollection", "localField", "remoteField", "resultField"),
                 new CountAggregationStep(), new DistinctAggregationStep("field"), new LimitAggregationStep(10),
                 new SkipAggregationStep(5), new SortAggregationStep("field", true));
         request.setPipeline(steps);
@@ -116,7 +116,7 @@ public class AggregationPipelineTest {
         GroupByAggregationStep groupByStep = new GroupByAggregationStep("invalidField");
         SortAggregationStep sortStep = new SortAggregationStep("invalidField", true);
         JoinAggregationStep joinStep = new JoinAggregationStep("joinCollection", "invalidLocalField",
-                "invalidRemoteField", "asField");
+                "invalidRemoteField", "resultField");
         request.setPipeline(List.of(groupByStep, sortStep, joinStep));
 
         List<JsonObject> result = AggregationOperationHelper.processAggregation(request);
@@ -200,7 +200,7 @@ public class AggregationPipelineTest {
 
     private static @NonNull AggregateRequest getAggregateRequest(JsonArray operands) {
         org.ccg.mpp.ops.req.agg.mid_operators.ArrayParamMidOperator sumOp = new org.ccg.mpp.ops.req.agg.mid_operators.ArrayParamMidOperator(
-                org.ccg.mpp.ops.req.agg.mid_operators.MidOperationType.SUM, operands);
+                org.ccg.mpp.ops.req.agg.mid_operators.MidOperatorType.SUM, operands);
         org.ccg.mpp.ops.req.agg.step.map.AddFieldMapOperator mapOp = new org.ccg.mpp.ops.req.agg.step.map.AddFieldMapOperator(
                 "total", null, sumOp);
 

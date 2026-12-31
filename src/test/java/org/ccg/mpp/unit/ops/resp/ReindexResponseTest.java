@@ -8,7 +8,7 @@ import java.util.Collections;
 import java.util.List;
 import org.ccg.mpp.data.PkIndexEntry;
 import org.ccg.mpp.ejson.EJson;
-import org.ccg.mpp.fs.PkRebuild;
+import org.ccg.mpp.fs.PkIndexRebuildPlan;
 import org.ccg.mpp.ioc.IocContainer;
 import org.ccg.mpp.ops.OperationStatus;
 import org.ccg.mpp.ops.OperationType;
@@ -60,8 +60,8 @@ public class ReindexResponseTest {
     @Test
     public void test_primary_key_response_carries_the_rebuild_counts_on_the_wire() {
         final var response = new PkReindexResponse("Rebuilt the primary-key index (3 entries)", List.of(),
-                new PkRebuild(Collections.nCopies(3, new PkIndexEntry("project", "coll", "id", 0, 1, 0, 0)), 1, true,
-                        List.of(), List.of()));
+                new PkIndexRebuildPlan(Collections.nCopies(3, new PkIndexEntry("project", "coll", "id", 0, 1, 0, 0)), 1,
+                        true, List.of(), List.of()));
 
         final var json = IocContainer.get(EJson.class).toJson(response);
 
@@ -73,7 +73,7 @@ public class ReindexResponseTest {
     @Test
     public void test_primary_key_response_setters_update_the_counts() {
         final var response = new PkReindexResponse("ok", List.of(),
-                new PkRebuild(List.of(), 0, true, List.of(), List.of()));
+                new PkIndexRebuildPlan(List.of(), 0, true, List.of(), List.of()));
         response.setPrimaryKeyEntryCount(5);
         response.setUnversionedEntryCount(2);
         assertEquals(5, response.getPrimaryKeyEntryCount());

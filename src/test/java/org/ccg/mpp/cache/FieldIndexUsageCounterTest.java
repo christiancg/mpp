@@ -20,8 +20,8 @@ public class FieldIndexUsageCounterTest {
         TestUtils.standardTearDown();
     }
 
-    private static CacheableResource resource(String indexKey) {
-        return new CacheableResource(AccessKind.FIELD_INDEX, "project", "coll", indexKey, 1024L);
+    private static CachedItem resource(String indexKey) {
+        return new CachedItem(AccessKind.FIELD_INDEX, "project", "coll", indexKey, 1024L);
     }
 
     @Test
@@ -32,7 +32,7 @@ public class FieldIndexUsageCounterTest {
         assertEquals(1L, tracker.accessCountFor(resource("score|Double")),
                 "the counter is keyed on the field name and the resource on field|Type, so every field index"
                         + " scored zero and LFU degenerated to arbitrary order");
-        assertTrue(tracker.lastAccessFor(resource("score|Double")) > 0L);
+        assertTrue(tracker.lastAccessAtFor(resource("score|Double")) > 0L);
     }
 
     @Test

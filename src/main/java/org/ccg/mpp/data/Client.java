@@ -131,14 +131,14 @@ public class Client {
         transactionParticipants.add(ownerAddress);
     }
 
-    public void recordTransactionWrite(String collectionId, String holder) {
-        transactionWriteHolders.computeIfAbsent(collectionId, _ -> ConcurrentHashMap.newKeySet()).add(holder);
+    public void recordTransactionWrite(String collIdentifier, String holder) {
+        transactionWriteHolders.computeIfAbsent(collIdentifier, _ -> ConcurrentHashMap.newKeySet()).add(holder);
     }
 
-    public Set<String> transactionWriteHolders(Collection<String> collectionIds) {
+    public Set<String> transactionWriteHolders(Collection<String> collIdentifiers) {
         final var holders = new HashSet<String>();
-        for (final var collectionId : collectionIds) {
-            holders.addAll(transactionWriteHolders.getOrDefault(collectionId, Set.of()));
+        for (final var collIdentifier : collIdentifiers) {
+            holders.addAll(transactionWriteHolders.getOrDefault(collIdentifier, Set.of()));
         }
         return holders;
     }

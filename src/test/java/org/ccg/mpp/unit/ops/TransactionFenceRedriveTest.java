@@ -40,7 +40,7 @@ public class TransactionFenceRedriveTest {
     private final ClientTracker clientTracker = IocContainer.get(ClientTracker.class);
     private final ResourceLocking locks = IocContainer.get(ResourceLocking.class);
     private final OperationProcessor processor = IocContainer.get(OperationProcessor.class);
-    private final String collId = Cache.getCollectionIdentifier(TestGlobals.PROJECT, TestGlobals.COLL);
+    private final String collIdentifier = Cache.getCollectionIdentifier(TestGlobals.PROJECT, TestGlobals.COLL);
     private UUID clientId;
 
     @BeforeEach
@@ -96,14 +96,14 @@ public class TransactionFenceRedriveTest {
     public void aFenceHeldAfterATransientIoErrorIsRedriven() throws Exception {
         writablePages(false);
         assertEquals("500-33", TransactionOperationHelper.commit(clientId).getErrorCode());
-        assertTrue(locks.isWriteLockedByCurrentThread(collId));
+        assertTrue(locks.isWriteLockedByCurrentThread(collIdentifier));
         assertFalse(TransactionOperationHelper.redriveFenced(clientId), "the disk is still full");
         writablePages(true);
 
         assertTrue(TransactionOperationHelper.redriveFenced(clientId));
 
         assertTrue(fencedDocumentExists());
-        assertFalse(locks.isWriteLockedByCurrentThread(collId), "the re-drive releases the fence");
+        assertFalse(locks.isWriteLockedByCurrentThread(collIdentifier), "the re-drive releases the fence");
         assertNull(clientTracker.getActiveTransaction(clientId));
         assertEquals(OperationStatus.OK, TransactionOperationHelper.commit(clientId).getStatus(),
                 "a re-sent COMMIT after the re-drive learns that it committed");
@@ -123,7 +123,7 @@ public class TransactionFenceRedriveTest {
 
         assertEquals("500-33", response.getErrorCode(), response.getMessage());
         assertNotNull(clientTracker.getActiveTransaction(clientId), "the slice stays fenced");
-        assertTrue(locks.isWriteLockedByCurrentThread(collId), "its locks are kept");
+        assertTrue(locks.isWriteLockedByCurrentThread(collIdentifier), "its locks are kept");
         assertTrue(TransactionOperationHelper.holdsRedrivableCommit(clientId));
     }
 }

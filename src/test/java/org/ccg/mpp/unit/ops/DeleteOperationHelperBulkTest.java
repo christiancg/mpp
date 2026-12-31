@@ -12,7 +12,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.IntConsumer;
 import org.ccg.mpp.bckg_ops.BackgroundTaskManager;
 import org.ccg.mpp.bckg_ops.PendingIndexWrites;
-import org.ccg.mpp.bckg_ops.events.EntityEvent;
+import org.ccg.mpp.bckg_ops.events.DocumentEvent;
 import org.ccg.mpp.bckg_ops.events.EventType;
 import org.ccg.mpp.cache.Cache;
 import org.ccg.mpp.concurrency.ResourceLocking;
@@ -92,9 +92,9 @@ public class DeleteOperationHelperBulkTest {
         return fs.readWholePkIndexFile(PROJECT, COLL).stream().map(PkIndexEntry::getValue).sorted().toList();
     }
 
-    private List<EntityEvent> queuedDeletes() throws Exception {
-        return TestUtils.queuedBackgroundEvents(taskManager).stream().filter(EntityEvent.class::isInstance)
-                .map(EntityEvent.class::cast).filter(event -> event.getType() == EventType.DELETED).toList();
+    private List<DocumentEvent> queuedDeletes() throws Exception {
+        return TestUtils.queuedBackgroundEvents(taskManager).stream().filter(DocumentEvent.class::isInstance)
+                .map(DocumentEvent.class::cast).filter(event -> event.getType() == EventType.DELETED).toList();
     }
 
     @Test
@@ -125,7 +125,7 @@ public class DeleteOperationHelperBulkTest {
         DeleteOperationHelper.executeBulkDelete(PROJECT, COLL, List.of("a", "c"), sink, false);
 
         final var events = queuedDeletes();
-        assertEquals(List.of("a", "c"), events.stream().map(EntityEvent::getId).toList());
+        assertEquals(List.of("a", "c"), events.stream().map(DocumentEvent::getId).toList());
         final var generation = events.getFirst().getPendingGeneration();
         assertTrue(events.stream().allMatch(event -> event.getPendingGeneration() == generation));
         assertEquals(rows.getFirst().getPage(), events.getFirst().getEntity().page());

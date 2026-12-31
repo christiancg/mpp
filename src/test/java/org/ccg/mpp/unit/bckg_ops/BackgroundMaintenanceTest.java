@@ -14,12 +14,12 @@ import org.ccg.mpp.bckg_ops.BackgroundLanes;
 import org.ccg.mpp.bckg_ops.BackgroundProcessorThread;
 import org.ccg.mpp.bckg_ops.BackgroundTaskManager;
 import org.ccg.mpp.bckg_ops.IdleSignal;
-import org.ccg.mpp.bckg_ops.events.EntityEvent;
+import org.ccg.mpp.bckg_ops.events.CollectionUsageCleanupEvent;
+import org.ccg.mpp.bckg_ops.events.CollectionUsageFlushEvent;
+import org.ccg.mpp.bckg_ops.events.DocumentEvent;
 import org.ccg.mpp.bckg_ops.events.Event;
 import org.ccg.mpp.bckg_ops.events.EventType;
 import org.ccg.mpp.bckg_ops.events.ScriptRunHistoryEvent;
-import org.ccg.mpp.bckg_ops.events.UsageProfileCleanupEvent;
-import org.ccg.mpp.bckg_ops.events.UsageProfileFlushEvent;
 import org.ccg.mpp.config.ConfigKey;
 import org.ccg.mpp.config.Configuration;
 import org.ccg.mpp.data.DbEntry;
@@ -54,7 +54,7 @@ public class BackgroundMaintenanceTest {
     @Test
     public void test_a_maintenance_event_rides_its_own_queue() throws Exception {
         final var lanes = new BackgroundLanes(2);
-        final var flush = new UsageProfileFlushEvent();
+        final var flush = new CollectionUsageFlushEvent();
 
         lanes.addMaintenance(flush);
 
@@ -73,9 +73,9 @@ public class BackgroundMaintenanceTest {
     @Test
     public void test_discarding_drops_maintenance_but_counts_only_regular_events() {
         final var lanes = new BackgroundLanes(2);
-        lanes.add(new EntityEvent(EventType.CREATED, "laneProject", "coll", new DbEntry()));
-        lanes.addMaintenance(new UsageProfileFlushEvent());
-        lanes.addMaintenance(new UsageProfileCleanupEvent());
+        lanes.add(new DocumentEvent(EventType.CREATED, "laneProject", "coll", new DbEntry()));
+        lanes.addMaintenance(new CollectionUsageFlushEvent());
+        lanes.addMaintenance(new CollectionUsageCleanupEvent());
 
         assertEquals(1, lanes.discardAll());
         assertEquals(0, lanes.maintenanceOpen());
@@ -88,7 +88,7 @@ public class BackgroundMaintenanceTest {
         for (var i = 0; i < 5; i++) {
             lanes.add(historyEvent("run" + i));
         }
-        lanes.add(new EntityEvent(EventType.CREATED, "laneProject", "coll", new DbEntry()));
+        lanes.add(new DocumentEvent(EventType.CREATED, "laneProject", "coll", new DbEntry()));
         assertEquals(5, lanes.historyQueued());
 
         invoke(lanes, "poll", new Class<?>[]{int.class}, 0);
@@ -142,12 +142,12 @@ public class BackgroundMaintenanceTest {
     public void test_maintenance_is_refused_while_draining_and_never_counts_as_pending() {
         final var manager = new BackgroundTaskManager();
 
-        assertTrue(manager.submitMaintenance(new UsageProfileFlushEvent()));
+        assertTrue(manager.submitMaintenance(new CollectionUsageFlushEvent()));
         assertEquals(0, manager.pending());
         assertEquals(1, manager.maintenancePending());
 
         assertFalse(manager.drain(200L), "a queued maintenance event with no worker is abandoned, not drained");
-        assertFalse(manager.submitMaintenance(new UsageProfileFlushEvent()));
+        assertFalse(manager.submitMaintenance(new CollectionUsageFlushEvent()));
         assertEquals(0, manager.maintenancePending());
     }
 
@@ -169,14 +169,14 @@ public class BackgroundMaintenanceTest {
         for (var i = 0; i < 10; i++) {
             manager.submitBackgroundTask(historyEvent("gate" + i));
         }
-        manager.submitMaintenance(new UsageProfileFlushEvent());
+        manager.submitMaintenance(new CollectionUsageFlushEvent());
 
         assertEquals(10, manager.queuedHistory());
         assertEquals(0, manager.gatedPending());
         assertTrue(manager.awaitCapacity(0L));
 
         for (var i = 0; i < 3; i++) {
-            manager.submitBackgroundTask(new EntityEvent(EventType.CREATED, "gateProject", "c" + i, new DbEntry()));
+            manager.submitBackgroundTask(new DocumentEvent(EventType.CREATED, "gateProject", "c" + i, new DbEntry()));
         }
 
         assertFalse(manager.awaitCapacity(0L));

@@ -22,7 +22,7 @@ final class FileErrors {
             case CASE_COLLISION -> ErrorCode.NAME_COLLIDES_ON_DISK;
             case VERSION_CONFLICT -> ErrorCode.FILE_VERSION_CONFLICT;
             case TOO_LARGE -> ErrorCode.FILE_TOO_LARGE;
-            case QUOTA_EXCEEDED -> ErrorCode.FILE_QUOTA_EXCEEDED;
+            case QUOTA_EXCEEDED -> ErrorCode.PROJECT_FILE_QUOTA_EXCEEDED;
             case INVALID_MOVE -> ErrorCode.INVALID_FILE_PATH;
         };
     }

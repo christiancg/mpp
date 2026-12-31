@@ -22,7 +22,7 @@ export function threadName(event: DebugStoppedEvent): string {
 
 export function stoppedBody(event: DebugStoppedEvent, threadId: number): StoppedEventBody {
     const exception =
-        event.reason === "exception" ? `${event.exceptionName ?? "Error"}: ${event.exceptionMessage ?? ""}` : undefined;
+        event.reason === "exception" ? `${event.errorName ?? "Error"}: ${event.errorMessage ?? ""}` : undefined;
     return {
         reason: STOP_REASONS[event.reason] ?? event.reason,
         threadId,

@@ -7,8 +7,8 @@ import java.util.List;
 import java.util.TreeMap;
 import org.ccg.mpp.bckg_ops.BackgroundTaskManager;
 import org.ccg.mpp.bckg_ops.PendingIndexWrites;
-import org.ccg.mpp.bckg_ops.events.EntityEvent;
-import org.ccg.mpp.bckg_ops.events.EntityRef;
+import org.ccg.mpp.bckg_ops.events.DocumentEvent;
+import org.ccg.mpp.bckg_ops.events.DocumentRef;
 import org.ccg.mpp.bckg_ops.events.EventType;
 import org.ccg.mpp.cache.Cache;
 import org.ccg.mpp.cache.WriterPkRows;
@@ -50,7 +50,7 @@ public final class DeleteOperationHelper {
                     ErrorCode.DOCUMENT_NOT_FOUND);
         }
         final var entryToBeDeleted = onPage(cache.getById(projectName, collName, idxEntry), idxEntry.getPage());
-        final var deletedRef = EntityRef.of(entryToBeDeleted,
+        final var deletedRef = DocumentRef.of(entryToBeDeleted,
                 PriorIndexedValues.of(PriorIndexedValues.fieldsOf(projectName, collName), entryToBeDeleted));
         final var pendingGeneration = pendingIndexWrites.mark(projectName, collName, entryToBeDeleted.get_id());
         pendingIndexWrites.writeWhilePending(projectName, collName, List.of(entryToBeDeleted.get_id()),
@@ -61,7 +61,7 @@ public final class DeleteOperationHelper {
         cache.updatePageSizeInMemory(projectName, collName, idxEntry.getPage(), -idxEntry.getLength(), -1);
         pkRows.remove(id);
         cache.evictEntry(projectName, collName, entryToBeDeleted.get_id());
-        taskManager.submitBackgroundTask(new EntityEvent(EventType.DELETED, projectName, collName, deletedRef,
+        taskManager.submitBackgroundTask(new DocumentEvent(EventType.DELETED, projectName, collName, deletedRef,
                 CollectionIncarnation.current(projectName, collName), pendingGeneration));
         sink.markDirty(projectName, collName);
         CollectionAccessHelper.recordCollectionAccess(projectName, collName);
@@ -104,8 +104,8 @@ public final class DeleteOperationHelper {
                 cache.pageOccupancy(projectName, collName));
         final var incarnation = CollectionIncarnation.current(projectName, collName);
         for (final var row : rows) {
-            taskManager.submitBackgroundTask(new EntityEvent(
-                    EventType.DELETED, projectName, collName, new EntityRef(row.getValue(), row.getPage(),
+            taskManager.submitBackgroundTask(new DocumentEvent(
+                    EventType.DELETED, projectName, collName, new DocumentRef(row.getValue(), row.getPage(),
                             row.getLength(), 0L, priors == null ? null : priors.get(row.getValue())),
                     incarnation, pendingGeneration));
         }

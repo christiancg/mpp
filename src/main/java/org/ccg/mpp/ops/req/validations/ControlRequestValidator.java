@@ -69,9 +69,9 @@ public final class ControlRequestValidator {
     }
 
     static ValidationResult validateResolveTriggerRun(ResolveTriggerRunRequest request) {
-        final var runId = request.getRunId();
-        if (runId == null || runId.isBlank()) {
-            return ValidationResult.fail("runId is required");
+        final var triggerRunId = request.getTriggerRunId();
+        if (triggerRunId == null || triggerRunId.isBlank()) {
+            return ValidationResult.fail("triggerRunId is required");
         }
         if (!ResolveTriggerRunRequest.DECISION_REPLAY.equals(request.getDecision())
                 && !ResolveTriggerRunRequest.DECISION_DISCARD.equals(request.getDecision())) {

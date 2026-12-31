@@ -13,13 +13,13 @@ public class UsageCounter {
     private final AtomicBoolean unflushed = new AtomicBoolean();
 
     public UsageCounter(AccessKind kind, String projectName, String collName, String indexKey, long initialAccessCount,
-            long initialLastAccessMillis) {
+            long initialLastAccessAt) {
         this.kind = kind;
         this.projectName = projectName;
         this.collName = collName;
         this.indexKey = indexKey == null ? "" : indexKey;
         this.accessCount = new AtomicLong(initialAccessCount);
-        this.lastAccessAt = new AtomicLong(initialLastAccessMillis);
+        this.lastAccessAt = new AtomicLong(initialLastAccessAt);
     }
 
     public void increment(long timestampMillis) {

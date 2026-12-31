@@ -231,7 +231,7 @@ final class MidOperatorValues {
                             ? booleanFromString(primitive.asJsonString().getValue())
                             : JsonNull.INSTANCE;
                 }
-                case JSON_CUSTOM -> {
+                case CUSTOM -> {
                     final var customTypeName = midOperator.getCustomTypeName();
                     if (primitive instanceof JsonCustom<?> existing
                             && existing.getCustomTypeName().equals(customTypeName)) {

@@ -5,7 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 
 import org.ccg.mpp.ejson.elements.JsonArray;
 import org.ccg.mpp.ops.req.agg.mid_operators.ArrayParamMidOperator;
-import org.ccg.mpp.ops.req.agg.mid_operators.MidOperationType;
+import org.ccg.mpp.ops.req.agg.mid_operators.MidOperatorType;
 import org.junit.jupiter.api.Test;
 
 public class ArrayParamMidOperatorTest {
@@ -14,18 +14,18 @@ public class ArrayParamMidOperatorTest {
         JsonArray operands = new JsonArray();
         operands.add("test");
 
-        ArrayParamMidOperator operator = new ArrayParamMidOperator(MidOperationType.SIZE, operands);
+        ArrayParamMidOperator operator = new ArrayParamMidOperator(MidOperatorType.SIZE, operands);
 
-        assertEquals(MidOperationType.SIZE, operator.getType());
+        assertEquals(MidOperatorType.SIZE, operator.getType());
         assertEquals(operands, operator.getOperands());
         assertEquals(1, operator.getOperands().size());
     }
 
     @Test
     public void test_create_with_null_operands() {
-        ArrayParamMidOperator operator = new ArrayParamMidOperator(MidOperationType.AVG, null);
+        ArrayParamMidOperator operator = new ArrayParamMidOperator(MidOperatorType.AVG, null);
 
-        assertEquals(MidOperationType.AVG, operator.getType());
+        assertEquals(MidOperatorType.AVG, operator.getType());
         assertNull(operator.getOperands());
     }
 
@@ -33,9 +33,9 @@ public class ArrayParamMidOperatorTest {
     public void test_getters_and_setters_with_non_null_operands() {
         JsonArray jsonArray = new JsonArray();
         jsonArray.add("test");
-        ArrayParamMidOperator operator = new ArrayParamMidOperator(MidOperationType.CONCAT, jsonArray);
+        ArrayParamMidOperator operator = new ArrayParamMidOperator(MidOperatorType.CONCAT, jsonArray);
 
-        assertEquals(MidOperationType.CONCAT, operator.getType());
+        assertEquals(MidOperatorType.CONCAT, operator.getType());
         assertEquals(jsonArray, operator.getOperands());
 
         JsonArray newJsonArray = new JsonArray();

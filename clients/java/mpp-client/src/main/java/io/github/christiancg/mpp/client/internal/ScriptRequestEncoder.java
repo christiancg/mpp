@@ -22,7 +22,6 @@ public final class ScriptRequestEncoder {
     private static final String NAME = "name";
     private static final String ARGS = "args";
     private static final String USERNAME = "username";
-    private static final String RUN_ID = "runId";
     private static final String DECISION = "decision";
     private static final String ENABLED = "enabled";
     private static final String IF_VERSION = "ifVersion";
@@ -192,7 +191,7 @@ public final class ScriptRequestEncoder {
     }
 
     public ObjectNode cancelScriptRun(String runId) {
-        return RequestEncoder.of(Operation.CANCEL_SCRIPT_RUN).put(RUN_ID, runId);
+        return RequestEncoder.of(Operation.CANCEL_SCRIPT_RUN).put("runId", runId);
     }
 
     public ObjectNode listTriggerRuns() {
@@ -203,8 +202,9 @@ public final class ScriptRequestEncoder {
         return listTriggerRuns().put("status", status.name());
     }
 
-    public ObjectNode resolveTriggerRun(String runId, TriggerRunDecision decision) {
-        return RequestEncoder.of(Operation.RESOLVE_TRIGGER_RUN).put(RUN_ID, runId).put(DECISION, decision.wireName());
+    public ObjectNode resolveTriggerRun(String triggerRunId, TriggerRunDecision decision) {
+        return RequestEncoder.of(Operation.RESOLVE_TRIGGER_RUN).put("triggerRunId", triggerRunId).put(DECISION,
+                decision.wireName());
     }
 
     public ObjectNode listTransactions() {
@@ -252,10 +252,10 @@ public final class ScriptRequestEncoder {
     private static ObjectNode permissions(ObjectNode request, Permissions permissions) {
         request.put("admin", permissions.admin());
         final var global = request.putArray("globalPermissions");
-        permissions.global().forEach(permission -> global.add(permission.name()));
-        names(request.putObject("projectPermissions"), permissions.projects());
-        names(request.putObject("collectionPermissions"), permissions.collections());
-        names(request.putObject("scriptPermissions"), permissions.scripts());
+        permissions.globalPermissions().forEach(permission -> global.add(permission.name()));
+        names(request.putObject("projectPermissions"), permissions.projectPermissions());
+        names(request.putObject("collectionPermissions"), permissions.collectionPermissions());
+        names(request.putObject("scriptPermissions"), permissions.scriptPermissions());
         return request;
     }
 
@@ -273,7 +273,8 @@ public final class ScriptRequestEncoder {
     }
 
     private static ObjectNode match(MiddlewareMatch match) {
-        final var node = criteria(match.include());
+        final var node = criteria(
+                new MiddlewareCriteria(match.methods(), match.pathPrefix(), match.entrypoints(), match.targets()));
         if (!match.exclude().isEmpty()) {
             final var exclude = node.putArray("exclude");
             match.exclude().forEach(rule -> exclude.add(criteria(rule)));

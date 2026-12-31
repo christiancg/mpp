@@ -87,7 +87,7 @@ public class LandedSyncTest {
         rf.fx.journal.end(rf.fx.journal.begin(PROJECT, COLL, List.of(new WriteIntent.Vacuum(0))));
         recorder.failingTheSecondFolderSync();
 
-        final var vacuumed = rf.vacuum.vacuum(PROJECT, COLL, 0, PageRows.of(rf.fx.store, null, PROJECT, COLL, 0));
+        final var vacuumed = rf.vacuum.vacuum(PROJECT, COLL, 0, PagePkRows.of(rf.fx.store, null, PROJECT, COLL, 0));
 
         assertEquals(List.of(vacuumed), rf.vacuumed);
         assertTrue(rf.fx.everyRowReadsItsOwnRecord());

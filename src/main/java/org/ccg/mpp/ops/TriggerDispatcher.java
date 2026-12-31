@@ -7,6 +7,7 @@ import java.io.UncheckedIOException;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicLong;
 import org.ccg.mpp.bckg_ops.TriggerExecutor;
 import org.ccg.mpp.bckg_ops.events.TriggerEvent;
 import org.ccg.mpp.cache.Cache;
@@ -49,7 +50,7 @@ public final class TriggerDispatcher {
 
     public static void dispatch(TriggerEvent event) {
         if (event.getDepth() < 0 || event.getDepth() >= configuration.getTriggerMaxDepth()) {
-            consumeQuietly(event.getRunId(), event.getTriggerName());
+            consumeQuietly(event.getTriggerRunId(), event.getTriggerName());
             triggerExecutor.countFailure();
             final var reason = "cascade depth " + event.getDepth() + " reached triggerMaxDepth";
             logger.warning("Trigger '" + event.getTriggerName() + "' not run: " + reason);
@@ -64,7 +65,7 @@ public final class TriggerDispatcher {
             return;
         }
         if (trigger == null || !trigger.isEnabled() || trigger.isBefore()) {
-            consumeQuietly(event.getRunId(), event.getTriggerName());
+            consumeQuietly(event.getTriggerRunId(), event.getTriggerName());
             return;
         }
         final ProcedureDefinition procedure;
@@ -75,7 +76,7 @@ public final class TriggerDispatcher {
             return;
         }
         if (procedure == null || !procedure.isEnabled()) {
-            consumeQuietly(event.getRunId(), event.getTriggerName());
+            consumeQuietly(event.getTriggerRunId(), event.getTriggerName());
             return;
         }
         runAsDefiner(event, trigger, procedure);
@@ -87,11 +88,11 @@ public final class TriggerDispatcher {
         if (refusal != null && !DefinerAuthority.decidesDefinitions()) {
             deferUntilRetryWindowCloses(event,
                     "its definer is refused here and the disable is decided by the admin coordinator",
-                    "DefinerRefused: " + refusal);
+                    "DefinerRefusedError: " + refusal);
             return;
         }
         if (refusal != null) {
-            consumeQuietly(event.getRunId(), event.getTriggerName());
+            consumeQuietly(event.getTriggerRunId(), event.getTriggerName());
             triggerExecutor.countFailure();
             logger.warning("Trigger '" + event.getTriggerName() + "' not run: " + refusal);
             recordSkip(event, refusal);
@@ -110,7 +111,7 @@ public final class TriggerDispatcher {
 
     private static void deferForAdmission(TriggerEvent event, String scope) {
         deferUntilRetryWindowCloses(event, "reached the " + scope + " script concurrency limit",
-                "TooManyRunningScripts: the " + scope + " script concurrency limit was reached until the"
+                "TooManyRunningScriptsError: the " + scope + " script concurrency limit was reached until the"
                         + " retry window closed");
     }
 
@@ -126,12 +127,13 @@ public final class TriggerDispatcher {
             return;
         }
         triggerExecutor.countFailure();
-        if (event.getRunId() != null) {
-            TriggerRunLog.markAttempt(event.getRunId(), TriggerRunStatus.DEAD_LETTERED, event.getAttempt(), error, 0L);
+        if (event.getTriggerRunId() != null) {
+            TriggerRunLog.markAttempt(event.getTriggerRunId(), TriggerRunStatus.DEAD_LETTERED, event.getAttempt(),
+                    error, 0L);
             triggerExecutor.countDeadLetter();
         }
-        logger.warning(
-                "Trigger '" + event.getTriggerName() + "' was dead-lettered: " + error + "; runId=" + event.getRunId());
+        logger.warning("Trigger '" + event.getTriggerName() + "' was dead-lettered: " + error + "; triggerRunId="
+                + event.getTriggerRunId());
         recordSkip(event, error);
     }
 
@@ -145,9 +147,9 @@ public final class TriggerDispatcher {
             return;
         }
         if (current == null) {
-            consumeQuietly(event.getRunId(), event.getTriggerName());
-            logger.info("Trigger '" + event.getTriggerName() + "' skipped: its document(s) no longer exist; runId="
-                    + event.getRunId());
+            consumeQuietly(event.getTriggerRunId(), event.getTriggerName());
+            logger.info("Trigger '" + event.getTriggerName()
+                    + "' skipped: its document(s) no longer exist; triggerRunId=" + event.getTriggerRunId());
             recordSkip(event, "its document(s) no longer exist");
             return;
         }
@@ -163,25 +165,30 @@ public final class TriggerDispatcher {
                 definer, null);
         scriptRun.reportsLocksFrom(project::holdsTransactionLocks);
         final var start = System.currentTimeMillis();
-        final var runId = event.getRunId();
-        final var committed = new java.util.concurrent.atomic.AtomicBoolean(runId == null);
+        final var triggerRunId = event.getTriggerRunId();
+        final var committed = new java.util.concurrent.atomic.AtomicBoolean(triggerRunId == null);
+        final var scriptOperations = new AtomicLong();
         final ScriptResult result;
         try {
             final var host = ProjectHostBindings
                     .of(argsFor(event, definer), project, project.files(),
                             DebugTargets.teeConsole(scriptRun, logger::info), limits(trigger), scriptRun::isCancelled)
                     .debugging(DebugTargets.forProcedure(scriptRun, trigger.getProcedureName(), source));
-            result = runId == null
+            final var raw = triggerRunId == null
                     ? simpleJs.run(compiled, host)
-                    : simpleJs.run(compiled, host,
-                            body -> runInTransaction(project, runId, trigger.getName(), body, committed));
+                    : simpleJs.run(compiled, host, body -> runInTransaction(project, triggerRunId, trigger.getName(),
+                            () -> countOperations(project, body, scriptOperations), committed));
+            result = raw.withMetrics(raw.getMetrics().withHostCounters(
+                    triggerRunId == null ? project.operationCount() : scriptOperations.get(),
+                    System.currentTimeMillis() - start));
             scriptRun.noteFailure(result.isError());
         } finally {
             runRegistry.unregister(scriptRun.runId());
         }
-        final var line = "TRIGGER name=" + trigger.getName() + " project=" + event.getProjectName() + " collection="
-                + event.getCollName() + " event=" + event.getType() + " definer=" + definer + " actingUser="
-                + event.getActingUser() + " runId=" + scriptRun.runId() + " durationMs="
+        final var line = "TRIGGER name=" + trigger.getName() + " project=" + event.getProjectName() + " procedure="
+                + trigger.getProcedureName() + " collection=" + event.getCollName() + " event=" + event.getType()
+                + " definer=" + definer + " actingUser=" + event.getActingUser() + " runId=" + scriptRun.runId()
+                + (triggerRunId == null ? "" : " triggerRunId=" + triggerRunId) + " durationMs="
                 + (System.currentTimeMillis() - start);
         final var effectsAreDurable = committed.get();
         if (!effectsAreDurable && project.lastCommitWasFenced()) {
@@ -217,12 +224,13 @@ public final class TriggerDispatcher {
     private static void deadLetterFencedCommit(TriggerEvent event, TriggerDefinition trigger, String definer,
             String runId, long start, ScriptResult result) {
         final var error = COMMIT_FENCED + ": the trigger's effects were half applied and the collections are fenced";
-        if (event.getRunId() != null) {
-            TriggerRunLog.markAttempt(event.getRunId(), TriggerRunStatus.DEAD_LETTERED, event.getAttempt(), error, 0L);
+        if (event.getTriggerRunId() != null) {
+            TriggerRunLog.markAttempt(event.getTriggerRunId(), TriggerRunStatus.DEAD_LETTERED, event.getAttempt(),
+                    error, 0L);
         }
         triggerExecutor.countDeadLetter();
-        logger.error("Trigger '" + trigger.getName() + "' was dead-lettered after a half-applied commit; runId="
-                + event.getRunId() + " - recovery finishes the slice, so do not re-run it", null);
+        logger.error("Trigger '" + trigger.getName() + "' was dead-lettered after a half-applied commit; triggerRunId="
+                + event.getTriggerRunId() + " - recovery finishes the slice, so do not re-run it", null);
         recordRun(event, trigger, definer, runId, start, ScriptRunRecord.OUTCOME_DEAD_LETTERED, COMMIT_FENCED, error,
                 null, result);
     }
@@ -233,18 +241,18 @@ public final class TriggerDispatcher {
         final var attempt = event.getAttempt();
         final var maxAttempts = Math.max(1, configuration.getTriggerMaxAttempts());
         final var error = errorName + ": " + errorMessage;
-        if (retryable && event.getRunId() != null && clusterUnavailable && withinClusterRetryWindow(event)) {
+        if (retryable && event.getTriggerRunId() != null && clusterUnavailable && withinClusterRetryWindow(event)) {
             final var delay = backoffFor(attempt);
-            TriggerRunLog.markAttempt(event.getRunId(), TriggerRunStatus.PENDING, attempt, error,
+            TriggerRunLog.markAttempt(event.getTriggerRunId(), TriggerRunStatus.PENDING, attempt, error,
                     System.currentTimeMillis() + delay);
             triggerExecutor.submitAfter(event.retry(attempt), delay);
             logger.info("Trigger '" + trigger.getName() + "' is waiting for the cluster; retrying in " + delay
                     + "ms without consuming an attempt");
             return;
         }
-        if (retryable && event.getRunId() != null && attempt < maxAttempts) {
+        if (retryable && event.getTriggerRunId() != null && attempt < maxAttempts) {
             final var delay = backoffFor(attempt);
-            TriggerRunLog.markAttempt(event.getRunId(), TriggerRunStatus.PENDING, attempt, error,
+            TriggerRunLog.markAttempt(event.getTriggerRunId(), TriggerRunStatus.PENDING, attempt, error,
                     System.currentTimeMillis() + delay);
             triggerExecutor.submitAfter(event.retry(attempt + 1), delay);
             logger.info("Trigger '" + trigger.getName() + "' attempt " + attempt + " of " + maxAttempts
@@ -253,19 +261,19 @@ public final class TriggerDispatcher {
                     stack, result);
             return;
         }
-        if (retryable && event.getRunId() != null) {
-            TriggerRunLog.markAttempt(event.getRunId(), TriggerRunStatus.DEAD_LETTERED, attempt, error, 0L);
+        if (retryable && event.getTriggerRunId() != null) {
+            TriggerRunLog.markAttempt(event.getTriggerRunId(), TriggerRunStatus.DEAD_LETTERED, attempt, error, 0L);
             triggerExecutor.countDeadLetter();
             logger.warning("Trigger '" + trigger.getName() + "' failed " + attempt
-                    + " attempt(s) and was dead-lettered; runId=" + event.getRunId()
+                    + " attempt(s) and was dead-lettered; triggerRunId=" + event.getTriggerRunId()
                     + " - resolve it with RESOLVE_TRIGGER_RUN");
             recordRun(event, trigger, definer, runId, start, ScriptRunRecord.OUTCOME_DEAD_LETTERED, errorName,
                     errorMessage, stack, result);
             return;
         }
-        consumeQuietly(event.getRunId(), trigger.getName());
-        recordRun(event, trigger, definer, runId, start, ScriptRunRecord.OUTCOME_ERROR, errorName, errorMessage, stack,
-                result);
+        consumeQuietly(event.getTriggerRunId(), trigger.getName());
+        recordRun(event, trigger, definer, runId, start, ScriptRunRecord.outcomeOf(errorName), errorName, errorMessage,
+                stack, result);
     }
 
     public static long backoffFor(int attempt) {
@@ -311,7 +319,16 @@ public final class TriggerDispatcher {
                 ScriptRunRecord.OUTCOME_SKIPPED, null, reason, null, null, null, false));
     }
 
-    private static void runInTransaction(EnforcingProjectAccess project, String runId, String triggerName,
+    private static void countOperations(EnforcingProjectAccess project, Runnable body, AtomicLong scriptOperations) {
+        final var before = project.operationCount();
+        try {
+            body.run();
+        } finally {
+            scriptOperations.set(project.operationCount() - before);
+        }
+    }
+
+    private static void runInTransaction(EnforcingProjectAccess project, String triggerRunId, String triggerName,
             Runnable body, java.util.concurrent.atomic.AtomicBoolean committed) {
         project.beginTransaction();
         try {
@@ -323,9 +340,9 @@ public final class TriggerDispatcher {
         try {
             if (project.transactionBufferedNoWrites()) {
                 project.rollbackTransaction();
-                consumeOrThrow(runId);
+                consumeOrThrow(triggerRunId);
             } else {
-                project.bufferTriggerRunConsume(runId);
+                project.bufferTriggerRunConsume(triggerRunId);
                 project.commitTransaction();
             }
             committed.set(true);
@@ -360,12 +377,12 @@ public final class TriggerDispatcher {
         }
     }
 
-    public static void consumeQuietly(String runId, String triggerName) {
-        if (runId == null) {
+    public static void consumeQuietly(String triggerRunId, String triggerName) {
+        if (triggerRunId == null) {
             return;
         }
         try {
-            AdminOperationHelper.deleteTriggerRuns(TriggerRunLog.recordIdsFor(runId));
+            AdminOperationHelper.deleteTriggerRuns(TriggerRunLog.recordIdsFor(triggerRunId));
         } catch (Exception e) {
             logger.warning("Failed to consume the pending run of trigger '" + triggerName + "': " + e.getMessage());
         }
@@ -400,18 +417,18 @@ public final class TriggerDispatcher {
     }
 
     private static void retryUnreadableDefinition(TriggerEvent event, String what, String cause) {
-        retryUnreadable(event, what, "MetadataReadException: " + cause, cause);
+        retryUnreadable(event, what, "DefinitionUnreadableError: " + cause, cause);
     }
 
     private static void retryUnreadableDocuments(TriggerEvent event, String cause) {
-        retryUnreadable(event, "the current document(s)", "IOException: " + cause, cause);
+        retryUnreadable(event, "the current document(s)", "DocumentUnreadableError: " + cause, cause);
     }
 
     private static void retryUnreadable(TriggerEvent event, String what, String error, String cause) {
         final var attempt = event.getAttempt();
         final var maxAttempts = Math.max(1, configuration.getTriggerMaxAttempts());
         triggerExecutor.countFailure();
-        if (event.getRunId() == null) {
+        if (event.getTriggerRunId() == null) {
             logger.warning(
                     "Could not read " + what + " for " + event.getProjectName() + Globals.COLL_IDENTIFIER_SEPARATOR
                             + event.getCollName() + "; the run is not logged and cannot be replayed: " + cause);
@@ -419,7 +436,7 @@ public final class TriggerDispatcher {
         }
         if (attempt < maxAttempts) {
             final var delay = backoffFor(attempt);
-            TriggerRunLog.markAttempt(event.getRunId(), TriggerRunStatus.PENDING, attempt, error,
+            TriggerRunLog.markAttempt(event.getTriggerRunId(), TriggerRunStatus.PENDING, attempt, error,
                     System.currentTimeMillis() + delay);
             triggerExecutor.submitAfter(event.retry(attempt + 1), delay);
             logger.warning("Could not read " + what + " for " + event.getProjectName()
@@ -427,11 +444,11 @@ public final class TriggerDispatcher {
                     + "; the run stays pending and is retried in " + delay + "ms: " + cause);
             return;
         }
-        TriggerRunLog.markAttempt(event.getRunId(), TriggerRunStatus.DEAD_LETTERED, attempt, error, 0L);
+        TriggerRunLog.markAttempt(event.getTriggerRunId(), TriggerRunStatus.DEAD_LETTERED, attempt, error, 0L);
         triggerExecutor.countDeadLetter();
         logger.error("Could not read " + what + " for " + event.getProjectName() + Globals.COLL_IDENTIFIER_SEPARATOR
-                + event.getCollName() + " after " + attempt + " attempt(s); the run was dead-lettered, runId="
-                + event.getRunId() + " - resolve it with RESOLVE_TRIGGER_RUN", null);
+                + event.getCollName() + " after " + attempt + " attempt(s); the run was dead-lettered, triggerRunId="
+                + event.getTriggerRunId() + " - resolve it with RESOLVE_TRIGGER_RUN", null);
     }
 
     private static TriggerDefinition findTrigger(TriggerEvent event) {

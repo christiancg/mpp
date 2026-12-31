@@ -24,7 +24,7 @@ export async function startCluster(): Promise<ServerProcess[]> {
         deadTimeoutMs: "4000",
         deadProbeIntervalMs: "1000",
         scriptRoutingEnabled: index === 2 ? "false" : "true",
-        maxMemory: "96mb",
+        cacheMaxBytes: "96mb",
     });
     const nodes: ServerProcess[] = [];
     for (const index of [0, 1, 2]) {

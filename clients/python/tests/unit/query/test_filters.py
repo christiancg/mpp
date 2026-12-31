@@ -97,8 +97,8 @@ def test_geo_and_vector_filters_validate_their_arguments() -> None:
 def test_mid_and_map_operations_validate() -> None:
     with pytest.raises(ValueError, match="at least one operand"):
         MidOps.sum()
-    with pytest.raises(TypeError, match="JSON_CUSTOM"):
-        MidOps.cast("raw", CastType.JSON_CUSTOM)
+    with pytest.raises(TypeError, match="CUSTOM"):
+        MidOps.cast("raw", CastType.CUSTOM)
     with pytest.raises(TypeError):
         MidOps.cast("raw", cast(Any, "geo"))
     geo = MidOps.cast("raw", CustomType.GEO)

@@ -9,7 +9,7 @@
     {"name":"aggregate.group_by","request":{"type":"AGGREGATE","project":"shop","collection":"orders","pipeline":[{"type":"GROUP_BY","field":"status"}]}},
     {"name":"aggregate.distinct_field","request":{"type":"AGGREGATE","project":"shop","collection":"orders","pipeline":[{"type":"DISTINCT","field":"status"}]}},
     {"name":"aggregate.distinct_documents","request":{"type":"AGGREGATE","project":"shop","collection":"orders","pipeline":[{"type":"DISTINCT"}]}},
-    {"name":"aggregate.join","request":{"type":"AGGREGATE","project":"shop","collection":"orders","pipeline":[{"type":"JOIN","joinCollection":"customers","localField":"customerId","remoteField":"_id","asField":"customer"}]}},
+    {"name":"aggregate.join","request":{"type":"AGGREGATE","project":"shop","collection":"orders","pipeline":[{"type":"JOIN","joinCollection":"customers","localField":"customerId","remoteField":"_id","resultField":"customer"}]}},
     {"name":"aggregate.reduce","request":{"type":"AGGREGATE","project":"shop","collection":"orders","pipeline":[{"type":"REDUCE","script":"export default (acc, doc) => acc + doc.total;","initialValue":0,"resultField":"sum"}]}},
     {"name":"aggregate.reduce_defaults","request":{"type":"AGGREGATE","project":"shop","collection":"orders","pipeline":[{"type":"REDUCE","script":"export default (acc, doc) => acc;"}]}},
     {"name":"aggregate.dirty_read","request":{"type":"AGGREGATE","project":"shop","collection":"orders","pipeline":[{"type":"FILTER","operator":{"fieldOperatorType":"EQUALS","field":"status","value":"active"}}],"dirtyRead":true}},

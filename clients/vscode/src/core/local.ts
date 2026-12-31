@@ -1,5 +1,5 @@
 import { chmod, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { ItemKind, itemOf, MIRRORED_FOLDERS } from "./layout.js";
 import { sha256 } from "./state.js";
 
@@ -24,6 +24,21 @@ async function walk(root: string, relative: string, found: string[]): Promise<vo
             found.push(path);
         }
     }
+}
+
+async function subfoldersOf(folder: string): Promise<string[]> {
+    const entries = await entriesOf(folder).catch(() => []);
+    return entries.filter((entry) => entry.isDirectory).map((entry) => join(folder, entry.name));
+}
+
+export async function directoriesIn(root: string): Promise<string[]> {
+    const found = [root];
+    const pending = (await subfoldersOf(root)).filter((folder) => !/^(\..*|node_modules)$/.test(basename(folder)));
+    for (let folder = pending.pop(); folder !== undefined; folder = pending.pop()) {
+        found.push(folder);
+        pending.push(...(await subfoldersOf(folder)));
+    }
+    return found.sort();
 }
 
 export async function localPaths(root: string): Promise<string[]> {

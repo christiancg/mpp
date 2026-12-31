@@ -18,7 +18,7 @@ import org.ccg.mpp.cache.AccessKind;
 import org.ccg.mpp.cache.Cache;
 import org.ccg.mpp.cache.CacheResidents;
 import org.ccg.mpp.cache.CacheSizeEstimator;
-import org.ccg.mpp.cache.CacheableResource;
+import org.ccg.mpp.cache.CachedItem;
 import org.ccg.mpp.cache.Measure;
 import org.ccg.mpp.cache.MemoryManagement;
 import org.ccg.mpp.cache.UserCache;
@@ -67,7 +67,7 @@ public class UserCacheFootprintTest {
 
     private static long trackedCollectionBytes(UserCache cache) {
         var total = 0L;
-        for (final var resource : cache.listCacheableResources()) {
+        for (final var resource : cache.listCachedItems()) {
             if (resource.kind() == AccessKind.COLLECTION && PROJECT.equals(resource.projectName())) {
                 total += resource.estimatedSizeBytes();
             }
@@ -204,8 +204,8 @@ public class UserCacheFootprintTest {
     }
 
     private static long fieldIndexBytes(UserCache cache) {
-        return cache.listCacheableResources().stream().filter(resource -> resource.kind() == AccessKind.FIELD_INDEX)
-                .mapToLong(CacheableResource::estimatedSizeBytes).sum();
+        return cache.listCachedItems().stream().filter(resource -> resource.kind() == AccessKind.FIELD_INDEX)
+                .mapToLong(CachedItem::estimatedSizeBytes).sum();
     }
 
     @Test
@@ -268,14 +268,14 @@ public class UserCacheFootprintTest {
 
     private static long withBudget(long budget, TestBody body) throws Exception {
         final var configuration = Configuration.getInstance();
-        final var original = configuration.getMaxMemoryBytes();
-        TestUtils.setPrivateField(configuration, "maxMemoryBytes", budget);
+        final var original = configuration.getCacheMaxBytes();
+        TestUtils.setPrivateField(configuration, "cacheMaxBytes", budget);
         try {
             FIELD_INDEX_ITERATIONS.set(0);
             body.run();
             return FIELD_INDEX_ITERATIONS.get();
         } finally {
-            TestUtils.setPrivateField(configuration, "maxMemoryBytes", original);
+            TestUtils.setPrivateField(configuration, "cacheMaxBytes", original);
         }
     }
 
@@ -306,18 +306,17 @@ public class UserCacheFootprintTest {
                     "the write path's headroom check uses remembered sizes");
             assertTrue(withBudget(rememberedBytesOf(userCache) * 2, memoryManagement::runEvictionSweep) > 0,
                     "the 5 s sweep measures an index it has no measure of once the cache is half of its budget");
-            assertEquals(0, withFiniteBudget(() -> userCache.listCacheableResources(Measure.FULL)),
+            assertEquals(0, withFiniteBudget(() -> userCache.listCachedItems(Measure.FULL)),
                     "nothing changed since the sweep measured it");
-            assertTrue(withFiniteBudget(() -> userCache.listCacheableResources(Measure.FULL_FORCED)) > 0);
-            assertEquals(0, withFiniteBudget(() -> userCache.listCacheableResources(Measure.REMEMBERED)));
+            assertTrue(withFiniteBudget(() -> userCache.listCachedItems(Measure.FULL_FORCED)) > 0);
+            assertEquals(0, withFiniteBudget(() -> userCache.listCachedItems(Measure.REMEMBERED)));
         } finally {
             userCache.evictCollection(PROJECT, COLL);
         }
     }
 
     private static long rememberedBytesOf(UserCache cache) {
-        return cache.listCacheableResources(Measure.REMEMBERED).stream()
-                .mapToLong(CacheableResource::estimatedSizeBytes).sum();
+        return cache.listCachedItems(Measure.REMEMBERED).stream().mapToLong(CachedItem::estimatedSizeBytes).sum();
     }
 
     @Test
@@ -340,7 +339,7 @@ public class UserCacheFootprintTest {
         cache.onOverBudget(signals::incrementAndGet);
         final var published = publishFieldIndex(cache);
         final var indexKey = Cache.getIndexIdentifier(FIELD, String.class);
-        cache.listCacheableResources(Measure.FULL);
+        cache.listCachedItems(Measure.FULL);
         final var remembered = rememberedBytesOf(cache);
 
         withBudget(remembered, () -> cache.rememberFieldIndexBatch(PROJECT, COLL, indexKey, published.size(), 0L, 0));
@@ -429,11 +428,11 @@ public class UserCacheFootprintTest {
     }
 
     private static long rememberedStatusBytes(UserCache cache, Measure measure) {
-        return cache.listCacheableResources(measure).stream()
+        return cache.listCachedItems(measure).stream()
                 .filter(resource -> resource.kind() == AccessKind.FIELD_INDEX
                         && TestGlobals.PROJECT.equals(resource.projectName())
                         && Cache.getIndexIdentifier(FIELD, String.class).equals(resource.indexKey()))
-                .mapToLong(CacheableResource::estimatedSizeBytes).sum();
+                .mapToLong(CachedItem::estimatedSizeBytes).sum();
     }
 
     @Test

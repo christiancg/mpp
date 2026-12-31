@@ -114,8 +114,8 @@ async function aDeveloperWhoIsNotAnAdmin(): Promise<void> {
         .admin()
         .users()
         .create(DEV, DEV_PASSWORD, {
-            projects: { [world.project]: "READ_WRITE" },
-            scripts: { [world.project]: "MANAGE" },
+            projectPermissions: { [world.project]: "READ_WRITE" },
+            scriptPermissions: { [world.project]: "MANAGE" },
         });
     const developer = await connect(world.server.port, DEV, DEV_PASSWORD);
     try {

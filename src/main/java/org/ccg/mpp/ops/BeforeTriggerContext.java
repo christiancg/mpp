@@ -270,8 +270,8 @@ public final class BeforeTriggerContext implements AutoCloseable {
     private void recordRefusal(TriggerDefinition trigger, String outcome, String errorName, String reason) {
         ScriptRunHistory.record(new ScriptRunRecord(scriptRun == null ? null : scriptRun.runId(),
                 ScriptRunKind.BEFORE_TRIGGER, projectName, trigger.getName(), trigger.getProcedureName(), collName,
-                event.name(), trigger.getDefiner(), actingUser, System.currentTimeMillis(), 0L, 1, outcome, errorName,
-                reason, lastStack, null, null, false));
+                event.name(), actingUser, actingUser, System.currentTimeMillis(), 0L, 1, outcome, errorName, reason,
+                lastStack, null, null, false));
     }
 
     private BeforeTriggerOutcome failure(OperationType type, TriggerDefinition trigger, ScriptCallableException e) {

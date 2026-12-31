@@ -89,7 +89,7 @@ internal static class ResultShaper
             ? key
             : Expression.Lambda(Expression.Convert(Expression.Constant(key), keyType)).Compile().DynamicInvoke();
 
-    private static IList Joined(Document row, GroupJoinShape join) => Decoded(row.Node[join.AsField], join.Inner);
+    private static IList Joined(Document row, GroupJoinShape join) => Decoded(row.Node[join.ResultField], join.Inner);
 
     private static IList Decoded(JsonNode? node, EntityShape shape)
     {

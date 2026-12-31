@@ -37,12 +37,12 @@ public sealed class Query<T> : IEquatable<Query<T>>
 
     public Query<T> GroupBy(string field) => Then(new GroupByStep(Checks.Text(field, nameof(field))));
 
-    public Query<T> Join(string collection, string localField, string remoteField, string asField) =>
+    public Query<T> Join(string collection, string localField, string remoteField, string resultField) =>
         Then(new JoinStep(
             Checks.Text(collection, nameof(collection)),
             Checks.Text(localField, nameof(localField)),
             Checks.Text(remoteField, nameof(remoteField)),
-            Checks.Text(asField, nameof(asField))));
+            Checks.Text(resultField, nameof(resultField))));
 
     public Query<T> Distinct(string? field = null) =>
         Then(new DistinctStep(field is null ? null : Checks.Text(field, nameof(field))));

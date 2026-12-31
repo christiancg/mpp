@@ -8,7 +8,8 @@ class PydanticCodec:
     def __init__(self, model):
         self.model = model
 
-    def encode(self, value):
+    @staticmethod
+    def encode(value):
         return value.model_dump(by_alias=True, exclude_none=True)
 
     def decode(self, document):

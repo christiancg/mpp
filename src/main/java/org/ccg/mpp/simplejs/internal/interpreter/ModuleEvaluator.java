@@ -167,7 +167,7 @@ public final class ModuleEvaluator {
     private JsValue createDbModule() {
         final var project = host.project();
         if (project == null) {
-            throw new JsThrowException(interp.getIntrinsics().makeError("Error", "Project access is not available"));
+            throw new JsThrowException(interp.getIntrinsics().makeError("Error", "db is not available here"));
         }
         project.useIntrinsics(interp.getIntrinsics());
         return DbModule.create(project, interp.getOps(), interp.getIntrinsics(), host.limits());
@@ -187,8 +187,7 @@ public final class ModuleEvaluator {
         return (JsObject) interp.cacheBuiltinModule("builtin:fs", () -> {
             final var files = host.files();
             if (files == null) {
-                throw new JsThrowException(
-                        interp.getIntrinsics().makeError("Error", "File access is not available here"));
+                throw new JsThrowException(interp.getIntrinsics().makeError("Error", "fs is not available here"));
             }
             final var fs = FsModule.create(files, interp.getOps(), interp.getIntrinsics(), eventLoop);
             for (final var factory : List.of("createReadStream", "createWriteStream")) {

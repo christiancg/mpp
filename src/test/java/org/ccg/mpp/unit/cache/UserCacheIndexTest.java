@@ -93,12 +93,12 @@ public class UserCacheIndexTest {
         UserCache cache = new UserCache();
         String projectName = "testProject";
         String collName = "testColl";
-        String collectionIdentifier = Cache.getCollectionIdentifier(projectName, collName);
+        String collIdentifier = Cache.getCollectionIdentifier(projectName, collName);
         List<PkIndexEntry> expectedPkIndex = List.of(new PkIndexEntry(projectName, collName, "value1", 0, 10, 0));
         final var type = new ReflectionUtils.TypeToken<Map<String, List<PkIndexEntry>>>() {
         };
         final var pkIndexMap = TestUtils.getPrivateField(cache, "pkIndexMap", type);
-        pkIndexMap.put(collectionIdentifier, expectedPkIndex);
+        pkIndexMap.put(collIdentifier, expectedPkIndex);
 
         List<PkIndexEntry> actualPkIndex = cache.getPkIndexAndLoadIfNecessary(projectName, collName);
 
@@ -141,7 +141,7 @@ public class UserCacheIndexTest {
         String collName = "testCollection";
         String fieldName = "testField";
         Class<String> indexType = String.class;
-        String collectionIdentifier = Cache.getCollectionIdentifier(projectName, collName);
+        String collIdentifier = Cache.getCollectionIdentifier(projectName, collName);
         String indexIdentifier = Cache.getIndexIdentifier(fieldName, indexType);
 
         FieldIndexEntry<String> entry = new FieldIndexEntry<>(projectName, collName, "value", Set.of("id1", "id2"));
@@ -151,7 +151,7 @@ public class UserCacheIndexTest {
         final var type = new ReflectionUtils.TypeToken<Map<String, Map<String, List<FieldIndexEntry<?>>>>>() {
         };
         final var fieldIndexMap = TestUtils.getPrivateField(cache, "fieldIndexMap", type);
-        fieldIndexMap.put(collectionIdentifier, indexMap);
+        fieldIndexMap.put(collIdentifier, indexMap);
 
         List<FieldIndexEntry<String>> result = cache.getFieldIndexAndLoadIfNecessary(projectName, collName, fieldName,
                 indexType);
@@ -194,14 +194,14 @@ public class UserCacheIndexTest {
 
         String projectName = "testProject";
         String collName = "testCollection";
-        String collId = Cache.getCollectionIdentifier(projectName, collName);
+        String collIdentifier = Cache.getCollectionIdentifier(projectName, collName);
 
         Map<String, List<FieldIndexEntry<?>>> innerMap = new ConcurrentHashMap<>();
         innerMap.put(Cache.getIndexIdentifier("ba", String.class),
                 List.of(new FieldIndexEntry<>(projectName, collName, "x", Set.of("id99"))));
         final var type = new ReflectionUtils.TypeToken<Map<String, Map<String, List<FieldIndexEntry<?>>>>>() {
         };
-        TestUtils.getPrivateField(cache, "fieldIndexMap", type).put(collId, innerMap);
+        TestUtils.getPrivateField(cache, "fieldIndexMap", type).put(collIdentifier, innerMap);
 
         List<FieldIndexEntry<String>> diskEntries = List
                 .of(new FieldIndexEntry<>(projectName, collName, "hello", Set.of("id1")));
@@ -227,14 +227,14 @@ public class UserCacheIndexTest {
 
         String projectName = "testProject";
         String collName = "testCollection";
-        String collId = Cache.getCollectionIdentifier(projectName, collName);
+        String collIdentifier = Cache.getCollectionIdentifier(projectName, collName);
 
         Map<String, List<FieldIndexEntry<?>>> innerMap = new ConcurrentHashMap<>();
         innerMap.put(Cache.getIndexIdentifier("ba", IndexKind.OBJECT.label()),
                 List.of(new FieldIndexEntry<>(projectName, collName, "deadbeef", Set.of("id99"))));
         final var type = new ReflectionUtils.TypeToken<Map<String, Map<String, List<FieldIndexEntry<?>>>>>() {
         };
-        TestUtils.getPrivateField(cache, "fieldIndexMap", type).put(collId, innerMap);
+        TestUtils.getPrivateField(cache, "fieldIndexMap", type).put(collIdentifier, innerMap);
 
         List<FieldIndexEntry<String>> diskEntries = List
                 .of(new FieldIndexEntry<>(projectName, collName, "cafebabe", Set.of("id1")));
@@ -255,7 +255,7 @@ public class UserCacheIndexTest {
         String projectName = "testProject";
         String collName = "testColl";
         String fieldName = "testField";
-        String collectionIdentifier = Cache.getCollectionIdentifier(projectName, collName);
+        String collIdentifier = Cache.getCollectionIdentifier(projectName, collName);
 
         Map<String, List<FieldIndexEntry<?>>> fieldIndexes = new HashMap<>();
         fieldIndexes.put(fieldName, new ArrayList<>());
@@ -264,7 +264,7 @@ public class UserCacheIndexTest {
         };
         final var fieldIndexMap = TestUtils.getPrivateField(cache, "fieldIndexMap", type);
 
-        fieldIndexMap.put(collectionIdentifier, fieldIndexes);
+        fieldIndexMap.put(collIdentifier, fieldIndexes);
 
         boolean result = cache.hasLoadedIndex(projectName, collName, fieldName);
 
@@ -415,17 +415,17 @@ public class UserCacheIndexTest {
         final Map<String, List<FieldIndexEntry<?>>> indexes = new ConcurrentHashMap<>();
         indexes.put("f|String", List.of(new FieldIndexEntry<>("project1", "c1", "v", Set.of("id1"))));
         fieldIndexMap.put(Cache.getCollectionIdentifier("project1", "c1"), indexes);
-        final var resources = cache.listCacheableResources();
+        final var resources = cache.listCachedItems();
         assertTrue(resources.stream().anyMatch(r -> r.kind() == org.ccg.mpp.cache.AccessKind.PK_INDEX));
         assertTrue(resources.stream().anyMatch(r -> r.kind() == org.ccg.mpp.cache.AccessKind.FIELD_INDEX));
     }
 
-    private static void injectPkIndex(UserCache cache, String collId, List<PkIndexEntry> entries)
+    private static void injectPkIndex(UserCache cache, String collIdentifier, List<PkIndexEntry> entries)
             throws NoSuchFieldException, IllegalAccessException {
         final var type = new ReflectionUtils.TypeToken<Map<String, List<PkIndexEntry>>>() {
         };
         final var pkIndexMap = TestUtils.getPrivateField(cache, "pkIndexMap", type);
-        pkIndexMap.put(collId, new ArrayList<>(entries));
+        pkIndexMap.put(collIdentifier, new ArrayList<>(entries));
     }
 
     @Test
@@ -434,8 +434,8 @@ public class UserCacheIndexTest {
         FileSystem fsMock = mock(FileSystem.class);
         TestUtils.setPrivateField(cache, "fs", fsMock);
 
-        final var collId = Cache.getCollectionIdentifier("userProject", "c1");
-        injectPkIndex(cache, collId, List.of(new PkIndexEntry("userProject", "c1", "id1", 0, 50, 0)));
+        final var collIdentifier = Cache.getCollectionIdentifier("userProject", "c1");
+        injectPkIndex(cache, collIdentifier, List.of(new PkIndexEntry("userProject", "c1", "id1", 0, 50, 0)));
 
         final var result = cache.getEntriesByIds("userProject", "c1", Set.of("missing"));
 
@@ -449,9 +449,9 @@ public class UserCacheIndexTest {
         FileSystem fsMock = mock(FileSystem.class);
         TestUtils.setPrivateField(cache, "fs", fsMock);
 
-        final var collId = Cache.getCollectionIdentifier("userProject", "c1");
+        final var collIdentifier = Cache.getCollectionIdentifier("userProject", "c1");
         final var livePk = new PkIndexEntry("userProject", "c1", "id1", 100L, 50, 0);
-        injectPkIndex(cache, collId, List.of(livePk));
+        injectPkIndex(cache, collIdentifier, List.of(livePk));
 
         final var readObj = new JsonObject();
         readObj.addProperty(Globals.PK_FIELD, "id1");

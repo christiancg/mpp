@@ -67,7 +67,7 @@ class CastType(StrEnum):
     NUMBER = "NUMBER"
     STRING = "STRING"
     BOOLEAN = "BOOLEAN"
-    JSON_CUSTOM = "JSON_CUSTOM"
+    CUSTOM = "CUSTOM"
 
 
 def require_text(value: object, name: str) -> str:
@@ -299,7 +299,7 @@ class JoinStep:
     collection: str
     local_field: str
     remote_field: str
-    as_field: str
+    result_field: str
 
 
 @dataclass(frozen=True, slots=True)

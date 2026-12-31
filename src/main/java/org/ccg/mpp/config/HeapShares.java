@@ -12,20 +12,21 @@ public final class HeapShares {
 
     static long sizeOf(ConfigKey key, String value) {
         final var bytes = isAuto(value) ? shareOfHeap(autoFraction(key)) : SizeParser.parse(value);
-        return key == ConfigKey.MAX_MEMORY ? Math.min(bytes, maxMemoryCeiling()) : bytes;
+        return key == ConfigKey.CACHE_MAX_BYTES ? Math.min(bytes, cacheMaxBytesCeiling()) : bytes;
     }
 
-    public static boolean clampsMaxMemory(String value) {
-        return !isAuto(value) && SizeParser.parse(value) > maxMemoryCeiling();
+    public static boolean clampsCacheMaxBytes(String value) {
+        return !isAuto(value) && SizeParser.parse(value) > cacheMaxBytesCeiling();
     }
 
-    public static long maxMemoryCeiling() {
-        return shareOfHeap(Globals.MAX_MEMORY_HEAP_CEILING);
+    public static long cacheMaxBytesCeiling() {
+        return shareOfHeap(Globals.CACHE_HEAP_CEILING);
     }
 
     private static double autoFraction(ConfigKey key) {
         return switch (key) {
-            case MAX_MEMORY -> Globals.AUTO_MAX_MEMORY_HEAP_FRACTION;
+            case CACHE_MAX_BYTES -> Globals.AUTO_CACHE_HEAP_FRACTION;
+            case MAX_UNSENT_RESPONSE_BYTES -> Globals.AUTO_UNSENT_RESPONSE_HEAP_FRACTION;
             case AGGREGATE_MAX_RESULT_BYTES -> Globals.AUTO_AGGREGATE_RESULT_HEAP_FRACTION;
             case AGGREGATE_TOTAL_MAX_BYTES -> Globals.AUTO_AGGREGATE_TOTAL_HEAP_FRACTION;
             case TRANSACTION_TOTAL_MAX_BYTES -> Globals.AUTO_TRANSACTION_TOTAL_HEAP_FRACTION;

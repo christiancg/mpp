@@ -20,16 +20,16 @@ public class MemoryManagementCoverageTest {
     @BeforeEach
     public void setUp() throws Exception {
         TestUtils.standardInitialSetup();
-        realMaxMemory = TestUtils.getPrivateField(configuration, "maxMemoryBytes", Long.class);
+        realMaxMemory = TestUtils.getPrivateField(configuration, "cacheMaxBytes", Long.class);
         realFs = TestUtils.getPrivateField(TestUtils.usageTrackerOf(memoryManagement), "fs", FileSystem.class);
-        TestUtils.setPrivateField(configuration, "maxMemoryBytes", 100L * 1024 * 1024);
+        TestUtils.setPrivateField(configuration, "cacheMaxBytes", 100L * 1024 * 1024);
     }
 
     @AfterEach
     public void tearDown() throws Exception {
         memoryManagement.stopSweepThread();
         TestUtils.setPrivateField(TestUtils.usageTrackerOf(memoryManagement), "fs", realFs);
-        TestUtils.setPrivateField(configuration, "maxMemoryBytes", realMaxMemory);
+        TestUtils.setPrivateField(configuration, "cacheMaxBytes", realMaxMemory);
         TestUtils.standardTearDown();
     }
 

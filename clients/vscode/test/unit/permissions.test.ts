@@ -33,15 +33,21 @@ describe("the permissions document", () => {
         ]);
         expect(permissionsOf(text)).toEqual({
             admin: false,
-            global: ["CREATE_PROJECT"],
-            projects: { billing: "READ", shop: "READ_WRITE" },
-            collections: { "shop|orders": "READ" },
-            scripts: { shop: "RUN" },
+            globalPermissions: ["CREATE_PROJECT"],
+            projectPermissions: { billing: "READ", shop: "READ_WRITE" },
+            collectionPermissions: { "shop|orders": "READ" },
+            scriptPermissions: { shop: "RUN" },
         });
     });
 
     test("missing keys mean no grant", () => {
-        expect(permissionsOf("{}")).toEqual({ admin: false, global: [], projects: {}, collections: {}, scripts: {} });
+        expect(permissionsOf("{}")).toEqual({
+            admin: false,
+            globalPermissions: [],
+            projectPermissions: {},
+            collectionPermissions: {},
+            scriptPermissions: {},
+        });
         expect(permissionsOf('{"admin": true}').admin).toBe(true);
     });
 

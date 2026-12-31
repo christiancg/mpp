@@ -114,7 +114,7 @@ public final class MetricsExposition {
 
     private static void renderMemory(PrometheusText text) {
         gauge(text, "cache_bytes", "Modelled heap bytes the user cache holds.", cache.userCacheFootprintBytes());
-        gauge(text, "cache_limit_bytes", "The maxMemory budget of the user cache in bytes (+Inf when unlimited).",
+        gauge(text, "cache_limit_bytes", "The cacheMaxBytes budget of the user cache in bytes (+Inf when unlimited).",
                 cacheLimitBytes());
         final var heap = ManagementFactory.getMemoryMXBean().getHeapMemoryUsage();
         gauge(text, "heap_used_bytes", "JVM heap in use.", heap.getUsed());
@@ -137,7 +137,7 @@ public final class MetricsExposition {
         if (configuration.isCachingDisabled()) {
             return 0;
         }
-        return configuration.isCacheUnlimited() ? Double.POSITIVE_INFINITY : configuration.getMaxMemoryBytes();
+        return configuration.isCacheUnlimited() ? Double.POSITIVE_INFINITY : configuration.getCacheMaxBytes();
     }
 
     private static void renderQueues(PrometheusText text) {

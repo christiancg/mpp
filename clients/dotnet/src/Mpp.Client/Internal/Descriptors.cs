@@ -61,7 +61,7 @@ internal static class Descriptors
         Text(row, "name"),
         Text(row, "phase"),
         (int)Whole(row, "order"),
-        row.GetDocument("match"),
+        row.GetDocument("match") is { } match ? Match(match) : null,
         Text(row, "procedureName"),
         Whole(row, "timeoutMs"),
         row.GetBoolean("enabled") ?? true,
@@ -143,7 +143,7 @@ internal static class Descriptors
 
     public static ScriptRun ScriptRun(Document row) => new(
         Text(row, "runId"),
-        row.GetString("node"),
+        row.GetString("nodeId"),
         Text(row, "kind"),
         row.GetString("project"),
         row.GetString("name"),
@@ -152,7 +152,7 @@ internal static class Descriptors
         row);
 
     public static TriggerRun TriggerRun(Document row) => new(
-        Text(row, "runId"),
+        Text(row, "triggerRunId"),
         Text(row, "status"),
         row.GetString("project"),
         row.GetString("collection"),
@@ -171,6 +171,31 @@ internal static class Descriptors
         ResponseDecoder.BooleanOf(reply["logsTruncated"], false),
         ResponseDecoder.TextOf(reply["runId"]));
 
+    private static MiddlewareMatch Match(Document match) => new()
+    {
+        Methods = Known<EntrypointMethod>(match, "methods"),
+        PathPrefix = match.GetString("pathPrefix"),
+        Entrypoints = OptionalList(match, "entrypoints"),
+        Targets = Known<MiddlewareTarget>(match, "targets"),
+        Exclude = match.Node["exclude"] is JsonArray rules ? [.. rules.OfType<JsonObject>().Select(rule => Criteria(Document.Wrap(rule)))] : null,
+    };
+
+    private static MiddlewareCriteria Criteria(Document criteria) => new()
+    {
+        Methods = Known<EntrypointMethod>(criteria, "methods"),
+        PathPrefix = criteria.GetString("pathPrefix"),
+        Entrypoints = OptionalList(criteria, "entrypoints"),
+        Targets = Known<MiddlewareTarget>(criteria, "targets"),
+    };
+
+    private static IReadOnlyList<TEnum>? Known<TEnum>(Document row, string field)
+        where TEnum : struct, Enum =>
+        OptionalList(row, field) is { } names
+            ? [.. Enum.GetValues<TEnum>().Where(value => names.Contains(WireNames.Upper(value.ToString())))]
+            : null;
+
+    private static IReadOnlyList<string>? OptionalList(Document row, string field) => row.Node[field] is JsonArray ? List(row, field) : null;
+
     private static ServiceOptions Options(Document options) => new()
     {
         IdleTimeout = Millis(options, "idleTimeoutMs"),
@@ -181,7 +206,7 @@ internal static class Descriptors
     private static ServiceInstanceInfo Instance(Document instance) => new(
         Text(instance, "state"),
         instance.GetDouble("startedAt") is { } started ? DateTimeOffset.FromUnixTimeMilliseconds((long)started) : null,
-        (int)Whole(instance, "pendingCalls"),
+        (int)Whole(instance, "pendingCallCount"),
         instance.GetString("lastError"));
 
     private static TimeSpan? Millis(Document row, string field) => row.GetDouble(field) is { } millis ? TimeSpan.FromMilliseconds(millis) : null;

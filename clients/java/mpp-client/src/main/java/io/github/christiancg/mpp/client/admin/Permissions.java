@@ -12,17 +12,17 @@ public final class Permissions {
     public static final char COLLECTION_SEPARATOR = '|';
 
     private final boolean admin;
-    private final Set<GlobalPermission> global;
-    private final Map<String, DataPermission> projects;
-    private final Map<String, DataPermission> collections;
-    private final Map<String, ScriptPermission> scripts;
+    private final Set<GlobalPermission> globalPermissions;
+    private final Map<String, DataPermission> projectPermissions;
+    private final Map<String, DataPermission> collectionPermissions;
+    private final Map<String, ScriptPermission> scriptPermissions;
 
     private Permissions(Builder builder) {
         this.admin = builder.admin;
-        this.global = Collections.unmodifiableSet(EnumSet.copyOf(builder.global));
-        this.projects = Collections.unmodifiableMap(new LinkedHashMap<>(builder.projects));
-        this.collections = Collections.unmodifiableMap(new LinkedHashMap<>(builder.collections));
-        this.scripts = Collections.unmodifiableMap(new LinkedHashMap<>(builder.scripts));
+        this.globalPermissions = Collections.unmodifiableSet(EnumSet.copyOf(builder.globalPermissions));
+        this.projectPermissions = Collections.unmodifiableMap(new LinkedHashMap<>(builder.projectPermissions));
+        this.collectionPermissions = Collections.unmodifiableMap(new LinkedHashMap<>(builder.collectionPermissions));
+        this.scriptPermissions = Collections.unmodifiableMap(new LinkedHashMap<>(builder.scriptPermissions));
     }
 
     public static Builder builder() {
@@ -33,27 +33,27 @@ public final class Permissions {
         return admin;
     }
 
-    public Set<GlobalPermission> global() {
-        return global;
+    public Set<GlobalPermission> globalPermissions() {
+        return globalPermissions;
     }
 
-    public Map<String, DataPermission> projects() {
-        return projects;
+    public Map<String, DataPermission> projectPermissions() {
+        return projectPermissions;
     }
 
-    public Map<String, DataPermission> collections() {
-        return collections;
+    public Map<String, DataPermission> collectionPermissions() {
+        return collectionPermissions;
     }
 
-    public Map<String, ScriptPermission> scripts() {
-        return scripts;
+    public Map<String, ScriptPermission> scriptPermissions() {
+        return scriptPermissions;
     }
 
     public static final class Builder {
-        private final Set<GlobalPermission> global = EnumSet.noneOf(GlobalPermission.class);
-        private final Map<String, DataPermission> projects = new LinkedHashMap<>();
-        private final Map<String, DataPermission> collections = new LinkedHashMap<>();
-        private final Map<String, ScriptPermission> scripts = new LinkedHashMap<>();
+        private final Set<GlobalPermission> globalPermissions = EnumSet.noneOf(GlobalPermission.class);
+        private final Map<String, DataPermission> projectPermissions = new LinkedHashMap<>();
+        private final Map<String, DataPermission> collectionPermissions = new LinkedHashMap<>();
+        private final Map<String, ScriptPermission> scriptPermissions = new LinkedHashMap<>();
         private boolean admin;
 
         private Builder() {
@@ -65,17 +65,18 @@ public final class Permissions {
         }
 
         public Builder global(GlobalPermission... permissions) {
-            global.addAll(Arrays.asList(permissions));
+            globalPermissions.addAll(Arrays.asList(permissions));
             return this;
         }
 
         public Builder project(String project, DataPermission permission) {
-            projects.put(Objects.requireNonNull(project, "project"), Objects.requireNonNull(permission, "permission"));
+            projectPermissions.put(Objects.requireNonNull(project, "project"),
+                    Objects.requireNonNull(permission, "permission"));
             return this;
         }
 
         public Builder collection(String project, String collection, DataPermission permission) {
-            collections.put(
+            collectionPermissions.put(
                     Objects.requireNonNull(project, "project") + COLLECTION_SEPARATOR
                             + Objects.requireNonNull(collection, "collection"),
                     Objects.requireNonNull(permission, "permission"));
@@ -83,7 +84,8 @@ public final class Permissions {
         }
 
         public Builder script(String project, ScriptPermission permission) {
-            scripts.put(Objects.requireNonNull(project, "project"), Objects.requireNonNull(permission, "permission"));
+            scriptPermissions.put(Objects.requireNonNull(project, "project"),
+                    Objects.requireNonNull(permission, "permission"));
             return this;
         }
 

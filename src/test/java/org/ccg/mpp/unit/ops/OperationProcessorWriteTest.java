@@ -6,8 +6,8 @@ import java.util.ArrayList;
 import java.util.List;
 import org.ccg.mpp.bckg_ops.BackgroundLanes;
 import org.ccg.mpp.bckg_ops.BackgroundTaskManager;
-import org.ccg.mpp.bckg_ops.events.EntityEvent;
-import org.ccg.mpp.bckg_ops.events.EntityRef;
+import org.ccg.mpp.bckg_ops.events.DocumentEvent;
+import org.ccg.mpp.bckg_ops.events.DocumentRef;
 import org.ccg.mpp.bckg_ops.events.EventType;
 import org.ccg.mpp.cache.Cache;
 import org.ccg.mpp.config.Globals;
@@ -372,7 +372,7 @@ public class OperationProcessorWriteTest {
         entry.set_id("singleSaveId1");
         entry.setPage(0L);
         AdminOperationHelper.bulkUpdateEntryCount(TestGlobals.PROJECT, TestGlobals.COLL, EventType.CREATED,
-                EntityRef.allOf(List.of(entry)), 0L);
+                DocumentRef.allOf(List.of(entry)), 0L);
 
         final var page0After = cache.getAdminPageEntries(TestGlobals.PROJECT, TestGlobals.COLL).stream()
                 .filter(p -> p.getPage() == 0L).findFirst();
@@ -406,7 +406,7 @@ public class OperationProcessorWriteTest {
         final var e2 = DbEntry.fromJsonObject(TestGlobals.PROJECT, TestGlobals.COLL, obj2);
         e2.setPage(0L);
         AdminOperationHelper.bulkUpdateEntryCount(TestGlobals.PROJECT, TestGlobals.COLL, EventType.CREATED,
-                EntityRef.allOf(List.of(e1, e2)), 0L);
+                DocumentRef.allOf(List.of(e1, e2)), 0L);
 
         final var page0After = cache.getAdminPageEntries(TestGlobals.PROJECT, TestGlobals.COLL).stream()
                 .filter(p -> p.getPage() == 0L).findFirst();
@@ -487,7 +487,7 @@ public class OperationProcessorWriteTest {
 
         assertTrue(
                 TestUtils.queuedEvents(queue).stream().noneMatch(
-                        event -> event instanceof EntityEvent entity && "reloc-event".equals(entity.getId())),
+                        event -> event instanceof DocumentEvent entity && "reloc-event".equals(entity.getId())),
                 "nothing moved, so there is no delete or insert to maintain");
         assertTrue(cache.getPkIndexAndLoadIfNecessary(TestGlobals.PROJECT, TestGlobals.COLL).stream()
                 .anyMatch(entry -> entry.getValue().equals("reloc-event")), "the original is still indexed");

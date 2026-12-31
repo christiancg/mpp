@@ -4,11 +4,11 @@ the wire. Paths are `/`-separated, a leading `/` is optional, and the server nor
 
 ## UPLOAD_CHUNK_BYTES
 
-How many bytes `upload` sends per request, 4 MB.
+How many bytes `upload` sends per request, 4 MiB.
 
 ## READ_WINDOW_BYTES
 
-How many bytes `read` and `download` ask for per request, 4 MB.
+How many bytes `read` and `download` ask for per request, 4 MiB.
 
 ## MAX_READ_RESTARTS
 
@@ -61,7 +61,7 @@ Adds bytes at the end of the file, creating it and any missing parent directory.
 
 ## upload(String, InputStream)
 
-Writes a stream of any size. It sends 4 MB chunks to a hidden sibling, `.{name}.upload-{8 random alphanumerics}` in
+Writes a stream of any size. It sends 4 MiB chunks to a hidden sibling, `.{name}.upload-{8 random alphanumerics}` in
 the target's directory, then moves the sibling over the target, so a reader sees the old file or the whole new one. On a
 failure it deletes the sibling, best effort, and rethrows. The stream is read to its end and left open.
 
@@ -89,7 +89,7 @@ Reads the whole file window by window. When the file changes between two windows
 
 @param path the file
 @param offset the first byte to read
-@param length how many bytes to read at most; the server caps one read at `filesMaxReadBytes` (16 MB by default)
+@param length how many bytes to read at most; the server caps one read at `filesMaxReadBytes` (16 MiB by default)
 @return the window, empty with `eof` set when the offset is past the end
 @throws IllegalArgumentException when the offset is negative or the length below 1
 

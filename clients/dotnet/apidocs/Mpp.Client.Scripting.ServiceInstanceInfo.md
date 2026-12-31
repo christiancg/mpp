@@ -2,7 +2,7 @@ A service resource's instance on the node that answered the listing.
 
 @param State `STOPPED`, `STARTING`, `RUNNING`, `STOPPING` or `FAILED`
 @param StartedAt when it started, or null when it is not running
-@param PendingCalls how many calls are waiting for it
+@param PendingCallCount how many calls are waiting for it
 @param LastError why it last failed, or null
 
 ## ServiceInstanceInfo(string, DateTimeOffset?, int, string)
@@ -10,13 +10,13 @@ Creates the description.
 
 @param State `STOPPED`, `STARTING`, `RUNNING`, `STOPPING` or `FAILED`
 @param StartedAt when it started, or null when it is not running
-@param PendingCalls how many calls are waiting for it
+@param PendingCallCount how many calls are waiting for it
 @param LastError why it last failed, or null
 
 ## LastError
 Why the instance last failed, or null.
 
-## PendingCalls
+## PendingCallCount
 How many calls are waiting for the instance.
 
 ## StartedAt

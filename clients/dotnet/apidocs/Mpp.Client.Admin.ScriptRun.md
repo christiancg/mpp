@@ -1,7 +1,7 @@
 A script running on the server.
 
 @param RunId the id `ScriptRuns.CancelAsync` takes
-@param Node the cluster node it runs on
+@param NodeId the id of the cluster node it runs on, `local` on a standalone server
 @param Kind `RUN_SCRIPT`, `CALL_PROCEDURE`, a trigger or a schedule
 @param Project its project
 @param Name the procedure, trigger or schedule name
@@ -13,7 +13,7 @@ A script running on the server.
 Creates the description.
 
 @param RunId the run's id
-@param Node the cluster node it runs on
+@param NodeId the id of the cluster node it runs on, `local` on a standalone server
 @param Kind the kind of run
 @param Project its project
 @param Name the procedure, trigger or schedule name
@@ -33,8 +33,8 @@ The kind of run: `RUN_SCRIPT`, `CALL_PROCEDURE`, a trigger or a schedule.
 ## Name
 The procedure, trigger or schedule name, or null for an ad-hoc script.
 
-## Node
-The cluster node the run is on, or null on a single server.
+## NodeId
+The id of the cluster node the run is on, `local` on a standalone server.
 
 ## Raw
 The row as the server sent it.

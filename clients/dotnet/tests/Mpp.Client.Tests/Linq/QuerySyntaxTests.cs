@@ -32,6 +32,6 @@ public sealed class QuerySyntaxTests
         _ = (from o in _harness.Linq
              join c in _harness.Customers.AsQueryable() on o.CustomerId equals c.Id into customer
              select new { o, customer }).ToList();
-        Assert.Contains("\"asField\":\"customer\"", _harness.Channel.Last.ToJsonString(), System.StringComparison.Ordinal);
+        Assert.Contains("\"resultField\":\"customer\"", _harness.Channel.Last.ToJsonString(), System.StringComparison.Ordinal);
     }
 }

@@ -3,7 +3,7 @@ import type { ClientContext } from "../internal/client-context.js";
 import { procedure, scriptResult } from "../internal/descriptors.js";
 import { documents, numberOf } from "../internal/response-decoder.js";
 import type { ScriptResult } from "../results.js";
-import type { ProcedureDefinition, ProcedureInfo } from "./definitions.js";
+import type { ProcedureDefinition, ProcedureInfo, ProcedureListOptions } from "./definitions.js";
 
 export class Procedures {
     readonly #context: ClientContext;
@@ -29,10 +29,10 @@ export class Procedures {
         );
     }
 
-    async list(includeSource?: boolean): Promise<ProcedureInfo[]> {
+    async list(options: ProcedureListOptions = {}): Promise<ProcedureInfo[]> {
         const reply = await this.#context.channel.send(
             "LIST_PROCEDURES",
-            this.#context.scripts.listProcedures(this.#project, includeSource),
+            this.#context.scripts.listProcedures(this.#project, options),
         );
         return documents(reply, "procedures").map(procedure);
     }

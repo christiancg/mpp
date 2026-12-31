@@ -69,7 +69,7 @@ public class FileSystemReadTest extends FileSystemTestBase {
     @Test
     public void test_get_by_id_returns_valid_db_entry() throws Exception {
         final var fileSystem = fs;
-        fileSystem.createBaseDbPath();
+        fileSystem.createDataFolder();
         fileSystem.createAdminProject();
         fileSystem.createProjectFolder(TestGlobals.PROJECT);
         fileSystem.createCollectionFile(TestGlobals.PROJECT, TestGlobals.COLL);
@@ -188,7 +188,7 @@ public class FileSystemReadTest extends FileSystemTestBase {
 
     @Test
     public void test_stream_entries_empty_collection() throws IOException {
-        fs.createBaseDbPath();
+        fs.createDataFolder();
 
         try (var stream = fs.streamEntries(TestGlobals.PROJECT, "nonExistentColl")) {
             assertEquals(0, stream.count());
@@ -197,7 +197,7 @@ public class FileSystemReadTest extends FileSystemTestBase {
 
     @Test
     public void test_stream_entries_yields_all_across_pages() throws IOException {
-        fs.createBaseDbPath();
+        fs.createDataFolder();
         fs.createAdminProject();
         fs.createProjectFolder(TestGlobals.PROJECT);
         fs.createCollectionFile(TestGlobals.PROJECT, TestGlobals.COLL);
@@ -227,7 +227,7 @@ public class FileSystemReadTest extends FileSystemTestBase {
     @Test
     public void test_document_with_newline_occupies_one_line() throws Exception {
         final var fileSystem = fs;
-        fileSystem.createBaseDbPath();
+        fileSystem.createDataFolder();
         fileSystem.createAdminProject();
         fileSystem.createProjectFolder(TestGlobals.PROJECT);
         fileSystem.createCollectionFile(TestGlobals.PROJECT, TestGlobals.COLL);
@@ -255,7 +255,7 @@ public class FileSystemReadTest extends FileSystemTestBase {
     @Test
     public void test_multibyte_document_length_matches_the_indexed_utf8_byte_length() throws Exception {
         final var fileSystem = fs;
-        fileSystem.createBaseDbPath();
+        fileSystem.createDataFolder();
         fileSystem.createAdminProject();
         fileSystem.createProjectFolder(TestGlobals.PROJECT);
         fileSystem.createCollectionFile(TestGlobals.PROJECT, TestGlobals.COLL);

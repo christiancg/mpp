@@ -40,8 +40,8 @@ def print_memory_snapshot(label: str, c) -> dict:
     mem = r.get("stats", {}).get("memory", {})
     totals = r.get("stats", {}).get("totals", {})
     cache_mb = float(mem.get("userCacheBytes", 0)) / (1024 * 1024)
-    max_cache_mb = float(mem.get("maxMemoryBytes", 0)) / (1024 * 1024)
-    print(f"  [stats] {label}: cache={cache_mb:.2f}MB (cap {max_cache_mb:.0f}MB)  "
+    max_cache_mb = float(mem.get("cacheMaxBytes", 0)) / (1024 * 1024)
+    print(f"  [stats] {label}: cache={cache_mb:.2f}MiB (cap {max_cache_mb:.0f}MiB)  "
           f"entries={totals.get('documentCount', 0)} pages={totals.get('pageCount', 0)} "
           f"sizeBytes={totals.get('sizeBytes', 0)}")
     return r.get("stats", {})
@@ -55,11 +55,11 @@ def assert_cache_respects_cap(label: str, snapshot: dict):
     if mem.get("cacheUnlimited"):
         print(f"  [skip] {label}: cache unlimited — cap not applicable")
         return
-    cap = mem.get("maxMemoryBytes", 0)
+    cap = mem.get("cacheMaxBytes", 0)
     used = mem.get("userCacheBytes", 0)
     budget = int(cap * CACHE_CAP_TOLERANCE)
     check(
-        f"{label}: userCacheBytes={used} <= maxMemoryBytes*{CACHE_CAP_TOLERANCE}={budget}",
+        f"{label}: userCacheBytes={used} <= cacheMaxBytes*{CACHE_CAP_TOLERANCE}={budget}",
         used <= budget,
         detail=("streaming reads kept the cache within the configured cap"
                 if used <= budget
@@ -212,9 +212,9 @@ def test_large_collection_under_tight_memory(c):
     section("Full scan over a multi-page collection completes (no OOM)")
     snap = print_memory_snapshot("before tight-memory scan", c)
     on_disk = snap.get("totals", {}).get("sizeBytes", 0)
-    cap = snap.get("memory", {}).get("maxMemoryBytes", 0)
+    cap = snap.get("memory", {}).get("cacheMaxBytes", 0)
     if cap > 0 and on_disk <= cap:
-        print(f"  [note] on-disk size ({on_disk}B) <= cap ({cap}B): lower maxMemory in "
+        print(f"  [note] on-disk size ({on_disk}B) <= cap ({cap}B): lower cacheMaxBytes in "
               f"mpp.cfg (and -Xmx) to actually stress the streaming path.")
     r = agg(c, COLL, [field_filter("v", "GREATER_THAN_EQUALS", 0)])
     check_status("Full scan of entire collection completes (OK)", r, "OK")
@@ -249,7 +249,7 @@ def test_blocking_steps_still_work(c):
 
     r_join = agg(c, COLL, [field_filter("email", "EQUALS", email_for(0)),
                               {"type": "JOIN", "joinCollection": JOIN_COLL, "localField": "status",
-                               "remoteField": "status", "asField": "statusInfo"}])
+                               "remoteField": "status", "resultField": "statusInfo"}])
     check_status("JOIN against small collection (OK)", r_join, "OK")
     joined = r_join.get("results") or []
     check("JOIN attached statusInfo to the matched doc",
@@ -299,7 +299,7 @@ def test_dirty_find_by_id_under_tight_memory():
     bu.require_jar()
     work_dir = tempfile.mkdtemp(prefix="mpp-stream-tight-")
     log_path = os.path.join(work_dir, "server.log")
-    bu.write_config(work_dir, TIGHT_PORT, maxMemory="64kb")
+    bu.write_config(work_dir, TIGHT_PORT, cacheMaxBytes="64kb")
     proc = None
     try:
         proc = bu.start_server(work_dir, log_path, port=TIGHT_PORT)
@@ -350,8 +350,8 @@ def test_dirty_find_by_id_under_tight_memory():
             mem = stats(c).get("stats", {}).get("memory", {})
         check(f"every dirty point read answered right under concurrent writes ({len(wrong)} wrong)", not wrong,
               f"first wrong: {wrong[:3]}")
-        check(f"the cache stays within its cap ({mem.get('userCacheBytes')} of {mem.get('maxMemoryBytes')} bytes)",
-              mem.get("userCacheBytes", 0) <= mem.get("maxMemoryBytes", 0) * CACHE_CAP_TOLERANCE)
+        check(f"the cache stays within its cap ({mem.get('userCacheBytes')} of {mem.get('cacheMaxBytes')} bytes)",
+              mem.get("userCacheBytes", 0) <= mem.get("cacheMaxBytes", 0) * CACHE_CAP_TOLERANCE)
     finally:
         bu.stop_server(proc, port=TIGHT_PORT, wait_for_port=False)
         if bu.failure_count():
@@ -366,9 +366,9 @@ def test_server_still_alive(c):
 
 def main():
     bu.banner("Streaming / targeted-fetch read path test suite", HOST, PORT)
-    print(f"  Plan: load {NUM_DOCS} docs (~{(NUM_DOCS * PAYLOAD_BYTES) // (1024*1024)}MB) "
+    print(f"  Plan: load {NUM_DOCS} docs (~{(NUM_DOCS * PAYLOAD_BYTES) // (1024*1024)}MiB) "
           f"across multiple pages, index status+email, leave v unindexed.")
-    print("        Tune maxMemory in mpp.cfg low (and -Xmx) to stress the streaming guard.")
+    print("        Tune cacheMaxBytes in mpp.cfg low (and -Xmx) to stress the streaming guard.")
 
     with Conn() as c:
         r = c.authenticate(ADMIN_USERNAME, ADMIN_PASSWORD)

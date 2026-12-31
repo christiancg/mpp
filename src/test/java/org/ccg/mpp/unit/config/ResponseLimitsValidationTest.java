@@ -10,8 +10,8 @@ import org.junit.jupiter.api.io.TempDir;
 
 public class ResponseLimitsValidationTest {
     @Test
-    public void maxUnsentResponseBytesAcceptsZeroAndSizes(@TempDir Path tempDir) {
-        for (final var valid : new String[]{"0", "4Mb", "1Gb"}) {
+    public void maxUnsentResponseBytesAcceptsAutoAndSizes(@TempDir Path tempDir) {
+        for (final var valid : new String[]{"auto", "4Mb", "1Gb"}) {
             final var config = ConfigFixture.fullValid(tempDir);
             config.put("maxUnsentResponseBytes", valid);
             assertTrue(ConfigurationValidator.validate(config).isEmpty(), valid);
@@ -20,6 +20,7 @@ public class ResponseLimitsValidationTest {
 
     @Test
     public void rejectsOutOfRangeValues(@TempDir Path tempDir) {
+        assertRejected(tempDir, "maxUnsentResponseBytes", "0");
         assertRejected(tempDir, "maxUnsentResponseBytes", "-5");
         assertRejected(tempDir, "maxUnsentResponseBytes", "lots");
         assertRejected(tempDir, "clientWriteStallTimeoutMs", "999");

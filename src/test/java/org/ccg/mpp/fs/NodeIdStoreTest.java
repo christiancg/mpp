@@ -32,7 +32,7 @@ public class NodeIdStoreTest {
     @BeforeEach
     public void setUp() {
         final var paths = new FilePaths();
-        paths.useDbPath(tmp.toString());
+        paths.useDataPath(tmp.toString());
         store = new NodeIdStore(paths);
     }
 

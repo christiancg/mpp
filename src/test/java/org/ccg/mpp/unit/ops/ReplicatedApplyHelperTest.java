@@ -313,12 +313,12 @@ public class ReplicatedApplyHelperTest {
         assertTrue(ReplicatedApplyHelper.apply(new ReplicationPayload(TestGlobals.PROJECT, TestGlobals.COLL,
                 ReplicationOp.UPSERT, batch(1), null, versions), TestGlobals.APPLY_BUDGET_MS));
         final var configuration = Configuration.getInstance();
-        final var savedMaxMemory = TestUtils.getPrivateField(configuration, "maxMemoryBytes", Long.class);
+        final var savedMaxMemory = TestUtils.getPrivateField(configuration, "cacheMaxBytes", Long.class);
         final var userCache = IocContainer.get(Cache.class).userCache();
         final var locks = IocContainer.get(ResourceLocking.class);
         final var fs = IocContainer.get(FileSystem.class);
         final var spied = spy(fs);
-        TestUtils.setPrivateField(configuration, "maxMemoryBytes", 1024L);
+        TestUtils.setPrivateField(configuration, "cacheMaxBytes", 1024L);
         try {
             userCache.evictPkIndex(TestGlobals.PROJECT, TestGlobals.COLL);
             locks.lockRead(TestGlobals.PROJECT, TestGlobals.COLL);
@@ -332,7 +332,7 @@ public class ReplicatedApplyHelperTest {
                     ReplicationOp.UPSERT, batch(2), null, newer), TestGlobals.APPLY_BUDGET_MS));
         } finally {
             TestUtils.setPrivateField(userCache, "fs", fs);
-            TestUtils.setPrivateField(configuration, "maxMemoryBytes", savedMaxMemory);
+            TestUtils.setPrivateField(configuration, "cacheMaxBytes", savedMaxMemory);
         }
 
         verify(spied, never()).readWholePkIndexFile(TestGlobals.PROJECT, TestGlobals.COLL);

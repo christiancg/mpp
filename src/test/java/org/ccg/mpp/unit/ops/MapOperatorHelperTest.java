@@ -21,7 +21,7 @@ import org.ccg.mpp.ops.req.agg.BaseOperator;
 import org.ccg.mpp.ops.req.agg.ConjunctionOperatorType;
 import org.ccg.mpp.ops.req.agg.FieldOperatorType;
 import org.ccg.mpp.ops.req.agg.mid_operators.ArrayParamMidOperator;
-import org.ccg.mpp.ops.req.agg.mid_operators.MidOperationType;
+import org.ccg.mpp.ops.req.agg.mid_operators.MidOperatorType;
 import org.ccg.mpp.ops.req.agg.mid_operators.ScriptMidOperator;
 import org.ccg.mpp.ops.req.agg.operators.ConjunctionOperator;
 import org.ccg.mpp.ops.req.agg.operators.FieldOperator;
@@ -49,14 +49,14 @@ public class MapOperatorHelperTest {
         operands.add(new JsonString("field2"));
         operands.add(new JsonString("non_existent_field"));
 
-        ArrayParamMidOperator sumOperator = new ArrayParamMidOperator(MidOperationType.SUM, operands);
+        ArrayParamMidOperator sumOperator = new ArrayParamMidOperator(MidOperatorType.SUM, operands);
         AddFieldMapOperator addSumField = new AddFieldMapOperator("sum_result", null, sumOperator);
 
         JsonObject result = MapOperatorHelper.processOperator(addSumField, input);
 
         assertEquals(10.0, result.get("sum_result").asJsonNumber().getValue());
 
-        ArrayParamMidOperator avgOperator = new ArrayParamMidOperator(MidOperationType.AVG, operands);
+        ArrayParamMidOperator avgOperator = new ArrayParamMidOperator(MidOperatorType.AVG, operands);
         AddFieldMapOperator addAvgField = new AddFieldMapOperator("avg_result", null, avgOperator);
 
         result = MapOperatorHelper.processOperator(addAvgField, result);
@@ -86,7 +86,7 @@ public class MapOperatorHelperTest {
         JsonArray operands = new JsonArray();
         operands.add(new JsonString("field1"));
         operands.add(new JsonString("field2"));
-        ArrayParamMidOperator midOperator = new ArrayParamMidOperator(MidOperationType.CONCAT, operands);
+        ArrayParamMidOperator midOperator = new ArrayParamMidOperator(MidOperatorType.CONCAT, operands);
         AddFieldMapOperator operator = new AddFieldMapOperator("result", null, midOperator);
 
         JsonObject result = MapOperatorHelper.processOperator(operator, jsonObject);
@@ -118,7 +118,7 @@ public class MapOperatorHelperTest {
         operands.add(new JsonString("field1"));
         operands.add(new JsonString("-literal2"));
 
-        ArrayParamMidOperator concatOperator = new ArrayParamMidOperator(MidOperationType.CONCAT, operands);
+        ArrayParamMidOperator concatOperator = new ArrayParamMidOperator(MidOperatorType.CONCAT, operands);
         AddFieldMapOperator addFieldOperator = new AddFieldMapOperator("concatenated", null, concatOperator);
 
         JsonObject result = MapOperatorHelper.processOperator(addFieldOperator, jsonObject);
@@ -171,7 +171,7 @@ public class MapOperatorHelperTest {
         operands.add(new JsonString("value2"));
         operands.add(new JsonString("value3"));
 
-        ArrayParamMidOperator midOperator = new ArrayParamMidOperator(MidOperationType.AVG, operands);
+        ArrayParamMidOperator midOperator = new ArrayParamMidOperator(MidOperatorType.AVG, operands);
         AddFieldMapOperator addFieldMapOperator = new AddFieldMapOperator("average", null, midOperator);
 
         JsonObject result = MapOperatorHelper.processOperator(addFieldMapOperator, jsonObject);
@@ -197,7 +197,7 @@ public class MapOperatorHelperTest {
         operands.add(new JsonString("a"));
         operands.add(new JsonString("b"));
         operands.add(new JsonNumber(10));
-        ArrayParamMidOperator minOp = new ArrayParamMidOperator(MidOperationType.MIN, operands);
+        ArrayParamMidOperator minOp = new ArrayParamMidOperator(MidOperatorType.MIN, operands);
         JsonObject result = MapOperatorHelper.processOperator(new AddFieldMapOperator("min", null, minOp), input);
         assertEquals(5.0, result.get("min").asJsonNumber().getValue().doubleValue());
     }
@@ -211,7 +211,7 @@ public class MapOperatorHelperTest {
         operands.add(new JsonString("a"));
         operands.add(new JsonString("b"));
         operands.add(new JsonNumber(10));
-        ArrayParamMidOperator maxOp = new ArrayParamMidOperator(MidOperationType.MAX, operands);
+        ArrayParamMidOperator maxOp = new ArrayParamMidOperator(MidOperatorType.MAX, operands);
         JsonObject result = MapOperatorHelper.processOperator(new AddFieldMapOperator("max", null, maxOp), input);
         assertEquals(15.0, result.get("max").asJsonNumber().getValue().doubleValue());
     }
@@ -225,7 +225,7 @@ public class MapOperatorHelperTest {
         operands.add(new JsonString("base"));
         operands.add(new JsonString("sub"));
         operands.add(new JsonNumber(10));
-        ArrayParamMidOperator subsOp = new ArrayParamMidOperator(MidOperationType.SUBTRACT, operands);
+        ArrayParamMidOperator subsOp = new ArrayParamMidOperator(MidOperatorType.SUBTRACT, operands);
         JsonObject result = MapOperatorHelper.processOperator(new AddFieldMapOperator("difference", null, subsOp),
                 input);
         assertEquals(60.0, result.get("difference").asJsonNumber().getValue().doubleValue());
@@ -238,7 +238,7 @@ public class MapOperatorHelperTest {
         JsonArray operands = new JsonArray();
         operands.add(new JsonString("base"));
         operands.add(new JsonNumber(3));
-        ArrayParamMidOperator rootOp = new ArrayParamMidOperator(MidOperationType.ROOT, operands);
+        ArrayParamMidOperator rootOp = new ArrayParamMidOperator(MidOperatorType.ROOT, operands);
         JsonObject result = MapOperatorHelper.processOperator(new AddFieldMapOperator("root", null, rootOp), input);
         assertEquals(3.0, result.get("root").asJsonNumber().getValue().doubleValue(), 0.0001);
     }
@@ -254,7 +254,7 @@ public class MapOperatorHelperTest {
         JsonArray operands = new JsonArray();
         operands.add(new JsonString("x"));
         AddFieldMapOperator op = new AddFieldMapOperator("result", orCond,
-                new ArrayParamMidOperator(MidOperationType.SUM, operands));
+                new ArrayParamMidOperator(MidOperatorType.SUM, operands));
 
         JsonObject result = MapOperatorHelper.processOperator(op, input);
         assertFalse(result.has("result"));
@@ -270,7 +270,7 @@ public class MapOperatorHelperTest {
         JsonArray operands = new JsonArray();
         operands.add(new JsonString("x"));
         AddFieldMapOperator op = new AddFieldMapOperator("result", norCond,
-                new ArrayParamMidOperator(MidOperationType.SUM, operands));
+                new ArrayParamMidOperator(MidOperatorType.SUM, operands));
 
         JsonObject result = MapOperatorHelper.processOperator(op, input);
         assertTrue(result.has("result"));
@@ -282,7 +282,7 @@ public class MapOperatorHelperTest {
         input.addProperty("score", 42);
         JsonArray operands = new JsonArray();
         operands.add(new JsonString("score"));
-        ArrayParamMidOperator op = new ArrayParamMidOperator(MidOperationType.CONCAT, operands);
+        ArrayParamMidOperator op = new ArrayParamMidOperator(MidOperatorType.CONCAT, operands);
         JsonObject result = MapOperatorHelper.processOperator(new AddFieldMapOperator("out", null, op), input);
         assertTrue(result.has("out"));
         assertTrue(result.get("out").asJsonString().getValue().contains("42"));
@@ -293,7 +293,7 @@ public class MapOperatorHelperTest {
         JsonObject input = new JsonObject();
         JsonArray operands = new JsonArray();
         operands.add(new JsonNumber(99));
-        ArrayParamMidOperator op = new ArrayParamMidOperator(MidOperationType.CONCAT, operands);
+        ArrayParamMidOperator op = new ArrayParamMidOperator(MidOperatorType.CONCAT, operands);
         JsonObject result = MapOperatorHelper.processOperator(new AddFieldMapOperator("out", null, op), input);
         assertTrue(result.has("out"));
     }
@@ -306,7 +306,7 @@ public class MapOperatorHelperTest {
         arr.add(new JsonString("y"));
         JsonArray operands = new JsonArray();
         operands.add(arr);
-        ArrayParamMidOperator op = new ArrayParamMidOperator(MidOperationType.CONCAT, operands);
+        ArrayParamMidOperator op = new ArrayParamMidOperator(MidOperatorType.CONCAT, operands);
         JsonObject result = MapOperatorHelper.processOperator(new AddFieldMapOperator("out", null, op), input);
         assertTrue(result.get("out").asJsonString().getValue().contains("x"));
     }
@@ -316,7 +316,7 @@ public class MapOperatorHelperTest {
         JsonObject input = new JsonObject();
         JsonArray operands = new JsonArray();
         operands.add(JsonNull.INSTANCE);
-        ArrayParamMidOperator op = new ArrayParamMidOperator(MidOperationType.CONCAT, operands);
+        ArrayParamMidOperator op = new ArrayParamMidOperator(MidOperatorType.CONCAT, operands);
         JsonObject result = MapOperatorHelper.processOperator(new AddFieldMapOperator("out", null, op), input);
         assertTrue(result.has("out"));
     }
@@ -327,7 +327,7 @@ public class MapOperatorHelperTest {
         input.add("ts", new JsonDateTime(LocalDateTime.of(2024, 1, 15, 10, 30, 0)));
         JsonArray operands = new JsonArray();
         operands.add(new JsonString("ts"));
-        ArrayParamMidOperator op = new ArrayParamMidOperator(MidOperationType.CONCAT, operands);
+        ArrayParamMidOperator op = new ArrayParamMidOperator(MidOperatorType.CONCAT, operands);
         JsonObject result = MapOperatorHelper.processOperator(new AddFieldMapOperator("out", null, op), input);
         assertEquals("2024-01-15T10:30", result.get("out").asJsonString().getValue());
     }
@@ -338,7 +338,7 @@ public class MapOperatorHelperTest {
         input.add("t", new JsonTime(LocalTime.of(10, 30, 0)));
         JsonArray operands = new JsonArray();
         operands.add(new JsonString("t"));
-        ArrayParamMidOperator op = new ArrayParamMidOperator(MidOperationType.CONCAT, operands);
+        ArrayParamMidOperator op = new ArrayParamMidOperator(MidOperatorType.CONCAT, operands);
         JsonObject result = MapOperatorHelper.processOperator(new AddFieldMapOperator("out", null, op), input);
         assertEquals("10:30", result.get("out").asJsonString().getValue());
     }
@@ -349,7 +349,7 @@ public class MapOperatorHelperTest {
             operandArray.add(operand);
         }
         final var operator = new AddFieldMapOperator("joined", null,
-                new ArrayParamMidOperator(MidOperationType.CONCAT, operandArray));
+                new ArrayParamMidOperator(MidOperatorType.CONCAT, operandArray));
         return MapOperatorHelper.processOperator(operator, document).get("joined").asJsonString().getValue();
     }
 

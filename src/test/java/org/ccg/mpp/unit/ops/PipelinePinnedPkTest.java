@@ -48,7 +48,7 @@ public class PipelinePinnedPkTest {
     void setUp() throws Exception {
         TestUtils.standardInitialSetup();
         TestUtils.createTestProjectAndCollection();
-        savedMaxMemory = TestUtils.getPrivateField(configuration, "maxMemoryBytes", Long.class);
+        savedMaxMemory = TestUtils.getPrivateField(configuration, "cacheMaxBytes", Long.class);
         final var entries = new ArrayList<DbEntry>();
         for (var i = 0; i < 200; i++) {
             final var data = new JsonObject();
@@ -60,7 +60,7 @@ public class PipelinePinnedPkTest {
 
     @AfterEach
     void tearDown() throws Exception {
-        TestUtils.setPrivateField(configuration, "maxMemoryBytes", savedMaxMemory);
+        TestUtils.setPrivateField(configuration, "cacheMaxBytes", savedMaxMemory);
         TestUtils.releaseAllLocks();
         TestUtils.standardTearDown();
     }
@@ -80,7 +80,7 @@ public class PipelinePinnedPkTest {
     }
 
     private void tinyCache() throws Exception {
-        TestUtils.setPrivateField(configuration, "maxMemoryBytes", 1024L);
+        TestUtils.setPrivateField(configuration, "cacheMaxBytes", 1024L);
     }
 
     @Test

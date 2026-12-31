@@ -23,7 +23,7 @@ public sealed class AdminIT(DefaultServer fixture) : IClassFixture<DefaultServer
         var users = fixture.Client.Admin().Users();
         await users.CreateAsync("bob", BobPassword, new Permissions
         {
-            Projects = new Dictionary<string, DataPermission> { ["admin_it"] = DataPermission.Read },
+            ProjectPermissions = new Dictionary<string, DataPermission> { ["admin_it"] = DataPermission.Read },
         });
         await using (var bob = await AsBob())
         {
@@ -37,7 +37,7 @@ public sealed class AdminIT(DefaultServer fixture) : IClassFixture<DefaultServer
         await Assert.ThrowsAsync<AuthenticationException>(() => AsBob());
         await users.ChangePermissionsAsync("bob", new Permissions
         {
-            Projects = new Dictionary<string, DataPermission> { ["admin_it"] = DataPermission.ReadWrite },
+            ProjectPermissions = new Dictionary<string, DataPermission> { ["admin_it"] = DataPermission.ReadWrite },
         });
         await users.SetPasswordAsync("bob", BobPassword);
         await using (var writer = await AsBob())

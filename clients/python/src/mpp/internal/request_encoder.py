@@ -72,21 +72,25 @@ class RequestEncoder:
     def delete(project: str, collection: str, document_id: str) -> JsonObject:
         return {**request("DELETE", project, collection), "_id": document_id}
 
-    def update_where(self, project: str, collection: str, filter_: Filter, fields: JsonObject) -> JsonObject:
-        return {**request("SAVE", project, collection), "condition": self.pipeline.filter(filter_), "document": fields}
-
-    def update(self, project: str, collection: str, filter_: Filter, changes: Update) -> JsonObject:
+    def update_where(self, project: str, collection: str, condition: Filter, fields: JsonObject) -> JsonObject:
         return {
             **request("SAVE", project, collection),
-            "condition": self.pipeline.filter(filter_),
+            "condition": self.pipeline.filter(condition),
+            "document": fields,
+        }
+
+    def update(self, project: str, collection: str, condition: Filter, changes: Update) -> JsonObject:
+        return {
+            **request("SAVE", project, collection),
+            "condition": self.pipeline.filter(condition),
             **self.pipeline.changes(changes),
         }
 
     def update_by_id(self, project: str, collection: str, document_id: str, changes: Update) -> JsonObject:
         return {**request("SAVE", project, collection), "_id": document_id, **self.pipeline.changes(changes)}
 
-    def delete_where(self, project: str, collection: str, filter_: Filter) -> JsonObject:
-        return {**request("DELETE", project, collection), "condition": self.pipeline.filter(filter_)}
+    def delete_where(self, project: str, collection: str, condition: Filter) -> JsonObject:
+        return {**request("DELETE", project, collection), "condition": self.pipeline.filter(condition)}
 
     def aggregate(
         self,

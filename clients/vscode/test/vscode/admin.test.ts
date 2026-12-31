@@ -98,7 +98,7 @@ async function sharedModuleFromMirror(): Promise<void> {
         firstInput(again).validateInput?.("admin_vs_lib"),
         "shared/admin_vs_lib already exists: edit it in the mirror instead",
     );
-    assert.equal(firstInput(again).validateInput?.("bad name"), "letters, digits, _ and - only, at most 64");
+    assert.equal(firstInput(again).validateInput?.("bad name"), "3 to 64 letters, digits, _ and -");
     assert.equal(firstInput(again).validateInput?.("admin_vs_other"), undefined);
     const path = join(root, "shared", "admin_vs_lib.js");
     assert.equal(statSync(path).mode & 0o777, 0o644);
@@ -120,7 +120,7 @@ suite("admin commands", () => {
         await world.client
             .admin()
             .users()
-            .create(READER, READER_PASSWORD, { projects: { [world.project]: "READ" } });
+            .create(READER, READER_PASSWORD, { projectPermissions: { [world.project]: "READ" } });
         await world.addConnection(
             { name: READER, host: "localhost", port: world.server.port, username: READER },
             READER_PASSWORD,
@@ -142,7 +142,7 @@ suite("admin commands", () => {
             vscode.commands.executeCommand("mpp.newUser", { type: "users", connection: world.options.connection }),
         );
         assert.deepEqual(created.errors, []);
-        assert.equal(firstInput(created).validateInput?.("bad name"), "1 to 64 letters, digits, _ and -");
+        assert.equal(firstInput(created).validateInput?.("bad name"), "3 to 64 letters, digits, _ and -");
         assert.equal(created.inputs[1]?.validateInput?.("short"), "at least 8 characters");
         assert.equal(created.inputs[2]?.validateInput?.("other"), "the passwords differ");
         assert.ok(await canConnect(CAROL, CAROL_FIRST));

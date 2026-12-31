@@ -9,7 +9,7 @@ import java.util.Set;
 import java.util.UUID;
 import org.ccg.mpp.bckg_ops.EventProcessorHelper;
 import org.ccg.mpp.bckg_ops.PendingIndexWrites;
-import org.ccg.mpp.bckg_ops.events.EntityEvent;
+import org.ccg.mpp.bckg_ops.events.DocumentEvent;
 import org.ccg.mpp.bckg_ops.events.EventType;
 import org.ccg.mpp.cache.Cache;
 import org.ccg.mpp.config.Globals;
@@ -33,7 +33,7 @@ import org.ccg.mpp.ops.req.agg.BaseOperator;
 import org.ccg.mpp.ops.req.agg.ConjunctionOperatorType;
 import org.ccg.mpp.ops.req.agg.FieldOperatorType;
 import org.ccg.mpp.ops.req.agg.mid_operators.ArrayParamMidOperator;
-import org.ccg.mpp.ops.req.agg.mid_operators.MidOperationType;
+import org.ccg.mpp.ops.req.agg.mid_operators.MidOperatorType;
 import org.ccg.mpp.ops.req.agg.operators.ConjunctionOperator;
 import org.ccg.mpp.ops.req.agg.operators.FieldOperator;
 import org.ccg.mpp.ops.req.agg.step.FilterAggregationStep;
@@ -102,7 +102,7 @@ public class LazyIndexSourcesTest {
             final var entries = IocContainer.get(Cache.class).getEntriesByIds(TestGlobals.PROJECT, COLL, Set.of(id));
             if (!entries.isEmpty()) {
                 EventProcessorHelper.processEvent(
-                        new EntityEvent(EventType.CREATED, TestGlobals.PROJECT, COLL, entries.getFirst()));
+                        new DocumentEvent(EventType.CREATED, TestGlobals.PROJECT, COLL, entries.getFirst()));
             }
         }
         assertTrue(pending.idsFor(TestGlobals.PROJECT, COLL).isEmpty(), "the pending overlay must be drained");
@@ -149,8 +149,8 @@ public class LazyIndexSourcesTest {
         final var operands = new JsonArray();
         operands.add(new JsonString("ts"));
         operands.add(new JsonNumber(2));
-        return new MapAggregationStep(List.of(new AddFieldMapOperator("twice", null,
-                new ArrayParamMidOperator(MidOperationType.MULTIPLY, operands))));
+        return new MapAggregationStep(List.of(
+                new AddFieldMapOperator("twice", null, new ArrayParamMidOperator(MidOperatorType.MULTIPLY, operands))));
     }
 
     private void save(JsonObject document, UUID client) {

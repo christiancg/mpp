@@ -4,7 +4,9 @@ import {
     NotFoundError,
     type Document,
     type FileInfo,
+    type ProcedureListOptions,
     type Project,
+    type ScheduleListOptions,
     type SharedModules,
 } from "mpp-client";
 import { FakeResources } from "./fake-resources.js";
@@ -143,14 +145,14 @@ export class FakeProject {
     procedures(): unknown {
         const store = this.procedures$;
         return {
-            list: async (includeSource?: boolean) => {
+            list: async ({ includeSource = false }: ProcedureListOptions = {}) => {
                 this.calls.push(`LIST_PROCEDURES ${String(includeSource)}`);
                 const rows = await store.list();
                 return rows.map((row) => ({
                     ...row,
                     enabled: row.raw.enabled !== false,
                     description: row.raw.description,
-                    source: includeSource === true ? row.source : undefined,
+                    source: includeSource ? row.source : undefined,
                 }));
             },
             save: (definition: Record<string, unknown>) => this.#write(() => store.save(definition)),
@@ -177,9 +179,9 @@ export class FakeProject {
     schedules(): unknown {
         const store = this.schedules$;
         return {
-            list: async (includeArgs?: boolean) =>
+            list: async ({ includeArgs = false }: ScheduleListOptions = {}) =>
                 (await store.list()).map((row) =>
-                    includeArgs === true ? row : { ...row, raw: { ...row.raw, args: undefined } },
+                    includeArgs ? row : { ...row, raw: { ...row.raw, args: undefined } },
                 ),
             save: (definition: Record<string, unknown>) => this.#write(() => store.save(definition)),
             delete: (name: string) => store.delete(name),
@@ -314,7 +316,7 @@ export class FakeProject {
         const statOf = (path: string, file: StoredFile): FileInfo => ({
             path,
             kind: "FILE",
-            size: file.content.length,
+            sizeBytes: file.content.length,
             version: file.version,
             updatedAt: 1,
         });
@@ -335,7 +337,7 @@ export class FakeProject {
                             yield {
                                 path: directory,
                                 kind: "DIRECTORY",
-                                size: 0,
+                                sizeBytes: 0,
                                 version: "1",
                                 updatedAt: 1,
                             } as FileInfo;
@@ -346,7 +348,7 @@ export class FakeProject {
                         yield {
                             path: path.slice(0, path.lastIndexOf("/")),
                             kind: "DIRECTORY",
-                            size: 0,
+                            sizeBytes: 0,
                             version: "1",
                             updatedAt: 1,
                         } as FileInfo;
@@ -382,7 +384,7 @@ export class FakeProject {
                 }
                 this.calls.push(`UPLOAD ${path}`);
                 const version = this.putFile(path, new TextDecoder().decode(Buffer.concat(chunks)));
-                return { path, version, size: 0 };
+                return { path, version, sizeBytes: 0 };
             },
             delete: (path: string) => Promise.resolve(Number(files.delete(path))),
         };

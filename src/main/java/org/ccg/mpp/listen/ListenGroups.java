@@ -29,11 +29,11 @@ final class ListenGroups {
         }
     }
 
-    ListenGroup join(String key, AggregateRequest request, Set<String> collectionKeys, UUID listenId) {
+    ListenGroup join(String key, AggregateRequest request, Set<String> collIdentifiers, UUID listenId) {
         return byKey.compute(key, (_, existing) -> {
             var group = existing;
             if (group == null) {
-                group = new ListenGroup(key, request, collectionKeys,
+                group = new ListenGroup(key, request, collIdentifiers,
                         ResultHasher.ordersResults(request.getPipeline()));
                 byId.put(group.id(), group);
             }

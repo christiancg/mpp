@@ -16,7 +16,7 @@ import org.ccg.mpp.ops.req.agg.BaseOperator;
 import org.ccg.mpp.ops.req.agg.ConjunctionOperatorType;
 import org.ccg.mpp.ops.req.agg.FieldOperatorType;
 import org.ccg.mpp.ops.req.agg.mid_operators.ArrayParamMidOperator;
-import org.ccg.mpp.ops.req.agg.mid_operators.MidOperationType;
+import org.ccg.mpp.ops.req.agg.mid_operators.MidOperatorType;
 import org.ccg.mpp.ops.req.agg.operators.ConjunctionOperator;
 import org.ccg.mpp.ops.req.agg.operators.FieldOperator;
 import org.ccg.mpp.ops.req.agg.step.MapAggregationStep;
@@ -93,7 +93,7 @@ public class MapOperatorConjunctionTest {
     }
 
     private static @NonNull AddFieldMapOperator getAddFieldMapOperator(JsonArray operands) {
-        ArrayParamMidOperator midOperator = new ArrayParamMidOperator(MidOperationType.SUM, operands);
+        ArrayParamMidOperator midOperator = new ArrayParamMidOperator(MidOperatorType.SUM, operands);
 
         JsonObject conditionObject = new JsonObject();
         conditionObject.addProperty("field1", 10);
@@ -119,7 +119,7 @@ public class MapOperatorConjunctionTest {
         JsonArray operands = new JsonArray();
         operands.add(new JsonString("a"));
         AddFieldMapOperator op = new AddFieldMapOperator("result", outer,
-                new ArrayParamMidOperator(MidOperationType.SUM, operands));
+                new ArrayParamMidOperator(MidOperatorType.SUM, operands));
 
         JsonObject result = MapOperatorHelper.processOperator(op, input);
         assertTrue(result.has("result"));

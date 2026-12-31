@@ -51,7 +51,7 @@ public class ScanAdmissionTest {
     public void setUp() throws Exception {
         TestUtils.standardInitialSetup();
         TestUtils.createTestProjectAndCollection();
-        originalMaxMemory = config.getMaxMemoryBytes();
+        originalMaxMemory = config.getCacheMaxBytes();
         originalMemoryManagement = TestUtils.getPrivateField(cache, "memoryManagement", MemoryManagement.class);
         for (final var id : IDS) {
             save(TestGlobals.COLL, id, "value-" + id);
@@ -71,7 +71,7 @@ public class ScanAdmissionTest {
 
     @AfterEach
     public void tearDown() throws Exception {
-        TestUtils.setPrivateField(config, "maxMemoryBytes", originalMaxMemory);
+        TestUtils.setPrivateField(config, "cacheMaxBytes", originalMaxMemory);
         TestUtils.setPrivateField(cache, "memoryManagement", originalMemoryManagement);
         TestUtils.releaseAllLocks();
         TestUtils.standardTearDown();
@@ -173,7 +173,7 @@ public class ScanAdmissionTest {
 
     @Test
     public void test_a_scan_over_the_budget_abandons_and_still_answers_every_document() throws Exception {
-        TestUtils.setPrivateField(config, "maxMemoryBytes", 64L);
+        TestUtils.setPrivateField(config, "cacheMaxBytes", 64L);
 
         assertEquals(IDS.size(), locked(() -> scanned(Function.identity())).size());
 
@@ -211,7 +211,7 @@ public class ScanAdmissionTest {
     }
 
     private void refuseAtTinyBudget() throws Exception {
-        TestUtils.setPrivateField(config, "maxMemoryBytes", 64L);
+        TestUtils.setPrivateField(config, "cacheMaxBytes", 64L);
         assertEquals(IDS.size(), locked(() -> scanned(Function.identity())).size());
         assertNull(resident());
     }
@@ -270,7 +270,7 @@ public class ScanAdmissionTest {
             }
             assertNotNull(cache.userCache().getCachedCollection(TestGlobals.PROJECT, TestGlobals.JOIN_COLL));
             final var collectionBytes = admittedBytes();
-            TestUtils.setPrivateField(config, "maxMemoryBytes",
+            TestUtils.setPrivateField(config, "cacheMaxBytes",
                     cache.userCache().footprintBytes() + collectionBytes / 2);
 
             locked(() -> scanned(Function.identity()));
@@ -288,7 +288,7 @@ public class ScanAdmissionTest {
     @Test
     public void test_a_collection_that_fits_still_admits_once_the_budget_grows() throws Exception {
         refuseAtTinyBudget();
-        TestUtils.setPrivateField(config, "maxMemoryBytes", originalMaxMemory);
+        TestUtils.setPrivateField(config, "cacheMaxBytes", originalMaxMemory);
 
         locked(() -> scanned(Function.identity()));
 
@@ -303,7 +303,7 @@ public class ScanAdmissionTest {
             save(TestGlobals.COLL, "big" + i, "y".repeat(400));
         }
         final var bigBytes = admittedBytes();
-        TestUtils.setPrivateField(config, "maxMemoryBytes", cache.userCache().footprintBytes() + bigBytes / 2);
+        TestUtils.setPrivateField(config, "cacheMaxBytes", cache.userCache().footprintBytes() + bigBytes / 2);
         locked(() -> scanned(Function.identity()));
         assertNull(resident());
 

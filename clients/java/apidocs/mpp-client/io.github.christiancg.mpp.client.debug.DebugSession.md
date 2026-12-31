@@ -6,9 +6,9 @@ with `detach` or try-with-resources.
 
 @return the server's id for the session
 
-## nodes()
+## nodeIds()
 
-@return the cluster nodes that hold the session
+@return the ids of the cluster nodes that hold the session
 
 ## isActive()
 
@@ -19,7 +19,7 @@ with `detach` or try-with-resources.
 Changes which runs the session pauses. A field left out of the options keeps its value.
 
 @param options the run kinds and the pause-on-throw flag
-@return the cluster nodes that hold the session
+@return the ids of the cluster nodes that hold the session
 
 ## setBreakpoints(String, List)
 

@@ -190,29 +190,29 @@ public class ClusterCoordinator {
         if (!clusterConfig.isEnabled()) {
             return;
         }
-        for (final var collId : List.copyOf(transaction.touchedCollections())) {
-            final var overlay = transaction.overlayFor(collId);
+        for (final var collIdentifier : List.copyOf(transaction.touchedCollections())) {
+            final var overlay = transaction.overlayFor(collIdentifier);
             if (overlay == null) {
                 continue;
             }
-            final var parts = collId.split(Globals.COLL_IDENTIFIER_SEPARATOR_REGEX, 2);
+            final var parts = collIdentifier.split(Globals.COLL_IDENTIFIER_SEPARATOR_REGEX, 2);
             for (final var id : deletedIds(overlay)) {
-                reserveTombstone(transaction, collId, parts[0], parts[1], id);
+                reserveTombstone(transaction, collIdentifier, parts[0], parts[1], id);
             }
         }
     }
 
-    private void reserveTombstone(Transaction transaction, String collId, String projectName, String collName,
+    private void reserveTombstone(Transaction transaction, String collIdentifier, String projectName, String collName,
             String id) throws IOException {
-        final var version = transaction.versionOf(collId, id);
+        final var version = transaction.versionOf(collIdentifier, id);
         final var stored = VersionedApply.storedEntry(projectName, collName, id);
         final var outcome = ApplyOutcome.forDelete(stored == null ? 0L : stored.getVersion(), stored != null, version);
         if (outcome == ApplyOutcome.SUPERSEDED) {
-            transaction.forget(collId, id);
+            transaction.forget(collIdentifier, id);
             return;
         }
         final var tombstoneVersion = version > 0 ? version : hybridClock.next();
-        transaction.recordDelete(collId, id, tombstoneVersion);
+        transaction.recordDelete(collIdentifier, id, tombstoneVersion);
         fs.tombstones().append(projectName, collName, id, tombstoneVersion);
     }
 
@@ -232,12 +232,12 @@ public class ClusterCoordinator {
         }
         final var entries = new ArrayList<ReplicationPayload>();
         try {
-            for (final var collId : transaction.touchedCollections()) {
-                final var parts = collId.split(Globals.COLL_IDENTIFIER_SEPARATOR_REGEX, 2);
+            for (final var collIdentifier : transaction.touchedCollections()) {
+                final var parts = collIdentifier.split(Globals.COLL_IDENTIFIER_SEPARATOR_REGEX, 2);
                 // Only replicate collections this node owns — a 2PC participant owns its slice's collections
                 // and replicates them to their replicas; a collection owned elsewhere is that owner's to ship.
                 if (ownershipManager.isOwner(parts[0], parts[1])) {
-                    buildCollectionEntries(parts[0], parts[1], transaction, collId, entries);
+                    buildCollectionEntries(parts[0], parts[1], transaction, collIdentifier, entries);
                 }
             }
         } catch (Exception e) {
@@ -255,9 +255,9 @@ public class ClusterCoordinator {
         return payload;
     }
 
-    private void buildCollectionEntries(String projectName, String collName, Transaction transaction, String collId,
-            List<ReplicationPayload> entries) throws Exception {
-        final var overlay = transaction.overlayFor(collId);
+    private void buildCollectionEntries(String projectName, String collName, Transaction transaction,
+            String collIdentifier, List<ReplicationPayload> entries) throws Exception {
+        final var overlay = transaction.overlayFor(collIdentifier);
         final var upsertIds = new ArrayList<String>();
         final var deleteIds = deletedIds(overlay);
         for (final var overlayEntry : overlay.entrySet()) {
@@ -275,7 +275,7 @@ public class ClusterCoordinator {
         if (!deleteIds.isEmpty()) {
             final var versions = new ArrayList<String>();
             for (final var id : deleteIds) {
-                versions.add(Long.toString(transaction.versionOf(collId, id)));
+                versions.add(Long.toString(transaction.versionOf(collIdentifier, id)));
             }
             entries.add(stamped(
                     new ReplicationPayload(projectName, collName, ReplicationOp.DELETE, null, deleteIds, versions)));

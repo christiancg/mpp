@@ -47,7 +47,7 @@ public class PointScannedVacuumTest {
     private static LongFunction<PageOccupancy> occupancyOf(List<PkIndexEntry> rows) {
         return page -> {
             final List<PkIndexEntry> onPage = rows.stream().filter(row -> row.getPage() == page).toList();
-            return new PageOccupancy(PageRows.liveBytes(onPage), onPage.size());
+            return new PageOccupancy(PagePkRows.liveBytes(onPage), onPage.size());
         };
     }
 

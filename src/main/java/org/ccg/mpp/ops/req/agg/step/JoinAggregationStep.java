@@ -7,15 +7,15 @@ public class JoinAggregationStep extends BaseAggregationStep {
     private String joinCollection;
     private String localField;
     private String remoteField;
-    private String asField;
+    private String resultField;
 
     public JoinAggregationStep(final String joinCollection, final String localField, final String remoteField,
-            final String asField) {
+            final String resultField) {
         super(AggregationStepType.JOIN);
         this.joinCollection = joinCollection;
         this.localField = localField;
         this.remoteField = remoteField;
-        this.asField = asField;
+        this.resultField = resultField;
     }
 
     public String getJoinCollection() {
@@ -42,11 +42,11 @@ public class JoinAggregationStep extends BaseAggregationStep {
         this.remoteField = remoteField;
     }
 
-    public String getAsField() {
-        return asField;
+    public String getResultField() {
+        return resultField;
     }
 
-    public void setAsField(String asField) {
-        this.asField = asField;
+    public void setResultField(String resultField) {
+        this.resultField = resultField;
     }
 }

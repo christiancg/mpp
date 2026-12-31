@@ -7,7 +7,7 @@ import {
     RESOURCES_TYPES_FOLDER,
     TYPES_FOLDER,
 } from "./js-project.js";
-import { isName } from "./layout.js";
+import { isIdentifier } from "./layout.js";
 import { argsDeclaration } from "./procedure-args.js";
 import { LENIENT_DECLARATION, STRICT_DECLARATION } from "./resource-types.js";
 
@@ -77,7 +77,7 @@ export interface ArgsFiles {
 function ownDeclaration(mirror: string, relative: string): string | undefined {
     const procedures = `${PROCEDURES_FOLDER}/`;
     const name = relative.slice(procedures.length, relative.length - SCRIPT_SUFFIX.length);
-    return relative.startsWith(procedures) && relative.endsWith(SCRIPT_SUFFIX) && isName(name)
+    return relative.startsWith(procedures) && relative.endsWith(SCRIPT_SUFFIX) && isIdentifier(name)
         ? `${mirror}${ARGS_TYPES_FOLDER}/${name}.d.ts`
         : undefined;
 }

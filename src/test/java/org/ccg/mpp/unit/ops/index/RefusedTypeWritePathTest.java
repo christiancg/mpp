@@ -21,9 +21,9 @@ import java.util.Random;
 import java.util.Set;
 import org.ccg.mpp.bckg_ops.BackgroundTaskManager;
 import org.ccg.mpp.bckg_ops.EventProcessorHelper;
-import org.ccg.mpp.bckg_ops.events.BulkEntityEvent;
-import org.ccg.mpp.bckg_ops.events.EntityEvent;
-import org.ccg.mpp.bckg_ops.events.EntityRef;
+import org.ccg.mpp.bckg_ops.events.BulkDocumentEvent;
+import org.ccg.mpp.bckg_ops.events.DocumentEvent;
+import org.ccg.mpp.bckg_ops.events.DocumentRef;
 import org.ccg.mpp.bckg_ops.events.Event;
 import org.ccg.mpp.cache.Cache;
 import org.ccg.mpp.concurrency.ResourceLocking;
@@ -65,7 +65,7 @@ public class RefusedTypeWritePathTest {
     public void setUp() throws Exception {
         TestUtils.standardInitialSetup();
         TestUtils.createTestProjectAndCollection();
-        savedMaxMemory = TestUtils.getPrivateField(configuration, "maxMemoryBytes", Long.class);
+        savedMaxMemory = TestUtils.getPrivateField(configuration, "cacheMaxBytes", Long.class);
         saveTaskManager = TestUtils.getPrivateStaticField(SaveOperationHelper.class, "taskManager",
                 BackgroundTaskManager.class);
         deleteTaskManager = TestUtils.getPrivateStaticField(DeleteOperationHelper.class, "taskManager",
@@ -74,13 +74,13 @@ public class RefusedTypeWritePathTest {
         TestUtils.setPrivateStaticField(DeleteOperationHelper.class, "taskManager", taskManager);
         IndexHelper.createIndex(PROJECT, COLL, FIELD);
         cache.getAdminCollectionEntry(PROJECT, COLL).setIndexes(Set.of(FIELD));
-        TestUtils.setPrivateField(configuration, "maxMemoryBytes", Globals.CACHE_DISABLED);
+        TestUtils.setPrivateField(configuration, "cacheMaxBytes", Globals.CACHE_DISABLED);
     }
 
     @AfterEach
     public void tearDown() throws Exception {
         TestUtils.setPrivateStaticField(Class.forName(SLOT_CLASS), "fs", realFs);
-        TestUtils.setPrivateField(configuration, "maxMemoryBytes", savedMaxMemory);
+        TestUtils.setPrivateField(configuration, "cacheMaxBytes", savedMaxMemory);
         TestUtils.setPrivateStaticField(SaveOperationHelper.class, "taskManager", saveTaskManager);
         TestUtils.setPrivateStaticField(DeleteOperationHelper.class, "taskManager", deleteTaskManager);
         TestUtils.releaseAllLocks();
@@ -155,10 +155,10 @@ public class RefusedTypeWritePathTest {
                 FieldIndexBatchSupport.snapshot(FIELD));
     }
 
-    private static List<EntityRef> refsOf(Event event) {
+    private static List<DocumentRef> refsOf(Event event) {
         return switch (event) {
-            case EntityEvent entity -> List.of(entity.getEntity());
-            case BulkEntityEvent bulk -> {
+            case DocumentEvent entity -> List.of(entity.getEntity());
+            case BulkDocumentEvent bulk -> {
                 final var refs = new ArrayList<>(bulk.getInserted());
                 refs.addAll(bulk.getUpdated());
                 yield refs;
@@ -226,7 +226,7 @@ public class RefusedTypeWritePathTest {
 
     @Test
     public void aCollectionWithoutRefusedTypesCarriesNoPriors() throws Exception {
-        TestUtils.setPrivateField(configuration, "maxMemoryBytes", savedMaxMemory);
+        TestUtils.setPrivateField(configuration, "cacheMaxBytes", savedMaxMemory);
         save("a", "one");
         save("a", "two");
 

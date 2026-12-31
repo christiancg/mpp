@@ -112,7 +112,7 @@ def test_round_trips(conn: Conn):
     section("Binary and text files round trip")
     written = conn.write("/bin/all.bytes", every_byte())
     check_status("write every byte value", written, "OK")
-    check_field("the size is 256", written, "size", 256)
+    check_field("the size is 256", written, "sizeBytes", 256)
     check("the 256 bytes read back", conn.read_bytes("/bin/all.bytes") == every_byte(), "")
     text = "héllo ✓ 日本\n"
     check_status("write UTF-8 text", conn.write("text/hello.txt", text), "OK")
@@ -134,7 +134,7 @@ def test_modes_and_versions(conn: Conn):
     check_status("create by replacing", first, "OK")
     check_code("CREATE on an existing path", conn.write("/log.txt", "x", mode="CREATE"), "ERROR", "409-20")
     appended = conn.write("/log.txt", "-two", mode="APPEND")
-    check_field("APPEND adds to the end", appended, "size", 7)
+    check_field("APPEND adds to the end", appended, "sizeBytes", 7)
     check("the version moved", appended.get("version") != first.get("version"), "")
     check_code("a stale ifVersion is refused", conn.write("/log.txt", "x", ifVersion=first["version"]), "ERROR",
                "409-23")
@@ -322,10 +322,10 @@ def download(conn: Conn, path: str) -> bytes:
 
 
 def test_large_files(conn: Conn):
-    section("A 40 MB file goes up in chunks and comes back window by window")
+    section("A 40 MiB file goes up in chunks and comes back window by window")
     payload = os.urandom(BIG_SIZE)
     check_status("upload it", upload(conn, "/big/blob.bin", payload), "OK")
-    check_field("its size", conn.stat("/big/blob.bin"), "size", BIG_SIZE)
+    check_field("its size", conn.stat("/big/blob.bin"), "sizeBytes", BIG_SIZE)
     back = download(conn, "/big/blob.bin")
     check("the SHA-256 matches", hashlib.sha256(back).hexdigest() == hashlib.sha256(payload).hexdigest(),
           f"{len(back)} bytes back")
@@ -401,7 +401,7 @@ def test_a_replace_never_mixes_a_served_file(conn: Conn):
     check("the GET is whole and one version, or cut short, never mixed", whole or cut,
           f"{len(body)} of {length} bytes, prefix of old {body == old[:len(body)]}, of new {body == new[:len(body)]}")
     reply = conn.stat("/served/blob.bin")
-    check("the file is the new version afterwards", reply.get("size") == SERVED_SIZE
+    check("the file is the new version afterwards", reply.get("sizeBytes") == SERVED_SIZE
           and hashlib.sha256(download(conn, "/served/blob.bin")).digest() == hashlib.sha256(new).digest(), "")
     check_status("drop the mount", conn.send({"type": "DELETE_STATIC_MOUNT", "project": PROJECT,
                                                "name": "served"}), "OK")
@@ -451,7 +451,7 @@ def test_kill_during_appends(work_dir: str, log_path: str):
     appender_thread.join(timeout=30)
     proc = bu.start_server(work_dir, log_path)
     with admin_conn() as conn:
-        size = conn.stat("/kill/appends.bin").get("size", -1)
+        size = conn.stat("/kill/appends.bin").get("sizeBytes", -1)
         acknowledged = counts["acknowledged"]
         check("every acknowledged append survived, and no partial one",
               size in (acknowledged * len(chunk), (acknowledged + 1) * len(chunk)),
@@ -472,7 +472,7 @@ def test_adoption_and_drop(work_dir: str, log_path: str, proc):
         os.symlink(work_dir, os.path.join(tree, "link"))
     proc = bu.start_server(work_dir, log_path)
     with admin_conn() as conn:
-        check_field("the copied file is adopted", conn.stat("/copied/in/x.txt"), "size", 6)
+        check_field("the copied file is adopted", conn.stat("/copied/in/x.txt"), "sizeBytes", 6)
         if os.name != "nt":
             check_code("the link is not", conn.stat("/link"), "NOT_FOUND", "404-14")
             os.remove(os.path.join(tree, "link"))

@@ -59,7 +59,7 @@ public class TransactionTriggerStagingTest {
                 List.of(new TriggerDefinition(TRIGGER, new LinkedHashSet<>(Set.of(EventType.CREATED)), "recalc",
                         TriggerDefinition.MODE_DOCUMENT, false, true, "owner", 1L, 1L, 1L, "owner")));
         for (final var run : TriggerRunLog.pending()) {
-            TriggerDispatcher.consumeQuietly(run.getRunId(), run.getTriggerName());
+            TriggerDispatcher.consumeQuietly(run.getTriggerRunId(), run.getTriggerName());
         }
     }
 

@@ -125,7 +125,7 @@ public class ServiceInstancesTest extends ServiceInstancesFixture {
             }
         }, "the slow call never finished in the service");
         assertTrue(late.isCompletedExceptionally());
-        assertEquals(0.0, instances().instanceOf(PROJECT, "echoPool").get("pendingCalls").asJsonNumber().getValue()
+        assertEquals(0.0, instances().instanceOf(PROJECT, "echoPool").get("pendingCallCount").asJsonNumber().getValue()
                 .doubleValue());
     }
 
@@ -151,7 +151,7 @@ public class ServiceInstancesTest extends ServiceInstancesFixture {
 
         final var refused = failureOf(call("otherPool", "ping"));
 
-        assertEquals(ScriptErrorNames.SERVICE_CAPACITY, refused.getErrorName());
+        assertEquals(ScriptErrorNames.TOO_MANY_SERVICES, refused.getErrorName());
         assertEquals(ErrorCode.TOO_MANY_SERVICES, ScriptOperationHelper.errorCodeFor(refused.getErrorName()));
         assertFalse(ErrorCode.TOO_MANY_SERVICES.isRetryable());
     }

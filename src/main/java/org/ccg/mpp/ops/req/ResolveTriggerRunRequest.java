@@ -6,19 +6,19 @@ public class ResolveTriggerRunRequest extends OperationRequest {
     public static final String DECISION_REPLAY = "REPLAY";
     public static final String DECISION_DISCARD = "DISCARD";
 
-    private String runId;
+    private String triggerRunId;
     private String decision;
 
     public ResolveTriggerRunRequest() {
         super(OperationType.RESOLVE_TRIGGER_RUN, null, null);
     }
 
-    public String getRunId() {
-        return runId;
+    public String getTriggerRunId() {
+        return triggerRunId;
     }
 
-    public void setRunId(String runId) {
-        this.runId = runId;
+    public void setTriggerRunId(String triggerRunId) {
+        this.triggerRunId = triggerRunId;
     }
 
     public String getDecision() {

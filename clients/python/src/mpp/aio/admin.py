@@ -96,9 +96,9 @@ class AsyncTriggerRuns:
         reply = await self._context.channel.send("LIST_TRIGGER_RUNS", self._context.scripts.list_trigger_runs(status))
         return [trigger_run(row) for row in documents(reply, "runs")]
 
-    async def resolve(self, run_id: str, decision: TriggerRunDecision) -> bool:
+    async def resolve(self, trigger_run_id: str, decision: TriggerRunDecision) -> bool:
         reply = await self._context.channel.send(
-            "RESOLVE_TRIGGER_RUN", self._context.scripts.resolve_trigger_run(run_id, decision)
+            "RESOLVE_TRIGGER_RUN", self._context.scripts.resolve_trigger_run(trigger_run_id, decision)
         )
         return boolean_of(reply.get("resolved"), fallback=False)
 

@@ -178,6 +178,6 @@ public class SchemaBudgetTest {
     public void test_the_budget_exception_is_not_an_invalid_schema() {
         final var refused = assertThrows(SchemaBudgetExceededException.class,
                 () -> ejson.validateInstance(new JsonObject(), json(DiamondSchemas.chain(28)), 1000));
-        assertEquals("Schema validation exceeded its evaluation budget", refused.getMessage());
+        assertEquals("Schema validation exceeded its step budget", refused.getMessage());
     }
 }

@@ -33,7 +33,7 @@ final class OverBudgetSignal {
                 || !isDueForCheck()) {
             return;
         }
-        if (footprintBytes.getAsLong() > configuration.getMaxMemoryBytes()) {
+        if (footprintBytes.getAsLong() > configuration.getCacheMaxBytes()) {
             current.run();
         }
     }

@@ -19,7 +19,7 @@ public class AdminRecordNamesTest {
     }
 
     @Test
-    public void collectionKeys() {
+    public void collIdentifiers() {
         assertTrue(AdminRecordNames.accepts(AdminRecordKey.collection("shop", "orders")));
         assertFalse(AdminRecordNames.accepts(AdminRecordKey.collection("shop", "..")));
         assertFalse(AdminRecordNames.accepts(AdminRecordKey.collection("cluster", "orders")));

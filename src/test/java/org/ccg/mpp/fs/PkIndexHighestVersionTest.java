@@ -28,7 +28,7 @@ public class PkIndexHighestVersionTest {
     @BeforeEach
     public void setUp() {
         paths = new FilePaths();
-        paths.useDbPath(tmp.getAbsolutePath());
+        paths.useDataPath(tmp.getAbsolutePath());
         assertTrue(paths.collectionFolder(PROJECT, COLL).mkdirs());
         store = new PkIndexStore(paths);
     }

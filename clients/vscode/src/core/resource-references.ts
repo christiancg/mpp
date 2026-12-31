@@ -1,4 +1,4 @@
-import { isName } from "./layout.js";
+import { isIdentifier } from "./layout.js";
 
 export type ResourceFunction = "get" | "instantiate";
 
@@ -55,7 +55,7 @@ function referencesOf(text: string, pattern: RegExp, call: (match: RegExpExecArr
     return [...text.matchAll(pattern)].flatMap((match): ResourceReference[] => {
         const name = match.groups?.name ?? "";
         const end = match.index + match[0].lastIndexOf(name) + name.length;
-        return isName(name) ? [{ name, call: call(match), start: end - name.length, end }] : [];
+        return isIdentifier(name) ? [{ name, call: call(match), start: end - name.length, end }] : [];
     });
 }
 

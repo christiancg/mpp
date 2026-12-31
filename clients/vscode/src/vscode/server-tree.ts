@@ -249,7 +249,7 @@ export class ServerTree implements vscode.TreeDataProvider<TreeNode>, vscode.Dis
                     collection,
                 }));
             case "procedures":
-                return ServerTree.#items(node, await project.procedures().list(false), (name) => ({
+                return ServerTree.#items(node, await project.procedures().list(), (name) => ({
                     kind: ItemKind.PROCEDURE,
                     name,
                 }));
@@ -329,7 +329,7 @@ export class ServerTree implements vscode.TreeDataProvider<TreeNode>, vscode.Dis
                           connection: node.connection,
                           project: node.project,
                           item: { kind: ItemKind.FILE, name: stat.path },
-                          info: { size: stat.size, version: stat.version, updatedAt: stat.updatedAt },
+                          info: { sizeBytes: stat.sizeBytes, version: stat.version, updatedAt: stat.updatedAt },
                       },
             );
         }

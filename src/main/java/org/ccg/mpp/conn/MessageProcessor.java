@@ -324,15 +324,15 @@ public class MessageProcessor implements Runnable {
             } catch (RuntimeException exception) {
                 logger.error("Request handling failed unexpectedly", exception);
                 response = ResponseFrames.encode(requestType,
-                        new OperationResponse(requestType, ErrorCode.ERROR_FINDING_DOCUMENT));
+                        new OperationResponse(requestType, ErrorCode.INTERNAL_ERROR));
             } catch (StackOverflowError error) {
                 logger.error("Request handling overflowed the stack", error);
                 response = ResponseFrames.encode(requestType,
-                        new OperationResponse(requestType, ErrorCode.ERROR_FINDING_DOCUMENT));
+                        new OperationResponse(requestType, ErrorCode.INTERNAL_ERROR));
             } catch (OutOfMemoryError error) {
                 logger.error("Request handling ran out of memory, closing the connection", error);
                 response = ResponseFrames.encode(requestType,
-                        new OperationResponse(requestType, ErrorCode.ERROR_FINDING_DOCUMENT));
+                        new OperationResponse(requestType, ErrorCode.INTERNAL_ERROR));
                 close = true;
             }
             clientTracker.updateLastCommandTime(clientId);

@@ -181,7 +181,7 @@ public class ResponseParserTest {
                 roundTrip(new ReadFileResponse("/a.bin", "42", 9, 3, "AQID", FileEncoding.BASE64, true)));
         assertEquals("/a.bin", read.getPath());
         assertEquals("42", read.getVersion());
-        assertEquals(9, read.getSize());
+        assertEquals(9, read.getSizeBytes());
         assertEquals(3, read.getOffset());
         assertEquals("AQID", read.getContent());
         assertEquals(FileEncoding.BASE64, read.getEncoding());
@@ -194,7 +194,7 @@ public class ResponseParserTest {
                 roundTrip(new ListFilesResponse(List.of(info, new FileInfo("/d/f", "FILE", 5, "8", 2L)), "/d/f")));
         assertEquals(2, list.getEntries().size());
         assertEquals("/d/f", list.getEntries().get(1).getPath());
-        assertEquals(5, list.getEntries().get(1).getSize());
+        assertEquals(5, list.getEntries().get(1).getSizeBytes());
         assertEquals("/d/f", list.getNext());
         final var made = assertInstanceOf(MakeDirectoryResponse.class,
                 roundTrip(new MakeDirectoryResponse("/x/y", "9", 2)));

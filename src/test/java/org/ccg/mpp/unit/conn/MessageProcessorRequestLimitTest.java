@@ -131,7 +131,7 @@ public class MessageProcessorRequestLimitTest {
 
         final var answer = connection.exchange(authenticate());
 
-        assertTrue(answer.contains("500-8"), answer);
+        assertTrue(answer.contains("500-61"), answer);
         assertTrue(connection.awaitClosed(5000));
         assertFalse(IocContainer.get(ClientTracker.class).clientIdsSnapshot().contains(clientId));
     }

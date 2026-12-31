@@ -4,7 +4,7 @@ import java.util.List;
 import java.util.Map;
 
 public record ClientOptions(ClientMode mode, String host, int port, String user, String password, boolean tls,
-        boolean insecure, boolean compress, List<String> commands, List<String> projects,
+        boolean insecure, boolean compress, List<String> requests, List<String> projects,
         List<CollectionRef> collections, int maxReplyBytes, Transfer transfer, boolean includeFiles, String localRoot,
         PushOptions push, TestOptions tests) {
     public static final String PASSWORD_ENV = "MPP_PASSWORD";

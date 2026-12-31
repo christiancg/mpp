@@ -11,7 +11,7 @@ import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import org.ccg.mpp.bckg_ops.events.EntityRef;
+import org.ccg.mpp.bckg_ops.events.DocumentRef;
 import org.ccg.mpp.bckg_ops.events.EventType;
 import org.ccg.mpp.cache.Cache;
 import org.ccg.mpp.config.Configuration;
@@ -264,7 +264,7 @@ public class SaveOverflowGuardTest {
         updated.setPreviousByteSize(updated.byteSize() - GROWTH);
 
         AdminOperationHelper.bulkUpdateEntryCount(TestGlobals.PROJECT, TestGlobals.COLL, EventType.UPDATED,
-                List.of(EntityRef.of(updated)), 0L);
+                List.of(DocumentRef.of(updated)), 0L);
 
         assertEquals(sizeAfterTheWrite, inMemorySizeOfPageZero());
     }

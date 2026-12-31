@@ -52,7 +52,7 @@ public final class ResourceOperationHelper {
             case DeleteResourceRequest delete -> OperationResponse.respondOrError(OperationType.DELETE_RESOURCE,
                     ErrorCode.ERROR_DELETING_RESOURCE, () -> executeDelete(delete, actingUser));
             case ListResourcesRequest list -> OperationResponse.respondOrError(OperationType.LIST_RESOURCES,
-                    ErrorCode.ERROR_FINDING_DOCUMENT, () -> executeList(list));
+                    ErrorCode.ERROR_LISTING_RESOURCES, () -> executeList(list));
             default -> throw new IllegalArgumentException("Not a resource operation: " + request.getType());
         };
     }

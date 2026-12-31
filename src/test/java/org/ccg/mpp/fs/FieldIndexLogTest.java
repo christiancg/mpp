@@ -46,7 +46,7 @@ public class FieldIndexLogTest {
     public void setUp() throws Exception {
         TestUtils.standardInitialSetup();
         final var paths = new FilePaths();
-        paths.useDbPath(tmp.getAbsolutePath());
+        paths.useDataPath(tmp.getAbsolutePath());
         assertTrue(new File(tmp, PROJECT + File.separator + COLL).mkdirs());
         store = new FieldIndexStore(paths);
         loader = new FieldIndexLoader(paths);

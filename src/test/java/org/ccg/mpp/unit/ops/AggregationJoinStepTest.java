@@ -48,7 +48,7 @@ public class AggregationJoinStepTest {
     public void test_handle_empty_collections_in_join() throws IOException {
         AggregateRequest request = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         JoinAggregationStep joinStep = new JoinAggregationStep("joinCollection", "localField", "remoteField",
-                "asField");
+                "resultField");
         request.setPipeline(List.of(joinStep));
 
         List<JsonObject> result = AggregationOperationHelper.processAggregation(request);

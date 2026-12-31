@@ -38,7 +38,7 @@ public sealed class ResponseFixtureTests
                 break;
             case "debugEvent":
                 Assert.Equal(Route.Push, FrameRouter.Of(frame, false));
-                Assert.Equal(frame["event"]!.GetValue<string>(), DebugDecoder.Event(frame).Name);
+                Assert.Equal(frame["event"]!.GetValue<string>(), DebugDecoder.Event(frame).Event);
                 break;
             case "debugSessionEnded":
                 Assert.Equal(Route.Push, FrameRouter.Of(frame, false));

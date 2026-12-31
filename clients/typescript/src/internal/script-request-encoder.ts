@@ -6,7 +6,9 @@ import type {
     MiddlewareMatch,
     MiddlewareCriteria,
     ProcedureDefinition,
+    ProcedureListOptions,
     ScheduleDefinition,
+    ScheduleListOptions,
     TriggerDefinition,
     TriggerEvent,
 } from "../scripting/definitions.js";
@@ -20,10 +22,10 @@ function optional(field: string, value: Json | undefined): JsonObject {
 function permissions(granted: Permissions): JsonObject {
     return {
         admin: granted.admin ?? false,
-        globalPermissions: [...(granted.global ?? [])],
-        projectPermissions: { ...granted.projects },
-        collectionPermissions: { ...granted.collections },
-        scriptPermissions: { ...granted.scripts },
+        globalPermissions: [...(granted.globalPermissions ?? [])],
+        projectPermissions: { ...granted.projectPermissions },
+        collectionPermissions: { ...granted.collectionPermissions },
+        scriptPermissions: { ...granted.scriptPermissions },
     };
 }
 
@@ -105,8 +107,8 @@ export class ScriptRequestEncoder {
         return { ...request("DELETE_PROCEDURE", project), name };
     }
 
-    listProcedures(project: string, includeSource: boolean | undefined): JsonObject {
-        return { ...request("LIST_PROCEDURES", project), ...optional("includeSource", includeSource) };
+    listProcedures(project: string, options: ProcedureListOptions): JsonObject {
+        return { ...request("LIST_PROCEDURES", project), ...optional("includeSource", options.includeSource) };
     }
 
     callProcedure(project: string, name: string, args: unknown): JsonObject {
@@ -166,8 +168,8 @@ export class ScriptRequestEncoder {
         return { ...request("DELETE_SCHEDULE", project), name };
     }
 
-    listSchedules(project: string, includeArgs: boolean | undefined): JsonObject {
-        return { ...request("LIST_SCHEDULES", project), ...optional("includeArgs", includeArgs) };
+    listSchedules(project: string, options: ScheduleListOptions): JsonObject {
+        return { ...request("LIST_SCHEDULES", project), ...optional("includeArgs", options.includeArgs) };
     }
 
     saveEntrypoint(project: string, entrypoint: EntrypointDefinition): JsonObject {
@@ -236,8 +238,8 @@ export class ScriptRequestEncoder {
         return { ...request("LIST_TRIGGER_RUNS"), ...optional("status", status) };
     }
 
-    resolveTriggerRun(runId: string, decision: TriggerRunDecision): JsonObject {
-        return { ...request("RESOLVE_TRIGGER_RUN"), runId, decision };
+    resolveTriggerRun(triggerRunId: string, decision: TriggerRunDecision): JsonObject {
+        return { ...request("RESOLVE_TRIGGER_RUN"), triggerRunId, decision };
     }
 
     listTransactions(): JsonObject {

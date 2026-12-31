@@ -141,7 +141,7 @@ public class SharedModuleOperationHelperTest {
         save(everywhere("text", LIB));
         fs.metadataFiles().writeSharedModule("broken", "not json at all");
         final var listed = SharedModuleOperationHelper.process(new ListSharedModulesRequest(), null);
-        assertEquals(ErrorCode.ERROR_FINDING_DOCUMENT, codeOf(listed));
+        assertEquals(ErrorCode.ERROR_LISTING_SHARED_MODULES, codeOf(listed));
         assertFalse(listed instanceof ListSharedModulesResponse);
     }
 

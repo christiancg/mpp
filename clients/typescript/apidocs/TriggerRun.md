@@ -2,13 +2,13 @@
 
 A trigger run that is pending or exhausted its attempts.
 
-## runId
+## triggerRunId
 
 Its id.
 
 ## status
 
-`PENDING`, `DEAD_LETTERED` or `STAGED`.
+`PENDING` or `DEAD_LETTERED`.
 
 ## project
 

@@ -19,7 +19,7 @@ public final class ProcedureCallHelper {
     }
 
     public static OperationResponse execute(CallProcedureRequest request, String username, UUID clientId) {
-        return OperationResponse.respondOrError(OperationType.CALL_PROCEDURE, ErrorCode.ERROR_FINDING_DOCUMENT,
+        return OperationResponse.respondOrError(OperationType.CALL_PROCEDURE, ErrorCode.ERROR_CALLING_PROCEDURE,
                 () -> call(request, username, clientId));
     }
 

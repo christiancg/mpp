@@ -21,7 +21,7 @@ public class FilePathsMemoTest {
 
     @BeforeEach
     public void setUp() {
-        paths.useDbPath(ROOT);
+        paths.useDataPath(ROOT);
     }
 
     private static String expectedPage(String root, String physicalProject, String collection, long page) {
@@ -43,14 +43,14 @@ public class FilePathsMemoTest {
         paths.forgetProject("shop");
         assertNotSame(rebuilt, paths.pkIndexFile("shop", "orders"));
 
-        paths.useDbPath("elsewhere");
+        paths.useDataPath("elsewhere");
         assertEquals(new File("elsewhere").getAbsolutePath(),
                 paths.pkIndexFile("shop", "orders").getParentFile().getParentFile().getParent());
     }
 
     @Test
     public void a_relative_base_path_is_made_absolute_once() {
-        assertEquals(new File(ROOT).getAbsolutePath(), paths.dbPath());
+        assertEquals(new File(ROOT).getAbsolutePath(), paths.dataPath());
         final var page = paths.collectionPage("shop", "orders", 1);
         assertEquals(page.getPath(), page.getAbsolutePath());
     }
@@ -70,7 +70,7 @@ public class FilePathsMemoTest {
     @Test
     public void every_builder_that_shares_the_prefix_agrees_with_a_fresh_instance() {
         final var fresh = new FilePaths();
-        fresh.useDbPath(ROOT);
+        fresh.useDataPath(ROOT);
         paths.collectionPage("shop", "orders", 0);
 
         assertEquals(fresh.writeAheadLog("shop", "orders"), paths.writeAheadLog("shop", "orders"));
@@ -111,7 +111,7 @@ public class FilePathsMemoTest {
     public void changing_the_base_path_forgets_every_prefix() {
         paths.collectionPage("shop", "orders", 0);
 
-        paths.useDbPath("elsewhere");
+        paths.useDataPath("elsewhere");
 
         assertEquals(0, paths.rememberedPrefixCount());
         assertEquals(expectedPage("elsewhere", "shop", "orders", 0),

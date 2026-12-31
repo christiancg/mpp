@@ -1,12 +1,12 @@
 import { readdir, readFile, writeFile } from "node:fs/promises";
-import { isName } from "./layout.js";
+import { isIdentifier } from "./layout.js";
 
 export async function namesIn(folder: string, suffix: string): Promise<string[]> {
     const entries = await readdir(folder, { withFileTypes: true }).catch(() => []);
     return entries
         .filter((entry) => (suffix === "" ? entry.isDirectory() : entry.isFile() && entry.name.endsWith(suffix)))
         .map((entry) => entry.name.slice(0, entry.name.length - suffix.length))
-        .filter(isName)
+        .filter(isIdentifier)
         .sort();
 }
 

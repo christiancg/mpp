@@ -49,7 +49,7 @@ class ServerProcess:
             "dataPath": "db",
             "logPath": "logs",
             "defaultAdminPassword": PASSWORD,
-            "maxMemory": "128Mb",
+            "cacheMaxBytes": "128Mb",
             "httpPort": "0",
             **(overrides or {}),
         }

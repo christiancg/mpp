@@ -55,11 +55,11 @@ public class TriggerTimeoutAndTargetsTest {
     @Test
     public void test_targets_are_sent_in_match_and_exclude() {
         replyWith("ok.save_middleware");
-        recorder.shop.middlewares().save(MiddlewareDefinition.builder("m", MiddlewarePhase.INGRESS).procedureName("p")
-                .match(MiddlewareMatch.of(MiddlewareCriteria.builder()
-                        .targets(MiddlewareTarget.ENTRYPOINT, MiddlewareTarget.UNROUTED).build(),
-                        MiddlewareCriteria.builder().targets(MiddlewareTarget.FILE).build()))
-                .build());
+        recorder.shop.middlewares()
+                .save(MiddlewareDefinition.builder("m", MiddlewarePhase.INGRESS).procedureName("p")
+                        .match(MiddlewareMatch.builder().targets(MiddlewareTarget.ENTRYPOINT, MiddlewareTarget.UNROUTED)
+                                .exclude(MiddlewareCriteria.builder().targets(MiddlewareTarget.FILE).build()).build())
+                        .build());
         final var match = recorder.channel.last().get("match");
         assertEquals("[\"ENTRYPOINT\",\"UNROUTED\"]", match.get("targets").toString());
         assertEquals("[\"FILE\"]", match.get("exclude").get(0).get("targets").toString());
@@ -68,11 +68,10 @@ public class TriggerTimeoutAndTargetsTest {
     @Test
     public void test_unset_targets_are_left_out() {
         replyWith("ok.save_middleware");
-        recorder.shop.middlewares()
-                .save(MiddlewareDefinition.builder("m", MiddlewarePhase.INGRESS).procedureName("p")
-                        .match(MiddlewareMatch.of(MiddlewareCriteria.builder().pathPrefix("/a").build(),
-                                MiddlewareCriteria.builder().entrypoints("e").build()))
-                        .build());
+        recorder.shop.middlewares().save(MiddlewareDefinition
+                .builder("m", MiddlewarePhase.INGRESS).procedureName("p").match(MiddlewareMatch.builder()
+                        .pathPrefix("/a").exclude(MiddlewareCriteria.builder().entrypoints("e").build()).build())
+                .build());
         final var match = recorder.channel.last().get("match");
         assertFalse(match.has("targets"));
         assertFalse(match.get("exclude").get(0).has("targets"));
@@ -83,14 +82,13 @@ public class TriggerTimeoutAndTargetsTest {
     public void test_a_listed_middleware_decodes_its_targets() {
         replyWith("ok.list_middlewares_targets");
         final var match = recorder.shop.middlewares().list().get(0).match().orElseThrow();
-        assertEquals(List.of(MiddlewareTarget.FILE), match.include().targets());
+        assertEquals(List.of(MiddlewareTarget.FILE), match.targets());
         assertEquals(List.of(MiddlewareTarget.FILE, MiddlewareTarget.UNROUTED), match.exclude().get(0).targets());
     }
 
     @Test
     public void test_unknown_targets_are_skipped() {
         final var row = Document.parse("{\"name\":\"m\",\"match\":{\"targets\":[\"FILE\",\"SOCKET\"]}}");
-        assertEquals(List.of(MiddlewareTarget.FILE),
-                Descriptors.middleware(row).match().orElseThrow().include().targets());
+        assertEquals(List.of(MiddlewareTarget.FILE), Descriptors.middleware(row).match().orElseThrow().targets());
     }
 }

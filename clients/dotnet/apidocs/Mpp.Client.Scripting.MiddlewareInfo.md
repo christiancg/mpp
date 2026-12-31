@@ -13,7 +13,7 @@ An HTTP middleware as listed.
 @param DisabledReason why the server disabled it
 @param Raw the row as the server sent it
 
-## MiddlewareInfo(string, string, int, Document, string, long, bool, long, string, string, string, Document)
+## MiddlewareInfo(string, string, int, MiddlewareMatch, string, long, bool, long, string, string, string, Document)
 Creates the description.
 
 @param Name the middleware's name
@@ -42,7 +42,7 @@ Why the server disabled the middleware, such as its definer losing script `Run`,
 Whether the middleware runs. One saved disabled is skipped.
 
 ## Match
-The entrypoints the middleware wraps, as the server sent them (`methods`, `pathPrefix`, `entrypoints` and `exclude`), or null when it wraps every entrypoint.
+The entrypoints the middleware wraps, or null when it wraps every entrypoint. A method or target this client does not know is left out; `Raw` keeps it.
 
 ## Name
 The middleware's name.

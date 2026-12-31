@@ -116,7 +116,9 @@ async def test_resources_are_saved_listed_read_by_scripts_refused_and_deleted(
 
 async def _reader_may_list_but_not_read_values(server: ServerProcess, client: AsyncMppClient) -> None:
     users = client.admin().users()
-    await users.create("reader", READER_PASSWORD, Permissions(projects={"resources_it": DataPermission.READ}))
+    await users.create(
+        "reader", READER_PASSWORD, Permissions(project_permissions={"resources_it": DataPermission.READ})
+    )
     try:
         reader_settings = settings_for(server, credentials=Credentials("reader", READER_PASSWORD))
         async with await AsyncMppClient.connect(reader_settings) as reader:

@@ -217,7 +217,7 @@ public class SchemaValidationHelperTest {
 
         assertNotNull(response);
         assertEquals("400-23", response.getErrorCode());
-        assertEquals("Schema validation exceeded its evaluation budget", response.getMessage());
+        assertEquals("Schema validation exceeded its step budget", response.getMessage());
         assertNull(SchemaValidationHelper.check(save(doc("xxy"))));
     }
 

@@ -8,5 +8,5 @@ public enum CastType
     Number,
     String,
     Boolean,
-    JsonCustom,
+    Custom,
 }

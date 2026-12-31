@@ -71,7 +71,7 @@ public class RefusedFoldStallProbe {
     public void setUp() throws Exception {
         TestUtils.standardInitialSetup();
         TestUtils.createTestProjectAndCollection();
-        savedMaxMemory = TestUtils.getPrivateField(configuration, "maxMemoryBytes", Long.class);
+        savedMaxMemory = TestUtils.getPrivateField(configuration, "cacheMaxBytes", Long.class);
         savedTaskManager = TestUtils.getPrivateStaticField(SaveOperationHelper.class, "taskManager",
                 BackgroundTaskManager.class);
         doAnswer(invocation -> queued.add(invocation.getArgument(0))).when(taskManager)
@@ -79,7 +79,7 @@ public class RefusedFoldStallProbe {
         TestUtils.setPrivateStaticField(SaveOperationHelper.class, "taskManager", taskManager);
         IndexHelper.createIndex(PROJECT, COLL, FIELD);
         cache.getAdminCollectionEntry(PROJECT, COLL).setIndexes(Set.of(FIELD));
-        TestUtils.setPrivateField(configuration, "maxMemoryBytes", Globals.CACHE_DISABLED);
+        TestUtils.setPrivateField(configuration, "cacheMaxBytes", Globals.CACHE_DISABLED);
         final var pad = new char[VALUE_PAD];
         Arrays.fill(pad, 'p');
         padding = new String(pad);
@@ -87,7 +87,7 @@ public class RefusedFoldStallProbe {
 
     @AfterEach
     public void tearDown() throws Exception {
-        TestUtils.setPrivateField(configuration, "maxMemoryBytes", savedMaxMemory);
+        TestUtils.setPrivateField(configuration, "cacheMaxBytes", savedMaxMemory);
         TestUtils.setPrivateStaticField(SaveOperationHelper.class, "taskManager", savedTaskManager);
         TestUtils.releaseAllLocks();
         TestUtils.standardTearDown();

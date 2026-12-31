@@ -55,7 +55,7 @@ await client.close();
 A collection has to exist before you write to it. Besides `save` and `findById`, a collection has `insert`, `bulkSave`,
 `bulkInsert`, `delete`, `update`, `updateById`, `updateWhere` and `deleteWhere`. The pool size is how many requests run at once.
 
-## Updating fields
+## Updating single fields
 
 `updateById` changes single fields of one document and `update` does the same for every match of a filter. The server
 reads and writes under one lock, so concurrent increments never lose a change:
@@ -123,7 +123,7 @@ doubles, so keep integers past the safe range in strings. `nearest` is approxima
 | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `FILTER`                       | `filter(...)` with `field(...).eq/ne/gt/gte/lt/lte/in/notIn/contains/regex/text`, `and/or/nor/xor/nand`, `distance`, `within`, `nearest`, `script` |
 | `MAP`                          | `map(MapOps.set(field, MidOps...), MapOps.remove(field))`, each optionally `.when(filter)`                                                         |
-| `GROUP_BY`, `DISTINCT`, `JOIN` | `groupBy(field)`, `distinct()`, `distinct(field)`, `join(collection, localField, remoteField, asField)`                                            |
+| `GROUP_BY`, `DISTINCT`, `JOIN` | `groupBy(field)`, `distinct()`, `distinct(field)`, `join(collection, localField, remoteField, resultField)`                                        |
 | `SORT`, `SKIP`, `LIMIT`        | `sort(field, Order.ASC \| Order.DESC)`, `skip(n)`, `limit(n)`                                                                                      |
 | `REDUCE`                       | `reduce(script)`, `reduce(script, initialValue, resultField)`                                                                                      |
 | `COUNT`                        | `count()`                                                                                                                                          |
@@ -177,7 +177,7 @@ them for equality. A unique index, on one field or several, makes the server ref
 value, ignoring case: the write fails with `ConflictError` and the code `409-26`. See
 [CREATE_INDEX](../../docs/protocol.md#create_index) for the rules.
 
-A text index is a word index on one field, which a `TEXT` filter (`field("title").text("red shoes")`) reads instead of
+A text index holds the words of one field, which a `TEXT` filter (`field("title").text("red shoes")`) reads instead of
 scanning. The project's stats list it under `textIndexes`, not `indexes`. `reindex("title")` rebuilds it along with any
 field index on the same field, and `dropText` removes it; a `TEXT` filter still answers without one.
 
@@ -253,11 +253,11 @@ await files.append("/logs/app.log", new Uint8Array([1, 2, 3]));
 await files.upload("/media/video.mp4", createReadStream("video.mp4"));
 const page = await files.readText("/public/index.html");
 for await (const entry of files.list("/", { recursive: true })) {
-    console.log(entry.path, entry.kind, entry.size);
+    console.log(entry.path, entry.kind, entry.sizeBytes);
 }
 ```
 
-Bytes travel base64-encoded and strings as UTF-8. `upload` streams a file of any size: it writes 4 MB chunks to a
+Bytes travel base64-encoded and strings as UTF-8. `upload` streams a file of any size: it writes 4 MiB chunks to a
 hidden sibling and moves it over the target at the end. `read` fetches a large file window by window and starts again
 when the file changes underneath it, failing with `FileChangedError` after three restarts.
 
@@ -265,7 +265,7 @@ when the file changes underneath it, failing with `FileChangedError` after three
 With `deleteExtra` it then deletes whatever the remote directory holds that the local one doesn't:
 
 ```ts
-const { uploaded, deleted } = await files.uploadDirectory("./dist", "/public", { deleteExtra: true });
+const { uploadedCount, deletedCount } = await files.uploadDirectory("./dist", "/public", { deleteExtra: true });
 ```
 
 A static mount serves a directory over the server's HTTP port, at `/{project}{pathPrefix}`:
@@ -366,7 +366,7 @@ not retried. `stats()` reports each quota with what the project `used`.
 
 Every refusal from the server is an `MppError` with the server's error code. There is a subclass per range:
 `AuthenticationError` (401), `ForbiddenError` (403), `NotFoundError` (404), `ConflictError` (409), `ListenEndedError`
-(410), `DebugSessionEndedError` (`410-2`), `UnavailableError` (503) and `UnknownOutcomeError` (`500-33`, `500-34`).
+(`410-1`), `DebugSessionEndedError` (`410-2`), `UnavailableError` (503) and `UnknownOutcomeError` (`500-33`, `500-34`).
 
 The client retries [retryable](../../docs/protocol.md#error-codes) codes and reads that lost their connection. It
 never retries a write that lost its connection (`ConnectionLostError`), an unknown outcome, or anything inside a

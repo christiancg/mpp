@@ -101,7 +101,7 @@ public sealed class ResourcesIT(ResourcesIT.Server fixture) : IClassFixture<Reso
     {
         await fixture.Client.Admin().Users().CreateAsync("dave", ReaderPassword, new Permissions
         {
-            Projects = new Dictionary<string, DataPermission> { [ProjectName] = DataPermission.Read },
+            ProjectPermissions = new Dictionary<string, DataPermission> { [ProjectName] = DataPermission.Read },
         });
         await using var reader = await MppClient.ConnectAsync(
             fixture.Settings(settings => settings with { Credentials = new Credentials("dave", ReaderPassword) }));

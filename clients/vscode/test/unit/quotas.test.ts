@@ -2,7 +2,6 @@ import { describe, expect, test } from "vitest";
 import {
     editableAmount,
     formatAmount,
-    isProjectName,
     parseQuotaValue,
     quotaDescription,
     quotaHint,
@@ -102,10 +101,7 @@ describe("quotas", () => {
         });
     });
 
-    test("names, hints and the zero-is-unlimited quotas follow the protocol", () => {
-        expect(isProjectName("my-shop_1")).toBe(true);
-        expect(isProjectName("ab")).toBe(false);
-        expect(isProjectName("my shop")).toBe(false);
+    test("hints and the zero-is-unlimited quotas follow the protocol", () => {
         expect(zeroIsUnlimited("concurrentScripts")).toBe(true);
         expect(zeroIsUnlimited("services")).toBe(false);
         expect(quotaHint("serviceMemoryBytes")).toBe("bytes, or with a unit such as 512MiB or 2GiB");

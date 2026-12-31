@@ -171,7 +171,7 @@ public class VersionedReplayTest extends VersionedReplaySupport {
                 TestGlobals.PROJECT, TestGlobals.COLL, document("legacy", "old-build"));
         AdminOperationHelper.saveTransactionOp(op);
         foreignWrite("legacy", "stored");
-        TxCommitLog.recordLocalCommit(transactionId, List.of(op.get_id()), List.of(collId));
+        TxCommitLog.recordLocalCommit(transactionId, List.of(op.get_id()), List.of(collIdentifier));
 
         crashAndRestart();
 

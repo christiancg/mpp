@@ -21,7 +21,7 @@ final class StoppedServices implements ServiceLifecycle {
         final var instance = new JsonObject();
         instance.add("state", new JsonString(STOPPED));
         instance.add("startedAt", JsonNull.INSTANCE);
-        instance.add("pendingCalls", new JsonNumber(0));
+        instance.add("pendingCallCount", new JsonNumber(0));
         instance.add("lastError", JsonNull.INSTANCE);
         return instance;
     }

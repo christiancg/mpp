@@ -128,14 +128,14 @@ export function permissionsOf(text: string): Permissions {
     }
     return {
         admin,
-        global: globalList(parsed.globalPermissions),
-        projects: grantMap<DataPermission>(parsed.projectPermissions, "projectPermissions", DATA),
-        collections: grantMap<DataPermission>(
+        globalPermissions: globalList(parsed.globalPermissions),
+        projectPermissions: grantMap<DataPermission>(parsed.projectPermissions, "projectPermissions", DATA),
+        collectionPermissions: grantMap<DataPermission>(
             parsed.collectionPermissions,
             "collectionPermissions",
             DATA,
             collectionKey,
         ),
-        scripts: grantMap<ScriptPermission>(parsed.scriptPermissions, "scriptPermissions", SCRIPT),
+        scriptPermissions: grantMap<ScriptPermission>(parsed.scriptPermissions, "scriptPermissions", SCRIPT),
     };
 }

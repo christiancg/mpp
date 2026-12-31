@@ -110,7 +110,7 @@ public class TriggerDispatcherRetryReadTest {
 
     private void makeThePagesUnreadable() throws Exception {
         cache.evictCollection(TestGlobals.PROJECT, TestGlobals.COLL);
-        final var folder = new File(TestUtils.getDbPath(fs), TestGlobals.PROJECT + File.separator + TestGlobals.COLL);
+        final var folder = new File(TestUtils.getDataPath(fs), TestGlobals.PROJECT + File.separator + TestGlobals.COLL);
         final var pages = folder.listFiles((_, name) -> name.endsWith(".dat"));
         assertNotNull(pages);
         assertTrue(pages.length > 0, "the fixture needs a page file to break");
@@ -133,7 +133,7 @@ public class TriggerDispatcherRetryReadTest {
         assertNotNull(run, "a read failure is not a vanished document, so the durable run must survive it");
         assertEquals(TriggerRunStatus.PENDING, run.getStatus());
         assertEquals(2, run.getAttempts());
-        assertTrue(run.getLastError().startsWith("IOException"), run.getLastError());
+        assertTrue(run.getLastError().startsWith("DocumentUnreadableError"), run.getLastError());
         assertTrue(run.getNextAttemptAt() > System.currentTimeMillis(), "the retry waits out its backoff");
     }
 

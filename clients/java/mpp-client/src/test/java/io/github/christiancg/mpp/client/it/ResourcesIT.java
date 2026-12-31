@@ -17,8 +17,8 @@ import io.github.christiancg.mpp.client.error.NotFoundException;
 import io.github.christiancg.mpp.client.protocol.ErrorCode;
 import io.github.christiancg.mpp.client.resources.ResourceDefinition;
 import io.github.christiancg.mpp.client.resources.ResourceInfo;
+import io.github.christiancg.mpp.client.resources.ServiceOptions;
 import io.github.christiancg.mpp.testsupport.ServerProcess;
-import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeAll;
@@ -83,8 +83,10 @@ public class ResourcesIT extends ServerIT {
 
     @Test
     public void test_a_service_is_saved_called_described_and_refused_to_readers() {
-        final var saved = project.resources().save(ResourceDefinition.service("adder", ADDER).description("sums")
-                .idleTimeout(Duration.ofMinutes(1)).callTimeout(Duration.ofSeconds(2)).maxPendingCalls(4).build());
+        final var saved = project.resources()
+                .save(ResourceDefinition.service("adder", ADDER).description("sums").options(
+                        ServiceOptions.builder().idleTimeoutMs(60_000).callTimeoutMs(2_000).maxPendingCalls(4).build())
+                        .build());
         assertEquals(1, saved.version());
         final var described = only(project.resources().list(List.of("adder"), false));
         assertEquals("SERVICE", described.kind());

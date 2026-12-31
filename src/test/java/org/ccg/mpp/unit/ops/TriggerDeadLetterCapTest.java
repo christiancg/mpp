@@ -77,7 +77,7 @@ public class TriggerDeadLetterCapTest {
         final var runs = new TreeSet<String>();
         for (final var entry : TriggerRunLog.pending()) {
             if (entry.getStatus() == TriggerRunStatus.DEAD_LETTERED && projectName.equals(entry.getTargetProject())) {
-                runs.add(entry.getRunId());
+                runs.add(entry.getTriggerRunId());
             }
         }
         return runs;

@@ -115,7 +115,7 @@ public class FetchBuiltinsTest {
         final var source = "try { await fetch('http://x/'); return 'no'; } catch (e) { return e.name + ':' + e.message; }";
         final var result = engine.run(source,
                 new SimpleHostBindings(new org.ccg.mpp.ejson.elements.JsonObject(), null, null, fetchLimits()));
-        assertEquals("TypeError:fetch is not available", result.getValue().asJsonString().getValue());
+        assertEquals("TypeError:fetch is not available here", result.getValue().asJsonString().getValue());
     }
 
     @Test
@@ -123,7 +123,7 @@ public class FetchBuiltinsTest {
         final var disabled = new ResourceLimits(-1, 2000, -1, false, false, List.of(), -1, -1);
         final var source = "try { await fetch('http://x/'); return 'no'; } catch (e) { return e.message; }";
         final var result = run(source, constant(ok("{}")), disabled);
-        assertEquals("fetch is not available", result.getValue().asJsonString().getValue());
+        assertEquals("fetch is not available here", result.getValue().asJsonString().getValue());
     }
 
     @Test

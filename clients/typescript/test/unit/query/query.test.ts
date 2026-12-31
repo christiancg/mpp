@@ -124,7 +124,7 @@ describe("filters and operations", () => {
         expect(() => field(5 as never)).toThrow(TypeError);
         expect(() => script(undefined as never)).toThrow(TypeError);
         expect(() => MidOps.sum()).toThrow(/SUM needs at least one operand/);
-        expect(() => MidOps.cast("f", CastType.JSON_CUSTOM)).toThrow(/CustomType/);
+        expect(() => MidOps.cast("f", CastType.CUSTOM)).toThrow(/CustomType/);
         expect(() => MidOps.cast("f", "planet" as CastType)).toThrow(TypeError);
         expect(() => set("", MidOps.abs("a")).when(field("a").eq(1))).not.toThrow();
         expect(() => remove(1 as never)).toThrow(TypeError);
@@ -135,7 +135,7 @@ describe("filters and operations", () => {
         expect(MidOps.cast("f", CustomType.GEO)).toEqual({
             kind: "cast",
             field: "f",
-            type: "JSON_CUSTOM",
+            type: "CUSTOM",
             customType: "geo",
         });
         expect(remove("a").removes).toBe(true);

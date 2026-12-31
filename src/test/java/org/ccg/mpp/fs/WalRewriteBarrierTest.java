@@ -66,14 +66,14 @@ public class WalRewriteBarrierTest {
     }
 
     private void vacuum() throws IOException {
-        rf.vacuum.vacuum(PROJECT, COLL, 0, PageRows.of(rf.fx.store, null, PROJECT, COLL, 0));
+        rf.vacuum.vacuum(PROJECT, COLL, 0, PagePkRows.of(rf.fx.store, null, PROJECT, COLL, 0));
     }
 
     private void deleteTracked(String id) throws IOException {
         final var rows = rf.fx.indexedRows();
         rf.replacer.delete(rf.fx.indexed(id), rows, page -> {
             final List<PkIndexEntry> onPage = rows.stream().filter(row -> row.getPage() == page).toList();
-            return new PageOccupancy(PageRows.liveBytes(onPage), onPage.size());
+            return new PageOccupancy(PagePkRows.liveBytes(onPage), onPage.size());
         });
     }
 

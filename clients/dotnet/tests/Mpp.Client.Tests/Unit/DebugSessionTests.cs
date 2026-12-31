@@ -34,7 +34,7 @@ public sealed class DebugSessionTests : IAsyncLifetime
                     return;
                 case "DEBUG_CONFIGURE":
                 case "DEBUG_SET_BREAKPOINTS":
-                    session.Send(RecordingChannel.Ok(request, new JsonObject { ["nodes"] = new JsonArray("a", "b") }));
+                    session.Send(RecordingChannel.Ok(request, new JsonObject { ["nodeIds"] = new JsonArray("a", "b") }));
                     return;
                 default:
                     session.Send(RecordingChannel.Ok(request));
@@ -47,7 +47,7 @@ public sealed class DebugSessionTests : IAsyncLifetime
     public ValueTask DisposeAsync() => _server.DisposeAsync();
 
     private static JsonObject AttachReply(JsonObject request) =>
-        RecordingChannel.Ok(request, new JsonObject { ["sessionId"] = SessionId, ["nodes"] = new JsonArray("local") });
+        RecordingChannel.Ok(request, new JsonObject { ["sessionId"] = SessionId, ["nodeIds"] = new JsonArray("local") });
 
     private static JsonObject Event(string name, string runId = "r-1") => new()
     {
@@ -76,7 +76,7 @@ public sealed class DebugSessionTests : IAsyncLifetime
     {
         OnEvent = onEvent ?? (debugEvent =>
         {
-            _events.Enqueue($"{debugEvent.Name}:{debugEvent.RunId}");
+            _events.Enqueue($"{debugEvent.Event}:{debugEvent.RunId}");
             return ValueTask.CompletedTask;
         }),
         OnEnded = reason =>
@@ -104,7 +104,7 @@ public sealed class DebugSessionTests : IAsyncLifetime
         Assert.Equal("""["CALL_PROCEDURE","BEFORE_TRIGGER"]""", attach["kinds"]!.ToJsonString());
         Assert.True(attach["pauseOnThrow"]!.GetValue<bool>());
         Assert.Equal((SessionId, true), (session.Id, session.IsActive));
-        Assert.Equal(["local"], session.Nodes);
+        Assert.Equal(["local"], session.NodeIds);
         Assert.Equal(2, _server.Sessions.Count);
         _debugConnection!.Send(Event("stopped"));
         _debugConnection.Send(Event("continued"));
@@ -243,11 +243,11 @@ public sealed class DebugSessionTests : IAsyncLifetime
         await using var client = await Connect();
         await using var session = await client.Project("shop").DebugAsync();
         Assert.Equal(["a", "b"], await session.ConfigureAsync(pauseOnThrow: false));
-        Assert.Equal(["a", "b"], session.Nodes);
+        Assert.Equal(["a", "b"], session.NodeIds);
         var placed = await session.SetBreakpointsAsync("getOrder", [new Breakpoint(3)]);
-        Assert.Equal(["a", "b"], placed.Nodes);
+        Assert.Equal(["a", "b"], placed.NodeIds);
         var scripted = await session.SetScriptBreakpointsAsync("return 1;", [new Breakpoint(1)]);
-        Assert.Equal(["a", "b"], scripted.Nodes);
+        Assert.Equal(["a", "b"], scripted.NodeIds);
         var configure = await _server.NextRequestAsync("DEBUG_CONFIGURE");
         Assert.Null(configure["kinds"]);
     }

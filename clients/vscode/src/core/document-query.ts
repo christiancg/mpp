@@ -13,7 +13,7 @@ import { fromPlain, prettyJson, toPlain } from "./codecs.js";
 
 export const MAX_COLUMNS = 40;
 export const MAX_CELL = 200;
-export const MAX_LIMIT = 1000;
+export const MAX_PAGE_SIZE = 1000;
 
 export class BrowseInputError extends Error {
     constructor(message: string) {
@@ -122,11 +122,11 @@ export function requiredFilterOf(form: BrowseForm, action: string): Filter {
     return filter;
 }
 
-export function checkedLimit(limit: number): number {
-    if (!Number.isSafeInteger(limit) || limit < 1 || limit > MAX_LIMIT) {
-        throw new BrowseInputError(`the limit is a whole number from 1 to ${MAX_LIMIT}`);
+export function checkedPageSize(pageSize: number): number {
+    if (!Number.isSafeInteger(pageSize) || pageSize < 1 || pageSize > MAX_PAGE_SIZE) {
+        throw new BrowseInputError(`the page size is a whole number from 1 to ${MAX_PAGE_SIZE}`);
     }
-    return limit;
+    return pageSize;
 }
 
 export function filtered<R>(base: Query<R>, form: BrowseForm): Query<R> {
@@ -135,7 +135,7 @@ export function filtered<R>(base: Query<R>, form: BrowseForm): Query<R> {
 }
 
 export function queryOf<R>(base: Query<R>, form: BrowseForm, skip: number): Query<R> {
-    const limit = checkedLimit(form.limit);
+    const pageSize = checkedPageSize(form.pageSize);
     let query = filtered(base, form);
     const sortField = form.sort?.field.trim() ?? "";
     if (form.sort !== undefined && sortField !== "") {
@@ -144,11 +144,11 @@ export function queryOf<R>(base: Query<R>, form: BrowseForm, skip: number): Quer
     if (skip > 0) {
         query = query.skip(skip);
     }
-    return query.limit(limit + 1);
+    return query.limit(pageSize + 1);
 }
 
-export function pageOf<T>(rows: readonly T[], limit: number): { rows: T[]; hasMore: boolean } {
-    return { rows: rows.slice(0, limit), hasMore: rows.length > limit };
+export function pageOf<T>(rows: readonly T[], pageSize: number): { rows: T[]; hasMore: boolean } {
+    return { rows: rows.slice(0, pageSize), hasMore: rows.length > pageSize };
 }
 
 export function columnsOf(rows: readonly Document[]): string[] {
@@ -184,20 +184,20 @@ export function tableOf(rows: readonly Document[]): Table {
 
 export interface PageFacts {
     readonly skip: number;
-    readonly limit: number;
+    readonly pageSize: number;
     readonly matching: number;
     readonly durationMs: number;
     readonly notice?: string;
 }
 
 export function pageReplyOf(fetched: readonly Document[], facts: PageFacts): PageReply {
-    const page = pageOf(fetched, facts.limit);
+    const page = pageOf(fetched, facts.pageSize);
     return {
         kind: "page",
         table: tableOf(page.rows),
         json: prettyJson(page.rows),
         skip: facts.skip,
-        limit: facts.limit,
+        pageSize: facts.pageSize,
         hasMore: page.hasMore,
         matching: facts.matching,
         durationMs: facts.durationMs,
@@ -219,18 +219,18 @@ export function pipelineReplyOf(value: unknown, durationMs: number): PipelineRep
     };
 }
 
-export function patchOf(text: string): Record<string, Value> {
+export function fieldsOf(text: string): Record<string, Value> {
     let parsed: unknown;
     try {
         parsed = JSON.parse(text);
     } catch (failure) {
-        throw new BrowseInputError(`the patch is not JSON (${(failure as Error).message})`);
+        throw new BrowseInputError(`the fields are not JSON (${(failure as Error).message})`);
     }
     if (!isDocument(parsed) || Object.keys(parsed).length === 0) {
-        throw new BrowseInputError('the patch is a JSON object of the fields to set, such as {"status": "shipped"}');
+        throw new BrowseInputError('the fields to set are a JSON object, such as {"status": "shipped"}');
     }
     if ("_id" in parsed) {
-        throw new BrowseInputError("the patch can't change _id");
+        throw new BrowseInputError("the fields to set can't include _id");
     }
     return fromPlain(parsed) as Record<string, Value>;
 }
@@ -279,7 +279,7 @@ export function formOf(value: Record<string, unknown>): BrowseForm {
         sort: isDocument(sort)
             ? { field: textField(sort, "field"), order: sort.order === "DESC" ? "DESC" : "ASC" }
             : undefined,
-        limit: numberField(value, "limit"),
+        pageSize: numberField(value, "pageSize"),
     };
 }
 
@@ -299,7 +299,7 @@ export function browserRequestOf(value: unknown): BrowserRequest {
             return { kind, id: textField(value, "id") };
         case "deleteMatching":
         case "updateMatching":
-            return { kind, ...formOf(value), patch: typeof value.patch === "string" ? value.patch : "" };
+            return { kind, ...formOf(value), fields: typeof value.fields === "string" ? value.fields : "" };
         case "newDocument":
         case "export":
             return { kind, ...formOf(value) };

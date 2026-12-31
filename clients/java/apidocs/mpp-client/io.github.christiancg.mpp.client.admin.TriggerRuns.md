@@ -11,6 +11,6 @@ Trigger runs waiting for a retry or dead-lettered after their last attempt. Admi
 
 ## resolve(String, TriggerRunDecision)
 
-@param runId the run's id
+@param triggerRunId the run's id
 @param decision replay or discard
 @return `true` when the run was found

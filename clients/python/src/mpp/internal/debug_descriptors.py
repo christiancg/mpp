@@ -63,7 +63,7 @@ def breakpoints_set(reply: JsonObject) -> BreakpointsSet:
         version=_whole(reply.get("version"), -1),
         source_hash=text_of(reply.get("sourceHash")),
         breakpoints=_placed(reply),
-        nodes=strings(reply.get("nodes")),
+        node_ids=strings(reply.get("nodeIds")),
     )
 
 
@@ -71,7 +71,7 @@ def script_breakpoints_set(reply: JsonObject) -> ScriptBreakpointsSet:
     return ScriptBreakpointsSet(
         source_hash=_text(reply, "sourceHash"),
         breakpoints=_placed(reply),
-        nodes=strings(reply.get("nodes")),
+        node_ids=strings(reply.get("nodeIds")),
     )
 
 
@@ -132,7 +132,7 @@ def _stopped(frame: JsonObject, session_id: str, run_id: str) -> DebugEvent:
     return DebugStoppedEvent(
         session_id=session_id,
         run_id=run_id,
-        node=_text(frame, "node"),
+        node_id=_text(frame, "nodeId"),
         kind=_text(frame, "kind"),
         procedure_name=_text(frame, "procedureName"),
         reason=_text(frame, "reason"),
@@ -141,8 +141,8 @@ def _stopped(frame: JsonObject, session_id: str, run_id: str) -> DebugEvent:
         line=_whole(frame.get("line")),
         column=_whole(frame.get("column")),
         holds_locks=_flag(frame, "holdsLocks"),
-        exception_name=text_of(frame.get("exceptionName")),
-        exception_message=text_of(frame.get("exceptionMessage")),
+        error_name=text_of(frame.get("errorName")),
+        error_message=text_of(frame.get("errorMessage")),
         condition_error=text_of(frame.get("conditionError")),
     )
 

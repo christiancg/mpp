@@ -14,9 +14,9 @@ The session's id.
 
 The paused run, for the requests that inspect or resume it.
 
-## node
+## nodeId
 
-The node the run is on.
+The id of the node the run is on, `local` on a standalone server.
 
 ## kind
 
@@ -50,11 +50,11 @@ The 1-based column.
 
 Whether the run holds collection locks while it is paused, as a before trigger does.
 
-## exceptionName
+## errorName
 
 The thrown error's name, when `reason` is `exception`.
 
-## exceptionMessage
+## errorMessage
 
 The thrown error's message, when `reason` is `exception`.
 

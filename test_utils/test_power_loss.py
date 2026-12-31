@@ -9,8 +9,8 @@ import traceback
 from dataclasses import dataclass, field
 
 import base_utils as bu
-import transaction_kills
-import write_intent_kills
+import transaction_kills_cases
+import write_intent_kills_cases
 from base_utils import check, check_status, section
 from durability import oracles, shadow
 from durability.interrupts import FSYNC_FAILURE, MODE_SALT, SEEDED_MODES, interrupt, kill_process
@@ -26,11 +26,11 @@ CASES = "cases"
 ALL = "all"
 
 SERVER_SETTINGS = {"maxPageBytes": "8kb", "maxDocumentBytes": "4kb", "walCheckpointBytes": "4kb",
-                   "walIdleCheckpointMs": 200, "maxMemory": "1mb", "syncWrites": True, "faultInjectionEnabled": True}
-CASE_SETTINGS = {"maxMemory": "256mb", "maxPageBytes": "4kb", "maxDocumentBytes": "1kb", "scriptsEnabled": True,
+                   "walIdleCheckpointMs": 200, "cacheMaxBytes": "1mb", "syncWrites": True, "faultInjectionEnabled": True}
+CASE_SETTINGS = {"cacheMaxBytes": "256mb", "maxPageBytes": "4kb", "maxDocumentBytes": "1kb", "scriptsEnabled": True,
                  "faultInjectionEnabled": True, "syncWrites": True, "walCheckpointBytes": "16kb",
                  "walIdleCheckpointMs": 0, "triggersEnabled": True}
-CASES_PROJECT = write_intent_kills.PROJECT
+CASES_PROJECT = write_intent_kills_cases.PROJECT
 DEFAULT_BUDGET_S = 300.0
 AUTO = "auto"
 AT_POWER_LOSS = "db.at-power-loss"
@@ -149,16 +149,16 @@ def run_cases() -> None:
     bu.stop_server(proc, port=PORT)
     proc = None
     try:
-        proc, rounds = write_intent_kills.run(work_dir, log_path, connect,
-                                              lambda: case_config(work_dir, shadow_roots),
-                                              recover=strict_recovery(shadow_roots))
+        proc, rounds = write_intent_kills_cases.run(work_dir, log_path, connect,
+                                                    lambda: case_config(work_dir, shadow_roots),
+                                                    recover=strict_recovery(shadow_roots))
         with connect() as conn:
-            write_intent_kills.test_every_killed_write_recovers_to_what_its_log_committed(conn, work_dir, rounds,
-                                                                                          power_loss=True)
+            write_intent_kills_cases.test_every_killed_write_recovers_to_what_its_log_committed(
+                conn, work_dir, rounds, power_loss=True)
     finally:
         bu.stop_server(proc, port=PORT)
-    transaction_kills.run(connect, lambda kill_dir: case_config(kill_dir, shadow_roots),
-                          recover=strict_recovery(shadow_roots))
+    transaction_kills_cases.run(connect, lambda kill_dir: case_config(kill_dir, shadow_roots),
+                                recover=strict_recovery(shadow_roots))
     for root in [work_dir, *shadow_roots.values()]:
         shutil.rmtree(root, ignore_errors=True)
 

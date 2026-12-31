@@ -19,11 +19,12 @@ import org.junit.jupiter.api.Test;
 public class StartupWarningsLimitsTest {
     private static final List<ConfigKey> TOUCHED = List.of(ConfigKey.MAX_CONNECTIONS,
             ConfigKey.MAX_UNAUTHENTICATED_CONNECTIONS_PER_ADDRESS, ConfigKey.MAX_UNAUTHENTICATED_INVALID_REQUESTS,
-            ConfigKey.MAX_FAILED_AUTH_ATTEMPTS, ConfigKey.AUTH_FAILURE_DELAY_BASE_MS, ConfigKey.TRANSACTION_MAX_OPS,
-            ConfigKey.TRANSACTION_MAX_AGE_MS, ConfigKey.MAX_LISTENS_PER_CONNECTION, ConfigKey.MAX_LISTENS,
-            ConfigKey.MAX_FILTER_OPERANDS, ConfigKey.AGGREGATE_TIMEOUT_MS, ConfigKey.MAX_CONCURRENT_SCRIPTS,
-            ConfigKey.MAX_CONCURRENT_SCRIPTS_PER_USER, ConfigKey.MAX_CONCURRENT_SCRIPTS_PER_PROJECT,
-            ConfigKey.MAX_CONCURRENT_PASSWORD_CHECKS, ConfigKey.MAX_MEMORY);
+            ConfigKey.MAX_FAILED_AUTH_ATTEMPTS, ConfigKey.AUTH_FAILURE_DELAY_BASE_MS,
+            ConfigKey.TRANSACTION_MAX_OPERATIONS, ConfigKey.TRANSACTION_MAX_AGE_MS,
+            ConfigKey.MAX_LISTENS_PER_CONNECTION, ConfigKey.MAX_LISTENS, ConfigKey.MAX_FILTER_OPERANDS,
+            ConfigKey.AGGREGATE_TIMEOUT_MS, ConfigKey.MAX_CONCURRENT_SCRIPTS, ConfigKey.MAX_CONCURRENT_SCRIPTS_PER_USER,
+            ConfigKey.MAX_CONCURRENT_SCRIPTS_PER_PROJECT, ConfigKey.MAX_CONCURRENT_PASSWORD_CHECKS,
+            ConfigKey.CACHE_MAX_BYTES);
     private final Configuration config = Configuration.getInstance();
     private final Map<ConfigKey, String> original = new EnumMap<>(ConfigKey.class);
 
@@ -55,11 +56,11 @@ public class StartupWarningsLimitsTest {
 
     @Test
     public void maxMemoryZeroIsWarned() throws Exception {
-        TestUtils.setPrivateField(config, "maxMemory", "0Mb");
+        TestUtils.setPrivateField(config, "cacheMaxBytes", "0Mb");
         try (var logWriter = mockStatic(LogWriter.class)) {
             StartupWarnings.warnIfProtectiveLimitsAreOff();
             logWriter.verify(() -> LogWriter.writeLogEntry(
-                    argThat(entry -> entry.contains("SECURITY WARNING") && entry.contains("maxMemory"))));
+                    argThat(entry -> entry.contains("SECURITY WARNING") && entry.contains("cacheMaxBytes"))));
         }
     }
 

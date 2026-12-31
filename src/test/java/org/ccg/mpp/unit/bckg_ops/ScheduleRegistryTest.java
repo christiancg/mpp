@@ -89,7 +89,8 @@ public class ScheduleRegistryTest {
         writeSchedule(OTHER_PROJECT, "kept", null, 2000L);
         registry.reload(OTHER_PROJECT);
         assertNotNull(registry.get(OTHER_PROJECT, "kept"));
-        final var folder = new File(TestUtils.getDbPath(fs), OTHER_PROJECT + File.separator + Globals.SCHEDULES_FOLDER);
+        final var folder = new File(TestUtils.getDataPath(fs),
+                OTHER_PROJECT + File.separator + Globals.SCHEDULES_FOLDER);
         TestUtils.deleteFolder(folder);
         Files.writeString(folder.toPath(), "not a directory");
         try {

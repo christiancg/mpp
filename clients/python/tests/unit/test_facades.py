@@ -484,7 +484,7 @@ async def test_admin_replies() -> None:
     assert scripts[0].kind == "RUN_SCRIPT"
     assert await admin.script_runs().cancel("r")
     runs = await admin.trigger_runs().list()
-    assert (runs[0].run_id, runs[0].status, runs[0].attempts) == ("8f0e", "DEAD_LETTERED", 0)
+    assert (runs[0].trigger_run_id, runs[0].status, runs[0].attempts) == ("8f0e", "DEAD_LETTERED", 0)
     assert await admin.trigger_runs().resolve("8f0e", TriggerRunDecision.REPLAY)
 
 

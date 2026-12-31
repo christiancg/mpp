@@ -22,13 +22,13 @@ public class HeapSharesTest {
 
     @BeforeEach
     public void setUp() {
-        savedMaxMemory = config.stringValue(ConfigKey.MAX_MEMORY);
+        savedMaxMemory = config.stringValue(ConfigKey.CACHE_MAX_BYTES);
         savedMaxResultBytes = config.stringValue(ConfigKey.AGGREGATE_MAX_RESULT_BYTES);
     }
 
     @AfterEach
     public void tearDown() {
-        config.override(ConfigKey.MAX_MEMORY, savedMaxMemory);
+        config.override(ConfigKey.CACHE_MAX_BYTES, savedMaxMemory);
         config.override(ConfigKey.AGGREGATE_MAX_RESULT_BYTES, savedMaxResultBytes);
     }
 
@@ -39,8 +39,8 @@ public class HeapSharesTest {
     @Test
     public void autoMaxMemoryIsFortyPercentOfTheHeap() {
         for (final var spelling : new String[]{"auto", "AUTO", " Auto "}) {
-            config.override(ConfigKey.MAX_MEMORY, spelling);
-            assertEquals((long) (heap() * Globals.AUTO_MAX_MEMORY_HEAP_FRACTION), config.getMaxMemoryBytes());
+            config.override(ConfigKey.CACHE_MAX_BYTES, spelling);
+            assertEquals((long) (heap() * Globals.AUTO_CACHE_HEAP_FRACTION), config.getCacheMaxBytes());
             assertFalse(config.isCachingDisabled());
             assertFalse(config.isCacheUnlimited());
         }
@@ -48,33 +48,33 @@ public class HeapSharesTest {
 
     @Test
     public void explicitMaxMemoryAboveSixtyPercentIsClampedAndRemembered() {
-        final var ceiling = (long) (heap() * Globals.MAX_MEMORY_HEAP_CEILING);
+        final var ceiling = (long) (heap() * Globals.CACHE_HEAP_CEILING);
         final var configured = String.valueOf(ceiling + 1);
-        config.override(ConfigKey.MAX_MEMORY, configured);
+        config.override(ConfigKey.CACHE_MAX_BYTES, configured);
 
-        assertEquals(ceiling, config.getMaxMemoryBytes());
-        assertEquals(ceiling, HeapShares.maxMemoryCeiling());
-        assertTrue(HeapShares.clampsMaxMemory(config.stringValue(ConfigKey.MAX_MEMORY)));
-        assertEquals(configured, config.stringValue(ConfigKey.MAX_MEMORY));
+        assertEquals(ceiling, config.getCacheMaxBytes());
+        assertEquals(ceiling, HeapShares.cacheMaxBytesCeiling());
+        assertTrue(HeapShares.clampsCacheMaxBytes(config.stringValue(ConfigKey.CACHE_MAX_BYTES)));
+        assertEquals(configured, config.stringValue(ConfigKey.CACHE_MAX_BYTES));
     }
 
     @Test
     public void explicitMaxMemoryAtTheCeilingIsKept() {
-        final var ceiling = HeapShares.maxMemoryCeiling();
-        config.override(ConfigKey.MAX_MEMORY, String.valueOf(ceiling));
+        final var ceiling = HeapShares.cacheMaxBytesCeiling();
+        config.override(ConfigKey.CACHE_MAX_BYTES, String.valueOf(ceiling));
 
-        assertEquals(ceiling, config.getMaxMemoryBytes());
-        assertFalse(HeapShares.clampsMaxMemory(String.valueOf(ceiling)));
+        assertEquals(ceiling, config.getCacheMaxBytes());
+        assertFalse(HeapShares.clampsCacheMaxBytes(String.valueOf(ceiling)));
     }
 
     @Test
     public void zeroAndMinusOneKeepTheirMeaning() {
-        config.override(ConfigKey.MAX_MEMORY, "0");
+        config.override(ConfigKey.CACHE_MAX_BYTES, "0");
         assertTrue(config.isCacheUnlimited());
-        assertFalse(HeapShares.clampsMaxMemory("0"));
-        config.override(ConfigKey.MAX_MEMORY, "-1");
+        assertFalse(HeapShares.clampsCacheMaxBytes("0"));
+        config.override(ConfigKey.CACHE_MAX_BYTES, "-1");
         assertTrue(config.isCachingDisabled());
-        assertFalse(HeapShares.clampsMaxMemory("-1"));
+        assertFalse(HeapShares.clampsCacheMaxBytes("-1"));
     }
 
     @Test
@@ -88,10 +88,10 @@ public class HeapSharesTest {
 
     @Test
     public void autoIsAcceptedOnlyWhereAKeyHasAnAutoValue() {
-        assertNull(ConfigKey.MAX_MEMORY.validate("auto"));
+        assertNull(ConfigKey.CACHE_MAX_BYTES.validate("auto"));
         assertNull(ConfigKey.AGGREGATE_MAX_RESULT_BYTES.validate("Auto"));
-        assertNull(ConfigKey.MAX_MEMORY.validate("-1"));
-        assertTrue(ConfigKey.MAX_MEMORY.validate("nonsense").contains("valid size"));
+        assertNull(ConfigKey.CACHE_MAX_BYTES.validate("-1"));
+        assertTrue(ConfigKey.CACHE_MAX_BYTES.validate("nonsense").contains("valid size"));
         assertTrue(ConfigKey.MAX_PAGE_BYTES.validate("auto").contains("valid size"));
     }
 

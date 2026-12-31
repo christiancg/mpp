@@ -22,14 +22,19 @@ public class DebugSessionRelay {
         return clusterConfig.isEnabled() && membershipService.getSelf() != null;
     }
 
-    public String selfNode() {
+    public String selfAddress() {
         final var self = membershipService.getSelf();
         return self != null ? self.address().toString() : Globals.STANDALONE_NODE_ID;
     }
 
+    public String selfNodeId() {
+        final var self = membershipService.getSelf();
+        return self != null ? self.getNodeId() : Globals.STANDALONE_NODE_ID;
+    }
+
     public List<String> sync(DebugSessionDescriptor descriptor) {
         final var acked = new ArrayList<String>();
-        acked.add(selfNode());
+        acked.add(selfNodeId());
         if (!clustered()) {
             return acked;
         }
@@ -37,12 +42,12 @@ public class DebugSessionRelay {
         final var pending = new ArrayList<Future<String>>();
         try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
             for (final var member : membershipService.membershipView().peers(self)) {
-                pending.add(executor.submit(() -> syncWith(member.address(), descriptor)));
+                pending.add(executor.submit(() -> syncWith(member, descriptor)));
             }
             for (final var future : pending) {
-                final var node = awaitQuietly(future);
-                if (node != null) {
-                    acked.add(node);
+                final var nodeId = awaitQuietly(future);
+                if (nodeId != null) {
+                    acked.add(nodeId);
                 }
             }
         }
@@ -63,16 +68,16 @@ public class DebugSessionRelay {
         }
     }
 
-    public String forward(String node, String requestJson, String actingUser) {
+    public String forward(String address, String requestJson, String actingUser) {
         final var message = PeerRequest.message(ClusterMessageType.DEBUG_COMMAND);
         message.setForwardBody(requestJson);
         message.setActingUser(actingUser);
         try {
-            final var response = pool.request(NodeAddress.parse(node), message,
+            final var response = pool.request(NodeAddress.parse(address), message,
                     clusterConfig.replicationAckTimeoutMs());
             return response.getType() == ClusterMessageType.DEBUG_COMMAND_ACK ? response.getForwardBody() : null;
         } catch (Exception e) {
-            logger.warning("Could not forward a debug command to " + node + ": " + e.getMessage());
+            logger.warning("Could not forward a debug command to " + address + ": " + e.getMessage());
             return null;
         }
     }
@@ -89,14 +94,14 @@ public class DebugSessionRelay {
         }
     }
 
-    private String syncWith(NodeAddress address, DebugSessionDescriptor descriptor) {
+    private String syncWith(NodeInfo member, DebugSessionDescriptor descriptor) {
         final var message = PeerRequest.message(ClusterMessageType.DEBUG_SYNC);
         message.setDebugSession(descriptor);
         try {
-            final var response = pool.request(address, message, clusterConfig.replicationAckTimeoutMs());
-            return response.getType() == ClusterMessageType.DEBUG_SYNC_ACK ? address.toString() : null;
+            final var response = pool.request(member.address(), message, clusterConfig.replicationAckTimeoutMs());
+            return response.getType() == ClusterMessageType.DEBUG_SYNC_ACK ? member.getNodeId() : null;
         } catch (Exception e) {
-            logger.warning("Could not share a debug session with " + address + ": " + e.getMessage());
+            logger.warning("Could not share a debug session with " + member.address() + ": " + e.getMessage());
             return null;
         }
     }

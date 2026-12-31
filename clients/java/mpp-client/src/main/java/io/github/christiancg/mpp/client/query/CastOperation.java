@@ -7,11 +7,11 @@ public record CastOperation(String field, CastType type, CustomType customType) 
     public CastOperation {
         Objects.requireNonNull(field, "field");
         Objects.requireNonNull(type, "type");
-        if (type == CastType.JSON_CUSTOM && customType == null) {
-            throw new IllegalArgumentException("a JSON_CUSTOM cast names its custom type");
+        if (type == CastType.CUSTOM && customType == null) {
+            throw new IllegalArgumentException("a CUSTOM cast names its custom type");
         }
-        if (type != CastType.JSON_CUSTOM && customType != null) {
-            throw new IllegalArgumentException("only a JSON_CUSTOM cast names a custom type");
+        if (type != CastType.CUSTOM && customType != null) {
+            throw new IllegalArgumentException("only a CUSTOM cast names a custom type");
         }
     }
 }

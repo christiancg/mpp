@@ -52,7 +52,7 @@ async function tree(files: Record<string, string>, directories: readonly string[
 }
 
 function entry(path: string, kind = "FILE"): JsonObject {
-    return { path, kind, size: 0, version: "1", updatedAt: 1 };
+    return { path, kind, sizeBytes: 0, version: "1", updatedAt: 1 };
 }
 
 beforeEach(async () => {
@@ -67,7 +67,7 @@ describe("directory uploads", () => {
     test("directories are made first in path order, then every file is uploaded in path order", async () => {
         await tree({ "b.txt": "bee", "a/x.txt": "ex", "a-b.txt": "", "a/deep/y.txt": "why" }, ["empty", "a/hollow"]);
         const { channel, files } = setup();
-        expect(await files.uploadDirectory(local, "/site")).toEqual({ uploaded: 4, deleted: 0 });
+        expect(await files.uploadDirectory(local, "/site")).toEqual({ uploadedCount: 4, deletedCount: 0 });
         expect(summary(channel.requests)).toEqual([
             "MKDIR /site true",
             "MKDIR /site/a true",
@@ -118,8 +118,8 @@ describe("directory uploads", () => {
             return request.type === "DELETE_FILE" ? ok(request, { deletedCount: 1 }) : undefined;
         });
         expect(await files.uploadDirectory(local, "/tmp/../site/.", { deleteExtra: true })).toEqual({
-            uploaded: 1,
-            deleted: 1,
+            uploadedCount: 1,
+            deletedCount: 1,
         });
         expect(summary(channel.requests)).toEqual([
             "MKDIR /site true",
@@ -188,7 +188,10 @@ describe("directory uploads", () => {
                 ? ok(request, { deletedCount: counts[request.path as string] ?? 0 })
                 : undefined;
         });
-        expect(await files.uploadDirectory(local, "site", { deleteExtra: true })).toEqual({ uploaded: 2, deleted: 6 });
+        expect(await files.uploadDirectory(local, "site", { deleteExtra: true })).toEqual({
+            uploadedCount: 2,
+            deletedCount: 6,
+        });
         const lists = channel.requests.filter((request) => request.type === "LIST_FILES");
         expect(lists.map((request) => [request.path, request.recursive, request.after])).toEqual([
             ["/site", true, undefined],
@@ -213,7 +216,7 @@ describe("directory uploads", () => {
             await symlink(join(local, "real", "data.txt"), join(local, "alias.txt"));
             await symlink(join(local, "nowhere"), join(local, "broken"));
             const { channel, files } = setup();
-            expect(await files.uploadDirectory(local, "/s")).toEqual({ uploaded: 2, deleted: 0 });
+            expect(await files.uploadDirectory(local, "/s")).toEqual({ uploadedCount: 2, deletedCount: 0 });
             expect(summary(channel.requests)).toEqual([
                 "MKDIR /s true",
                 "MKDIR /s/real true",

@@ -28,16 +28,16 @@ public class MemoryManagementErrorSurvivalTest {
     @BeforeEach
     public void setUp() throws Exception {
         TestUtils.standardInitialSetup();
-        realMaxMemory = TestUtils.getPrivateField(configuration, "maxMemoryBytes", Long.class);
+        realMaxMemory = TestUtils.getPrivateField(configuration, "cacheMaxBytes", Long.class);
         realCache = TestUtils.getPrivateField(memoryManagement, "userCache", UserCache.class);
-        TestUtils.setPrivateField(configuration, "maxMemoryBytes", 1024L);
+        TestUtils.setPrivateField(configuration, "cacheMaxBytes", 1024L);
         TestUtils.setPrivateField(memoryManagement, "userCache", failingCache);
     }
 
     @AfterEach
     public void tearDown() throws Exception {
         TestUtils.setPrivateField(memoryManagement, "userCache", realCache);
-        TestUtils.setPrivateField(configuration, "maxMemoryBytes", realMaxMemory);
+        TestUtils.setPrivateField(configuration, "cacheMaxBytes", realMaxMemory);
         resetOutOfMemoryFlag();
         TestUtils.standardTearDown();
     }
@@ -103,7 +103,7 @@ public class MemoryManagementErrorSurvivalTest {
 
     @Test
     public void flushSurvivesAnError() throws Exception {
-        final Method flush = MemoryManagement.class.getDeclaredMethod("flushUsageProfileSafely");
+        final Method flush = MemoryManagement.class.getDeclaredMethod("flushCollectionUsageSafely");
         flush.setAccessible(true);
         final var tracker = TestUtils.usageTrackerOf(memoryManagement);
         final var realCounters = TestUtils.getPrivateField(tracker, "unflushed", Object.class);

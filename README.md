@@ -63,10 +63,10 @@ Documents are stored as JSON lines in paged files and queried through an
 [TLS](docs/operations.md#tls--secure-connections). On top of that it has:
 
 - dates, times, [geo points and vectors](docs/protocol.md#custom-operators-type-specific) as value types
-- [explain/analyze](docs/protocol.md#explain--analyze), [live queries](docs/protocol.md#listen) and
+- [explain and analyze](docs/protocol.md#explain-and-analyze), [live queries](docs/protocol.md#listen) and
   [dirty reads](#concurrency--locking)
 - [JSON Schema per collection](docs/protocol.md#schema-validation), [transactions](docs/protocol.md#transactions)
-  and [users and permissions](docs/protocol.md#users--permissions)
+  and [users and permissions](docs/protocol.md#users-and-permissions)
 - a built-in JavaScript engine for [scripts](docs/protocol.md#run_script),
   [procedures](docs/protocol.md#save_procedure), [triggers](docs/protocol.md#save_trigger),
   [schedules](docs/protocol.md#save_schedule) and [pipeline steps](docs/protocol.md#script-operators-simplejs-in-the-pipeline),
@@ -75,7 +75,7 @@ Documents are stored as JSON lines in paged files and queried through an
 - [project resources](docs/simplejs.md#project-resources) every script of a project reads: configs, secrets sealed
   on disk and masked in logs, and long-running services, such as a Postgres connection pool, that keep their state
   between runs
-- [HTTP entrypoints](docs/protocol.md#http-entrypoints) that serve a procedure at an HTTP route, such as
+- [HTTP entrypoints](docs/protocol.md#http-entrypoints) that serve a procedure at an HTTP path, such as
   `GET /shop/orders/{id}`, on their own port, with ingress and egress [middlewares](docs/protocol.md#middlewares)
   for auth filters, logging, caching and the like
 - [project files](docs/files.md): each project's own file tree, kept on a directory (and Docker volume) separate from
@@ -92,7 +92,7 @@ IOPS.
 
 MPP is built for indexed reads on data that mostly fits in memory, not for write throughput or bulk loading. These
 numbers come from the project's own [benchmark](test_utils/bench/README.md), run on an Apple M5 under Docker Desktop on
-2026-11-16. Every engine got 2 CPUs and 4 GB, the same 100,000 documents of about 512 bytes with `category` and `price`
+2026-11-16. Every engine got 2 CPUs and 4 GiB, the same 100,000 documents of about 512 bytes with `category` and `price`
 indexed, 8 client processes, and synced writes.
 
 | Operations per second | MPP | PostgreSQL 18 | MySQL 8.4 | MongoDB 8.0 |
@@ -114,7 +114,7 @@ In short:
 - Single-document writes run at about half of PostgreSQL's rate, with a higher p99. Without syncing every write it
   roughly doubles.
 - Bulk loading is the weakest part.
-- It uses the least disk (92 MB, against 574 MB for PostgreSQL) but more memory (1.4 GB peak, against 0.9 GB). Data
+- It uses the least disk (92 MiB, against 574 MiB for PostgreSQL) but more memory (1.4 GiB peak, against 0.9 GiB). Data
   bigger than the cache still works, just slower, so see [sizing](docs/operations.md#sizing).
 
 It has not been measured with much bigger datasets, more clients, long runs or a cluster yet, so take the table as a
@@ -143,7 +143,7 @@ starting one:
 ```bash
 java -jar mpp.jar --shell [connection]
 java -jar mpp.jar --exec '<json>' [--exec '<json>' ...] [connection]
-java -jar mpp.jar --exec [connection] < commands.jsonl
+java -jar mpp.jar --exec [connection] < requests.jsonl
 java -jar mpp.jar --dump [--projects a,b | --collections project.coll,...] [--compress] [--no-files] [connection] > backup.jsonl
 java -jar mpp.jar --restore [connection] < backup.jsonl
 java -jar mpp.jar --health [connection]
@@ -154,7 +154,7 @@ java -jar mpp.jar --test [paths...] --project <name> [--test-name-pattern <regex
 java -jar mpp.jar --mcp [--local-root <directory>] [connection]
 ```
 
-The connection flags are `--host` (default `127.0.0.1`), `--port` (default `8989`), `--user` (default `admin`),
+The connection options are `--host` (default `127.0.0.1`), `--port` (default `8989`), `--user` (default `admin`),
 `--password` (or the `MPP_PASSWORD` environment variable), `--tls`, `--insecure` (TLS without checking the
 certificate, only for the dev self-signed one) and `--max-reply-bytes` (the largest reply it accepts).
 
@@ -173,10 +173,12 @@ certificate, only for the dev self-signed one) and `--max-reply-bytes` (the larg
 - `--push` deploys a directory laid out like a [VS Code extension mirror](clients/vscode/README.md) (`procedures/`,
   `collections/`, `files/`, `data/` and the rest) into `--project`, creating the project and its collections when
   missing. It writes over what is there and never deletes; `tests/` and `.mpp/` are never sent. A procedure keeps its
-  stored description and `enabled`. A collection's `indexes.json` (a JSON array of field names) is sent as
+  stored description and `enabled`. A collection's `indexes.json` (a JSON array of field names, or of
+  `{"field", "unique"}` and `{"field", "text"}`
+  objects for the unique and text ones) is sent as
   [`CREATE_INDEX`](docs/protocol.md#create_index), after its schema and before its triggers, and a field missing from
   the file is never dropped: `--push` never drops an index. Definitions are checked (a `name` or `_id` that disagrees
-  with the file name, an unknown field, an `indexes.json` that isn't an array of field names) before anything is sent,
+  with the file name, an unknown field, an `indexes.json` that isn't an array of indexes) before anything is sent,
   and the first write the server refuses stops it with the file's path.
   `--with-shared` also saves `shared/*.js` as [shared modules](docs/protocol.md#shared-modules) (admin only), adding
   `--project` to each module's list.

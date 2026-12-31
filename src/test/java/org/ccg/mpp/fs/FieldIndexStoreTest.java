@@ -38,7 +38,7 @@ public class FieldIndexStoreTest {
 
     private static Fixture fixture(File tmp) {
         final var paths = new FilePaths();
-        paths.useDbPath(tmp.getAbsolutePath());
+        paths.useDataPath(tmp.getAbsolutePath());
         assertTrue(new File(tmp, PROJECT + File.separator + COLL).mkdirs());
         return new Fixture(new FieldIndexStore(paths), new FieldIndexLoader(paths),
                 paths.indexFile(PROJECT, COLL, FIELD, "String"));

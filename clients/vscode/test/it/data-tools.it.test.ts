@@ -25,9 +25,9 @@ const PROJECT = "data_tools";
 const COUNT = 1_200;
 let mirror: MirrorHarness | undefined;
 
-const ALL: BrowseForm = { conditions: [], match: "all", sort: { field: "_id", order: "ASC" }, limit: EXPORT_PAGE };
+const ALL: BrowseForm = { conditions: [], match: "all", sort: { field: "_id", order: "ASC" }, pageSize: EXPORT_PAGE };
 
-function ndjson(count: number, from = 0): string {
+function jsonLines(count: number, from = 0): string {
     return Array.from({ length: count }, (_, index) => {
         const n = from + index;
         return JSON.stringify({ _id: `d${String(n).padStart(5, "0")}`, n, odd: n % 2 === 1 });
@@ -84,19 +84,19 @@ afterEach(() => {
 });
 
 describe("import and export", () => {
-    test("1 200 NDJSON documents go in three batches, come back out equal, and a re-import updates them", async () => {
-        expect(await importText("items", ndjson(COUNT), "items.ndjson")).toEqual({ inserted: COUNT, updated: 0 });
-        const exported = await exportText("items", "items.ndjson");
+    test("1 200 JSON Lines documents go in three batches, come back out equal, and a re-import updates them", async () => {
+        expect(await importText("items", jsonLines(COUNT), "items.jsonl")).toEqual({ inserted: COUNT, updated: 0 });
+        const exported = await exportText("items", "items.jsonl");
         expect(exported.trimEnd().split("\n")).toHaveLength(COUNT);
-        expect(documentsIn(exported, "items.ndjson")).toEqual(documentsIn(ndjson(COUNT), "items.ndjson"));
-        expect(await importText("items", exported, "items.ndjson")).toEqual({ inserted: 0, updated: COUNT });
+        expect(documentsIn(exported, "items.jsonl")).toEqual(documentsIn(jsonLines(COUNT), "items.jsonl"));
+        expect(await importText("items", exported, "items.jsonl")).toEqual({ inserted: 0, updated: COUNT });
         const asArray = await exportText("items", "items.json");
         expect(documentsIn(asArray, "items.json")).toHaveLength(COUNT);
     });
 
     test("an export of the browser's filter holds only the matching documents", async () => {
         const odd: BrowseForm = { ...ALL, conditions: [{ field: "odd", operator: "=", value: "true" }] };
-        const rows = documentsIn(await exportText("items", "odd.ndjson", odd), "odd.ndjson");
+        const rows = documentsIn(await exportText("items", "odd.jsonl", odd), "odd.jsonl");
         expect(rows).toHaveLength(COUNT / 2);
         expect(rows.every((row) => row.odd === true)).toBe(true);
     });
@@ -109,7 +109,7 @@ describe("import and export", () => {
         const people = it.client.project(PROJECT).collection("people");
         await people.delete("p2");
         await people.indexes().createUnique("email");
-        const batches = batchesOf(documentsIn(`${ndjson(2)}\n{"_id": "p3", "email": "a@x.io"}`, "x.ndjson"), 2);
+        const batches = batchesOf(documentsIn(`${jsonLines(2)}\n{"_id": "p3", "email": "a@x.io"}`, "x.jsonl"), 2);
         await people.bulkSave(batches[0] ?? []);
         await expect(people.bulkSave(batches[1] ?? [])).rejects.toThrow(/409-26/);
         expect(await people.findById("d00001")).toBeDefined();

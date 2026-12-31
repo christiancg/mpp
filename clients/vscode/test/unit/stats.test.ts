@@ -30,7 +30,7 @@ const NODE = {
         heapUsedBytes: 26_230_680,
         heapMaxBytes: 6_442_450_944,
         userCacheBytes: 1536,
-        maxMemoryBytes: 2_576_980_377,
+        cacheMaxBytes: 2_576_980_377,
         cachingDisabled: false,
         cacheUnlimited: false,
     },
@@ -38,7 +38,7 @@ const NODE = {
     triggers: { enabled: true, fired: 128, failed: 1, dropped: 0, queued: 2 },
     schedules: { enabled: true, registered: 2, fired: 10, failed: 0, skipped: 1 },
     scripts: { running: 2, capacity: 64, refused: 0, waited: 7 },
-    background: { pending: 3, maintenance: 0 },
+    background: { indexQueued: 3, maintenanceQueued: 0 },
     liveStreams: { open: 40, capacity: 10_000, refused: 0 },
     totals: { userCount: 4, projectCount: 1, collectionCount: 2, indexCount: 4, documentCount: 1201, sizeBytes: 2560 },
 };

@@ -167,6 +167,11 @@ class BackgroundOp:
         return not self._thread.is_alive()
 
 
+def server_node_id(node) -> str:
+    info = op(node.client_port, {"type": "SERVER_INFO"})
+    return info.get("server", {}).get("node", {}).get("nodeId", "")
+
+
 def list_script_runs(port) -> list:
     return op(port, {"type": "LIST_SCRIPT_RUNS"}).get("runs") or []
 
@@ -429,7 +434,7 @@ class Node:
 
     def _write_config(self, **overrides):
         settings = {
-            "maxMemory": "96mb",
+            "cacheMaxBytes": "96mb",
             "clusterEnabled": True,
             "clusterPort": self.cluster_port,
             "clusterBindAddress": "127.0.0.1",
@@ -564,7 +569,7 @@ def test_server_info_reports_each_node():
         check(f"node {node.index} names itself, not a peer", node_info.get("nodeId") == node_id_of(node),
               str(node_info))
         check(f"node {node.index} sees every member alive",
-              node_info.get("clusterEnabled") is True and node_info.get("aliveMembers") == NODE_COUNT
+              node_info.get("clusterEnabled") is True and node_info.get("aliveMemberCount") == NODE_COUNT
               and node_info.get("expectedSize") == NODE_COUNT, str(node_info))
 
 
@@ -1078,8 +1083,8 @@ def test_a_snapshot_on_a_replica_keeps_the_versions_replicated_writes_replace():
                           "snapshotId": snapshot_id, "limit": 10})
         check_status("READ_SNAPSHOT on the replica", page, "OK")
         check("it reads the versions the replicated writes replaced, and not the insert",
-              [(d.get("_id"), d.get("v")) for d in page.get("results") or []] == [("s1", 1), ("s2", 2)],
-              json.dumps(page.get("results")))
+              [(d.get("_id"), d.get("v")) for d in page.get("documents") or []] == [("s1", 1), ("s2", 2)],
+              json.dumps(page.get("documents")))
         check_status("RELEASE_SNAPSHOT on the replica", conn.send({"type": "RELEASE_SNAPSHOT", "project": PROJECT,
                                                                    "snapshotId": snapshot_id}), "OK")
     finally:
@@ -1452,7 +1457,7 @@ def test_forged_peer_frames_are_refused():
         oversized.sock.sendall(b"a" * 5000)
     except OSError:
         pass
-    check("a first line over 4 KB is closed", oversized.closed_without_reply())
+    check("a first line over 4 KiB is closed", oversized.closed_without_reply())
     oversized.close()
 
     session = PeerSession(target)
@@ -1645,7 +1650,7 @@ def test_a_transactional_join_sees_a_participants_buffered_writes():
                  "OK")
     check("the seeds reached every node",
           all_nodes_see(PROJECT, local, "a1", 1) and all_nodes_see(PROJECT, remote, "b_old", 1))
-    join = [{"type": "JOIN", "joinCollection": remote, "localField": "ref", "remoteField": "k", "asField": "j"}]
+    join = [{"type": "JOIN", "joinCollection": remote, "localField": "ref", "remoteField": "k", "resultField": "j"}]
 
     conn = authed(nodes[0].client_port)
     try:
@@ -1673,7 +1678,7 @@ def test_a_transactional_join_across_two_written_nodes_is_refused():
     local, remote = _edge_and_remote_collections("txjoinsplit")
     if local is None:
         return
-    join = [{"type": "JOIN", "joinCollection": remote, "localField": "ref", "remoteField": "k", "asField": "j"}]
+    join = [{"type": "JOIN", "joinCollection": remote, "localField": "ref", "remoteField": "k", "resultField": "j"}]
 
     conn = authed(nodes[0].client_port)
     try:
@@ -1858,7 +1863,7 @@ def test_script_run_history_still_reaches_the_collection_owner():
         return reply.get("results") or []
 
     def runners():
-        return {row.get("node") for row in history_rows()}
+        return {row.get("nodeId") for row in history_rows()}
 
     deadline = time.time() + 40.0
     while time.time() < deadline and len(runners()) < 2:
@@ -1872,6 +1877,8 @@ def test_script_run_history_still_reaches_the_collection_owner():
     check("no node dropped a history row", not any(lost.values()), f"dropped per node={lost}")
     check("rows were recorded by more than one node, so at least one came from a non-owner",
           len(runners()) >= 2, f"runners={runners()}")
+    check("every row's nodeId is one a node reports in SERVER_INFO",
+          runners() <= {server_node_id(node) for node in nodes}, f"runners={runners()}")
 
     burst_before = len(history_rows())
     conn = authed(port)
@@ -2051,11 +2058,11 @@ def test_script_control_is_cluster_wide():
         "type": "RUN_SCRIPT", "project": PROJECT,
         "script": 'export default new Promise(r => setTimeout(() => r(1), 15000));'})
 
-    expected_node = f"{HOST}:{runner_node.cluster_port}"
+    expected_node = server_node_id(runner_node)
 
     def _row_on_the_runner(client_port) -> dict | None:
         for candidate in list_script_runs(client_port):
-            if candidate.get("node") == expected_node and candidate.get("kind") == "RUN_SCRIPT":
+            if candidate.get("nodeId") == expected_node and candidate.get("kind") == "RUN_SCRIPT":
                 return candidate
         return None
 
@@ -2067,18 +2074,18 @@ def test_script_control_is_cluster_wide():
         background.join(30.0)
         return
     run_id = row["runId"]
-    check("the row names the node actually executing the run",
-               row.get("node") == expected_node,
-               detail=f"expected node={expected_node!r} got={row.get('node')!r}")
+    check("the row's nodeId is the one SERVER_INFO reports on the node executing the run",
+               bool(expected_node) and row.get("nodeId") == expected_node,
+               detail=f"expected nodeId={expected_node!r} got={row.get('nodeId')!r}")
     check("and it is not the node answering the listing",
-               row.get("node") != f"{HOST}:{nodes[0].cluster_port}")
+               row.get("nodeId") != server_node_id(nodes[0]))
     check("the row carries the run's kind and project",
                row.get("kind") == "RUN_SCRIPT" and row.get("project") == PROJECT,
                detail=f"row={row!r}")
     for port in observer_ports:
         rows = list_script_runs(port)
         check(f"the run is visible from the node on port {port}",
-                   any(r.get("runId") == run_id and r.get("node") == expected_node for r in rows),
+                   any(r.get("runId") == run_id and r.get("nodeId") == expected_node for r in rows),
                    detail=f"got {rows!r}")
 
     response = cancel_script_run(nodes[0].client_port, run_id)
@@ -2104,6 +2111,46 @@ def test_script_control_is_cluster_wide():
     check("every node reports itself idle again",
                wait_until(lambda: all(script_stats(p).get("running") == 0 for p in all_ports()),
                           timeout_s=30.0))
+
+
+def test_a_dead_lettered_run_names_its_node_and_resolves_through_another():
+    section("Recorded trigger runs — a row's nodeId is SERVER_INFO's, and any node resolves it by triggerRunId")
+    coll, trigger = "dead_letters", "clusterboom"
+    check_status("CREATE_COLLECTION for the failing trigger", create_coll(nodes[0].client_port, PROJECT, coll), "OK")
+    check("the collection reached every node", collection_on_every_node(PROJECT, coll))
+    host = owner_of(nodes[0].client_port, PROJECT, coll)
+    check("the collection's owner is known", host is not None)
+    if host is None:
+        return
+    host_port = host.client_port
+    observer = next(node for node in nodes if node is not host)
+    check_status("store a procedure that always throws", op_with_retry(lambda: op(host_port, {
+        "type": "SAVE_PROCEDURE", "project": PROJECT, "name": f"{trigger}_mark",
+        "source": "throw new Error('cluster boom');"})), "OK")
+    check_status("bind an after trigger to it", op_with_retry(lambda: op(host_port, {
+        "type": "SAVE_TRIGGER", "project": PROJECT, "collection": coll, "name": trigger, "events": ["CREATED"],
+        "procedureName": f"{trigger}_mark"})), "OK")
+    check("every node holds the trigger", trigger_bound_on_every_node(coll, trigger, f"{trigger}_mark"))
+    check_status("write the document that fires it", op_with_retry(
+        lambda: save(host_port, PROJECT, coll, {"_id": "boom-1"})), "OK")
+
+    def _dead_runs():
+        listed = op(observer.client_port, {"type": "LIST_TRIGGER_RUNS", "status": "DEAD_LETTERED"}).get("runs") or []
+        return [run for run in listed if run.get("triggerName") == trigger]
+
+    check("the run is dead-lettered and another node lists it",
+          wait_until(lambda: len(_dead_runs()) == 1, timeout_s=60.0), f"got {_dead_runs()!r}")
+    dead = (_dead_runs() or [{}])[0]
+    host_id = server_node_id(host)
+    check("its nodeId is the one SERVER_INFO reports on the node holding it",
+          bool(host_id) and dead.get("nodeId") == host_id, f"expected {host_id!r}, got {dead!r}")
+    resolved = op(observer.client_port, {"type": "RESOLVE_TRIGGER_RUN", "triggerRunId": dead.get("triggerRunId"),
+                                         "decision": "DISCARD"})
+    check_status("RESOLVE_TRIGGER_RUN by triggerRunId through that other node", resolved, "OK")
+    check_field("reports it as resolved", resolved, "resolved", True)
+    check("the dead letter is gone", wait_until(lambda: not _dead_runs(), timeout_s=15.0), f"got {_dead_runs()!r}")
+    check_status("remove the failing trigger", op_with_retry(lambda: op(host_port, {
+        "type": "DELETE_TRIGGER", "project": PROJECT, "collection": coll, "name": trigger})), "OK")
 
 
 DEBUG_PROCEDURE = "clusterdbg"
@@ -2137,16 +2184,17 @@ def test_a_debug_session_on_one_node_pauses_a_run_on_another():
         attached = debugger.send({"type": "DEBUG_ATTACH", "project": PROJECT})
         check_status("DEBUG_ATTACH on node-0", attached, "OK")
         session = attached.get("sessionId", "")
-        runner = f"{HOST}:{nodes[2].cluster_port}"
-        check("the session reached node-2", runner in (attached.get("nodes") or []), detail=f"got {attached!r}")
+        runner = server_node_id(nodes[2])
+        check("the session reached node-2", runner in (attached.get("nodeIds") or []), detail=f"got {attached!r}")
         placed = debugger.send({"type": "DEBUG_SET_BREAKPOINTS", "sessionId": session,
                                 "procedureName": DEBUG_PROCEDURE, "breakpoints": [{"line": 3}]})
-        check("the breakpoint reached node-2 too", runner in (placed.get("nodes") or []), detail=f"got {placed!r}")
+        check("the breakpoint reached node-2 too", runner in (placed.get("nodeIds") or []), detail=f"got {placed!r}")
         call = BackgroundOp(nodes[2].client_port, {"type": "CALL_PROCEDURE", "project": PROJECT,
                                                    "name": DEBUG_PROCEDURE, "args": {"n": 7}})
         stopped = debugger.event("stopped", timeout_s=30.0) or {}
         run = stopped.get("runId", "")
-        check("node-0 receives the stop of a run on node-2", stopped.get("node") == runner, detail=f"got {stopped!r}")
+        check("node-0 receives the stop of a run on node-2", stopped.get("nodeId") == runner,
+              detail=f"got {stopped!r}")
         trace = debugger.send({"type": "DEBUG_STACK_TRACE", "sessionId": session, "runId": run, "startFrame": 0,
                                "levels": 0})
         check("node-2 answers the forwarded stack trace", (trace.get("frames") or [{}])[0].get("line") == 3,
@@ -2626,10 +2674,10 @@ def test_a_node_with_another_resource_key_is_refused_at_the_handshake():
         check("the seed refuses its handshake and names both key ids", wait_until(
             lambda: bu.read_log(seed.log_path).count(KEY_REJECTION) > before, timeout_s=30.0))
         check("no member ever counts the outsider", holds_throughout(lambda: all(
-            op(port, {"type": "SERVER_INFO"}).get("server", {}).get("node", {}).get("aliveMembers") == NODE_COUNT
+            op(port, {"type": "SERVER_INFO"}).get("server", {}).get("node", {}).get("aliveMemberCount") == NODE_COUNT
             for port in all_ports()), seconds=3 * ANTI_ENTROPY_INTERVAL_S))
         alone = op(outsider.client_port, {"type": "SERVER_INFO"}).get("server", {}).get("node", {})
-        check("the outsider sees only itself", alone.get("aliveMembers") == 1, str(alone))
+        check("the outsider sees only itself", alone.get("aliveMemberCount") == 1, str(alone))
     finally:
         outsider.stop()
 
@@ -3093,8 +3141,8 @@ def test_replica_with_refused_pk_applies_batches():
         return
     owner_port = owner.client_port
     replica = next(n for n in nodes if n is not owner)
-    print(f"  Restarting replica node-{replica.index} with maxMemory=1mb ...")
-    replica.restart_with(maxMemory="1mb")
+    print(f"  Restarting replica node-{replica.index} with cacheMaxBytes=1mb ...")
+    replica.restart_with(cacheMaxBytes="1mb")
     try:
         check("the cluster is healthy with the small-cache replica", wait_until_cluster_is_healthy())
         docs = [{"_id": f"rp{i:06d}", "v": 1} for i in range(REFUSED_PK_DOCS)]
@@ -5142,7 +5190,7 @@ def test_project_files_replicate_to_every_node():
     reads = [op(port, {"type": "STAT_FILE", "project": FILES_PROJECT, "path": "/site/app.js"}) for port in
              (p0, p1, p2)]
     check("every node answers the same version", len({r.get("version") for r in reads}) == 1
-          and reads[0].get("size") == len(payload), f"got {reads}")
+          and reads[0].get("sizeBytes") == len(payload), f"got {reads}")
     check_status("append through node-2", op_with_retry(
         lambda: write_file(p2, FILES_PROJECT, "/site/app.js", b"tail", mode="APPEND")), "OK")
     check("the append reaches every node", wait_until(
@@ -5305,6 +5353,7 @@ GROUPS = {
         test_script_placement_locality_weight_zero_is_load_only,
         test_script_placement_falls_back_when_the_target_dies,
         test_before_trigger_runs_on_the_owner,
+        test_a_dead_lettered_run_names_its_node_and_resolves_through_another,
         test_a_script_writes_project_files_through_any_node,
         test_script_control_is_cluster_wide,
         test_a_debug_session_on_one_node_pauses_a_run_on_another,

@@ -41,18 +41,18 @@ public class UserCacheEvictionTest {
         String projectName = "testProject";
         String collName = "testColl";
         String pk = "testPk";
-        String collectionIdentifier = Cache.getCollectionIdentifier(projectName, collName);
+        String collIdentifier = Cache.getCollectionIdentifier(projectName, collName);
 
         Map<String, DbEntry> collection = new HashMap<>();
         collection.put(pk, new DbEntry());
 
         final var collectionMap = CacheResidents.documentsByCollection(cache);
 
-        collectionMap.put(collectionIdentifier, collection);
+        collectionMap.put(collIdentifier, collection);
 
         cache.evictEntry(projectName, collName, pk);
 
-        assertFalse(collectionMap.get(collectionIdentifier).containsKey(pk));
+        assertFalse(collectionMap.get(collIdentifier).containsKey(pk));
     }
 
     @Test
@@ -74,7 +74,7 @@ public class UserCacheEvictionTest {
         UserCache cache = new UserCache();
         String projectName = "testProject";
         String collectionName = "myCollection";
-        String collId = Cache.getCollectionIdentifier(projectName, collectionName);
+        String collIdentifier = Cache.getCollectionIdentifier(projectName, collectionName);
 
         PkIndexEntry pkIndexEntry = new PkIndexEntry(projectName, collectionName, "123", 0, 100, 0);
         DbEntry dbEntry = new DbEntry();
@@ -84,8 +84,8 @@ public class UserCacheEvictionTest {
         final var pkIndexMap = TestUtils.getPrivateField(cache, "pkIndexMap", typePk);
         final var collectionMap = CacheResidents.documentsByCollection(cache);
 
-        pkIndexMap.put(collId, List.of(pkIndexEntry));
-        collectionMap.put(collId, Map.of("key", dbEntry));
+        pkIndexMap.put(collIdentifier, List.of(pkIndexEntry));
+        collectionMap.put(collIdentifier, Map.of("key", dbEntry));
 
         cache.evictProject(projectName);
 
@@ -99,7 +99,7 @@ public class UserCacheEvictionTest {
         UserCache cache = new UserCache();
         String projectName = "";
         String collectionName = "someColl";
-        String collId = Cache.getCollectionIdentifier(projectName, collectionName);
+        String collIdentifier = Cache.getCollectionIdentifier(projectName, collectionName);
 
         PkIndexEntry pkIndexEntry = new PkIndexEntry(projectName, collectionName, "123", 0, 100, 0);
         DbEntry dbEntry = new DbEntry();
@@ -109,8 +109,8 @@ public class UserCacheEvictionTest {
         final var pkIndexMap = TestUtils.getPrivateField(cache, "pkIndexMap", typePk);
         final var collectionMap = CacheResidents.documentsByCollection(cache);
 
-        pkIndexMap.put(collId, List.of(pkIndexEntry));
-        collectionMap.put(collId, Map.of("key", dbEntry));
+        pkIndexMap.put(collIdentifier, List.of(pkIndexEntry));
+        collectionMap.put(collIdentifier, Map.of("key", dbEntry));
 
         cache.evictProject(projectName);
 
@@ -298,15 +298,15 @@ public class UserCacheEvictionTest {
     public void test_evict_project_removes_a_pk_index_with_no_cached_documents()
             throws NoSuchFieldException, IllegalAccessException {
         UserCache cache = new UserCache();
-        final var collId = Cache.getCollectionIdentifier("testProject", "coll1");
+        final var collIdentifier = Cache.getCollectionIdentifier("testProject", "coll1");
         final var typePk = new ReflectionUtils.TypeToken<Map<String, List<PkIndexEntry>>>() {
         };
         final var pkIndexMap = TestUtils.getPrivateField(cache, "pkIndexMap", typePk);
-        pkIndexMap.put(collId, List.of(new PkIndexEntry("testProject", "coll1", "1", 0, 10, 0)));
+        pkIndexMap.put(collIdentifier, List.of(new PkIndexEntry("testProject", "coll1", "1", 0, 10, 0)));
 
         cache.evictProject("testProject");
 
-        assertFalse(pkIndexMap.containsKey(collId),
+        assertFalse(pkIndexMap.containsKey(collIdentifier),
                 "a primary-key index with no cached documents must still be evicted");
     }
 
@@ -314,24 +314,25 @@ public class UserCacheEvictionTest {
     public void test_evict_project_removes_a_field_index_with_no_cached_documents()
             throws NoSuchFieldException, IllegalAccessException {
         UserCache cache = new UserCache();
-        final var collId = Cache.getCollectionIdentifier("testProject", "coll1");
+        final var collIdentifier = Cache.getCollectionIdentifier("testProject", "coll1");
         final var type = new ReflectionUtils.TypeToken<Map<String, Map<String, List<FieldIndexEntry<?>>>>>() {
         };
         final var fieldIndexMap = TestUtils.getPrivateField(cache, "fieldIndexMap", type);
         Map<String, List<FieldIndexEntry<?>>> inner = new ConcurrentHashMap<>();
         inner.put(Cache.getIndexIdentifier("f", String.class),
                 List.of(new FieldIndexEntry<>("testProject", "coll1", "v", Set.of("id1"))));
-        fieldIndexMap.put(collId, inner);
+        fieldIndexMap.put(collIdentifier, inner);
 
         cache.evictProject("testProject");
 
-        assertFalse(fieldIndexMap.containsKey(collId), "a field index with no cached documents must still be evicted");
+        assertFalse(fieldIndexMap.containsKey(collIdentifier),
+                "a field index with no cached documents must still be evicted");
     }
 
     @Test
     public void test_evict_project_after_document_only_eviction() throws NoSuchFieldException, IllegalAccessException {
         UserCache cache = new UserCache();
-        final var collId = Cache.getCollectionIdentifier("testProject", "coll1");
+        final var collIdentifier = Cache.getCollectionIdentifier("testProject", "coll1");
         final var typePk = new ReflectionUtils.TypeToken<Map<String, List<PkIndexEntry>>>() {
         };
         final var pkIndexMap = TestUtils.getPrivateField(cache, "pkIndexMap", typePk);
@@ -339,17 +340,18 @@ public class UserCacheEvictionTest {
         final var typeField = new ReflectionUtils.TypeToken<Map<String, Map<String, List<FieldIndexEntry<?>>>>>() {
         };
         final var fieldIndexMap = TestUtils.getPrivateField(cache, "fieldIndexMap", typeField);
-        pkIndexMap.put(collId, List.of(new PkIndexEntry("testProject", "coll1", "1", 0, 10, 0)));
-        CacheResidents.residentDocument(cache, collId, DbEntry.fromJsonObject("testProject", "coll1", documentD1()));
-        fieldIndexMap.put(collId, new ConcurrentHashMap<>());
+        pkIndexMap.put(collIdentifier, List.of(new PkIndexEntry("testProject", "coll1", "1", 0, 10, 0)));
+        CacheResidents.residentDocument(cache, collIdentifier,
+                DbEntry.fromJsonObject("testProject", "coll1", documentD1()));
+        fieldIndexMap.put(collIdentifier, new ConcurrentHashMap<>());
 
         cache.evictCollectionDocuments("testProject", "coll1");
         cache.evictProject("testProject");
 
-        assertFalse(pkIndexMap.containsKey(collId));
-        assertFalse(collectionMap.containsKey(collId));
+        assertFalse(pkIndexMap.containsKey(collIdentifier));
+        assertFalse(collectionMap.containsKey(collIdentifier));
         assertEquals(0L, CacheResidents.footprint(cache, AccessKind.COLLECTION));
-        assertFalse(fieldIndexMap.containsKey(collId));
+        assertFalse(fieldIndexMap.containsKey(collIdentifier));
     }
 
     private static JsonObject documentD1() {

@@ -26,7 +26,7 @@ public final class PasswordCheckGate {
     }
 
     public PasswordCheckGate(int configuredPermits) {
-        this.size = configuredPermits > 0 ? configuredPermits : Math.max(1, Runtime.getRuntime().availableProcessors());
+        this.size = Math.max(1, configuredPermits);
         this.permits = new Semaphore(size, true);
         this.hashers = hasherPool(size);
     }

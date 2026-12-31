@@ -34,8 +34,8 @@ public class SharedModulesIT extends ServerIT {
 
     @Test
     public void test_a_module_is_saved_listed_imported_refused_to_readers_and_deleted() {
-        final var saved = client.sharedModules().save(
-                SharedModuleDefinition.builder(MODULE, SOURCE).sharedWith(PROJECT).description("numbers").build());
+        final var saved = client.sharedModules()
+                .save(SharedModuleDefinition.builder(MODULE, SOURCE).projects(PROJECT).description("numbers").build());
         assertEquals(1, saved.version());
         final var listed = client.sharedModules().list();
         assertEquals(List.of(MODULE), listed.stream().map(SharedModuleInfo::name).toList());
@@ -62,7 +62,7 @@ public class SharedModulesIT extends ServerIT {
         try (var carol = MppClient.connect(ItSettings.of(server).credentials("carol", CAROL_PASSWORD).build())) {
             assertEquals(List.of(MODULE), carol.sharedModules().list().stream().map(SharedModuleInfo::name).toList());
             final var refused = assertThrows(ForbiddenException.class, () -> carol.sharedModules()
-                    .save(SharedModuleDefinition.builder("mine", SOURCE).sharedWith(PROJECT).build()));
+                    .save(SharedModuleDefinition.builder("mine", SOURCE).projects(PROJECT).build()));
             assertTrue(refused.hasCode(ErrorCode.NO_PERMISSIONS));
             final var source = assertThrows(ForbiddenException.class, () -> carol.sharedModules().list(PROJECT, true));
             assertTrue(source.hasCode(ErrorCode.SOURCE_REQUIRES_MANAGE));

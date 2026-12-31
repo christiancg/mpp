@@ -156,7 +156,7 @@ public class TriggerRunRecoveryTest {
         sleep();
 
         assertEquals(1, captured.size());
-        assertEquals("run-a", captured.getFirst().getRunId());
+        assertEquals("run-a", captured.getFirst().getTriggerRunId());
         assertEquals(1, captured.getFirst().getEntries().size());
     }
 
@@ -173,7 +173,7 @@ public class TriggerRunRecoveryTest {
         sleep();
 
         assertEquals(1, captured.size(), "a node down longer than the retention must still replay its own runs");
-        assertEquals("run-old", captured.getFirst().getRunId());
+        assertEquals("run-old", captured.getFirst().getTriggerRunId());
     }
 
     @Test
@@ -192,7 +192,7 @@ public class TriggerRunRecoveryTest {
         }
 
         assertEquals(1, captured.size(), "a run left pending before clusterEnabled was switched on is still owed");
-        assertEquals("run-standalone-era", captured.getFirst().getRunId());
+        assertEquals("run-standalone-era", captured.getFirst().getTriggerRunId());
     }
 
     @Test
@@ -214,7 +214,7 @@ public class TriggerRunRecoveryTest {
         sleep();
 
         assertEquals(1, captured.size(), "a run left pending before clusterEnabled was switched off is still owed");
-        assertEquals("run-cluster-era", captured.getFirst().getRunId());
+        assertEquals("run-cluster-era", captured.getFirst().getTriggerRunId());
     }
 
     @Test
@@ -242,7 +242,7 @@ public class TriggerRunRecoveryTest {
         TriggerRunRecovery.recoverLocal(startupRuns);
         sleep();
 
-        assertEquals(List.of("run-old"), captured.stream().map(TriggerEvent::getRunId).toList(),
+        assertEquals(List.of("run-old"), captured.stream().map(TriggerEvent::getTriggerRunId).toList(),
                 "a run recorded once the executor is live was already queued by its producer");
         assertEquals(1, TriggerRunLog.recordIdsFor("run-live").size(), "and its record is left to that run");
     }
@@ -393,8 +393,8 @@ public class TriggerRunRecoveryTest {
         TriggerRunRecovery.recoverLocal(TriggerRunLog.pendingRunIds());
         sleep();
 
-        assertEquals(recoverable, captured.stream().map(TriggerEvent::getRunId).sorted().toList());
-        assertTrue(TriggerRunLog.pending().stream().anyMatch(entry -> entry.getRunId().equals("run-broken")),
+        assertEquals(recoverable, captured.stream().map(TriggerEvent::getTriggerRunId).sorted().toList());
+        assertTrue(TriggerRunLog.pending().stream().anyMatch(entry -> entry.getTriggerRunId().equals("run-broken")),
                 "a run that could not be rebuilt stays pending for the next recovery");
     }
 }

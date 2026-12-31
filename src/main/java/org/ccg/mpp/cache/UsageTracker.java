@@ -147,26 +147,25 @@ public class UsageTracker {
                 });
             }
         } catch (Exception e) {
-            logger.warning(
-                    "Failed to load collection usage profile, continuing with empty counters: " + e.getMessage());
+            logger.warning("Failed to load the collection usage, continuing with empty counters: " + e.getMessage());
         }
     }
 
-    long accessCountFor(CacheableResource r) {
+    long accessCountFor(CachedItem r) {
         final var counter = counterFor(r);
         return counter == null ? 0L : counter.getAccessCount();
     }
 
-    long lastAccessFor(CacheableResource r) {
+    long lastAccessAtFor(CachedItem r) {
         final var counter = counterFor(r);
         return counter == null ? 0L : counter.getLastAccessAt();
     }
 
-    private UsageCounter counterFor(CacheableResource r) {
+    private UsageCounter counterFor(CachedItem r) {
         return counters.get(buildKey(r.kind(), r.projectName(), r.collName(), countedIndexKey(r)));
     }
 
-    private static String countedIndexKey(CacheableResource r) {
+    private static String countedIndexKey(CachedItem r) {
         if (r.kind() != AccessKind.FIELD_INDEX || r.indexKey() == null) {
             return r.indexKey();
         }

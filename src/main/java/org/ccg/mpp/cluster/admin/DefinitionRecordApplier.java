@@ -18,7 +18,7 @@ import org.ccg.mpp.ops.admin.AdminRecordKey;
 import org.ccg.mpp.ops.admin.AdminStamp;
 import org.ccg.mpp.ops.entrypoint.EntrypointRouter;
 import org.ccg.mpp.ops.middleware.MiddlewareChains;
-import org.ccg.mpp.ops.resource.ServiceHooks;
+import org.ccg.mpp.ops.resource.ServiceLifecycleHolder;
 import org.ccg.mpp.ops.site.MountTable;
 
 final class DefinitionRecordApplier {
@@ -35,7 +35,7 @@ final class DefinitionRecordApplier {
     private static final MountTable mountTable = IocContainer.get(MountTable.class);
     private static final SharedModuleCache sharedModules = IocContainer.get(SharedModuleCache.class);
     private static final ResourceCache resources = IocContainer.get(ResourceCache.class);
-    private static final ServiceHooks serviceHooks = IocContainer.get(ServiceHooks.class);
+    private static final ServiceLifecycleHolder serviceHooks = IocContainer.get(ServiceLifecycleHolder.class);
     private static final String NOT_A_DEFINITION = "Not a definition record: ";
 
     private DefinitionRecordApplier() {
@@ -127,7 +127,7 @@ final class DefinitionRecordApplier {
                 middlewareChains.reload(key.projectName());
             }
             case STATIC_MOUNT -> {
-                cache.removeMount(key.projectName(), key.name());
+                cache.removeStaticMount(key.projectName(), key.name());
                 mountTable.reload(key.projectName());
             }
             case SHARED_MODULE -> {

@@ -12,15 +12,15 @@ public class JoinAggregationStepTest {
         String joinCollection = "users";
         String localField = "userId";
         String remoteField = "id";
-        String asField = "userDetails";
+        String resultField = "userDetails";
 
-        JoinAggregationStep joinStep = new JoinAggregationStep(joinCollection, localField, remoteField, asField);
+        JoinAggregationStep joinStep = new JoinAggregationStep(joinCollection, localField, remoteField, resultField);
 
         assertEquals(AggregationStepType.JOIN, joinStep.getType());
         assertEquals(joinCollection, joinStep.getJoinCollection());
         assertEquals(localField, joinStep.getLocalField());
         assertEquals(remoteField, joinStep.getRemoteField());
-        assertEquals(asField, joinStep.getAsField());
+        assertEquals(resultField, joinStep.getResultField());
     }
 
     @Test
@@ -33,7 +33,7 @@ public class JoinAggregationStepTest {
         assertEquals(emptyString, joinStep.getJoinCollection());
         assertEquals(emptyString, joinStep.getLocalField());
         assertEquals(emptyString, joinStep.getRemoteField());
-        assertEquals(emptyString, joinStep.getAsField());
+        assertEquals(emptyString, joinStep.getResultField());
     }
 
     @Test
@@ -43,16 +43,16 @@ public class JoinAggregationStepTest {
         assertEquals("users", joinStep.getJoinCollection());
         assertEquals("userId", joinStep.getLocalField());
         assertEquals("id", joinStep.getRemoteField());
-        assertEquals("userDetails", joinStep.getAsField());
+        assertEquals("userDetails", joinStep.getResultField());
 
         joinStep.setJoinCollection("orders");
         joinStep.setLocalField("orderId");
         joinStep.setRemoteField("orderRef");
-        joinStep.setAsField("orderDetails");
+        joinStep.setResultField("orderDetails");
 
         assertEquals("orders", joinStep.getJoinCollection());
         assertEquals("orderId", joinStep.getLocalField());
         assertEquals("orderRef", joinStep.getRemoteField());
-        assertEquals("orderDetails", joinStep.getAsField());
+        assertEquals("orderDetails", joinStep.getResultField());
     }
 }

@@ -2,7 +2,7 @@ import { DebugSession } from "../debug/debug-session.js";
 import type { DebugOptions } from "../debug/types.js";
 import type { ConnectionFactory } from "./connection-factory.js";
 import { DebugChannel } from "./debug-channel.js";
-import { nodesOf } from "./debug-replies.js";
+import { nodeIdsOf } from "./debug-replies.js";
 import { DebugRequestEncoder } from "./debug-request-encoder.js";
 import { textOf } from "./response-decoder.js";
 import type { JsonObject } from "./values-codec.js";
@@ -36,7 +36,7 @@ export class Debuggers {
             this.#encoder,
             project,
             textOf(reply.sessionId) ?? "",
-            nodesOf(reply),
+            nodeIdsOf(reply),
         );
         channel.start({
             event: (event) => options.onEvent?.(event, session),

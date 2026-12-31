@@ -14,21 +14,21 @@ public sealed class DebugSession : IAsyncDisposable
     private readonly IRequestChannel _channel;
     private readonly DebugOptions _options;
     private readonly Func<Task> _close;
-    private IReadOnlyList<string> _nodes;
+    private IReadOnlyList<string> _nodeIds;
     private int _ended;
 
-    internal DebugSession(IRequestChannel channel, string id, IReadOnlyList<string> nodes, DebugOptions options, Func<Task> close)
+    internal DebugSession(IRequestChannel channel, string id, IReadOnlyList<string> nodeIds, DebugOptions options, Func<Task> close)
     {
         _channel = channel;
         _options = options;
         _close = close;
-        _nodes = nodes;
+        _nodeIds = nodeIds;
         Id = id;
     }
 
     public string Id { get; }
 
-    public IReadOnlyList<string> Nodes => Volatile.Read(ref _nodes);
+    public IReadOnlyList<string> NodeIds => Volatile.Read(ref _nodeIds);
 
     public bool IsActive => Volatile.Read(ref _ended) == 0;
 
@@ -39,7 +39,7 @@ public sealed class DebugSession : IAsyncDisposable
     {
         var reply = await SendAsync(Operation.DebugConfigure, DebugRequestEncoder.Configure(Id, kinds, pauseOnThrow), ct)
             .ConfigureAwait(false);
-        return Track(DebugDecoder.Nodes(reply));
+        return Track(DebugDecoder.NodeIds(reply));
     }
 
     public async Task<BreakpointsSet> SetBreakpointsAsync(
@@ -54,7 +54,7 @@ public sealed class DebugSession : IAsyncDisposable
                 ct)
             .ConfigureAwait(false);
         var placed = DebugDecoder.Breakpoints(reply);
-        Track(placed.Nodes);
+        Track(placed.NodeIds);
         return placed;
     }
 
@@ -71,7 +71,7 @@ public sealed class DebugSession : IAsyncDisposable
                 ct)
             .ConfigureAwait(false);
         var placed = DebugDecoder.ScriptBreakpoints(reply);
-        Track(placed.Nodes);
+        Track(placed.NodeIds);
         return placed;
     }
 
@@ -196,10 +196,10 @@ public sealed class DebugSession : IAsyncDisposable
         }
     }
 
-    private IReadOnlyList<string> Track(IReadOnlyList<string> nodes)
+    private IReadOnlyList<string> Track(IReadOnlyList<string> nodeIds)
     {
-        Volatile.Write(ref _nodes, nodes);
-        return nodes;
+        Volatile.Write(ref _nodeIds, nodeIds);
+        return nodeIds;
     }
 
     private Task<JsonObject> SendAsync(Operation operation, JsonObject request, CancellationToken ct) =>

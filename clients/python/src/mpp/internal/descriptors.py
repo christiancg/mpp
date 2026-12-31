@@ -240,7 +240,7 @@ def _service_instance(row: Document) -> ServiceInstanceInfo | None:
     return ServiceInstanceInfo(
         state=_text(value, "state"),
         started_at=_optional_number(value, "startedAt"),
-        pending_calls=_number(value, "pendingCalls"),
+        pending_call_count=_number(value, "pendingCallCount"),
         last_error=_optional_text(value, "lastError"),
     )
 
@@ -294,7 +294,7 @@ def transaction(row: Document) -> TransactionInfo:
 def script_run(row: Document) -> ScriptRun:
     return ScriptRun(
         run_id=_text(row, "runId"),
-        node=_optional_text(row, "node"),
+        node_id=_optional_text(row, "nodeId"),
         kind=_text(row, "kind"),
         project=_optional_text(row, "project"),
         name=_optional_text(row, "name"),
@@ -306,7 +306,7 @@ def script_run(row: Document) -> ScriptRun:
 
 def trigger_run(row: Document) -> TriggerRun:
     return TriggerRun(
-        run_id=_text(row, "runId"),
+        trigger_run_id=_text(row, "triggerRunId"),
         status=_text(row, "status"),
         project=_optional_text(row, "project"),
         collection=_optional_text(row, "collection"),

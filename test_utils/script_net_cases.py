@@ -125,7 +125,7 @@ def self_signed_certificate(work_dir: str):
 
 
 def settings(fixture: NetFixture) -> dict:
-    return {"scriptNetEnabled": True, "scriptNetAllowlist": fixture.allowlist(), "scriptNetMaxSockets": MAX_SOCKETS,
+    return {"scriptNetEnabled": True, "scriptNetAllowlist": fixture.allowlist(), "maxSocketsPerRun": MAX_SOCKETS,
             "scriptNetMaxBytes": MAX_BYTES, "scriptNetReadTimeoutMs": READ_TIMEOUT_MS, "triggersEnabled": True}
 
 

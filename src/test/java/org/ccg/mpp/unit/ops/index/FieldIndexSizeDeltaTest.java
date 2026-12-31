@@ -51,7 +51,7 @@ public class FieldIndexSizeDeltaTest {
 
     private Map<String, Long> remembered() {
         final var bytes = new HashMap<String, Long>();
-        for (final var resource : cache.userCache().listCacheableResources(Measure.REMEMBERED)) {
+        for (final var resource : cache.userCache().listCachedItems(Measure.REMEMBERED)) {
             if (resource.kind() == AccessKind.FIELD_INDEX && TestGlobals.COLL.equals(resource.collName())) {
                 bytes.put(resource.indexKey(), resource.estimatedSizeBytes());
             }

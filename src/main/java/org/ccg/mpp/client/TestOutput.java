@@ -45,7 +45,7 @@ public final class TestOutput {
     }
 
     private void failure(TestCommand.FileResult result, TestReport.Entry entry) {
-        final var label = entry.status() == TestReport.Status.CANCELLED ? "CANCEL " : "FAIL ";
+        final var label = entry.status() == TestReport.Status.CANCELLED ? "CANCELLED " : "FAIL ";
         out.println(TEST_INDENT + label + entry.fullName() + " (" + millis(entry.durationMs()) + " ms)");
         final var message = messageOf(entry);
         for (final var line : message.split("\n", -1)) {

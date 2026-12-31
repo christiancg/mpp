@@ -92,7 +92,7 @@ export class PipelineEncoder {
                     joinCollection: step.collection,
                     localField: step.localField,
                     remoteField: step.remoteField,
-                    asField: step.asField,
+                    resultField: step.resultField,
                 };
             case "COUNT":
                 return { type: step.type };

@@ -40,13 +40,13 @@ public class IndexHelperBatchCacheFlipTest {
     public void setUp() throws Exception {
         TestUtils.standardInitialSetup();
         TestUtils.createTestProjectAndCollection();
-        originalMaxMemory = configuration.getMaxMemoryBytes();
+        originalMaxMemory = configuration.getCacheMaxBytes();
     }
 
     @AfterEach
     public void tearDown() throws Exception {
         TestUtils.setPrivateField(userCache, "fs", realFs);
-        TestUtils.setPrivateField(configuration, "maxMemoryBytes", originalMaxMemory);
+        TestUtils.setPrivateField(configuration, "cacheMaxBytes", originalMaxMemory);
         TestUtils.releaseAllLocks();
         TestUtils.standardTearDown();
     }
@@ -75,12 +75,12 @@ public class IndexHelperBatchCacheFlipTest {
         doAnswer(call -> {
             final var result = call.callRealMethod();
             if (stringLoads.incrementAndGet() == admittingLoad) {
-                TestUtils.setPrivateField(configuration, "maxMemoryBytes", Globals.CACHE_UNLIMITED);
+                TestUtils.setPrivateField(configuration, "cacheMaxBytes", Globals.CACHE_UNLIMITED);
             }
             return result;
         }).when(spied).readWholeFieldIndexFiles(anyString(), anyString(), eq(field), eq(String.class));
         TestUtils.setPrivateField(userCache, "fs", spied);
-        TestUtils.setPrivateField(configuration, "maxMemoryBytes", TOO_SMALL_TO_ADMIT);
+        TestUtils.setPrivateField(configuration, "cacheMaxBytes", TOO_SMALL_TO_ADMIT);
     }
 
     private Map<String, Set<String>> idsByValueOnDisk(String field) throws Exception {
@@ -106,7 +106,7 @@ public class IndexHelperBatchCacheFlipTest {
             admitFromTheNthStringLoad(field, admittingLoad);
             IndexHelper.bulkUpdateIndexes(TestGlobals.PROJECT, TestGlobals.COLL, List.of(x.get_id(), y.get_id()));
             TestUtils.setPrivateField(userCache, "fs", realFs);
-            TestUtils.setPrivateField(configuration, "maxMemoryBytes", originalMaxMemory);
+            TestUtils.setPrivateField(configuration, "cacheMaxBytes", originalMaxMemory);
 
             final var onDisk = idsByValueOnDisk(field);
             assertEquals(Set.of(x.get_id(), y.get_id()), onDisk.get("fresh"),
@@ -128,7 +128,7 @@ public class IndexHelperBatchCacheFlipTest {
             admitFromTheNthStringLoad(field, admittingLoad);
             IndexHelper.bulkUpdateIndexes(TestGlobals.PROJECT, TestGlobals.COLL, List.of(x.get_id(), y.get_id()));
             TestUtils.setPrivateField(userCache, "fs", realFs);
-            TestUtils.setPrivateField(configuration, "maxMemoryBytes", originalMaxMemory);
+            TestUtils.setPrivateField(configuration, "cacheMaxBytes", originalMaxMemory);
 
             final var onDisk = idsByValueOnDisk(field);
             assertEquals(Set.of(y.get_id()), onDisk.get("first"),

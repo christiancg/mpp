@@ -6,13 +6,13 @@ import org.ccg.mpp.ops.OperationType;
 public class WriteFileResponse extends OperationResponse {
     private final String path;
     private final String version;
-    private final long size;
+    private final long sizeBytes;
 
-    public WriteFileResponse(String path, String version, long size) {
+    public WriteFileResponse(String path, String version, long sizeBytes) {
         super(OperationType.WRITE_FILE, OperationStatus.OK, "File written");
         this.path = path;
         this.version = version;
-        this.size = size;
+        this.sizeBytes = sizeBytes;
     }
 
     public String getPath() {
@@ -23,7 +23,7 @@ public class WriteFileResponse extends OperationResponse {
         return version;
     }
 
-    public long getSize() {
-        return size;
+    public long getSizeBytes() {
+        return sizeBytes;
     }
 }

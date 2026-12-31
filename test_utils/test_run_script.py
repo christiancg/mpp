@@ -383,16 +383,16 @@ def test_compiled_script_cache(conn: Conn):
         check_failed_script(f"a syntax error stays 400-9 (run {attempt + 1})",
                             conn.run("return (;"), "400-9", "SyntaxError")
     stats = conn.send({"type": "GET_PROJECT_STATS"})
-    entries = ((stats.get("stats") or {}).get("scripts") or {}).get("compiledCacheEntries")
+    entries = ((stats.get("stats") or {}).get("scripts") or {}).get("compiledCacheEntryCount")
     check("the cache reports its entry count", isinstance(entries, (int, float)) and entries >= 1,
-          f"compiledCacheEntries={entries!r}")
+          f"compiledCacheEntryCount={entries!r}")
     oversized = "let s = 0;\n" + "s += 1;\n" * 900 + "return s;"
     for attempt in range(2):
         check_result(f"a program past procedureCacheMaxBytes still runs (run {attempt + 1})", conn.run(oversized), 900)
     stats = conn.send({"type": "GET_PROJECT_STATS"})
-    after = ((stats.get("stats") or {}).get("scripts") or {}).get("compiledCacheEntries")
+    after = ((stats.get("stats") or {}).get("scripts") or {}).get("compiledCacheEntryCount")
     check("but it is not kept in the compiled cache", after == entries,
-          f"compiledCacheEntries before={entries!r} after={after!r}")
+          f"compiledCacheEntryCount before={entries!r} after={after!r}")
 
 
 def test_procedure_cache_checks_the_source_text(conn: Conn):
@@ -927,7 +927,7 @@ def test_fetch_unavailable(conn: Conn):
           conn.run("return typeof fetch;").get("result") == "function", "fetch should still be declared")
     check_failed_script("calling it is refused when the capability is off",
                         conn.run("return fetch('http://127.0.0.1:1/x').then(r => r.status);"),
-                        "400-9", "fetch is not available")
+                        "400-9", "fetch is not available here")
 
 
 def test_fetch(conn: Conn, base_url: str, fixture):
@@ -1671,7 +1671,7 @@ def test_capabilities(conn: Conn):
                  "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
     check_result("fetch is unavailable by default",
                  conn.run("try { await fetch('https://example.com'); return 'fetched'; }\n"
-                          "catch (e) { return e.message; }"), "fetch is not available")
+                          "catch (e) { return e.message; }"), "fetch is not available here")
     check_result("text import is disabled by default",
                  conn.run("import script from 'script';\n"
                           "try { script.importText('export default 1;'); return 'imported'; }\n"

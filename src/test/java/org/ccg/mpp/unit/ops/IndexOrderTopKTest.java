@@ -54,14 +54,14 @@ public class IndexOrderTopKTest {
     public void setUp() throws Exception {
         TestUtils.standardInitialSetup();
         TestUtils.createTestProjectAndCollection();
-        savedMaxMemory = TestUtils.getPrivateField(configuration, "maxMemoryBytes", Long.class);
+        savedMaxMemory = TestUtils.getPrivateField(configuration, "cacheMaxBytes", Long.class);
         fixture.createIndexedOnTs(TopKFixture.standardDocuments());
     }
 
     @AfterEach
     public void tearDown() throws Exception {
         TestUtils.setPrivateField(userCache, "fs", fs);
-        TestUtils.setPrivateField(configuration, "maxMemoryBytes", savedMaxMemory);
+        TestUtils.setPrivateField(configuration, "cacheMaxBytes", savedMaxMemory);
         TestUtils.releaseAllLocks();
         fixture.drop();
         TestUtils.standardTearDown();
@@ -193,7 +193,7 @@ public class IndexOrderTopKTest {
         final var steps = new BaseAggregationStep[]{TopKFixture.regionEquals("r4"),
                 new SortAggregationStep("score", true), new LimitAggregationStep(20)};
         final var expected = large.scanned(steps);
-        TestUtils.setPrivateField(configuration, "maxMemoryBytes", 1024L);
+        TestUtils.setPrivateField(configuration, "cacheMaxBytes", 1024L);
         cache.evictCollection(TestGlobals.PROJECT, TestGlobals.COLL);
         final var spied = spy(fs);
         TestUtils.setPrivateField(userCache, "fs", spied);

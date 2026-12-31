@@ -203,15 +203,15 @@ public final class DebugSession {
         return controllers.get(runId);
     }
 
-    void noteRemoteRun(String runId, String node) {
-        remoteRuns.put(runId, node);
+    void noteRemoteRun(String runId, String address) {
+        remoteRuns.put(runId, address);
     }
 
     void forgetRemoteRun(String runId) {
         remoteRuns.remove(runId);
     }
 
-    String remoteNode(String runId) {
+    String remoteAddress(String runId) {
         return remoteRuns.get(runId);
     }
 

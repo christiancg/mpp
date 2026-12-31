@@ -6,7 +6,7 @@ import org.ccg.mpp.ops.OperationType;
 public class StatFileResponse extends OperationResponse {
     private final String path;
     private final String kind;
-    private final long size;
+    private final long sizeBytes;
     private final String version;
     private final long updatedAt;
 
@@ -14,7 +14,7 @@ public class StatFileResponse extends OperationResponse {
         super(OperationType.STAT_FILE, OperationStatus.OK, "File found");
         this.path = info.getPath();
         this.kind = info.getKind();
-        this.size = info.getSize();
+        this.sizeBytes = info.getSizeBytes();
         this.version = info.getVersion();
         this.updatedAt = info.getUpdatedAt();
     }
@@ -32,8 +32,8 @@ public class StatFileResponse extends OperationResponse {
         return kind;
     }
 
-    public long getSize() {
-        return size;
+    public long getSizeBytes() {
+        return sizeBytes;
     }
 
     public String getVersion() {

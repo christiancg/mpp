@@ -28,7 +28,7 @@ public class UsageFlushTest {
     @BeforeEach
     public void setUp() throws Exception {
         TestUtils.standardInitialSetup();
-        savedMaxMemoryBytes = Configuration.getInstance().getMaxMemoryBytes();
+        savedMaxMemoryBytes = Configuration.getInstance().getCacheMaxBytes();
         TestUtils.resetUsageCounters(TestUtils.usageTrackerOf(memoryManagement));
         sharedManager = TestUtils.getPrivateField(memoryManagement, "taskManager", BackgroundTaskManager.class);
         manager = new BackgroundTaskManager();
@@ -40,7 +40,7 @@ public class UsageFlushTest {
     public void tearDown() throws Exception {
         manager.stopBackgroundWorkers();
         TestUtils.setPrivateField(memoryManagement, "taskManager", sharedManager);
-        TestUtils.setPrivateField(Configuration.getInstance(), "maxMemoryBytes", savedMaxMemoryBytes);
+        TestUtils.setPrivateField(Configuration.getInstance(), "cacheMaxBytes", savedMaxMemoryBytes);
         memoryManagement.takeDirtyUsage();
         TestUtils.resetUsageCounters(TestUtils.usageTrackerOf(memoryManagement));
         TestUtils.standardTearDown();
@@ -67,9 +67,9 @@ public class UsageFlushTest {
     public void test_ticks_while_a_flush_is_queued_queue_nothing_more() {
         memoryManagement.recordAccess(AccessKind.COLLECTION, PROJECT, COLL, null);
 
-        memoryManagement.flushUsageProfile();
+        memoryManagement.flushCollectionUsage();
         memoryManagement.recordAccess(AccessKind.COLLECTION, PROJECT, "other", null);
-        memoryManagement.flushUsageProfile();
+        memoryManagement.flushCollectionUsage();
 
         assertEquals(1, manager.maintenancePending());
         assertEquals(0, manager.pending(), "a usage flush never counts against the backlog gate");
@@ -78,27 +78,27 @@ public class UsageFlushTest {
     @Test
     public void test_taking_the_dirty_counters_lets_the_next_tick_queue_a_flush() {
         memoryManagement.recordAccess(AccessKind.COLLECTION, PROJECT, COLL, null);
-        memoryManagement.flushUsageProfile();
+        memoryManagement.flushCollectionUsage();
 
         final var taken = memoryManagement.takeDirtyUsage();
         assertEquals(1, taken.size());
-        memoryManagement.flushUsageProfile();
+        memoryManagement.flushCollectionUsage();
         assertEquals(1, manager.maintenancePending(), "nothing dirty: the tick queues nothing");
 
         memoryManagement.requeueUsage(taken);
-        memoryManagement.flushUsageProfile();
+        memoryManagement.flushCollectionUsage();
 
         assertEquals(2, manager.maintenancePending());
     }
 
     @Test
     public void test_a_clean_profile_or_disabled_caching_queues_nothing() throws Exception {
-        memoryManagement.flushUsageProfile();
+        memoryManagement.flushCollectionUsage();
         assertEquals(0, manager.maintenancePending());
 
         memoryManagement.recordAccess(AccessKind.COLLECTION, PROJECT, COLL, null);
-        TestUtils.setPrivateField(Configuration.getInstance(), "maxMemoryBytes", -1L);
-        memoryManagement.flushUsageProfile();
+        TestUtils.setPrivateField(Configuration.getInstance(), "cacheMaxBytes", -1L);
+        memoryManagement.flushCollectionUsage();
 
         assertEquals(0, manager.maintenancePending());
     }
@@ -108,12 +108,12 @@ public class UsageFlushTest {
         memoryManagement.recordAccess(AccessKind.COLLECTION, PROJECT, COLL, null);
         manager.drain(0L);
 
-        memoryManagement.flushUsageProfile();
+        memoryManagement.flushCollectionUsage();
         assertEquals(0, manager.maintenancePending());
 
         manager.startBackgroundWorkers();
         manager.stopBackgroundWorkers();
-        memoryManagement.flushUsageProfile();
+        memoryManagement.flushCollectionUsage();
 
         assertEquals(1, manager.maintenancePending());
     }

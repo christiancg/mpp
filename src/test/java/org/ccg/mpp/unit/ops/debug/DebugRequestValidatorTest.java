@@ -56,6 +56,8 @@ public class DebugRequestValidatorTest {
         assertTrue(valid(attach));
         attach.setKinds(List.of("NOPE"));
         assertTrue(failure(attach).contains("NOPE"));
+        attach.setKinds(List.of("TRIGGER", "SERVICE"));
+        assertTrue(failure(attach).contains("SERVICE"));
         assertFalse(valid(new DebugAttachRequest("x")));
     }
 

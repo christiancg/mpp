@@ -208,15 +208,15 @@ interface AdminCacheDelegate {
         adminCache().http().entrypoints().removeForProject(projectName);
     }
 
-    default StaticMountDefinition getMount(String projectName, String name) {
+    default StaticMountDefinition getStaticMount(String projectName, String name) {
         return adminCache().http().mounts().get(projectName, name);
     }
 
-    default void putMount(String projectName, StaticMountDefinition definition) {
+    default void putStaticMount(String projectName, StaticMountDefinition definition) {
         adminCache().http().mounts().put(projectName, definition);
     }
 
-    default void removeMount(String projectName, String name) {
+    default void removeStaticMount(String projectName, String name) {
         adminCache().http().mounts().remove(projectName, name);
     }
 

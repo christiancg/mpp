@@ -177,7 +177,7 @@ single-threaded run.
 | `CALL_PROCEDURE` | the caller | yes | yes | `script*` | returned |
 | After trigger | the trigger's definer | yes | yes | `script*`, `triggerTimeoutMs` | logged |
 | Before trigger | no one, it can't touch stored data | no | no | `beforeTrigger*` | discarded |
-| Scheduled procedure | the schedule's definer | yes | yes | `script*`, `scheduleTimeoutMs` | logged |
+| Schedule | the schedule's definer | yes | yes | `script*`, `scheduleTimeoutMs` | logged |
 | HTTP entrypoint | the entrypoint's definer | yes | yes | `script*`, `entrypointTimeoutMs` | not returned |
 | HTTP middleware | the middleware's definer | yes | yes | `script*`, the entrypoint's deadline | not returned |
 | [Service](#services) | the service's definer | yes, but no `db.transaction` | yes | `serviceTurn*` per turn | logged |
@@ -257,9 +257,11 @@ never what it is allowed to do.
 Reading the code is a separate right. If the caller doesn't have `MANAGE` on the project (and isn't its owner or an
 admin), they can run imported code but `toString()` of an imported function shows only the `[native code]` stub.
 
-Besides `procedures/<name>` and [`shared/<name>`](#shared-modules) there are four built-in modules: `args` (the
-request's `args`), `db`, [`resources`](#project-resources) and `script`. `script` has `importText(source[, moduleId])`, which runs a string as a module.
-It is off unless `scriptTextImportEnabled` is on. Procedure and shared-module imports can be switched off with
+Besides `procedures/<name>` and [`shared/<name>`](#shared-modules) there are the built-in modules: `args` (the
+request's `args`), `db`, [`resources`](#project-resources) and `script`, the [`middleware`](#http-middlewares) and
+[`live`](#live-entrypoints) modules of their own surfaces, and the ones shaped like Node's described below (`fs`, `net`,
+`crypto` and the rest). `script` has `importText(source[, moduleId])`, which runs a string as a module and is off unless
+`scriptTextImportEnabled` is on. Procedure and shared-module imports can be switched off with
 `scriptProcedureImportEnabled`.
 
 ### Shared modules
@@ -323,7 +325,7 @@ return { rows, beta: flags.beta };
 - `get` reads the stored definition on every call, so a re-saved config is seen by the next `get`, never halfway
   through a value, and every call answers a fresh copy.
 - `resources` works wherever `db` does ([Where scripts run](#where-scripts-run)), services included. In a before
-  trigger or a script operator `import resources from "resources"` still works, so a shared library loads there, but
+  trigger or a script operator `import resources from "resources"` still works, so a shared module loads there, but
   every call throws `resources is not available here`.
 - A [shared module](#shared-modules) may import `resources`. The names resolve against the project of the run that
   imports it.
@@ -356,7 +358,7 @@ const { user, password } = JSON.parse(resources.get("dbLogin"));
 - No answer over the wire carries a secret's value, not even `LIST_RESOURCES` with `includeValues` for an admin. A
   client sets it, scripts read it. Saving a secret again without `value` keeps the sealed one, so its description and
   `enabled` can change without resending it.
-- A config or secret value takes at most `resourceMaxValueBytes` (64 KB) as JSON, and a project holds at most
+- A config or secret value takes at most `resourceMaxValueBytes` (64 KiB) as JSON, and a project holds at most
   `maxResourcesPerProject` (256) resources of every kind together.
 - A secret that can't be unsealed throws `Error: resources: secret 'x' cannot be unsealed`. The reason, with the key
   ids involved, goes to the server log only. It happens when the key file was replaced or the definition file was
@@ -496,12 +498,12 @@ Each node runs at most one instance of each service, started by the first call t
   `resources: service 'x' failed: <error>`, `LIST_RESOURCES` shows the instance `FAILED` with its `lastError`, and the
   first call after `serviceRestartBackoffMs` starts a new one.
 - At most `maxServicesPerNode` (64) instances run on one node. A call that would start one more rejects with a
-  `ServiceCapacityError`, and a run that lets it escape answers `503-24`. No client retries it, since the run may have
+  `TooManyServicesError`, and a run that lets it escape answers `503-24`. No client retries it, since the run may have
   written before the call; catch the error in the script to back off.
 - A project runs at most its `services` [quota](protocol.md#set_project_quotas) of instances on one node
   (`maxServicesPerProject`, 16), and each running instance reserves `serviceTurnMaxMemoryBytes` of its
   `serviceMemoryBytes` quota (`serviceMaxMemoryBytesPerProject`, half the heap). A start past either rejects with a
-  `ProjectServiceCapacityError`, `503-25` when it escapes, never retried; other projects keep starting theirs.
+  `ProjectServiceQuotaError`, `503-25` when it escapes, never retried; other projects keep starting theirs.
 - A project's services share its `serviceInstructionsPerSecond` quota (`serviceMaxInstructionsPerSecondPerProject`,
   50 million), counted over the last 10 seconds on each node. Past it the next turn waits until the window falls
   under the share, so calls get slower instead of failing. Once a service is stopping its turns are no longer throttled, so the
@@ -524,13 +526,13 @@ finished socket read or `fetch` its event loop handles, with the promise callbac
 |---|---|
 | `serviceTurnInstructionBudget` (10,000,000) | instructions |
 | `serviceTurnTimeoutMs` (5 s) | time running JavaScript, checked as it runs. Waiting on a socket or a `fetch` between turns doesn't count |
-| `serviceTurnMaxMemoryBytes` (64 MB) | allocations, minus what the event loop still holds from earlier turns: pending promises, coroutines and timers |
+| `serviceTurnMaxMemoryBytes` (64 MiB) | allocations, minus what the event loop still holds from earlier turns: pending promises, coroutines and timers |
 
 - Past any of them the instance [fails](#a-services-lifecycle). As with a run's budgets, `try`/`catch` doesn't see it.
 - Settled promises and finished coroutines are let go after each turn, so a service that answers a million calls
   doesn't grow. What it keeps on purpose, in module-level variables, is bounded only by `scriptHeapCeilingPercent`, so
   bound its caches yourself.
-- A service holds up to `serviceNetMaxSockets` (32) sockets at once and has no byte budget, since a pool moves bytes for
+- A service holds up to `maxSocketsPerService` (32) sockets at once and has no byte budget, since a pool moves bytes for
   as long as it lives. `scriptNetAllowlist`, the connect and read timeouts, `fetch` and the other `script*` limits
   (call depth, log line length) apply as they do to a run.
 
@@ -616,8 +618,8 @@ that node, and `LIST_RESOURCES` describes the instance of the node that answered
 | `Error: resources: resource 'x' cannot be read` | Its definition file can't be read; the server log says why |
 | `Error: resources: service 'x' is not available` | `get` of a service on a node with `servicesEnabled=false` |
 | `TypeError: resources: service 'x' has no function 'f'` | A stub called after a re-save removed that export |
-| `ServiceCapacityError` | The node runs `maxServicesPerNode` instances; uncaught, the run answers `503-24` |
-| `ProjectServiceCapacityError` | The project runs its `services` quota or reserves its `serviceMemoryBytes` quota on this node; uncaught, the run answers `503-25` |
+| `TooManyServicesError` | The node runs `maxServicesPerNode` instances; uncaught, the run answers `503-24` |
+| `ProjectServiceQuotaError` | The project runs its `services` quota or reserves its `serviceMemoryBytes` quota on this node; uncaught, the run answers `503-25` |
 | `Error: resources: service 'x' is busy` | `maxPendingCalls` calls are waiting or running |
 | `Error: resources: service call timed out` | The call took longer than `callTimeoutMs` or the caller's deadline |
 | `Error: resources: service 'x' failed to start: ...` | Its top level or `start()` threw or timed out, now or less than `serviceRestartBackoffMs` ago |
@@ -894,13 +896,13 @@ Every failure is an `Error` whose message says which, and no more: `net: host no
 `net: connection closed`, `net: too many sockets`, `net: byte budget exceeded` and `net is not available here`. Bad
 arguments are `TypeError`s.
 
-A run may hold `scriptNetMaxSockets` sockets at once and move `scriptNetMaxBytes` in total, reads and writes together.
+A run may hold `maxSocketsPerRun` sockets at once and move `scriptNetMaxBytes` in total, reads and writes together.
 Every socket belongs to its run: when the run ends, however it ends (returned, threw, timed out, cancelled), the sockets
 it left open are closed. Nothing is pooled between runs, so each call opens its own connections, unless it goes
 through a [service](#services) that keeps a pool.
 
 `net` is available where `fetch` is. In a before trigger or a script operator `import net from "net"` still works,
-so a shared library procedure loads there, but `net.connect` rejects with `net is not available here`.
+so a shared module loads there, but `net.connect` rejects with `net is not available here`.
 
 ### The `zlib` module
 
@@ -977,7 +979,7 @@ ship in the jar like the modules above. They follow Node 26, and their messages 
 | Module | Has |
 |---|---|
 | `assert` | The callable `assert` (= `ok`), `ok`, `equal`, `notEqual`, `strictEqual`, `notStrictEqual`, `deepEqual`, `notDeepEqual`, `deepStrictEqual`, `notDeepStrictEqual`, `partialDeepStrictEqual`, `throws`, `doesNotThrow`, `rejects`, `doesNotReject`, `match`, `doesNotMatch`, `fail`, `ifError`, `AssertionError` and `strict` (the loose names bound to the strict ones). A message can be a string with `%` substitutions, a function of `(actual, expected)` or an `Error`, which is thrown as is |
-| `test` | `test` (also the default export), `it`, `describe`, `suite`, `before`, `after`, `beforeEach`, `afterEach` and `mock`, with `.skip`, `.todo` and `.only` and the `skip`, `todo`, `only` and `timeout` options. A test gets a context `t` with `name`, `fullName`, `signal`, `skip()`, `todo()`, `diagnostic()`, `test()` for subtests, its own hooks, `t.mock` and `t.assert`. A test function with a second parameter is callback style (`done`) |
+| `test` | `test` (also the default export), `it`, `describe`, `suite`, `before`, `after`, `beforeEach`, `afterEach` and `mock`, with `.skip`, `.todo` and `.only` and the `skip`, `todo`, `only` and `timeout` options. A test gets a context `t` with `name`, `fullName`, `filePath`, `signal`, `skip()`, `todo()`, `diagnostic()`, `test()` for subtests, its own hooks, `t.mock` and `t.assert`. A test function with a second parameter is callback style (`done`) |
 | `mock` | `mock.fn(original?, implementation?, { times })` with `mock.calls`, `callCount()`, `mockImplementation`, `mockImplementationOnce`, `resetCalls` and `restore`; `mock.method`, `mock.getter` and `mock.setter`; `mock.reset()` and `mock.restoreAll()`; and three MPP additions, `mock.fetch(handler)`, `mock.net(handler)` and [`mock.resource(name, value)`](#testing-code-that-uses-resources) |
 
 Deep equality compares `Geo`, `Vector`, `DbDateTime` and `DbTime` by value, in `assert` and in
@@ -1045,13 +1047,13 @@ imports and in shared modules. Each returns a handle with `restore()`; `t.mock` 
 ends, and the newest install wins until it is restored.
 
 - `mock.fetch(handler)` calls `handler(request)` with the `Request` the call would have sent and resolves with its
-  answer: a `Response`, a promise of one, or a plain `{ status, headers, body }` object (an object `body` becomes
+  answer: a `Response`, a promise of one, or a plain `{ status, statusText, headers, body }` object (an object `body` becomes
   JSON). `undefined` rejects with `fetch: no double answered GET https://api.example.com/x`; any other answer is a
   `TypeError`. A bad argument still rejects with the usual `TypeError`, and `signal` still aborts.
 - `mock.net(handler)` calls `handler(peer, { host, port, tls })` for each `connect`. `peer` is the other end of an
   in-memory socket with the same `read`, `write` and `close`, so the handler plays the server. Answering `false`
   rejects the connect with `net: no double answered pg.example.com:5432`. `tls: true` and `startTls()` succeed without
-  a handshake and set `socket.tls`. The client end counts against `scriptNetMaxSockets` and `scriptNetMaxBytes` and
+  a handshake and set `socket.tls`. The client end counts against `maxSocketsPerRun` and `scriptNetMaxBytes` and
   times out after `scriptNetReadTimeoutMs`, like a real socket, and both ends are closed when the tests finish.
 - A double never touches the network, so it works with `scriptFetchEnabled=false` or `scriptNetEnabled=false` and
   doesn't consult the allowlists. While one is installed, a request it doesn't answer fails instead of going out.
@@ -1209,7 +1211,7 @@ Where it differs from browsers:
 
 A trigger binds a procedure to the writes on a collection. An after trigger runs once the write has committed,
 in the background. A before trigger runs inside the write and decides whether it happens (next section). Both
-run unless the server sets `triggersEnabled=false`; the operations to install them work either way. The request
+run unless the server sets `triggersEnabled=false`; the operations that save them work either way. The request
 is [`SAVE_TRIGGER`](protocol.md#save_trigger).
 
 An after trigger's procedure gets this as `args`:
@@ -1245,7 +1247,7 @@ a trigger can't call `db.transaction`. Console output, which isn't a data effect
 - Inside a transaction a trigger fires for the net effect once the transaction commits: several writes to one id fire
   once, and deleting a document the same transaction created fires nothing.
 - A failed run is retried with a doubling backoff up to `triggerMaxAttempts`, then dead-lettered: kept for
-  `triggerDeadLetterRetentionMs` (at most `maxDeadLetteredRunsPerProject` per project). An error raised after the run's
+  `triggerDeadLetteredRunRetentionMs` (at most `maxDeadLetteredRunsPerProject` per project). An error raised after the run's
   transaction committed, from a timer or a stray promise, is logged but never retried, since retrying would apply the
   writes twice. The same goes for a commit with an unknown outcome (`500-33` or `409-10`): it is dead-lettered instead
   of retried.
@@ -1325,7 +1327,7 @@ Only the definer, an owner or an admin can replace or delete someone else's trig
 Saving one always makes you its definer; no request field can name another user. A procedure an entrypoint uses can't be
 deleted until the entrypoint is (`400-46`), and one a middleware uses until the middleware is (`400-49`).
 
-### Scheduled procedures
+### Schedules
 
 A schedule runs a procedure on a five-field `cron` expression or every `intervalMs` milliseconds, with fixed
 `args`. The request is [`SAVE_SCHEDULE`](protocol.md#save_schedule). Cron is evaluated in `scriptTimeZone`, and a
@@ -1475,14 +1477,14 @@ An egress `next(changes)` rewrites the response:
 | `body` | Replaces the body: a string is sent as text, a `Buffer` as raw bytes, anything else as JSON, `null` empty. On a static file it drops the file and its representation headers (`Content-Type`, `ETag`, `Last-Modified`, `Content-Range`, `Content-Encoding`, `Accept-Ranges`) |
 | `locals` | Shallow-merged, read by the next egress middlewares |
 
-`method`, `path`, `entrypoint` and `remoteAddress` can't be changed: the route is already chosen and the caller's
+`method`, `path`, `entrypointName` and `remoteAddress` can't be changed: the route is already chosen and the caller's
 address must stay trustworthy. Any other key, or a value that breaks a rule above, is a `TypeError` naming the key, and
 the run fails like any other. `response.headers` holds the headers a script set, plus a static file's own; the
 `Content-Type` the server infers from the body is added only when the reply is written. On a static file or an
 unrouted path, ingress changes to `headers`, `query` and `body` reach the later middlewares, but the server's own answer
 reads the original request.
 
-A CORS setup for a front end on another origin, covering every route without an `OPTIONS` entrypoint per route. Give
+A CORS setup for a front end on another origin, covering every entrypoint without an `OPTIONS` one for each. Give
 the preflight middleware the lowest `order`, so an auth middleware never sees a preflight (browsers send it without
 credentials), and a long `access-control-max-age`, since each preflight takes a script slot:
 
@@ -1591,7 +1593,7 @@ The callable is the module's `export default`, or its top-level `return`. An asy
 since the call can't leave the thread holding the read locks.
 
 One interpreter serves the whole query, so `scriptOperatorInstructionBudget` and `scriptOperatorTimeoutMs` bound
-the query, not each row. A runaway predicate stops the query instead of getting a fresh budget per document. There is no
+the query, not each document. A runaway predicate stops the query instead of getting a fresh budget per document. There is no
 `db`, no `fetch` and no console. A `MAP` script's value counts against `maxDocumentBytes` (`400-28`) and the pipeline's
 result budget (`400-36`) like any other field, and a `REDUCE` result against `scriptMaxResultBytes`. A `SCRIPT` filter
 never uses an index, so put it after an indexed `FILTER`. Running a script operator needs a script grant on the
@@ -1602,8 +1604,20 @@ project (`READ` is not enough), and a `LISTEN` can't contain one (`400-19`).
 Unless `scriptRunHistoryEnabled` is off, every finished run is written to the reserved `script_runs` collection of the
 project it ran in, so you can find out what ran, what it cost and why it failed with an ordinary `AGGREGATE`. A row
 holds the run's identity, outcome, attempt number and metrics, and with `scriptRunHistoryIncludeLogs` its console
-output. `SKIPPED` is an outcome you only see here: a trigger whose definer is gone, a schedule whose procedure was
-deleted.
+output.
+
+| `outcome` | The run |
+|---|---|
+| `OK` | Finished |
+| `ERROR` | Failed: it threw, timed out or ran out of a budget |
+| `CANCELLED` | Was stopped with `CANCEL_SCRIPT_RUN` |
+| `REJECTED` | Was a before trigger that refused the write |
+| `DEAD_LETTERED` | Was the last attempt of an after trigger, which was then set aside |
+| `SKIPPED` | Never started, for example a trigger whose definer is gone or a schedule past a script concurrency limit |
+
+`username` is whose permissions the run had, as in [`LIST_SCRIPT_RUNS`](protocol.md#list_script_runs-admin-only): the
+caller, the definer, or the writer for a before trigger. `nodeId` is the node it ran on, `local` on a standalone server.
+`procedureName` is `null` on a `SERVICE` row, whose `name` is the service.
 
 Anyone with `READ` on the project can read every row, including error messages, stacks and logs of runs by other users
 and of triggers running with more authority. Keep credentials in [secrets](#configs-and-secrets): a secret the run read
@@ -1620,8 +1634,9 @@ a procedure or passed in `args` is published to every reader of the project. Wha
   refusals.
 - `scriptRunHistoryFailureKinds` records the failed runs of its kinds even when `scriptRunHistoryKinds` leaves them out:
   by default `ENTRYPOINT` and `MIDDLEWARE`, so the `runId` a failed request answers with always finds its row while
-  successful requests write nothing. A failed run is one that ended in an error or was dead-lettered.
-- Rows are written in the background and best effort. At most `scriptRunHistoryMaxQueued` wait to be written; past
+  successful requests write nothing. A failed run is one that ended in an error, was cancelled or was
+  dead-lettered.
+- Rows are written in the background and best effort. At most `scriptRunHistoryQueueMaxRuns` wait to be written; past
   that a run is not recorded and is counted in `historyDropped`.
 - Every `scriptRunHistorySweepIntervalMs` the owner deletes rows older than `scriptRunHistoryRetentionMs` and the oldest ones past
   `scriptRunHistoryMaxRows`.
@@ -1815,7 +1830,7 @@ nothing ran. Triggers, schedules and entrypoints take the user and project slots
 slot and is retried later without losing an attempt, a schedule skips that occurrence, and an entrypoint answers `503`.
 Before triggers, `TEST_TRIGGER` and script operators don't take slots, since a write refused for a slot would be a
 failed write. The worst case for script memory is `maxConcurrentScripts + triggerThreads + scheduleThreads` times
-`scriptMaxMemoryBytes`, on top of `maxMemory`.
+`scriptMaxMemoryBytes`, on top of `cacheMaxBytes`.
 
 ### `fetch`
 
@@ -1884,19 +1899,19 @@ These are the keys that shape scripting. What each one means and its default are
 | Imports | `scriptProcedureImportEnabled`, `scriptTextImportEnabled` |
 | Cursors | `scriptCursorBatchSize`, `scriptCursorMaxBatchSize` |
 | `fetch` | `scriptFetchEnabled`, `scriptFetchAllowlist`, `scriptFetchTimeoutMs`, `scriptFetchMaxResponseBytes`, `maxConcurrentFetchesPerRun`, `scriptFetchProxy` |
-| `net` | `scriptNetEnabled`, `scriptNetAllowlist`, `scriptNetConnectTimeoutMs`, `scriptNetReadTimeoutMs`, `scriptNetMaxSockets`, `scriptNetMaxBytes` |
+| `net` | `scriptNetEnabled`, `scriptNetAllowlist`, `scriptNetConnectTimeoutMs`, `scriptNetReadTimeoutMs`, `maxSocketsPerRun`, `scriptNetMaxBytes` |
 | Concurrency | `maxConcurrentScripts`, `maxConcurrentScriptsPerUser`, `maxConcurrentScriptsPerProject`, `scriptQueueWaitMs` |
 | Debugging | `scriptDebugEnabled`, `maxDebugSessions`, `maxPausedRunsPerDebugSession`, `scriptDebugMaxPauseMs` |
 | Procedures | `maxProceduresPerProject`, `procedureCacheMaxEntries`, `procedureCacheMaxBytes` |
 | Locale | `scriptTimeZone`, `scriptLocale` |
-| Triggers | `triggerThreads`, `triggerQueueMaxRuns`, `triggerQueueMaxBytes`, `maxTriggersPerCollection`, `triggerTimeoutMs`, `triggerMaxDepth`, `triggerRunLogEnabled`, `triggerRunRetentionMs`, `triggerMaxAttempts`, `triggerRetryBackoffMs`, `triggerRetryMaxBackoffMs`, `triggerDeadLetterRetentionMs`, `maxDeadLetteredRunsPerProject` |
+| Triggers | `triggerThreads`, `triggerQueueMaxRuns`, `triggerQueueMaxBytes`, `maxTriggersPerCollection`, `triggerTimeoutMs`, `triggerMaxDepth`, `triggerRunLogEnabled`, `triggerRunRetentionMs`, `triggerMaxAttempts`, `triggerRetryBackoffMs`, `triggerRetryMaxBackoffMs`, `triggerDeadLetteredRunRetentionMs`, `maxDeadLetteredRunsPerProject` |
 | Before triggers | `beforeTriggerInstructionBudget`, `beforeTriggerTimeoutMs` |
 | Schedules | `scheduleThreads`, `scheduleQueueMaxRuns`, `scheduleTickIntervalMs`, `scheduleRefreshIntervalMs`, `scheduleTimeoutMs`, `scheduleMaxTimeoutMs`, `maxSchedulesPerProject`, `maxSchedulesPerUser`, `scheduleMinIntervalMs` |
 | Entrypoints | `httpPort`, `httpBindAddress`, `httpMaxConnections`, `httpMaxRequestBytes`, `httpReadTimeoutMs`, `httpIdleTimeoutMs`, `entrypointTimeoutMs`, `entrypointMaxTimeoutMs`, `maxEntrypointsPerProject` |
 | Script operators | `scriptOperatorInstructionBudget`, `scriptOperatorTimeoutMs`, `scriptOperatorMaxSourceBytes` |
 | Resources | `resourceKeyPath`, `maxResourcesPerProject`, `resourceMaxValueBytes` |
-| Services | `servicesEnabled`, `maxServicesPerNode`, `maxServicesPerProject`, `serviceMaxMemoryBytesPerProject`, `serviceMaxInstructionsPerSecondPerProject`, `serviceIdleTimeoutMs`, `serviceStartTimeoutMs`, `serviceStopTimeoutMs`, `serviceCallTimeoutMs`, `serviceMaxCallTimeoutMs`, `serviceMaxPendingCalls`, `serviceTurnInstructionBudget`, `serviceTurnTimeoutMs`, `serviceTurnMaxMemoryBytes`, `serviceNetMaxSockets`, `serviceRestartBackoffMs` |
-| History | `scriptRunHistoryEnabled`, `scriptRunHistoryKinds`, `scriptRunHistoryFailureKinds`, `scriptRunHistoryRetentionMs`, `scriptRunHistoryIncludeLogs`, `scriptRunHistoryMaxErrorChars`, `scriptRunHistoryMaxQueued`, `scriptRunHistoryMaxRows`, `scriptRunHistorySweepIntervalMs` |
+| Services | `servicesEnabled`, `maxServicesPerNode`, `maxServicesPerProject`, `serviceMaxMemoryBytesPerProject`, `serviceMaxInstructionsPerSecondPerProject`, `serviceIdleTimeoutMs`, `serviceStartTimeoutMs`, `serviceStopTimeoutMs`, `serviceCallTimeoutMs`, `serviceMaxCallTimeoutMs`, `serviceMaxPendingCalls`, `serviceTurnInstructionBudget`, `serviceTurnTimeoutMs`, `serviceTurnMaxMemoryBytes`, `maxSocketsPerService`, `serviceRestartBackoffMs` |
+| History | `scriptRunHistoryEnabled`, `scriptRunHistoryKinds`, `scriptRunHistoryFailureKinds`, `scriptRunHistoryRetentionMs`, `scriptRunHistoryIncludeLogs`, `scriptRunHistoryMaxErrorChars`, `scriptRunHistoryQueueMaxRuns`, `scriptRunHistoryMaxRows`, `scriptRunHistorySweepIntervalMs` |
 | Cluster | `scriptRoutingEnabled`, `scriptLocalityWeight` |
 
 ## Measuring conformance

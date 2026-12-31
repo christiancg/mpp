@@ -20,7 +20,7 @@ public class ListenRetention {
             return ErrorCode.TOO_MANY_LISTENS_FOR_USER;
         }
         if (retainedBytes + bytes > configuration.sizeValue(ConfigKey.LISTEN_MAX_RETAINED_BYTES)) {
-            return ErrorCode.LISTEN_RETAINED_BYTES_EXHAUSTED;
+            return ErrorCode.LISTEN_BUDGET_EXHAUSTED;
         }
         listensPerUser.put(user, held + 1);
         retainedBytes += bytes;
@@ -29,7 +29,7 @@ public class ListenRetention {
 
     public synchronized ErrorCode reserveBytes(long bytes) {
         if (retainedBytes + bytes > configuration.sizeValue(ConfigKey.LISTEN_MAX_RETAINED_BYTES)) {
-            return ErrorCode.LISTEN_RETAINED_BYTES_EXHAUSTED;
+            return ErrorCode.LISTEN_BUDGET_EXHAUSTED;
         }
         retainedBytes += bytes;
         return null;

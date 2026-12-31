@@ -49,12 +49,12 @@ public class PkPointLookupTest {
     public void setUp() throws Exception {
         TestUtils.standardInitialSetup();
         TestUtils.createTestProjectAndCollection();
-        savedMaxMemory = TestUtils.getPrivateField(configuration, "maxMemoryBytes", Long.class);
+        savedMaxMemory = TestUtils.getPrivateField(configuration, "cacheMaxBytes", Long.class);
     }
 
     @AfterEach
     public void tearDown() throws Exception {
-        TestUtils.setPrivateField(configuration, "maxMemoryBytes", savedMaxMemory);
+        TestUtils.setPrivateField(configuration, "cacheMaxBytes", savedMaxMemory);
         TestUtils.releaseAllLocks();
         TestUtils.standardTearDown();
     }
@@ -184,7 +184,7 @@ public class PkPointLookupTest {
     @Test
     public void aLockHolderWithARefusalMemoPointScans() throws Exception {
         insert(1000);
-        TestUtils.setPrivateField(configuration, "maxMemoryBytes", 1024L);
+        TestUtils.setPrivateField(configuration, "cacheMaxBytes", 1024L);
         final var cache = new UserCache();
         final var spied = spy(fs);
         TestUtils.setPrivateField(cache, "fs", spied);

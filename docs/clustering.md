@@ -287,7 +287,7 @@ version and definer included. `CALL_PROCEDURE` is placed like `RUN_SCRIPT`.
 A trigger fires only on its collection's owner, never on the replicas, and before triggers run there too. The
 trigger depth limit holds across nodes.
 
-## Schedules in a cluster
+## Schedules
 
 Each schedule is placed on the ring like a collection, so one node fires it and another one takes over when that node
 dies. A node also needs quorum to fire a schedule, so the minority side of a partition fires nothing.
@@ -300,12 +300,12 @@ they own a schedule and fire the same occurrence twice. A job that must not run 
 ## HTTP entrypoints
 
 Saving or deleting an [entrypoint](protocol.md#http-entrypoints) is an admin change like saving a schedule, so every
-node ends up with the same route, procedure and definer. Every node with `httpPort` set serves every entrypoint and runs
+node ends up with the same path, procedure and definer. Every node with `httpPort` set serves every entrypoint and runs
 it where the request arrived. There is no placement and no forwarding: spread HTTP traffic across the nodes with a load
 balancer. The run's `db` calls are routed to the collections' owners like any script's, so a write it makes on the
 minority side of a partition fails as a client's would, and a failure the procedure doesn't catch answers `500`.
 
-A node that hasn't applied a new or changed entrypoint yet answers with its previous routes, `404` for a new one, until
+A node that hasn't applied a new or changed entrypoint yet answers with its previous definition, `404` for a new one, until
 the change reaches it.
 
 [Middlewares](protocol.md#middlewares) replicate the same way, and every node applies them to the requests it serves.
@@ -358,7 +358,7 @@ The owner commits a change locally, sends it to every live node and answers once
 `503-2`, `503-3` and `503-8` as a document write. A replica applies a change only when it is newer than what it has,
 and leaves one it can't apply (an `APPEND` on another version of the file, a move whose source differs) to
 anti-entropy. Every `antiEntropyIntervalMs` and on every membership change, each node compares a hash of each
-project's file index with its peers and pulls the newer files, directories and deletions, file content in 8 MB windows.
+project's file index with its peers and pulls the newer files, directories and deletions, file content in 8 MiB windows.
 Deleted paths keep a tombstone for `tombstoneRetentionMs`, collected only in a round where every node answered.
 
 A project dropped and created again gets a new incarnation, recorded in the project's admin record. A node holding

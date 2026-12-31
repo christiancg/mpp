@@ -64,7 +64,7 @@ export const CastType = {
     NUMBER: "NUMBER",
     STRING: "STRING",
     BOOLEAN: "BOOLEAN",
-    JSON_CUSTOM: "JSON_CUSTOM",
+    CUSTOM: "CUSTOM",
 } as const;
 
 export type CastType = (typeof CastType)[keyof typeof CastType];
@@ -163,7 +163,7 @@ export type PipelineStep =
           readonly collection: string;
           readonly localField: string;
           readonly remoteField: string;
-          readonly asField: string;
+          readonly resultField: string;
       }
     | { readonly type: "COUNT" }
     | { readonly type: "DISTINCT"; readonly field: string | undefined }

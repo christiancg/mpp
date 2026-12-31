@@ -18,7 +18,7 @@ import type { ConnectionStore } from "./connection-store.js";
 import type { Output } from "./output.js";
 
 const IMPORT = "Import";
-const FILE_FILTERS = { "JSON or NDJSON": ["json", "ndjson", "jsonl"] };
+const FILE_FILTERS = { "JSON Lines or JSON": ["jsonl", "ndjson", "json"] };
 
 export interface DocumentsTarget {
     readonly connection: string;
@@ -38,7 +38,7 @@ function exportForm(form: BrowseForm | undefined): BrowseForm {
         conditions: form?.conditions ?? [],
         match: form?.match ?? "all",
         sort: sorted ? form.sort : { field: "_id", order: "ASC" },
-        limit: EXPORT_PAGE,
+        pageSize: EXPORT_PAGE,
     };
 }
 
@@ -94,7 +94,7 @@ export class DataTransfer {
     async exportDocuments(target: DocumentsTarget, form?: BrowseForm): Promise<void> {
         const file = await vscode.window.showSaveDialog({
             filters: FILE_FILTERS,
-            defaultUri: vscode.Uri.file(`${target.collection}.ndjson`),
+            defaultUri: vscode.Uri.file(`${target.collection}.jsonl`),
             saveLabel: "Export",
         });
         if (file === undefined) {

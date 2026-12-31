@@ -12,7 +12,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 import org.ccg.mpp.bckg_ops.EventProcessorHelper;
-import org.ccg.mpp.bckg_ops.events.EntityEvent;
+import org.ccg.mpp.bckg_ops.events.DocumentEvent;
 import org.ccg.mpp.bckg_ops.events.Event;
 import org.ccg.mpp.bckg_ops.events.EventType;
 import org.ccg.mpp.cache.Cache;
@@ -72,7 +72,7 @@ public class EventBatchBusyGroupTest {
             final var entry = DbEntry.fromJsonObject(TestGlobals.PROJECT, collName, data);
             entry.set_id(id);
             cache.addEntryToCache(TestGlobals.PROJECT, collName, entry);
-            events.add(new EntityEvent(EventType.CREATED, TestGlobals.PROJECT, collName, entry));
+            events.add(new DocumentEvent(EventType.CREATED, TestGlobals.PROJECT, collName, entry));
         }
         return events;
     }

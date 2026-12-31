@@ -23,9 +23,9 @@ import org.junit.jupiter.api.io.TempDir;
 
 public class FileSystemWriteTest extends FileSystemTestBase {
     @Test
-    public void test_create_base_db_path_success() {
+    public void test_create_data_folder_success() {
         FileSystem fs = new FileSystem();
-        fs.createBaseDbPath();
+        fs.createDataFolder();
 
         File dbDir = new File(TestGlobals.PATH);
         assertTrue(dbDir.exists());
@@ -35,19 +35,19 @@ public class FileSystemWriteTest extends FileSystemTestBase {
     }
 
     @Test
-    public void test_create_base_db_path_invalid_path(@TempDir Path tmp) throws Exception {
+    public void test_create_data_folder_invalid_path(@TempDir Path tmp) throws Exception {
         final var notAFolder = Files.createFile(tmp.resolve("not-a-directory"));
         FileSystem fs = new FileSystem();
         Configuration config = Configuration.getInstance();
         TestUtils.setPrivateField(config, "dataPath", notAFolder.resolve("cannot").resolve("be-created").toString());
 
-        assertThrows(DirectoryNotFoundException.class, fs::createBaseDbPath);
+        assertThrows(DirectoryNotFoundException.class, fs::createDataFolder);
     }
 
     @Test
     public void test_creates_admin_project_successfully() throws IOException {
         FileSystem fileSystem = new FileSystem();
-        fileSystem.createBaseDbPath();
+        fileSystem.createDataFolder();
         fileSystem.createAdminProject();
 
         File adminProjectFolder = new File(TestGlobals.PATH + Globals.FILE_SEPARATOR + Globals.ADMIN_PROJECT_NAME);
@@ -64,21 +64,21 @@ public class FileSystemWriteTest extends FileSystemTestBase {
 
     @Test
     public void test_creates_new_project_folder_successfully() throws Exception {
-        String testDbPath = System.getProperty("java.io.tmpdir");
+        String testDataPath = System.getProperty("java.io.tmpdir");
         FileSystem fileSystem = new FileSystem();
-        TestUtils.setDbPath(fileSystem, testDbPath);
+        TestUtils.setDataPath(fileSystem, testDataPath);
 
         boolean result = fileSystem.createProjectFolder(TestGlobals.PROJECT);
 
         assertTrue(result);
-        File projectFolder = new File(testDbPath + Globals.FILE_SEPARATOR + TestGlobals.PROJECT);
+        File projectFolder = new File(testDataPath + Globals.FILE_SEPARATOR + TestGlobals.PROJECT);
         assertTrue(projectFolder.exists());
         assertTrue(projectFolder.delete());
     }
 
     @Test
     public void test_bulk_insert_multiple_entries_success() throws IOException {
-        fs.createBaseDbPath();
+        fs.createDataFolder();
         fs.createAdminProject();
         fs.createProjectFolder(TestGlobals.PROJECT);
         fs.createCollectionFile(TestGlobals.PROJECT, TestGlobals.COLL);
@@ -107,7 +107,7 @@ public class FileSystemWriteTest extends FileSystemTestBase {
 
     @Test
     public void test_bulk_insert_groups_entries_by_page() throws IOException {
-        fs.createBaseDbPath();
+        fs.createDataFolder();
         fs.createAdminProject();
         fs.createProjectFolder(TestGlobals.PROJECT);
         fs.createCollectionFile(TestGlobals.PROJECT, TestGlobals.COLL);

@@ -15,7 +15,7 @@ import org.ccg.mpp.ejson.elements.JsonObject;
 import org.ccg.mpp.ejson.elements.JsonString;
 
 public class AdminTriggerRunEntry extends DbEntry {
-    private static final String RUN_ID_FIELD = "runId";
+    private static final String TRIGGER_RUN_ID_FIELD = "triggerRunId";
     private static final String NODE_ID_FIELD = "nodeId";
     private static final String PROJECT_FIELD = "project";
     private static final String COLLECTION_FIELD = "collection";
@@ -38,7 +38,7 @@ public class AdminTriggerRunEntry extends DbEntry {
 
     public static final long ABSENT_VERSION = -1L;
 
-    private String runId;
+    private String triggerRunId;
     private String nodeId;
     private String targetProject;
     private String collName;
@@ -67,12 +67,12 @@ public class AdminTriggerRunEntry extends DbEntry {
         this.documents = new ArrayList<>();
     }
 
-    public AdminTriggerRunEntry(String runId, long chunkSeq, String nodeId, String projectName, String collName,
+    public AdminTriggerRunEntry(String triggerRunId, long chunkSeq, String nodeId, String projectName, String collName,
             String triggerName, String procedureName, EventType eventType, boolean batchMode, String actingUser,
             int triggerDepth, long firedAt, List<String> ids, List<JsonObject> documents) {
         setProjectName(Globals.ADMIN_PROJECT_NAME);
         setCollectionName(Globals.ADMIN_TRIGGER_RUNS_COLLECTION_NAME);
-        this.runId = runId;
+        this.triggerRunId = triggerRunId;
         this.nodeId = nodeId;
         this.targetProject = projectName;
         this.collName = collName;
@@ -85,13 +85,13 @@ public class AdminTriggerRunEntry extends DbEntry {
         this.firedAt = firedAt;
         this.ids = ids == null ? new ArrayList<>() : new ArrayList<>(ids);
         this.documents = documents == null ? new ArrayList<>() : new ArrayList<>(documents);
-        set_id(buildId(runId, chunkSeq));
+        set_id(buildId(triggerRunId, chunkSeq));
         setData(new JsonObject());
         syncData();
     }
 
-    public static String buildId(String runId, long chunkSeq) {
-        return runId + Globals.COLL_IDENTIFIER_SEPARATOR + chunkSeq;
+    public static String buildId(String triggerRunId, long chunkSeq) {
+        return triggerRunId + Globals.COLL_IDENTIFIER_SEPARATOR + chunkSeq;
     }
 
     public static String runIdOf(String recordId) {
@@ -103,7 +103,7 @@ public class AdminTriggerRunEntry extends DbEntry {
         final var result = new AdminTriggerRunEntry();
         result.setData(object);
         result.set_id(object.get(Globals.PK_FIELD).asJsonString().getValue());
-        result.runId = readString(object, RUN_ID_FIELD);
+        result.triggerRunId = readString(object, TRIGGER_RUN_ID_FIELD);
         result.nodeId = readString(object, NODE_ID_FIELD);
         result.targetProject = readString(object, PROJECT_FIELD);
         result.collName = readString(object, COLLECTION_FIELD);
@@ -180,7 +180,7 @@ public class AdminTriggerRunEntry extends DbEntry {
         if (data == null) {
             return;
         }
-        data.addProperty(RUN_ID_FIELD, runId);
+        data.addProperty(TRIGGER_RUN_ID_FIELD, triggerRunId);
         data.addProperty(NODE_ID_FIELD, nodeId);
         data.addProperty(PROJECT_FIELD, targetProject);
         data.addProperty(COLLECTION_FIELD, collName);
@@ -307,8 +307,8 @@ public class AdminTriggerRunEntry extends DbEntry {
         return nextAttemptAt;
     }
 
-    public String getRunId() {
-        return runId;
+    public String getTriggerRunId() {
+        return triggerRunId;
     }
 
     public String getNodeId() {
@@ -368,7 +368,7 @@ public class AdminTriggerRunEntry extends DbEntry {
         if (!super.equals(o))
             return false;
         return batchMode == that.batchMode && triggerDepth == that.triggerDepth && firedAt == that.firedAt
-                && Objects.equals(runId, that.runId) && Objects.equals(nodeId, that.nodeId)
+                && Objects.equals(triggerRunId, that.triggerRunId) && Objects.equals(nodeId, that.nodeId)
                 && Objects.equals(targetProject, that.targetProject) && Objects.equals(collName, that.collName)
                 && Objects.equals(triggerName, that.triggerName) && Objects.equals(procedureName, that.procedureName)
                 && eventType == that.eventType && Objects.equals(actingUser, that.actingUser)
@@ -377,15 +377,15 @@ public class AdminTriggerRunEntry extends DbEntry {
 
     @Override
     public int hashCode() {
-        return Objects.hash(super.hashCode(), runId, nodeId, targetProject, collName, triggerName, procedureName,
+        return Objects.hash(super.hashCode(), triggerRunId, nodeId, targetProject, collName, triggerName, procedureName,
                 eventType, batchMode, actingUser, triggerDepth, firedAt, ids, documents);
     }
 
     @Override
     public String toString() {
-        return "AdminTriggerRunEntry(super=" + super.toString() + ", runId=" + runId + ", nodeId=" + nodeId
-                + ", targetProject=" + targetProject + ", collName=" + collName + ", triggerName=" + triggerName
-                + ", eventType=" + eventType + ", batchMode=" + batchMode + ", ids=" + ids.size() + ", documents="
-                + documents.size() + ")";
+        return "AdminTriggerRunEntry(super=" + super.toString() + ", triggerRunId=" + triggerRunId + ", nodeId="
+                + nodeId + ", targetProject=" + targetProject + ", collName=" + collName + ", triggerName="
+                + triggerName + ", eventType=" + eventType + ", batchMode=" + batchMode + ", ids=" + ids.size()
+                + ", documents=" + documents.size() + ")";
     }
 }

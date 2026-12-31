@@ -41,7 +41,7 @@ abstract class VersionedReplaySupport {
     protected final ResourceLocking locks = IocContainer.get(ResourceLocking.class);
     protected final HybridClock clock = IocContainer.get(HybridClock.class);
     protected final FileSystem fs = IocContainer.get(FileSystem.class);
-    protected final String collId = Cache.getCollectionIdentifier(TestGlobals.PROJECT, TestGlobals.COLL);
+    protected final String collIdentifier = Cache.getCollectionIdentifier(TestGlobals.PROJECT, TestGlobals.COLL);
 
     @BeforeAll
     static void setUp() throws Exception {
@@ -107,7 +107,7 @@ abstract class VersionedReplaySupport {
     protected String commitMarkerFor(Transaction transaction) throws Exception {
         final var transactionId = transaction.getTransactionId().toString();
         TransactionRecordCalls.persistBufferedOps(transaction);
-        TxCommitLog.recordLocalCommit(transactionId, transaction.getBufferedOpIds(), List.of(collId));
+        TxCommitLog.recordLocalCommit(transactionId, transaction.getBufferedOpIds(), List.of(collIdentifier));
         return transactionId;
     }
 
@@ -158,6 +158,6 @@ abstract class VersionedReplaySupport {
     }
 
     protected void markPrepared(String transactionId) throws Exception {
-        Tx2pcLog.recordParticipantPrepared(transactionId, COORDINATOR, List.of(COORDINATOR), List.of(collId));
+        Tx2pcLog.recordParticipantPrepared(transactionId, COORDINATOR, List.of(COORDINATOR), List.of(collIdentifier));
     }
 }

@@ -3,10 +3,10 @@ import { ItemKind, itemOf } from "../core/layout.js";
 import type { Mirrors } from "./mirrors.js";
 
 const LENSES: Readonly<Partial<Record<ItemKind, { title: string; command: string }>>> = {
-    procedure: { title: "$(play) Call", command: "mpp.callProcedure" },
-    entrypoint: { title: "$(globe) Send Request", command: "mpp.sendRequest" },
+    procedure: { title: "$(play) Call...", command: "mpp.callProcedure" },
+    entrypoint: { title: "$(globe) Send Request...", command: "mpp.sendRequest" },
     staticMount: { title: "$(link-external) Open in Browser", command: "mpp.openStaticMount" },
-    trigger: { title: "$(beaker) Test", command: "mpp.testTrigger" },
+    trigger: { title: "$(beaker) Test...", command: "mpp.testTrigger" },
 };
 
 export const LENS_SELECTOR: vscode.DocumentSelector = [

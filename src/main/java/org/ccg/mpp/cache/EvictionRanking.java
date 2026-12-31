@@ -6,22 +6,22 @@ import java.util.List;
 
 final class EvictionRanking {
     private static final Comparator<Ranked> ORDER = Comparator.comparingInt(Ranked::tier)
-            .thenComparingLong(Ranked::accessCount).thenComparingLong(Ranked::lastAccess);
+            .thenComparingLong(Ranked::accessCount).thenComparingLong(Ranked::lastAccessAt);
 
-    private record Ranked(CacheableResource resource, int tier, long accessCount, long lastAccess) {
+    private record Ranked(CachedItem resource, int tier, long accessCount, long lastAccessAt) {
     }
 
     private EvictionRanking() {
     }
 
-    static List<CacheableResource> rank(List<CacheableResource> resources, UsageTracker usageTracker) {
+    static List<CachedItem> rank(List<CachedItem> resources, UsageTracker usageTracker) {
         final var ranked = new ArrayList<Ranked>(resources.size());
         for (final var resource : resources) {
             ranked.add(new Ranked(resource, tierOrdinal(resource.kind()), usageTracker.accessCountFor(resource),
-                    usageTracker.lastAccessFor(resource)));
+                    usageTracker.lastAccessAtFor(resource)));
         }
         ranked.sort(ORDER);
-        final var ordered = new ArrayList<CacheableResource>(ranked.size());
+        final var ordered = new ArrayList<CachedItem>(ranked.size());
         for (final var entry : ranked) {
             ordered.add(entry.resource());
         }

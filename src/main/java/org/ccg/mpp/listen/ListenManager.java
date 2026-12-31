@@ -121,7 +121,7 @@ public class ListenManager implements DirtySink {
         final var listenId = UUID.randomUUID();
         final var group = groups.join(ListenGroups.keyOf(username, dirtyRequest), dirtyRequest,
                 collectKeys(dirtyRequest), listenId);
-        final var keys = group.collectionKeys();
+        final var keys = group.collIdentifiers();
         final var registration = new ListenRegistration(listenId, clientId, group.request(), keys,
                 new AtomicReference<>(initialHash), new AtomicBoolean(false), username, retainedBytes, group.id(),
                 outlet);
@@ -211,7 +211,7 @@ public class ListenManager implements DirtySink {
     }
 
     private void detachKeys(ListenRegistration registration) {
-        for (var key : registration.collectionKeys()) {
+        for (var key : registration.collIdentifiers()) {
             collectionToListens.computeIfPresent(key, (_, listenIds) -> {
                 listenIds.remove(registration.listenId());
                 return listenIds.isEmpty() ? null : listenIds;
@@ -267,33 +267,33 @@ public class ListenManager implements DirtySink {
         }
     }
 
-    public NotificationBatch openBatch(Collection<String> collectionKeys) {
-        return NotificationBatch.open(this, collectionKeys);
+    public NotificationBatch openBatch(Collection<String> collIdentifiers) {
+        return NotificationBatch.open(this, collIdentifiers);
     }
 
-    public NotificationBatch openBatch(DirtySink outer, Collection<String> collectionKeys) {
-        return outer instanceof NotificationBatch batch ? batch.nest(collectionKeys) : openBatch(collectionKeys);
+    public NotificationBatch openBatch(DirtySink outer, Collection<String> collIdentifiers) {
+        return outer instanceof NotificationBatch batch ? batch.nest(collIdentifiers) : openBatch(collIdentifiers);
     }
 
-    void beginApply(Collection<String> collectionKeys) {
-        applyTracker.begin(collectionKeys);
+    void beginApply(Collection<String> collIdentifiers) {
+        applyTracker.begin(collIdentifiers);
     }
 
-    void endApply(Collection<String> collectionKeys) {
-        applyTracker.end(collectionKeys);
+    void endApply(Collection<String> collIdentifiers) {
+        applyTracker.end(collIdentifiers);
     }
 
-    ApplyTracker.ApplySnapshot applySnapshot(Set<String> collectionKeys) {
-        return applyTracker.snapshot(collectionKeys);
+    ApplyTracker.ApplySnapshot applySnapshot(Set<String> collIdentifiers) {
+        return applyTracker.snapshot(collIdentifiers);
     }
 
     boolean unchangedSince(ApplyTracker.ApplySnapshot snapshot) {
         return applyTracker.unchangedSince(snapshot);
     }
 
-    void holdBack(UUID workId, Set<String> collectionKeys) {
+    void holdBack(UUID workId, Set<String> collIdentifiers) {
         heldBack.add(workId);
-        if (!applyTracker.anyActive(collectionKeys) && heldBack.remove(workId)) {
+        if (!applyTracker.anyActive(collIdentifiers) && heldBack.remove(workId)) {
             enqueueWork(workId);
         }
     }

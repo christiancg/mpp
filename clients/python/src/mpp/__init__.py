@@ -56,7 +56,6 @@ from mpp.errors import (
 from mpp.file_types import (
     DirectoryCreated,
     DirectoryUploadResult,
-    FileEncoding,
     FileInfo,
     FileKind,
     FileMoved,
@@ -284,7 +283,6 @@ __all__ = [
     "FieldFunctionOperation",
     "FieldOperator",
     "FileChangedError",
-    "FileEncoding",
     "FileInfo",
     "FileKind",
     "FileMoved",

@@ -93,7 +93,9 @@ public final class Configuration {
     }
 
     public int getMaxConcurrentPasswordChecks() {
-        return intValue(ConfigKey.MAX_CONCURRENT_PASSWORD_CHECKS);
+        return HeapShares.isAuto(stringValue(ConfigKey.MAX_CONCURRENT_PASSWORD_CHECKS))
+                ? Runtime.getRuntime().availableProcessors()
+                : intValue(ConfigKey.MAX_CONCURRENT_PASSWORD_CHECKS);
     }
 
     public boolean isAuthVerifierCacheEnabled() {
@@ -104,8 +106,8 @@ public final class Configuration {
         return values.get(ConfigKey.DATA_PATH);
     }
 
-    public int getBackgroundProcessingThreads() {
-        return intValue(ConfigKey.BACKGROUND_PROCESSING_THREADS);
+    public int getBackgroundThreads() {
+        return intValue(ConfigKey.BACKGROUND_THREADS);
     }
 
     public String getLogPath() {
@@ -136,8 +138,8 @@ public final class Configuration {
         return values.get(ConfigKey.DEFAULT_ADMIN_PASSWORD);
     }
 
-    public long getMaxMemoryBytes() {
-        return sizeValue(ConfigKey.MAX_MEMORY);
+    public long getCacheMaxBytes() {
+        return sizeValue(ConfigKey.CACHE_MAX_BYTES);
     }
 
     public long getTransactionLockTimeoutMs() {
@@ -145,11 +147,11 @@ public final class Configuration {
     }
 
     public boolean isCachingDisabled() {
-        return getMaxMemoryBytes() == Globals.CACHE_DISABLED;
+        return getCacheMaxBytes() == Globals.CACHE_DISABLED;
     }
 
     public boolean isCacheUnlimited() {
-        return getMaxMemoryBytes() == Globals.CACHE_UNLIMITED;
+        return getCacheMaxBytes() == Globals.CACHE_UNLIMITED;
     }
 
     public long getShutdownTimeoutMs() {
@@ -427,8 +429,8 @@ public final class Configuration {
         return longValue(ConfigKey.TRIGGER_RETRY_MAX_BACKOFF_MS);
     }
 
-    public long getTriggerDeadLetterRetentionMs() {
-        return longValue(ConfigKey.TRIGGER_DEAD_LETTER_RETENTION_MS);
+    public long getTriggerDeadLetteredRunRetentionMs() {
+        return longValue(ConfigKey.TRIGGER_DEAD_LETTERED_RUN_RETENTION_MS);
     }
 
     public long getTriggerRunRetentionMs() {

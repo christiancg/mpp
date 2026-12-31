@@ -72,8 +72,8 @@ public final class TransactionBuffer {
             }
             final var object = request.getDocument();
             final var id = TransactionWrites.ensureId(object, request.get_id());
-            final var collId = Cache.getCollectionIdentifier(projectName, collName);
-            final var insert = !TransactionWrites.isVisible(transaction, collId,
+            final var collIdentifier = Cache.getCollectionIdentifier(projectName, collName);
+            final var insert = !TransactionWrites.isVisible(transaction, collIdentifier,
                     cache.getPkIndexAndLoadIfNecessary(projectName, collName), id);
             if (!insert && request.isFailOnUpdate()) {
                 return new OperationResponse(OperationType.SAVE, ErrorCode.DOCUMENT_ALREADY_EXISTS);
@@ -96,7 +96,7 @@ public final class TransactionBuffer {
                 return quotaError;
             }
             final var duplicate = UniqueGuard.check(OperationType.SAVE, projectName, collName, List.of(effective),
-                    transaction.overlayFor(collId));
+                    transaction.overlayFor(collIdentifier));
             if (duplicate != null) {
                 return duplicate;
             }
@@ -111,8 +111,8 @@ public final class TransactionBuffer {
             if (insert) {
                 transaction.recordInserts(seq, List.of(id));
             }
-            transaction.recordSave(collId, id, effective, version);
-            return new SaveResponse("Successfully saved", id, insert);
+            transaction.recordSave(collIdentifier, id, effective, version);
+            return new SaveResponse("Document saved successfully", id, insert);
         });
     }
 
@@ -127,13 +127,12 @@ public final class TransactionBuffer {
             if (lockResult != null) {
                 return lockResult;
             }
-            final var collId = Cache.getCollectionIdentifier(projectName, collName);
+            final var collIdentifier = Cache.getCollectionIdentifier(projectName, collName);
             final var primaryKeyIndex = cache.getPkIndexAndLoadIfNecessary(projectName, collName);
-            final var requestRefusal = bulkRequestRefusal(request, transaction, collId, primaryKeyIndex);
+            final var requestRefusal = bulkRequestRefusal(request, transaction, collIdentifier, primaryKeyIndex);
             if (requestRefusal != null) {
                 return requestRefusal;
             }
-            final var payload = new JsonObject();
             final var array = new JsonArray();
             final var inserted = new ArrayList<String>();
             final var updated = new ArrayList<String>();
@@ -144,7 +143,7 @@ public final class TransactionBuffer {
                     SchemaValidationHelper.budgetFor(request))) {
                 for (final var object : request.getDocuments()) {
                     final var id = object.get(Globals.PK_FIELD).asJsonString().getValue();
-                    final var isUpdate = TransactionWrites.isVisible(transaction, collId, primaryKeyIndex, id);
+                    final var isUpdate = TransactionWrites.isVisible(transaction, collIdentifier, primaryKeyIndex, id);
                     final var outcome = triggers.apply(isUpdate, object, id, OperationType.BULK_SAVE);
                     if (outcome.isRejected()) {
                         return outcome.rejection();
@@ -157,11 +156,7 @@ public final class TransactionBuffer {
                     }
                     bulkBytes += entry.byteSize();
                     array.add(effective);
-                    if (isUpdate) {
-                        updated.add(id);
-                    } else {
-                        inserted.add(id);
-                    }
+                    (isUpdate ? updated : inserted).add(id);
                     overlayUpdates.put(id, effective);
                 }
             }
@@ -169,6 +164,7 @@ public final class TransactionBuffer {
             if (refusal != null) {
                 return refusal;
             }
+            final var payload = new JsonObject();
             payload.add(AdminTransactionEntry.DOCUMENTS_FIELD, array);
             final var versions = new ArrayList<Long>();
             for (var i = 0; i < overlayUpdates.size(); i++) {
@@ -177,9 +173,10 @@ public final class TransactionBuffer {
             final var seq = bufferOperation(transaction, AdminTransactionEntry.OP_TYPE_BULK_SAVE, projectName, collName,
                     payload, inserted, versions, bulkBytes);
             final var nextVersion = versions.iterator();
-            overlayUpdates.forEach((id, document) -> transaction.recordSave(collId, id, document, nextVersion.next()));
+            overlayUpdates
+                    .forEach((id, saved) -> transaction.recordSave(collIdentifier, id, saved, nextVersion.next()));
             transaction.recordInserts(seq, inserted);
-            return new BulkSaveResponse("Successfully saved documents", inserted, updated);
+            return new BulkSaveResponse("Documents saved successfully", inserted, updated);
         });
     }
 
@@ -194,46 +191,46 @@ public final class TransactionBuffer {
             if (lockResult != null) {
                 return lockResult;
             }
-            final var collId = Cache.getCollectionIdentifier(projectName, collName);
+            final var collIdentifier = Cache.getCollectionIdentifier(projectName, collName);
             final var primaryKeyIndex = cache.getPkIndexAndLoadIfNecessary(projectName, collName);
-            if (!TransactionWrites.isVisible(transaction, collId, primaryKeyIndex, id)) {
+            if (!TransactionWrites.isVisible(transaction, collIdentifier, primaryKeyIndex, id)) {
                 return new OperationResponse(OperationType.DELETE, "Document with id " + id + " not found",
                         ErrorCode.DOCUMENT_NOT_FOUND);
             }
-            final var triggerError = TransactionWrites.runDeleteBeforeTriggers(transaction, collId, projectName,
+            final var triggerError = TransactionWrites.runDeleteBeforeTriggers(transaction, collIdentifier, projectName,
                     collName, id);
             if (triggerError != null) {
                 return triggerError;
             }
-            final var payload = deletePayload(transaction, collId, projectName, collName, id);
+            final var payload = deletePayload(transaction, collIdentifier, projectName, collName, id);
             final var bytes = byteSizeOf(projectName, collName, payload);
             final var sizeRefusal = sizeRefusal(transaction, OperationType.DELETE, 1, bytes);
             if (sizeRefusal != null) {
                 return sizeRefusal;
             }
-            bufferPreparedDelete(transaction, projectName, collName, collId, id, payload, bytes);
+            bufferPreparedDelete(transaction, projectName, collName, collIdentifier, id, payload, bytes);
             return new DeleteResponse("Document with id " + id + " deleted successfully");
         });
     }
 
-    static JsonObject deletePayload(Transaction transaction, String collId, String projectName, String collName,
+    static JsonObject deletePayload(Transaction transaction, String collIdentifier, String projectName, String collName,
             String id) {
         final var payload = new JsonObject();
         payload.addProperty(Globals.PK_FIELD, id);
-        final var deletedDocument = TransactionWrites.documentForDeletedTrigger(transaction, collId, projectName,
-                collName, id);
+        final var deletedDocument = TransactionWrites.documentForDeletedTrigger(transaction, collIdentifier,
+                projectName, collName, id);
         if (deletedDocument != null) {
             payload.add(DELETED_DOCUMENT_FIELD, deletedDocument);
         }
         return payload;
     }
 
-    static void bufferPreparedDelete(Transaction transaction, String projectName, String collName, String collId,
-            String id, JsonObject payload, long bytes) {
+    static void bufferPreparedDelete(Transaction transaction, String projectName, String collName,
+            String collIdentifier, String id, JsonObject payload, long bytes) {
         final var version = hybridClock.next();
         bufferOperation(transaction, AdminTransactionEntry.OP_TYPE_DELETE, projectName, collName, payload, List.of(),
                 List.of(version), bytes);
-        transaction.recordDelete(collId, id, version);
+        transaction.recordDelete(collIdentifier, id, version);
     }
 
     private static long bufferOperation(Transaction transaction, String opType, String projectName, String collName,
@@ -280,12 +277,12 @@ public final class TransactionBuffer {
     }
 
     private static boolean exceedsLimits(Transaction transaction, int ops, long bytes) {
-        return transaction.wouldExceed(ops, bytes, configuration.intValue(ConfigKey.TRANSACTION_MAX_OPS),
+        return transaction.wouldExceed(ops, bytes, configuration.intValue(ConfigKey.TRANSACTION_MAX_OPERATIONS),
                 configuration.sizeValue(ConfigKey.TRANSACTION_MAX_BYTES));
     }
 
-    private static OperationResponse bulkRequestRefusal(BulkSaveRequest request, Transaction transaction, String collId,
-            List<PkIndexEntry> primaryKeyIndex) {
+    private static OperationResponse bulkRequestRefusal(BulkSaveRequest request, Transaction transaction,
+            String collIdentifier, List<PkIndexEntry> primaryKeyIndex) {
         final var schemaError = SchemaValidationHelper.check(request);
         if (schemaError != null) {
             return schemaError;
@@ -294,17 +291,17 @@ public final class TransactionBuffer {
         if (duplicateError != null) {
             return duplicateError;
         }
-        return existingIdsRefusal(request, transaction, collId, primaryKeyIndex);
+        return existingIdsRefusal(request, transaction, collIdentifier, primaryKeyIndex);
     }
 
-    private static OperationResponse existingIdsRefusal(BulkSaveRequest request, Transaction transaction, String collId,
-            List<PkIndexEntry> primaryKeyIndex) {
+    private static OperationResponse existingIdsRefusal(BulkSaveRequest request, Transaction transaction,
+            String collIdentifier, List<PkIndexEntry> primaryKeyIndex) {
         if (!request.isFailOnUpdate()) {
             return null;
         }
-        return InsertOnlyGuard.bulkRefusal(
-                request.getDocuments().stream().map(object -> object.get(Globals.PK_FIELD).asJsonString().getValue())
-                        .filter(id -> TransactionWrites.isVisible(transaction, collId, primaryKeyIndex, id)).toList());
+        return InsertOnlyGuard.bulkRefusal(request.getDocuments().stream()
+                .map(object -> object.get(Globals.PK_FIELD).asJsonString().getValue())
+                .filter(id -> TransactionWrites.isVisible(transaction, collIdentifier, primaryKeyIndex, id)).toList());
     }
 
     private static OperationResponse validateBulkObjects(BulkSaveRequest request) {
@@ -324,8 +321,8 @@ public final class TransactionBuffer {
         if (exceedsLimits(transaction, ops, 0L)) {
             return new OperationResponse(type, ErrorCode.TRANSACTION_TOO_LARGE);
         }
-        final var collId = Cache.getCollectionIdentifier(projectName, collName);
-        if (!transaction.holdsLock(collId)) {
+        final var collIdentifier = Cache.getCollectionIdentifier(projectName, collName);
+        if (!transaction.holdsLock(collIdentifier)) {
             final var notRegistered = CollectionReadinessGuard.precheck(type, projectName, collName);
             if (notRegistered != null) {
                 return notRegistered;
@@ -334,7 +331,7 @@ public final class TransactionBuffer {
                 onTimeout.run();
                 return new OperationResponse(type, ErrorCode.TRANSACTION_LOCK_TIMEOUT);
             }
-            transaction.addHeldLock(collId);
+            transaction.addHeldLock(collIdentifier);
         }
         return CollectionReadinessGuard.check(type, projectName, collName);
     }

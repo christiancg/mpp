@@ -31,9 +31,9 @@ def _permissions(granted: Permissions) -> JsonObject:
     return {
         "admin": granted.admin,
         "globalPermissions": global_permissions,
-        "projectPermissions": _grants(granted.projects),
-        "collectionPermissions": _grants(granted.collections),
-        "scriptPermissions": _grants(granted.scripts),
+        "projectPermissions": _grants(granted.project_permissions),
+        "collectionPermissions": _grants(granted.collection_permissions),
+        "scriptPermissions": _grants(granted.script_permissions),
     }
 
 
@@ -243,8 +243,8 @@ class ScriptRequestEncoder:
         return {**request("LIST_TRIGGER_RUNS"), **_optional(status=_text(status))}
 
     @staticmethod
-    def resolve_trigger_run(run_id: str, decision: TriggerRunDecision) -> JsonObject:
-        return {**request("RESOLVE_TRIGGER_RUN"), "runId": run_id, "decision": str(decision)}
+    def resolve_trigger_run(trigger_run_id: str, decision: TriggerRunDecision) -> JsonObject:
+        return {**request("RESOLVE_TRIGGER_RUN"), "triggerRunId": trigger_run_id, "decision": str(decision)}
 
     @staticmethod
     def list_transactions() -> JsonObject:

@@ -144,7 +144,7 @@ true top `k`.
 | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `FILTER`                       | `filter(...)` with `field(...).eq/ne/gt/gte/lt/lte/in_/not_in/contains/regex/text`, `and_/or_/nor/xor/nand`, `distance`, `within`, `nearest`, `script` |
 | `MAP`                          | `map(MapOps.set(field, MidOps...), MapOps.remove(field))`, each optionally `.when(filter)`                                                             |
-| `GROUP_BY`, `DISTINCT`, `JOIN` | `group_by(field)`, `distinct()`, `distinct(field)`, `join(collection, local_field, remote_field, as_field)`                                            |
+| `GROUP_BY`, `DISTINCT`, `JOIN` | `group_by(field)`, `distinct()`, `distinct(field)`, `join(collection, local_field, remote_field, result_field)`                                        |
 | `SORT`, `SKIP`, `LIMIT`        | `sort(field, Order.ASC \| Order.DESC)`, `skip(n)`, `limit(n)`                                                                                          |
 | `REDUCE`                       | `reduce(script)`, `reduce(script, initial_value, result_field)`                                                                                        |
 | `COUNT`                        | `count()`                                                                                                                                              |
@@ -161,6 +161,8 @@ A raw step is sent exactly as written and checked only by the server.
 
 `<`, `<=`, `>` and `>=` on a `field(...)` are shortcuts for `lt`, `lte`, `gt` and `gte`, and filters combine with `&`,
 `|`, `^` and `~`. Equality is only `eq` and `ne`, since `==` is a plain Python comparison.
+
+### Pattern and word search
 
 `regex(pattern, flags=None)` and `text(query, match=None, prefix=False)` search text fields, and an array field matches
 when one of its text elements does:
@@ -192,7 +194,7 @@ them for equality. A unique index, on one field or several, makes the server ref
 value, ignoring case: the write fails with `ConflictError` and the code `409-26`. See
 [CREATE_INDEX](../../docs/protocol.md#create_index) for the rules.
 
-A text index is a word index on one field, which a `TEXT` filter (`field("title").text("red shoes")`) reads instead of
+A text index holds the words of one field, which a `TEXT` filter (`field("title").text("red shoes")`) reads instead of
 scanning. The project's stats list it under `textIndexes`, not `indexes`. `reindex` naming its field rebuilds it with any
 field index there, and `drop_text` removes it; a `TEXT` filter still answers without one.
 
@@ -217,14 +219,14 @@ html = files.read_text("/public/index.html")
 with open("backup.tar", "rb") as source:
     files.upload("/backups/backup.tar", source)
 for entry in files.list("/public", recursive=True):
-    print(entry.path, entry.kind, entry.size)
+    print(entry.path, entry.kind, entry.size_bytes)
 result = files.upload_directory("./dist", "/public", delete_extra=True)
-print(result.uploaded, result.deleted)
+print(result.uploaded_count, result.deleted_count)
 ```
 
 Each project has a directory tree of files beside its collections. `write` sends `bytes` as base64 and a `str` as UTF-8;
-`upload` writes 4 MB chunks to a hidden sibling and moves it onto the target, so readers never see a half-written file.
-`read` and `download` read 4 MB windows and start over when the file changes between two of them, raising
+`upload` writes 4 MiB chunks to a hidden sibling and moves it onto the target, so readers never see a half-written file.
+`read` and `download` read 4 MiB windows and start over when the file changes between two of them, raising
 `FileChangedError` after three restarts. `list` pages through the directory as you iterate. `upload_directory` makes
 every local directory remotely and uploads each file the way `upload` does, one at a time in path order; with
 `delete_extra` it then deletes whatever is below the remote directory that the local tree does not have.
@@ -337,10 +339,10 @@ with client.project("shop").debug(kinds=[DebugRunKind.CALL_PROCEDURE], on_event=
 
 `debug` attaches a debug session to a project's procedures on a connection of its own. Every run of the project's
 procedures that runs as the client's user (or any run, for a project owner or an admin) pauses at the session's
-breakpoints, including the libraries it imports. `on_event` receives `DebugStoppedEvent`, `DebugContinuedEvent`,
-`DebugOutputEvent`, `DebugEndedEvent` and `DebugReleasedEvent` in order, on the listen thread for the sync client;
-`on_ended` receives a `DebugSessionEndedError` when the server ends the session, or a `ConnectionLostError`. While a
-run is paused, `stack_trace`, `scopes`, `variables`, `evaluate` and `source` inspect it and `control` resumes or steps
+breakpoints, including the procedures and shared modules it imports. `on_event` receives `DebugStoppedEvent`,
+`DebugContinuedEvent`, `DebugOutputEvent`, `DebugEndedEvent` and `DebugReleasedEvent` in order, on the listen thread
+for the sync client; `on_ended` receives a `DebugSessionEndedError` when the server ends the session, or a
+`ConnectionLostError`. While a run is paused, `stack_trace`, `scopes`, `variables`, `evaluate` and `source` inspect it and `control` resumes or steps
 it. `pause()` pauses the next run that reaches a statement. Detaching, or leaving the `with` block, releases the
 paused runs and closes the connection.
 

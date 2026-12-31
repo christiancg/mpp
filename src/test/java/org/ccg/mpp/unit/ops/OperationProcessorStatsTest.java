@@ -100,7 +100,7 @@ public class OperationProcessorStatsTest {
         assertTrue(memory.has("heapUsedBytes"));
         assertTrue(memory.has("heapMaxBytes"));
         assertTrue(memory.has("userCacheBytes"));
-        assertTrue(memory.has("maxMemoryBytes"));
+        assertTrue(memory.has("cacheMaxBytes"));
 
         final var totals = stats.get("totals").asJsonObject();
         assertTrue(totals.get("userCount").asJsonNumber().getValue().longValue() >= 0L);

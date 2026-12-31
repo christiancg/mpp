@@ -87,9 +87,9 @@ public final class SchemaOperationHelper {
     public static OperationResponse processGetSchema(GetSchemaRequest request) {
         final var projectName = request.getProjectName();
         final var collName = request.getCollectionName();
-        final var collectionId = Cache.getCollectionIdentifier(projectName, collName);
-        final var response = OperationLocks.withReadLocks(false, List.of(collectionId), OperationType.GET_SCHEMA,
-                ErrorCode.ERROR_FINDING_DOCUMENT, () -> executeGetSchema(request));
+        final var collIdentifier = Cache.getCollectionIdentifier(projectName, collName);
+        final var response = OperationLocks.withReadLocks(false, List.of(collIdentifier), OperationType.GET_SCHEMA,
+                ErrorCode.ERROR_GETTING_SCHEMA, () -> executeGetSchema(request));
         if (ErrorCode.COLLECTION_NOT_FOUND.getCode().equals(response.getErrorCode())
                 && cache.getAdminCollectionEntry(projectName, collName) == null) {
             locks.removeCollectionLock(projectName, collName);

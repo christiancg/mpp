@@ -107,18 +107,18 @@ class CollectionOps(Generic[T, R]):
 
         return await empty_on(ErrorCode.DOCUMENT_NOT_FOUND, None, read)
 
-    async def update_where(self, filter_: Filter, fields: Document) -> int:
+    async def update_where(self, condition: Filter, fields: Document) -> int:
         reply = await self.context.channel.send(
             "SAVE",
             self.context.encoder.update_where(
-                self.project, self.collection, filter_, self.context.encoder.document(fields)
+                self.project, self.collection, condition, self.context.encoder.document(fields)
             ),
         )
         return _updated_count(reply)
 
-    async def update(self, filter_: Filter, changes: Update) -> int:
+    async def update(self, condition: Filter, changes: Update) -> int:
         reply = await self.context.channel.send(
-            "SAVE", self.context.encoder.update(self.project, self.collection, filter_, changes)
+            "SAVE", self.context.encoder.update(self.project, self.collection, condition, changes)
         )
         return _updated_count(reply)
 
@@ -132,9 +132,9 @@ class CollectionOps(Generic[T, R]):
             "DELETE", self.context.encoder.delete(self.project, self.collection, document_id(value))
         )
 
-    async def delete_where(self, filter_: Filter) -> int:
+    async def delete_where(self, condition: Filter) -> int:
         reply = await self.context.channel.send(
-            "DELETE", self.context.encoder.delete_where(self.project, self.collection, filter_)
+            "DELETE", self.context.encoder.delete_where(self.project, self.collection, condition)
         )
         deleted = number_of(reply.get("deletedCount"))
         return 0 if deleted is None else int(deleted)

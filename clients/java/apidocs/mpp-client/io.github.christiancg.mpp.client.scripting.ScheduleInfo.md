@@ -7,5 +7,5 @@ A schedule as listed.
 @param enabled whether it runs
 @param version its version
 @param definer whose authority it runs with
-@param nextRunAt when it runs next, epoch milliseconds
+@param nextRunAt when it runs next
 @param raw the row as the server sent it

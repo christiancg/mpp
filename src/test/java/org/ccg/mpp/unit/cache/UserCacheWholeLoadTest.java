@@ -51,12 +51,12 @@ public class UserCacheWholeLoadTest {
     @BeforeEach
     public void setUp() throws Exception {
         TestUtils.standardInitialSetup();
-        savedMaxMemory = TestUtils.getPrivateField(config, "maxMemoryBytes", Long.class);
+        savedMaxMemory = TestUtils.getPrivateField(config, "cacheMaxBytes", Long.class);
     }
 
     @AfterEach
     public void tearDown() throws Exception {
-        TestUtils.setPrivateField(config, "maxMemoryBytes", savedMaxMemory);
+        TestUtils.setPrivateField(config, "cacheMaxBytes", savedMaxMemory);
         TestUtils.releaseAllLocks();
         TestUtils.standardTearDown();
     }
@@ -71,7 +71,7 @@ public class UserCacheWholeLoadTest {
 
     @Test
     public void oversizedPkIndexIsNotReadForAdmission() throws Exception {
-        TestUtils.setPrivateField(config, "maxMemoryBytes", 64L * 1024);
+        TestUtils.setPrivateField(config, "cacheMaxBytes", 64L * 1024);
         final var cache = new UserCache();
         final var wholeLoads = TestUtils.getPrivateField(cache, "wholeLoads", WholeLoads.class);
         final var permitsDuringRead = new AtomicInteger(-1);
@@ -97,7 +97,7 @@ public class UserCacheWholeLoadTest {
 
     @Test
     public void aPkIndexThatFitsNeedsNoPermitAndIsAdmitted() throws Exception {
-        TestUtils.setPrivateField(config, "maxMemoryBytes", 64L << 20);
+        TestUtils.setPrivateField(config, "cacheMaxBytes", 64L << 20);
         final var cache = new UserCache();
         final var wholeLoads = TestUtils.getPrivateField(cache, "wholeLoads", WholeLoads.class);
         final var permitsDuringRead = new AtomicInteger(-1);
@@ -112,7 +112,7 @@ public class UserCacheWholeLoadTest {
         locks.lockRead(TestGlobals.PROJECT, TestGlobals.COLL);
         try {
             cache.getPkIndexAndLoadIfNecessary(TestGlobals.PROJECT, TestGlobals.COLL);
-            assertFalse(cache.listCacheableResources().isEmpty(), "the load was admitted");
+            assertFalse(cache.listCachedItems().isEmpty(), "the load was admitted");
         } finally {
             locks.releaseRead(TestGlobals.PROJECT, TestGlobals.COLL);
         }
@@ -122,7 +122,7 @@ public class UserCacheWholeLoadTest {
 
     @Test
     public void fieldAndHashIndexLoadsTheEstimateCannotFitRunUnderAPermit() throws Exception {
-        TestUtils.setPrivateField(config, "maxMemoryBytes", 64L * 1024);
+        TestUtils.setPrivateField(config, "cacheMaxBytes", 64L * 1024);
         final var cache = new UserCache();
         final var wholeLoads = TestUtils.getPrivateField(cache, "wholeLoads", WholeLoads.class);
         final var permits = wholeLoads.availablePermits();
@@ -259,7 +259,7 @@ public class UserCacheWholeLoadTest {
 
     @Test
     public void concurrentAdmittedPkLoadsReadTheFileOnce() throws Exception {
-        TestUtils.setPrivateField(config, "maxMemoryBytes", 64L << 20);
+        TestUtils.setPrivateField(config, "cacheMaxBytes", 64L << 20);
         final var cache = new UserCache();
         final var reads = new AtomicInteger();
         final var release = new CountDownLatch(1);

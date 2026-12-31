@@ -56,7 +56,7 @@ public final class ClusterRunOperationHelper {
     public static OperationResponse processResolveTriggerRun(ResolveTriggerRunRequest request) {
         return OperationResponse.respondOrError(OperationType.RESOLVE_TRIGGER_RUN, ErrorCode.SCRIPT_FAILED,
                 () -> new ResolveTriggerRunResponse("Ok",
-                        triggerRunDirectory.resolveClusterWide(request.getRunId(), request.getDecision())));
+                        triggerRunDirectory.resolveClusterWide(request.getTriggerRunId(), request.getDecision())));
     }
 
     public static OperationResponse processListTransactions() {

@@ -7,7 +7,3 @@ Waiting for its next attempt.
 ## DEAD_LETTERED
 
 Out of attempts; waits for `resolve`.
-
-## STAGED
-
-Recorded by a write whose transaction has not committed yet.

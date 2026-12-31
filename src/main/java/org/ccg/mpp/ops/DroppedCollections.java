@@ -14,7 +14,7 @@ import org.ccg.mpp.ops.admin.DeferredWrites;
 import org.ccg.mpp.ops.entrypoint.EntrypointRouter;
 import org.ccg.mpp.ops.index.IdleIndexFolds;
 import org.ccg.mpp.ops.middleware.MiddlewareChains;
-import org.ccg.mpp.ops.resource.ServiceHooks;
+import org.ccg.mpp.ops.resource.ServiceLifecycleHolder;
 import org.ccg.mpp.ops.site.MountTable;
 import org.ccg.mpp.ops.snapshot.SnapshotRegistry;
 
@@ -29,7 +29,7 @@ public final class DroppedCollections {
     private static final EntrypointRouter entrypointRouter = IocContainer.get(EntrypointRouter.class);
     private static final MiddlewareChains middlewareChains = IocContainer.get(MiddlewareChains.class);
     private static final MountTable mountTable = IocContainer.get(MountTable.class);
-    private static final ServiceHooks serviceHooks = IocContainer.get(ServiceHooks.class);
+    private static final ServiceLifecycleHolder serviceHooks = IocContainer.get(ServiceLifecycleHolder.class);
 
     private interface UsageRowDelete {
         void run() throws IOException, InterruptedException;

@@ -16,4 +16,4 @@ The target type.
 
 ## customType
 
-The custom type, when `type` is `JSON_CUSTOM`.
+The custom type, when `type` is `CUSTOM`.

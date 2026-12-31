@@ -107,7 +107,7 @@ internal sealed class PipelineEncoder(TimeZoneInfo? temporalZone)
             ("joinCollection", join.Collection),
             ("localField", join.LocalField),
             ("remoteField", join.RemoteField),
-            ("asField", join.AsField)),
+            ("resultField", join.ResultField)),
         CountStep => Typed("COUNT"),
         DistinctStep { Field: null } => Typed("DISTINCT"),
         DistinctStep distinct => Typed("DISTINCT", ("field", distinct.Field)),

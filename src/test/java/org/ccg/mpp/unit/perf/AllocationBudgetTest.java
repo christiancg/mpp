@@ -7,7 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import org.ccg.mpp.bckg_ops.PendingIndexWrites;
-import org.ccg.mpp.bckg_ops.events.EntityRef;
+import org.ccg.mpp.bckg_ops.events.DocumentRef;
 import org.ccg.mpp.cache.Cache;
 import org.ccg.mpp.concurrency.ResourceLocking;
 import org.ccg.mpp.conn.ClientTracker;
@@ -305,7 +305,7 @@ public class AllocationBudgetTest {
     @Test
     void writePathPageBookingOfOneEventAllocatesUnderBudget() throws Exception {
         final var incarnation = CollectionIncarnation.current(TestGlobals.PROJECT, TestGlobals.COLL);
-        final var updated = List.of(new EntityRef("d1", 0L, 600L, 590L));
+        final var updated = List.of(new DocumentRef("d1", 0L, 600L, 590L));
         final var measured = cheapestOf(() -> AdminPageHelper.bookWritePathPages(TestGlobals.PROJECT, TestGlobals.COLL,
                 List.of(), updated, incarnation));
         assertTrue(measured <= WRITE_PATH_PAGE_BOOKING_BUDGET,

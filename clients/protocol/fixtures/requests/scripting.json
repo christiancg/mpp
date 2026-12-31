@@ -52,7 +52,7 @@
     {"name":"scripting.cancel_script_run","request":{"type":"CANCEL_SCRIPT_RUN","runId":"3f6c1e2a-8b47-4d90-9a11-5c2e7d0b4f83"}},
     {"name":"scripting.list_trigger_runs","request":{"type":"LIST_TRIGGER_RUNS"}},
     {"name":"scripting.list_trigger_runs_dead_lettered","request":{"type":"LIST_TRIGGER_RUNS","status":"DEAD_LETTERED"}},
-    {"name":"scripting.resolve_trigger_run_replay","request":{"type":"RESOLVE_TRIGGER_RUN","runId":"8f0e1a2b","decision":"REPLAY"}},
-    {"name":"scripting.resolve_trigger_run_discard","request":{"type":"RESOLVE_TRIGGER_RUN","runId":"8f0e1a2b","decision":"DISCARD"}}
+    {"name":"scripting.resolve_trigger_run_replay","request":{"type":"RESOLVE_TRIGGER_RUN","triggerRunId":"8f0e1a2b","decision":"REPLAY"}},
+    {"name":"scripting.resolve_trigger_run_discard","request":{"type":"RESOLVE_TRIGGER_RUN","triggerRunId":"8f0e1a2b","decision":"DISCARD"}}
   ]
 }

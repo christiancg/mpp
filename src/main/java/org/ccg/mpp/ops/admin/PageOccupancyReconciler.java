@@ -126,16 +126,15 @@ public final class PageOccupancyReconciler {
         for (final var collName : Globals.ADMIN_COLLECTION_NAMES) {
             try {
                 if (reconcileAdminRows(collName)) {
-                    logger.warning("Rebuilt the page-occupancy metadata of " + Globals.ADMIN_PROJECT_NAME + "|"
-                            + collName
+                    logger.warning("Rebuilt the page rows of " + Globals.ADMIN_PROJECT_NAME + "|" + collName
                             + " from its page files: they are written back, so an unclean stop leaves them behind");
                 }
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
                 return;
             } catch (Exception e) {
-                logger.warning("Could not reconcile the page-occupancy metadata of " + Globals.ADMIN_PROJECT_NAME + "|"
-                        + collName + ": " + e.getMessage());
+                logger.warning("Could not reconcile the page rows of " + Globals.ADMIN_PROJECT_NAME + "|" + collName
+                        + ": " + e.getMessage());
             }
         }
     }
@@ -185,14 +184,14 @@ public final class PageOccupancyReconciler {
     private static void reconcileQuietly(String projectName, String collName) {
         try {
             if (reconcile(projectName, collName)) {
-                logger.warning("Rebuilt the page-occupancy metadata of " + projectName + "|" + collName
+                logger.warning("Rebuilt the page rows of " + projectName + "|" + collName
                         + " from its page files: it no longer matched them, most likely after an unclean stop");
             }
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         } catch (Exception e) {
-            logger.warning("Could not reconcile the page-occupancy metadata of " + projectName + "|" + collName + ": "
-                    + e.getMessage());
+            logger.warning(
+                    "Could not reconcile the page rows of " + projectName + "|" + collName + ": " + e.getMessage());
         }
     }
 

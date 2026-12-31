@@ -16,13 +16,12 @@ public final class ResourceRequestEncoder {
                 resource.kind().wireName());
         resource.value().ifPresent(value -> request.set("value", json.toNode(value)));
         resource.source().ifPresent(source -> request.put("source", source));
-        if (resource.idleTimeout().isPresent() || resource.callTimeout().isPresent()
-                || resource.maxPendingCalls().isPresent()) {
-            final var options = request.putObject("options");
-            resource.idleTimeout().ifPresent(timeout -> options.put("idleTimeoutMs", timeout.toMillis()));
-            resource.callTimeout().ifPresent(timeout -> options.put("callTimeoutMs", timeout.toMillis()));
-            resource.maxPendingCalls().ifPresent(calls -> options.put("maxPendingCalls", calls));
-        }
+        resource.options().ifPresent(options -> {
+            final var encoded = request.putObject("options");
+            options.idleTimeoutMs().ifPresent(timeout -> encoded.put("idleTimeoutMs", timeout));
+            options.callTimeoutMs().ifPresent(timeout -> encoded.put("callTimeoutMs", timeout));
+            options.maxPendingCalls().ifPresent(calls -> encoded.put("maxPendingCalls", calls));
+        });
         resource.description().ifPresent(description -> request.put("description", description));
         resource.enabled().ifPresent(enabled -> request.put("enabled", enabled));
         resource.ifVersion().ifPresent(version -> request.put("ifVersion", version));

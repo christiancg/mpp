@@ -28,7 +28,7 @@ public class ServerMainStartupOrderTest {
         final var body = mainBody();
         final var probe = positionOf(body, "DeviceSyncGuard.fallBackWhenUnsyncable(fs);");
 
-        assertTrue(positionOf(body, "fs.createBaseDbPath();") < probe,
+        assertTrue(positionOf(body, "fs.createDataFolder();") < probe,
                 "the probe syncs the db directory, so it must exist");
         assertTrue(probe < positionOf(body, "fs.createAdminProject();"),
                 "a platform that cannot sync a directory must have fallen back before the first write");
@@ -75,7 +75,7 @@ public class ServerMainStartupOrderTest {
         final var body = mainBody();
         final var check = positionOf(body, "StorageFormatGuard.refuseIncompatibleFolder(fs);");
 
-        assertTrue(positionOf(body, "fs.createBaseDbPath();") < check, "the check reads the stamp in the db directory");
+        assertTrue(positionOf(body, "fs.createDataFolder();") < check, "the check reads the stamp in the db directory");
         assertTrue(check < positionOf(body, "clearSnapshotsOfAPreviousProcess();"),
                 "a refused directory must keep its snapshot images, so the check precedes the clean-up that deletes them");
         assertTrue(check < positionOf(body, "DeviceSyncGuard.fallBackWhenUnsyncable(fs);"),
@@ -235,7 +235,7 @@ public class ServerMainStartupOrderTest {
 
         assertTrue(positionOf(body, "LogWriter.createLogPathAndRemoveOldFiles();") < check,
                 "the FATAL line must reach the log file");
-        assertTrue(check < positionOf(body, "fs.createBaseDbPath();"),
+        assertTrue(check < positionOf(body, "fs.createDataFolder();"),
                 "a refused start must not create the data directory");
     }
 

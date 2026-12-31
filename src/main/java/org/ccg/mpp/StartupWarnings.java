@@ -32,13 +32,13 @@ public final class StartupWarnings {
     private static final int MAX_SECRETS_NAMED = 20;
     private static final List<ConfigKey> LIMITS_OFF_AT_ZERO = List.of(ConfigKey.MAX_CONNECTIONS,
             ConfigKey.MAX_UNAUTHENTICATED_CONNECTIONS_PER_ADDRESS, ConfigKey.MAX_UNAUTHENTICATED_INVALID_REQUESTS,
-            ConfigKey.MAX_FAILED_AUTH_ATTEMPTS, ConfigKey.AUTH_FAILURE_DELAY_BASE_MS, ConfigKey.TRANSACTION_MAX_OPS,
-            ConfigKey.TRANSACTION_MAX_AGE_MS, ConfigKey.MAX_LISTENS_PER_CONNECTION, ConfigKey.MAX_LISTENS,
-            ConfigKey.MAX_LISTENS_PER_USER, ConfigKey.MAX_FILTER_OPERANDS, ConfigKey.AGGREGATE_TIMEOUT_MS,
-            ConfigKey.MAX_CONCURRENT_SCRIPTS, ConfigKey.MAX_CONCURRENT_SCRIPTS_PER_USER,
-            ConfigKey.MAX_CONCURRENT_SCRIPTS_PER_PROJECT);
+            ConfigKey.MAX_FAILED_AUTH_ATTEMPTS, ConfigKey.AUTH_FAILURE_DELAY_BASE_MS,
+            ConfigKey.TRANSACTION_MAX_OPERATIONS, ConfigKey.TRANSACTION_MAX_AGE_MS,
+            ConfigKey.MAX_LISTENS_PER_CONNECTION, ConfigKey.MAX_LISTENS, ConfigKey.MAX_LISTENS_PER_USER,
+            ConfigKey.MAX_FILTER_OPERANDS, ConfigKey.AGGREGATE_TIMEOUT_MS, ConfigKey.MAX_CONCURRENT_SCRIPTS,
+            ConfigKey.MAX_CONCURRENT_SCRIPTS_PER_USER, ConfigKey.MAX_CONCURRENT_SCRIPTS_PER_PROJECT);
     private static final String LOCALHOST = "localhost";
-    private static final List<ConfigKey> SIZE_LIMITS_OFF_AT_ZERO = List.of(ConfigKey.MAX_MEMORY);
+    private static final List<ConfigKey> SIZE_LIMITS_OFF_AT_ZERO = List.of(ConfigKey.CACHE_MAX_BYTES);
 
     private StartupWarnings() {
     }
@@ -278,26 +278,26 @@ public final class StartupWarnings {
     public static void warnIfCachesExceedHeap() {
         final var xmx = Runtime.getRuntime().maxMemory();
         final var metadataCap = config.getMetadataCacheMaxBytes();
-        final var userCap = config.isCachingDisabled() || config.isCacheUnlimited() ? 0L : config.getMaxMemoryBytes();
+        final var userCap = config.isCachingDisabled() || config.isCacheUnlimited() ? 0L : config.getCacheMaxBytes();
         final var scriptCap = config.isScriptsEnabled() ? config.getScriptMaxMemoryBytes() : 0L;
         final var total = userCap + metadataCap + scriptCap;
         if (total > xmx) {
-            logger.warning("The configured memory budgets total " + total + " bytes (maxMemory " + userCap
+            logger.warning("The configured memory budgets total " + total + " bytes (cacheMaxBytes " + userCap
                     + " + metadataCacheMaxBytes " + metadataCap + " + one script budget " + scriptCap
                     + ") but JVM -Xmx is only " + xmx
                     + " bytes. Lower the budgets or raise -Xmx, otherwise a fully-warm node cannot fit in heap.");
         }
     }
 
-    public static void warnIfMaxMemoryClamped() {
-        final var configured = config.stringValue(ConfigKey.MAX_MEMORY);
-        if (HeapShares.clampsMaxMemory(configured)) {
-            logger.warning("maxMemory=" + configured.trim() + " is more than "
-                    + Math.round(Globals.MAX_MEMORY_HEAP_CEILING * 100) + "% of the JVM heap ("
+    public static void warnIfCacheMaxBytesClamped() {
+        final var configured = config.stringValue(ConfigKey.CACHE_MAX_BYTES);
+        if (HeapShares.clampsCacheMaxBytes(configured)) {
+            logger.warning("cacheMaxBytes=" + configured.trim() + " is more than "
+                    + Math.round(Globals.CACHE_HEAP_CEILING * 100) + "% of the JVM heap ("
                     + Runtime.getRuntime().maxMemory() + " bytes), so the cache is capped at "
-                    + config.getMaxMemoryBytes()
-                    + " bytes: the collector, scan pages and requests need the rest. Raise -Xmx, lower maxMemory, or"
-                    + " set maxMemory=auto to take " + Math.round(Globals.AUTO_MAX_MEMORY_HEAP_FRACTION * 100)
+                    + config.getCacheMaxBytes()
+                    + " bytes: the collector, scan pages and requests need the rest. Raise -Xmx, lower cacheMaxBytes, or"
+                    + " set cacheMaxBytes=auto to take " + Math.round(Globals.AUTO_CACHE_HEAP_FRACTION * 100)
                     + "% of the heap.");
         }
     }
@@ -306,15 +306,15 @@ public final class StartupWarnings {
         if (config.isCachingDisabled() || config.isCacheUnlimited()) {
             return;
         }
-        final var maxBytes = config.getMaxMemoryBytes();
+        final var maxBytes = config.getCacheMaxBytes();
         final var rowBytes = CacheSizeEstimator.minimumPkEntryBytes();
         for (final var projectName : cache.getUserProjectNames()) {
             for (final var collName : cache.getCollectionNamesForProject(projectName)) {
                 final var pkBytes = documentCount(projectName, collName) * rowBytes;
                 if (pkBytes > maxBytes) {
                     logger.warning("The primary-key index of " + projectName + "|" + collName + " needs at least "
-                            + pkBytes + " bytes of cache, more than maxMemory (" + maxBytes + "), so it is never"
-                            + " cached: keyed reads and writes scan pk.idx for the ids they name. Raise maxMemory"
+                            + pkBytes + " bytes of cache, more than cacheMaxBytes (" + maxBytes + "), so it is never"
+                            + " cached: keyed reads and writes scan pk.idx for the ids they name. Raise cacheMaxBytes"
                             + " above " + pkBytes + ".");
                 }
             }
@@ -351,15 +351,15 @@ public final class StartupWarnings {
 
     public static void warnIfXmxExceedsMaxMemory() {
         if (config.isCachingDisabled() || config.isCacheUnlimited()
-                || HeapShares.isAuto(config.stringValue(ConfigKey.MAX_MEMORY))) {
+                || HeapShares.isAuto(config.stringValue(ConfigKey.CACHE_MAX_BYTES))) {
             return;
         }
         final var xmx = Runtime.getRuntime().maxMemory();
-        final var cap = config.getMaxMemoryBytes();
+        final var cap = config.getCacheMaxBytes();
         if (xmx > cap * 2L) {
-            logger.warning("JVM -Xmx (" + xmx + " bytes) is more than 2x the configured maxMemory (" + cap
-                    + " bytes). maxMemory bounds the user cache's modelled heap, and the collector, scan pages and "
-                    + "requests need the rest; keep maxMemory around half of -Xmx so the heap the JVM commits "
+            logger.warning("JVM -Xmx (" + xmx + " bytes) is more than 2x the configured cacheMaxBytes (" + cap
+                    + " bytes). cacheMaxBytes bounds the user cache's modelled heap, and the collector, scan pages and "
+                    + "requests need the rest; keep cacheMaxBytes around half of -Xmx so the heap the JVM commits "
                     + "stays close to what the cache is allowed to hold.");
         }
     }

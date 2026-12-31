@@ -49,7 +49,7 @@ public class FieldIndexBatchRefusedTypeTest {
     public void setUp() throws Exception {
         TestUtils.standardInitialSetup();
         TestUtils.createTestProjectAndCollection();
-        savedMaxMemory = TestUtils.getPrivateField(configuration, "maxMemoryBytes", Long.class);
+        savedMaxMemory = TestUtils.getPrivateField(configuration, "cacheMaxBytes", Long.class);
         maxMemory(Globals.CACHE_DISABLED);
         world = new RefusedTypeWorld(FIELD, POOL);
     }
@@ -57,13 +57,13 @@ public class FieldIndexBatchRefusedTypeTest {
     @AfterEach
     public void tearDown() throws Exception {
         TestUtils.setPrivateStaticField(Class.forName(SLOT_CLASS), "fs", realFs);
-        TestUtils.setPrivateField(configuration, "maxMemoryBytes", savedMaxMemory);
+        TestUtils.setPrivateField(configuration, "cacheMaxBytes", savedMaxMemory);
         TestUtils.releaseAllLocks();
         TestUtils.standardTearDown();
     }
 
     private void maxMemory(long bytes) throws Exception {
-        TestUtils.setPrivateField(configuration, "maxMemoryBytes", bytes);
+        TestUtils.setPrivateField(configuration, "cacheMaxBytes", bytes);
     }
 
     private void seedEveryId(ValueFactory value) throws Exception {

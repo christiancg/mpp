@@ -2,7 +2,7 @@ A run paused. While it stays paused, `StackTraceAsync`, `ScopesAsync`, `Variable
 
 @param SessionId the session's id
 @param RunId the run, which every inspection and control call takes
-@param Node the cluster node the run is on
+@param NodeId the id of the cluster node the run is on
 @param Kind the kind of run, such as `CALL_PROCEDURE` or `ENTRYPOINT`
 @param ProcedureName the procedure the run started from
 @param Reason `breakpoint`, `step`, `pause`, `debugger` or `exception`
@@ -11,8 +11,8 @@ A run paused. While it stays paused, `StackTraceAsync`, `ScopesAsync`, `Variable
 @param Line the 1-based line
 @param Column the 1-based column
 @param HoldsLocks whether the run holds collection locks while paused
-@param ExceptionName the thrown error's name, when the reason is `exception`
-@param ExceptionMessage the thrown error's message, when the reason is `exception`
+@param ErrorName the thrown error's name, when the reason is `exception`
+@param ErrorMessage the thrown error's message, when the reason is `exception`
 @param ConditionError the error a breakpoint condition threw, or null
 @param Raw the frame as the server sent it
 
@@ -21,7 +21,7 @@ Creates the event.
 
 @param SessionId the session's id
 @param RunId the run
-@param Node the cluster node the run is on
+@param NodeId the id of the cluster node the run is on
 @param Kind the kind of run
 @param ProcedureName the procedure the run started from
 @param Reason why it stopped
@@ -30,8 +30,8 @@ Creates the event.
 @param Line the 1-based line
 @param Column the 1-based column
 @param HoldsLocks whether the run holds collection locks
-@param ExceptionName the thrown error's name, or null
-@param ExceptionMessage the thrown error's message, or null
+@param ErrorName the thrown error's name, or null
+@param ErrorMessage the thrown error's message, or null
 @param ConditionError the error a breakpoint condition threw, or null
 @param Raw the frame as the server sent it
 
@@ -44,10 +44,10 @@ The 1-based column.
 ## ConditionError
 The error a breakpoint's condition threw, which stops the run as if the condition held; null otherwise.
 
-## ExceptionMessage
+## ErrorMessage
 The thrown error's message when the reason is `exception`, or null.
 
-## ExceptionName
+## ErrorName
 The thrown error's name when the reason is `exception`, such as `TypeError`, or null.
 
 ## HoldsLocks
@@ -62,8 +62,8 @@ The 1-based line.
 ## Module
 The module the run stopped in, such as `procedures/pricing`.
 
-## Node
-The cluster node the run is on.
+## NodeId
+The id of the cluster node the run is on, `local` on a standalone server.
 
 ## ProcedureName
 The procedure the run started from, or null for an ad-hoc script.

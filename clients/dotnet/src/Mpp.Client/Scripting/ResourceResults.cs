@@ -22,6 +22,6 @@ public sealed record ResourceInfo(
     ServiceInstanceInfo? Instance,
     Document Raw);
 
-public sealed record ServiceInstanceInfo(string State, DateTimeOffset? StartedAt, int PendingCalls, string? LastError);
+public sealed record ServiceInstanceInfo(string State, DateTimeOffset? StartedAt, int PendingCallCount, string? LastError);
 
 public sealed record ResourceSaved(long Version);

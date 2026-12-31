@@ -2,7 +2,7 @@ import type { DebugTransport } from "../internal/debug-channel.js";
 import {
     breakpointsSet,
     evaluated,
-    nodesOf,
+    nodeIdsOf,
     scopes,
     scriptBreakpointsSet,
     source,
@@ -30,24 +30,24 @@ export class DebugSession implements AsyncDisposable {
     readonly project: string;
     readonly #transport: DebugTransport;
     readonly #encoder: DebugRequestEncoder;
-    #nodes: readonly string[];
+    #nodeIds: readonly string[];
 
     constructor(
         transport: DebugTransport,
         encoder: DebugRequestEncoder,
         project: string,
         id: string,
-        nodes: readonly string[],
+        nodeIds: readonly string[],
     ) {
         this.#transport = transport;
         this.#encoder = encoder;
         this.project = project;
         this.id = id;
-        this.#nodes = nodes;
+        this.#nodeIds = nodeIds;
     }
 
-    get nodes(): readonly string[] {
-        return this.#nodes;
+    get nodeIds(): readonly string[] {
+        return this.#nodeIds;
     }
 
     get isActive(): boolean {
@@ -55,15 +55,15 @@ export class DebugSession implements AsyncDisposable {
     }
 
     async configure(settings: DebugSettings): Promise<readonly string[]> {
-        this.#nodes = nodesOf(await this.#transport.request(this.#encoder.configure(this.id, settings)));
-        return this.#nodes;
+        this.#nodeIds = nodeIdsOf(await this.#transport.request(this.#encoder.configure(this.id, settings)));
+        return this.#nodeIds;
     }
 
     async setBreakpoints(procedureName: string, breakpoints: readonly Breakpoint[]): Promise<BreakpointsSet> {
         const placed = breakpointsSet(
             await this.#transport.request(this.#encoder.setBreakpoints(this.id, procedureName, breakpoints)),
         );
-        this.#nodes = placed.nodes;
+        this.#nodeIds = placed.nodeIds;
         return placed;
     }
 
@@ -71,7 +71,7 @@ export class DebugSession implements AsyncDisposable {
         const placed = scriptBreakpointsSet(
             await this.#transport.request(this.#encoder.setScriptBreakpoints(this.id, script, breakpoints)),
         );
-        this.#nodes = placed.nodes;
+        this.#nodeIds = placed.nodeIds;
         return placed;
     }
 

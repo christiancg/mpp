@@ -1,13 +1,7 @@
 import type { ProjectQuotas } from "mpp-client";
 import * as vscode from "vscode";
-import {
-    editableAmount,
-    isProjectName,
-    parseQuotaValue,
-    QUOTA_NAMES,
-    quotaHint,
-    type QuotaName,
-} from "../core/quotas.js";
+import { editableAmount, parseQuotaValue, QUOTA_NAMES, quotaHint, type QuotaName } from "../core/quotas.js";
+import { nameProblem } from "../core/layout.js";
 import type { ConnectionStore } from "./connection-store.js";
 import type { Output } from "./output.js";
 import type { TreeNode } from "./server-tree.js";
@@ -102,7 +96,7 @@ export async function newProject(
     const project = await vscode.window.showInputBox({
         prompt: `Name of the new project on ${connection}`,
         ignoreFocusOut: true,
-        validateInput: (value) => (isProjectName(value) ? undefined : "3 to 64 letters, digits, _ and -"),
+        validateInput: nameProblem,
     });
     if (project === undefined) {
         return false;

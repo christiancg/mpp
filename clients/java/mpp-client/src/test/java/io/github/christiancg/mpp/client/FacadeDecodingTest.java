@@ -273,11 +273,11 @@ public class FacadeDecodingTest {
         final var middleware = Descriptors.middleware(row);
         assertEquals("EGRESS", middleware.phase());
         assertEquals(-1, middleware.order());
-        assertEquals(MiddlewareMatch.of(
-                MiddlewareCriteria.builder().methods(EntrypointMethod.POST, EntrypointMethod.DELETE)
-                        .pathPrefix("/orders").build(),
-                MiddlewareCriteria.builder().entrypoints("listOrders").build(),
-                MiddlewareCriteria.builder().methods(EntrypointMethod.GET).pathPrefix("/orders/public").build()),
+        assertEquals(
+                MiddlewareMatch.builder().methods(EntrypointMethod.POST, EntrypointMethod.DELETE).pathPrefix("/orders")
+                        .exclude(MiddlewareCriteria.builder().entrypoints("listOrders").build(), MiddlewareCriteria
+                                .builder().methods(EntrypointMethod.GET).pathPrefix("/orders/public").build())
+                        .build(),
                 middleware.match().orElseThrow());
         assertEquals(2000, middleware.timeoutMs());
         assertFalse(middleware.enabled());
@@ -293,7 +293,7 @@ public class FacadeDecodingTest {
         final var row = Document.parse(
                 "{\"name\":\"m\",\"match\":{\"methods\":[\"GET\",\"TRACE\"],\"exclude\":[1,{\"methods\":[\"BREW\"],\"entrypoints\":[\"e\"]}]}}");
         final var match = Descriptors.middleware(row).match().orElseThrow();
-        assertEquals(List.of(EntrypointMethod.GET), match.include().methods());
+        assertEquals(List.of(EntrypointMethod.GET), match.methods());
         assertEquals(1, match.exclude().size());
         assertTrue(match.exclude().get(0).methods().isEmpty());
         assertEquals(List.of("e"), match.exclude().get(0).entrypoints());
@@ -303,9 +303,9 @@ public class FacadeDecodingTest {
     public void test_a_middleware_match_without_exclude_decodes_to_an_empty_exclude() {
         final var row = Document.parse("{\"name\":\"m\",\"match\":{\"pathPrefix\":\"/a\"}}");
         final var match = Descriptors.middleware(row).match().orElseThrow();
-        assertEquals("/a", match.include().pathPrefix().orElseThrow());
-        assertTrue(match.include().methods().isEmpty());
-        assertTrue(match.include().entrypoints().isEmpty());
+        assertEquals("/a", match.pathPrefix().orElseThrow());
+        assertTrue(match.methods().isEmpty());
+        assertTrue(match.entrypoints().isEmpty());
         assertTrue(match.exclude().isEmpty());
     }
 
@@ -365,7 +365,7 @@ public class FacadeDecodingTest {
     @Test
     public void test_shared_module_replies_decode() {
         final var saved = recorder.sharedModules
-                .save(SharedModuleDefinition.builder("postgres", "export const one = 1;").sharedWith("shop").build());
+                .save(SharedModuleDefinition.builder("postgres", "export const one = 1;").projects("shop").build());
         assertEquals(1, saved.version());
         final var module = recorder.sharedModules.list().get(0);
         assertEquals("postgres", module.name());
@@ -440,13 +440,25 @@ public class FacadeDecodingTest {
     public void test_a_trigger_run_row_decodes_its_trigger_and_procedure() {
         recorder.channel.replyWith(request -> {
             final var reply = request.objectNode().put("status", "OK");
-            reply.putArray("runs").addObject().put("runId", "8f0e").put("triggerName", "auditOrders")
+            reply.putArray("runs").addObject().put("triggerRunId", "8f0e").put("triggerName", "auditOrders")
                     .put("procedureName", "audit");
             return reply;
         });
         final var run = recorder.admin.triggerRuns().list().get(0);
+        assertEquals("8f0e", run.triggerRunId());
         assertEquals("auditOrders", run.triggerName().orElseThrow());
         assertEquals("audit", run.procedureName().orElseThrow());
+    }
+
+    @Test
+    public void test_a_script_run_row_decodes_its_node_id_and_a_schedule_row_its_next_run() {
+        final var run = Descriptors
+                .scriptRun(Document.parse("{\"runId\":\"r-1\",\"nodeId\":\"n1\",\"kind\":\"SERVICE\"}"));
+        assertEquals("n1", run.nodeId().orElseThrow());
+        assertTrue(Descriptors.scriptRun(Document.parse("{\"runId\":\"r-1\"}")).nodeId().isEmpty());
+        assertEquals(Instant.ofEpochMilli(1_500),
+                Descriptors.schedule(Document.parse("{\"name\":\"s\",\"nextRunAt\":1500}")).nextRunAt().orElseThrow());
+        assertTrue(Descriptors.schedule(Document.parse("{\"name\":\"s\",\"nextRunAt\":null}")).nextRunAt().isEmpty());
     }
 
     private record Expiry(String id, String status) {

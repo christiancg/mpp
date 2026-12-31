@@ -122,8 +122,8 @@ public class VersionedPreparedReplayTest extends VersionedReplaySupport {
         final var transactionId = UUID.randomUUID().toString();
         preparedSave(transactionId, 0, document("unreadableTombstones", "mine"));
         markPrepared(transactionId);
-        final var tombstones = new File(TestUtils.getDbPath(fs), TestGlobals.PROJECT + File.separator + TestGlobals.COLL
-                + File.separator + TestGlobals.COLL + "-tombstones.idx");
+        final var tombstones = new File(TestUtils.getDataPath(fs), TestGlobals.PROJECT + File.separator
+                + TestGlobals.COLL + File.separator + TestGlobals.COLL + "-tombstones.idx");
         Files.deleteIfExists(tombstones.toPath());
         assertTrue(tombstones.mkdirs(), "a directory in place of the tombstone file makes its read fail");
         try {
@@ -148,14 +148,14 @@ public class VersionedPreparedReplayTest extends VersionedReplaySupport {
 
         assertThrows(DurableReplayIncompleteException.class,
                 () -> TransactionRecovery.resolveFromDurable(transactionId, true, 1000L));
-        assertTrue(locks.isWriteLockedByCurrentThread(collId), "the failed attempt keeps its lock by design");
+        assertTrue(locks.isWriteLockedByCurrentThread(collIdentifier), "the failed attempt keeps its lock by design");
 
         AdminOperationHelper.saveCollectionEntry(new AdminCollectionEntry(TestGlobals.PROJECT, LATE_COLL));
         fs.createCollectionFile(TestGlobals.PROJECT, LATE_COLL);
         TransactionRecovery.resolveFromDurable(transactionId, true, 1000L);
 
         assertFalse(Tx2pcLog.isPrepared(transactionId));
-        assertFalse(locks.isWriteLockedByCurrentThread(collId),
+        assertFalse(locks.isWriteLockedByCurrentThread(collIdentifier),
                 "a retry on the same thread must not leave the earlier attempt's hold behind");
         final var otherThread = new boolean[1];
         final var probe = Thread.ofPlatform().start(() -> {

@@ -343,7 +343,7 @@ def test_a_service_keeps_its_connection_between_calls(conn, echo: EchoServer, pr
     check("the second call reused the connection", echo.accepts == 1, f"accepts={echo.accepts}")
     instance = _instance(conn, project)
     check("LIST_RESOURCES shows the instance running", instance.get("state") == "RUNNING"
-          and instance.get("pendingCalls") == 0 and bool(instance.get("startedAt")), f"got {instance}")
+          and instance.get("pendingCallCount") == 0 and bool(instance.get("startedAt")), f"got {instance}")
 
 
 def test_a_re_save_restarts_the_service(conn, echo: EchoServer, project: str):
@@ -385,6 +385,8 @@ def test_a_deleted_service_stops(conn, echo: EchoServer, history, project: str):
     outcomes = sorted(row.get("outcome") for row in rows)
     check("three lifetimes are recorded: re-saved, failed and deleted", outcomes == ["ERROR", "OK", "OK"],
           f"got {outcomes}")
+    check("no lifetime names a procedure", all("procedureName" in row and row["procedureName"] is None for row in rows),
+          f"got {rows}")
     failed = [row for row in rows if row.get("outcome") == "ERROR"]
     check("the failed lifetime carries its error", bool(failed) and failed[0].get("errorName") == "ScriptLimitError",
           f"got {failed}")
@@ -416,8 +418,8 @@ def test_a_project_caps_its_own_services(conn, project: str, scratch_project: st
     check("the first service starts", ran.get("result") == "quotaPoolA", f"got {ran}")
     caught = _run(conn, scratch_project, "try { await resources.get('quotaPoolB').ping(); return 'started'; }"
                                          " catch (e) { return e.name + ': ' + e.message; }")
-    check("the second rejects with a ProjectServiceCapacityError",
-          str(caught.get("result", "")).startswith("ProjectServiceCapacityError"), f"got {caught}")
+    check("the second rejects with a ProjectServiceQuotaError",
+          str(caught.get("result", "")).startswith("ProjectServiceQuotaError"), f"got {caught}")
     check_status("a procedure calling it", conn.save_procedure(
         "res_project_capped", "import resources from 'resources';\n"
                               "return await resources.get('quotaPoolB').ping();", project=scratch_project), "OK")

@@ -59,19 +59,19 @@ public sealed class ProjectFilesTests
         ReplyWith("ok.read_file");
         var range = await Files.ReadRangeAsync("/public/index.html", 0, 1024);
         Assert.Equal("<h1>hi</h1>", Encoding.UTF8.GetString(range.Content.Span));
-        Assert.Equal(("/public/index.html", "117673399272407040", 11L, 0L, true), (range.Path, range.Version, range.Size, range.Offset, range.Eof));
+        Assert.Equal(("/public/index.html", "117673399272407040", 11L, 0L, true), (range.Path, range.Version, range.SizeBytes, range.Offset, range.Eof));
         Assert.Equal(1024, _recorder.Channel.Last["length"]!.GetValue<long>());
         _recorder.Channel.Replies = request => RecordingChannel.Ok(request, new JsonObject
         {
             ["path"] = "/a.txt",
             ["version"] = "7",
-            ["size"] = 20,
+            ["sizeBytes"] = 20,
             ["offset"] = 8,
             ["content"] = "ñu",
             ["encoding"] = "utf8",
         });
         var text = await Files.ReadTextRangeAsync("/a.txt", 8);
-        Assert.Equal(("ñu", 8L, 20L, false), (text.Content, text.Offset, text.Size, text.Eof));
+        Assert.Equal(("ñu", 8L, 20L, false), (text.Content, text.Offset, text.SizeBytes, text.Eof));
         Assert.Equal("utf8", Text(_recorder.Channel.Last, "encoding"));
         Assert.Null(_recorder.Channel.Last["length"]);
         _recorder.Channel.Replies = sent => RecordingChannel.Ok(sent);
@@ -122,7 +122,7 @@ public sealed class ProjectFilesTests
         }
         Assert.Equal(["/docs/a", "/docs/b", "/docs/b/c"], listed.Select(entry => entry.Path));
         Assert.Equal([FileKind.File, FileKind.Directory, FileKind.File], listed.Select(entry => entry.Kind));
-        Assert.Equal((5L, "9"), (listed[0].Size, listed[0].Version));
+        Assert.Equal((5L, "9"), (listed[0].SizeBytes, listed[0].Version));
         Assert.Equal(DateTimeOffset.FromUnixTimeMilliseconds(1000), listed[0].UpdatedAt);
         Assert.Equal(2, _recorder.Channel.Requests.Count);
         Assert.All(_recorder.Channel.Requests, request => Assert.Equal(("/docs", false), (Text(request, "path"), request["recursive"]!.GetValue<bool>())));
@@ -188,7 +188,7 @@ public sealed class ProjectFilesTests
         Assert.Equal(ErrorCode.FileVersionConflict, stale.Code);
         _recorder.Channel.Replies = request => RecordingChannel.Error(request, "ERROR", "413-3");
         var full = await Assert.ThrowsAsync<MppException>(() => Files.MakeDirectoryAsync("/a"));
-        Assert.Equal(ErrorCode.FileQuotaExceeded, full.Code);
+        Assert.Equal(ErrorCode.ProjectFileQuotaExceeded, full.Code);
     }
 
     [Fact]
@@ -209,7 +209,7 @@ public sealed class ProjectFilesTests
     {
         ["path"] = path,
         ["kind"] = kind,
-        ["size"] = 5,
+        ["sizeBytes"] = 5,
         ["version"] = "9",
         ["updatedAt"] = 1000,
     };

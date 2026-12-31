@@ -19,7 +19,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.ccg.mpp.cache.AccessKind;
 import org.ccg.mpp.cache.Cache;
 import org.ccg.mpp.cache.CacheResidents;
-import org.ccg.mpp.cache.CacheableResource;
+import org.ccg.mpp.cache.CachedItem;
 import org.ccg.mpp.cache.Measure;
 import org.ccg.mpp.cache.MemoryManagement;
 import org.ccg.mpp.cache.UserCache;
@@ -60,9 +60,9 @@ public class MemoryManagementSweepMeasureTest {
     @BeforeEach
     public void setUp() throws Exception {
         TestUtils.standardInitialSetup();
-        realMaxMemory = TestUtils.getPrivateField(configuration, "maxMemoryBytes", Long.class);
+        realMaxMemory = TestUtils.getPrivateField(configuration, "cacheMaxBytes", Long.class);
         realCache = TestUtils.getPrivateField(memoryManagement, "userCache", UserCache.class);
-        TestUtils.setPrivateField(configuration, "maxMemoryBytes", MAX_BYTES);
+        TestUtils.setPrivateField(configuration, "cacheMaxBytes", MAX_BYTES);
         TestUtils.setPrivateField(memoryManagement, "userCache", userCache);
     }
 
@@ -70,14 +70,14 @@ public class MemoryManagementSweepMeasureTest {
     public void tearDown() throws Exception {
         memoryManagement.stopSweepThread();
         TestUtils.setPrivateField(memoryManagement, "userCache", realCache);
-        TestUtils.setPrivateField(configuration, "maxMemoryBytes", realMaxMemory);
+        TestUtils.setPrivateField(configuration, "cacheMaxBytes", realMaxMemory);
         TestUtils.standardTearDown();
     }
 
     private void rememberedBytes(long bytes) {
         when(userCache.footprintBytes()).thenReturn(bytes);
-        when(userCache.listCacheableResources(Measure.REMEMBERED))
-                .thenReturn(List.of(new CacheableResource(AccessKind.COLLECTION, "userProject", "coll", null, bytes)));
+        when(userCache.listCachedItems(Measure.REMEMBERED))
+                .thenReturn(List.of(new CachedItem(AccessKind.COLLECTION, "userProject", "coll", null, bytes)));
     }
 
     @Test
@@ -87,9 +87,9 @@ public class MemoryManagementSweepMeasureTest {
         memoryManagement.runEvictionSweep();
 
         verify(userCache, atLeastOnce()).footprintBytes();
-        verify(userCache, never()).listCacheableResources(Measure.REMEMBERED);
-        verify(userCache, never()).listCacheableResources(Measure.FULL);
-        verify(userCache, never()).listCacheableResources(Measure.FULL_FORCED);
+        verify(userCache, never()).listCachedItems(Measure.REMEMBERED);
+        verify(userCache, never()).listCachedItems(Measure.FULL);
+        verify(userCache, never()).listCachedItems(Measure.FULL_FORCED);
     }
 
     @Test
@@ -98,8 +98,8 @@ public class MemoryManagementSweepMeasureTest {
 
         memoryManagement.runEvictionSweep();
 
-        verify(userCache).listCacheableResources(Measure.FULL);
-        verify(userCache, never()).listCacheableResources(Measure.FULL_FORCED);
+        verify(userCache).listCachedItems(Measure.FULL);
+        verify(userCache, never()).listCachedItems(Measure.FULL_FORCED);
     }
 
     @Test
@@ -108,16 +108,16 @@ public class MemoryManagementSweepMeasureTest {
 
         memoryManagement.runEvictionSweep();
 
-        verify(userCache).listCacheableResources(Measure.FULL_FORCED);
-        verify(userCache, never()).listCacheableResources(Measure.FULL);
+        verify(userCache).listCachedItems(Measure.FULL_FORCED);
+        verify(userCache, never()).listCachedItems(Measure.FULL);
     }
 
     @Test
     public void test_an_empty_cache_is_not_measured_in_full() {
         memoryManagement.runEvictionSweep();
 
-        verify(userCache, never()).listCacheableResources(Measure.FULL);
-        verify(userCache, never()).listCacheableResources(Measure.FULL_FORCED);
+        verify(userCache, never()).listCachedItems(Measure.FULL);
+        verify(userCache, never()).listCachedItems(Measure.FULL_FORCED);
     }
 
     private static void measuredIndexIn(UserCache cache) {
@@ -128,13 +128,12 @@ public class MemoryManagementSweepMeasureTest {
         CacheResidents.residentUnmeasuredFieldIndex(cache, Cache.getCollectionIdentifier(PROJECT, COLL), INDEX_KEY,
                 list);
         WALKS.set(0);
-        cache.listCacheableResources(Measure.FULL);
+        cache.listCachedItems(Measure.FULL);
         assertTrue(WALKS.getAndSet(0) > 0, "an index with no remembered measure is measured");
     }
 
     private static long rememberedBytesOf(UserCache cache) {
-        return cache.listCacheableResources(Measure.REMEMBERED).stream()
-                .mapToLong(CacheableResource::estimatedSizeBytes).sum();
+        return cache.listCachedItems(Measure.REMEMBERED).stream().mapToLong(CachedItem::estimatedSizeBytes).sum();
     }
 
     @Test
@@ -142,7 +141,7 @@ public class MemoryManagementSweepMeasureTest {
         final var cache = new UserCache();
         measuredIndexIn(cache);
         TestUtils.setPrivateField(memoryManagement, "userCache", cache);
-        TestUtils.setPrivateField(configuration, "maxMemoryBytes", rememberedBytesOf(cache));
+        TestUtils.setPrivateField(configuration, "cacheMaxBytes", rememberedBytesOf(cache));
 
         memoryManagement.runEvictionSweep();
         memoryManagement.runEvictionSweep();
@@ -157,16 +156,16 @@ public class MemoryManagementSweepMeasureTest {
         measuredIndexIn(cache);
 
         cache.rememberFieldIndexBatch(PROJECT, COLL, INDEX_KEY, IDS, 0L, IDS / 10 - 1);
-        cache.listCacheableResources(Measure.FULL);
+        cache.listCachedItems(Measure.FULL);
         assertEquals(0, WALKS.get(), "less than a tenth of the ids changed");
 
         cache.rememberFieldIndexBatch(PROJECT, COLL, INDEX_KEY, IDS, 0L, 1);
-        cache.listCacheableResources(Measure.FULL);
+        cache.listCachedItems(Measure.FULL);
         assertTrue(WALKS.getAndSet(0) > 0, "a tenth of the ids changed");
 
-        cache.listCacheableResources(Measure.FULL);
+        cache.listCachedItems(Measure.FULL);
         assertEquals(0, WALKS.get(), "the measure reset the count");
-        cache.listCacheableResources(Measure.FULL_FORCED);
+        cache.listCachedItems(Measure.FULL_FORCED);
         assertTrue(WALKS.get() > 0);
     }
 
@@ -175,7 +174,7 @@ public class MemoryManagementSweepMeasureTest {
         final var cache = new UserCache();
         measuredIndexIn(cache);
         TestUtils.setPrivateField(memoryManagement, "userCache", cache);
-        TestUtils.setPrivateField(configuration, "maxMemoryBytes", rememberedBytesOf(cache) / 2);
+        TestUtils.setPrivateField(configuration, "cacheMaxBytes", rememberedBytesOf(cache) / 2);
 
         memoryManagement.runEvictionSweep();
 
@@ -232,8 +231,8 @@ public class MemoryManagementSweepMeasureTest {
             scheduler.submit(() -> {
             }).get(10, TimeUnit.SECONDS);
 
-            verify(userCache).listCacheableResources(Measure.FULL);
-            verify(userCache, never()).listCacheableResources(Measure.FULL_FORCED);
+            verify(userCache).listCachedItems(Measure.FULL);
+            verify(userCache, never()).listCachedItems(Measure.FULL_FORCED);
         } finally {
             memoryManagement.stopSweepThread();
         }
@@ -244,7 +243,7 @@ public class MemoryManagementSweepMeasureTest {
         final var cache = new UserCache();
         measuredIndexIn(cache);
         TestUtils.setPrivateField(memoryManagement, "userCache", cache);
-        TestUtils.setPrivateField(configuration, "maxMemoryBytes", rememberedBytesOf(cache) / 2);
+        TestUtils.setPrivateField(configuration, "cacheMaxBytes", rememberedBytesOf(cache) / 2);
 
         holdCollectionLockWhile(true, memoryManagement::runEvictionSweep);
 
@@ -257,7 +256,7 @@ public class MemoryManagementSweepMeasureTest {
         final var cache = new UserCache();
         measuredIndexIn(cache);
         TestUtils.setPrivateField(memoryManagement, "userCache", cache);
-        TestUtils.setPrivateField(configuration, "maxMemoryBytes", rememberedBytesOf(cache) / 2);
+        TestUtils.setPrivateField(configuration, "cacheMaxBytes", rememberedBytesOf(cache) / 2);
 
         holdCollectionLockWhile(false, memoryManagement::runEvictionSweep);
 
@@ -269,9 +268,9 @@ public class MemoryManagementSweepMeasureTest {
         final var realLocks = TestUtils.getPrivateField(memoryManagement, "locks", ResourceLocking.class);
         final var locks = mock(ResourceLocking.class);
         when(locks.tryLockWrite(anyString(), anyString(), anyLong())).thenReturn(false);
-        when(userCache.listCacheableResources(Measure.FULL_FORCED))
-                .thenReturn(List.of(new CacheableResource(AccessKind.PK_INDEX, "userProject", "coll", null, MAX_BYTES),
-                        new CacheableResource(AccessKind.COLLECTION, "userProject", "coll", null, MAX_BYTES)));
+        when(userCache.listCachedItems(Measure.FULL_FORCED))
+                .thenReturn(List.of(new CachedItem(AccessKind.PK_INDEX, "userProject", "coll", null, MAX_BYTES),
+                        new CachedItem(AccessKind.COLLECTION, "userProject", "coll", null, MAX_BYTES)));
         rememberedBytes(MAX_BYTES * 2);
         TestUtils.setPrivateField(memoryManagement, "locks", locks);
         try {

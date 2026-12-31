@@ -6,8 +6,8 @@ import binascii
 from mpp.errors import MappingError
 from mpp.file_types import (
     DirectoryCreated,
-    FileEncoding,
     FileInfo,
+    FileKind,
     FileMoved,
     FileRange,
     FileWriteMode,
@@ -17,6 +17,9 @@ from mpp.file_types import (
 from mpp.internal.request_encoder import request
 from mpp.internal.response_decoder import text_of
 from mpp.internal.values_codec import Json, JsonObject
+
+_BASE64 = "base64"
+_UTF8 = "utf8"
 
 
 def _optional(**fields: Json) -> JsonObject:
@@ -36,27 +39,27 @@ def write_file(
     if_version: str | None,
 ) -> JsonObject:
     if isinstance(content, str):
-        text, encoding = content, FileEncoding.UTF8
+        text, encoding = content, _UTF8
     else:
-        text, encoding = base64.b64encode(content).decode("ascii"), FileEncoding.BASE64
+        text, encoding = base64.b64encode(content).decode("ascii"), _BASE64
     return {
         **request("WRITE_FILE", project),
         "path": path,
         "content": text,
-        "encoding": str(encoding),
+        "encoding": encoding,
         "mode": str(mode),
         "createParents": create_parents,
         **_optional(ifVersion=if_version),
     }
 
 
-def read_file(project: str, path: str, offset: int, length: int | None, encoding: FileEncoding) -> JsonObject:
+def read_file(project: str, path: str, offset: int, length: int | None) -> JsonObject:
     return {
         **request("READ_FILE", project),
         "path": path,
         "offset": offset,
         **_optional(length=length),
-        "encoding": str(encoding),
+        "encoding": _BASE64,
     }
 
 
@@ -129,24 +132,21 @@ def _integer(frame: JsonObject, field: str) -> int:
 
 
 def _content(frame: JsonObject) -> bytes:
-    content = _text(frame, "content")
-    if text_of(frame.get("encoding")) == FileEncoding.UTF8:
-        return content.encode("utf-8")
     try:
-        return base64.b64decode(content, validate=True)
+        return base64.b64decode(_text(frame, "content"), validate=True)
     except binascii.Error as error:
         raise MappingError(f"the file content is not valid base64: {error}") from error
 
 
 def written(frame: JsonObject) -> FileWritten:
-    return FileWritten(_text(frame, "path"), _text(frame, "version"), _integer(frame, "size"))
+    return FileWritten(_text(frame, "path"), _text(frame, "version"), _integer(frame, "sizeBytes"))
 
 
 def file_range(frame: JsonObject) -> FileRange:
     return FileRange(
         path=_text(frame, "path"),
         version=_text(frame, "version"),
-        size=_integer(frame, "size"),
+        size_bytes=_integer(frame, "sizeBytes"),
         offset=_integer(frame, "offset"),
         content=_content(frame),
         eof=frame.get("eof") is True,
@@ -156,8 +156,8 @@ def file_range(frame: JsonObject) -> FileRange:
 def file_info(frame: JsonObject) -> FileInfo:
     return FileInfo(
         path=_text(frame, "path"),
-        kind=_text(frame, "kind"),
-        size=_integer(frame, "size"),
+        kind=FileKind.DIRECTORY if frame.get("kind") == FileKind.DIRECTORY else FileKind.FILE,
+        size_bytes=_integer(frame, "sizeBytes"),
         version=_text(frame, "version"),
         updated_at=_integer(frame, "updatedAt"),
     )

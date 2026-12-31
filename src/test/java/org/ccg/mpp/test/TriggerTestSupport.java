@@ -51,13 +51,13 @@ public final class TriggerTestSupport {
 
     public static void consumeAllPendingRuns() throws Exception {
         for (final var entry : TriggerRunLog.pending()) {
-            TriggerDispatcher.consumeQuietly(entry.getRunId(), entry.getTriggerName());
+            TriggerDispatcher.consumeQuietly(entry.getTriggerRunId(), entry.getTriggerName());
         }
     }
 
     public static AdminTriggerRunEntry pendingRun(String runId) throws Exception {
         for (final var run : TriggerRunLog.pending()) {
-            if (runId.equals(run.getRunId())) {
+            if (runId.equals(run.getTriggerRunId())) {
                 return run;
             }
         }

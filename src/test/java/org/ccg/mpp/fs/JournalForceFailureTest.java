@@ -32,7 +32,7 @@ public class JournalForceFailureTest {
     @BeforeEach
     public void setUp() throws Exception {
         paths = new FilePaths();
-        paths.useDbPath(tmp.getAbsolutePath());
+        paths.useDataPath(tmp.getAbsolutePath());
         assertTrue(paths.collectionFolder(PROJECT, COLL).mkdirs());
         recorder = RecordingForcer.install(true);
     }

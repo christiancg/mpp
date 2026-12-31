@@ -48,17 +48,18 @@ public final class ConditionalDeleteBuffer {
             if (matches.size() > configuration.intValue(ConfigKey.DELETE_MAX_MATCHES)) {
                 return new OperationResponse(OperationType.DELETE, ErrorCode.TOO_MANY_DELETE_MATCHES);
             }
-            final var collId = Cache.getCollectionIdentifier(projectName, collName);
+            final var collIdentifier = Cache.getCollectionIdentifier(projectName, collName);
             final var prepared = new ArrayList<PreparedDelete>(matches.size());
             var totalBytes = 0L;
             for (final var match : matches) {
                 final var id = match.get(Globals.PK_FIELD).asJsonString().getValue();
-                final var triggerError = TransactionWrites.runDeleteBeforeTriggers(transaction, collId, projectName,
-                        collName, id);
+                final var triggerError = TransactionWrites.runDeleteBeforeTriggers(transaction, collIdentifier,
+                        projectName, collName, id);
                 if (triggerError != null) {
                     return triggerError;
                 }
-                final var payload = TransactionBuffer.deletePayload(transaction, collId, projectName, collName, id);
+                final var payload = TransactionBuffer.deletePayload(transaction, collIdentifier, projectName, collName,
+                        id);
                 final var bytes = TransactionBuffer.byteSizeOf(projectName, collName, payload);
                 prepared.add(new PreparedDelete(id, payload, bytes));
                 totalBytes += bytes;
@@ -72,7 +73,7 @@ public final class ConditionalDeleteBuffer {
                 return sizeRefusal;
             }
             for (final var delete : prepared) {
-                TransactionBuffer.bufferPreparedDelete(transaction, projectName, collName, collId, delete.id(),
+                TransactionBuffer.bufferPreparedDelete(transaction, projectName, collName, collIdentifier, delete.id(),
                         delete.payload(), delete.bytes());
             }
             return new ConditionalDeleteResponse(prepared.size());

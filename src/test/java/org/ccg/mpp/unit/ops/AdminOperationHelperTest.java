@@ -11,7 +11,7 @@ import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
-import org.ccg.mpp.bckg_ops.events.EntityRef;
+import org.ccg.mpp.bckg_ops.events.DocumentRef;
 import org.ccg.mpp.bckg_ops.events.EventType;
 import org.ccg.mpp.cache.Cache;
 import org.ccg.mpp.concurrency.ResourceLocking;
@@ -39,13 +39,13 @@ public class AdminOperationHelperTest {
         org.junit.jupiter.api.Assumptions.assumeTrue(dbEntry != null);
         final var before = new ArrayList<>(dbEntry.getOwners());
         final var fs = IocContainer.get(org.ccg.mpp.fs.FileSystem.class);
-        final var originalPath = TestUtils.getDbPath(fs);
-        TestUtils.setDbPath(fs, originalPath + "/does-not-exist");
+        final var originalPath = TestUtils.getDataPath(fs);
+        TestUtils.setDataPath(fs, originalPath + "/does-not-exist");
         try {
             org.junit.jupiter.api.Assertions.assertThrows(Exception.class,
                     () -> AdminOperationHelper.updateProjectOwners(TestGlobals.PROJECT, List.of("mallory")));
         } finally {
-            TestUtils.setDbPath(fs, originalPath);
+            TestUtils.setDataPath(fs, originalPath);
         }
 
         assertEquals(before, cache.getAdminProjectEntry(TestGlobals.PROJECT).getOwners(),
@@ -67,13 +67,13 @@ public class AdminOperationHelperTest {
         final var cache = IocContainer.get(Cache.class);
         final var before = Set.copyOf(cache.getIndexesForCollection(TestGlobals.PROJECT, TestGlobals.COLL));
         final var fs = IocContainer.get(org.ccg.mpp.fs.FileSystem.class);
-        final var originalPath = TestUtils.getDbPath(fs);
-        TestUtils.setDbPath(fs, originalPath + "/does-not-exist");
+        final var originalPath = TestUtils.getDataPath(fs);
+        TestUtils.setDataPath(fs, originalPath + "/does-not-exist");
         try {
             assertThrows(Exception.class,
                     () -> AdminOperationHelper.saveNewIndex(TestGlobals.PROJECT, TestGlobals.COLL, "unregistered"));
         } finally {
-            TestUtils.setDbPath(fs, originalPath);
+            TestUtils.setDataPath(fs, originalPath);
         }
 
         assertEquals(before, Set.copyOf(cache.getIndexesForCollection(TestGlobals.PROJECT, TestGlobals.COLL)));
@@ -103,7 +103,7 @@ public class AdminOperationHelperTest {
 
         AdminOperationHelper.bulkUpdateEntryCount(org.ccg.mpp.test.TestGlobals.PROJECT,
                 org.ccg.mpp.test.TestGlobals.COLL, org.ccg.mpp.bckg_ops.events.EventType.CREATED,
-                java.util.List.of(EntityRef.of(entry)), 0L);
+                java.util.List.of(DocumentRef.of(entry)), 0L);
 
         final var pageEntries = cache.getAdminPageEntries(org.ccg.mpp.test.TestGlobals.PROJECT,
                 org.ccg.mpp.test.TestGlobals.COLL);
@@ -122,7 +122,7 @@ public class AdminOperationHelperTest {
         entry.set_id("entryLayout");
         entry.setPage(0L);
         AdminOperationHelper.bulkUpdateEntryCount(TestGlobals.PROJECT, TestGlobals.COLL, EventType.CREATED,
-                java.util.List.of(EntityRef.of(entry)), 0L);
+                java.util.List.of(DocumentRef.of(entry)), 0L);
         PageRowWriteBack.flushAll();
 
         final var pagesCollName = String.format(Globals.ADMIN_PAGES_PER_COLLECTION_NAME, TestGlobals.PROJECT,
@@ -326,7 +326,7 @@ public class AdminOperationHelperTest {
         entry.setPage(0L);
 
         AdminOperationHelper.bulkUpdateEntryCount(TestGlobals.PROJECT, TestGlobals.COLL, EventType.CREATED,
-                java.util.List.of(EntityRef.of(entry)), 0L);
+                java.util.List.of(DocumentRef.of(entry)), 0L);
 
         final var pageEntries = cache.getAdminPageEntries(TestGlobals.PROJECT, TestGlobals.COLL);
         assertNotNull(pageEntries);
@@ -420,7 +420,7 @@ public class AdminOperationHelperTest {
 
     private static long storedCopiesOf(String opId) throws Exception {
         final var fs = IocContainer.get(org.ccg.mpp.fs.FileSystem.class);
-        final var folder = new File(TestUtils.getDbPath(fs),
+        final var folder = new File(TestUtils.getDataPath(fs),
                 Globals.ADMIN_PROJECT_NAME + File.separator + Globals.ADMIN_TRANSACTIONS_COLLECTION_NAME);
         final var pages = folder.listFiles((_, name) -> name.endsWith(".dat"));
         if (pages == null) {

@@ -20,7 +20,7 @@ public final class Tx2pcFixtures {
     private Tx2pcFixtures() {
     }
 
-    public static String collectionId() {
+    public static String collIdentifier() {
         return Cache.getCollectionIdentifier(TestGlobals.PROJECT, TestGlobals.COLL);
     }
 
@@ -43,7 +43,7 @@ public final class Tx2pcFixtures {
             throws Exception {
         AdminOperationHelper.saveTransactionOp(op);
         Tx2pcLog.recordParticipantPrepared(op.getTransactionId(), coordinatorAddress, participants,
-                List.of(collectionId()));
+                List.of(collIdentifier()));
     }
 
     public static OperationStatus findStatus(String id) {

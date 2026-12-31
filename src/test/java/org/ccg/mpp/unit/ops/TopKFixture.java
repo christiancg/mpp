@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.Set;
 import org.ccg.mpp.bckg_ops.EventProcessorHelper;
 import org.ccg.mpp.bckg_ops.PendingIndexWrites;
-import org.ccg.mpp.bckg_ops.events.EntityEvent;
+import org.ccg.mpp.bckg_ops.events.DocumentEvent;
 import org.ccg.mpp.bckg_ops.events.EventType;
 import org.ccg.mpp.cache.Cache;
 import org.ccg.mpp.config.Globals;
@@ -85,7 +85,7 @@ final class TopKFixture {
                     Set.of(id));
             if (!entries.isEmpty()) {
                 EventProcessorHelper.processEvent(
-                        new EntityEvent(EventType.CREATED, TestGlobals.PROJECT, collName, entries.getFirst()));
+                        new DocumentEvent(EventType.CREATED, TestGlobals.PROJECT, collName, entries.getFirst()));
             }
         }
         assertTrue(pending.idsFor(TestGlobals.PROJECT, collName).isEmpty(), "the pending overlay must be drained");

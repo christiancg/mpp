@@ -5,14 +5,14 @@ public class FileInfo {
     static final int ESTIMATED_JSON_CHARS = 160;
     private final String path;
     private final String kind;
-    private final long size;
+    private final long sizeBytes;
     private final String version;
     private final long updatedAt;
 
-    public FileInfo(String path, String kind, long size, String version, long updatedAt) {
+    public FileInfo(String path, String kind, long sizeBytes, String version, long updatedAt) {
         this.path = path;
         this.kind = kind;
-        this.size = size;
+        this.sizeBytes = sizeBytes;
         this.version = version;
         this.updatedAt = updatedAt;
     }
@@ -25,8 +25,8 @@ public class FileInfo {
         return kind;
     }
 
-    public long getSize() {
-        return size;
+    public long getSizeBytes() {
+        return sizeBytes;
     }
 
     public String getVersion() {

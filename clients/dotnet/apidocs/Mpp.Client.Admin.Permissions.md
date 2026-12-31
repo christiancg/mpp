@@ -6,7 +6,7 @@ An empty `Permissions` grants nothing. `Admin` makes the user a superadmin, who 
 Creates permissions that grant nothing.
 
 ## CollectionKey(string, string)
-Builds the key of a collection in `Collections`, which is `project|collection`.
+Builds the key of a collection in `CollectionPermissions`, which is `project|collection`.
 
 @param project the project name
 @param collection the collection name
@@ -15,14 +15,14 @@ Builds the key of a collection in `Collections`, which is `project|collection`.
 ## Admin
 True for a superadmin, who is not limited by the other permissions.
 
-## Collections
+## CollectionPermissions
 Access per collection, keyed by `Permissions.CollectionKey`.
 
-## Projects
+## ProjectPermissions
 Access per project, keyed by the project name.
 
-## Global
+## GlobalPermissions
 The server-wide permissions.
 
-## Scripts
+## ScriptPermissions
 Script access per project, keyed by the project name.

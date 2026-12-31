@@ -12,7 +12,7 @@ import org.ccg.mpp.ejson.elements.JsonString;
 import org.ccg.mpp.ops.req.agg.ConjunctionOperatorType;
 import org.ccg.mpp.ops.req.agg.FieldOperatorType;
 import org.ccg.mpp.ops.req.agg.mid_operators.ArrayParamMidOperator;
-import org.ccg.mpp.ops.req.agg.mid_operators.MidOperationType;
+import org.ccg.mpp.ops.req.agg.mid_operators.MidOperatorType;
 import org.ccg.mpp.ops.req.agg.mid_operators.OneParamMidOperator;
 import org.ccg.mpp.ops.req.agg.operators.ConjunctionOperator;
 import org.ccg.mpp.ops.req.agg.operators.CustomOperator;
@@ -53,7 +53,7 @@ public class AggregationStepValidatorTest {
     public void validate_mapStep_validAddField_returnsOk() {
         final var operands = new JsonArray();
         operands.add(new JsonString("field1"));
-        final var midOp = new ArrayParamMidOperator(MidOperationType.SUM, operands);
+        final var midOp = new ArrayParamMidOperator(MidOperatorType.SUM, operands);
         final var mapOp = new AddFieldMapOperator("result", null, midOp);
         assertTrue(AggregationStepValidator.validate(new MapAggregationStep(List.of(mapOp))).isValid());
     }
@@ -68,7 +68,7 @@ public class AggregationStepValidatorTest {
     public void validate_mapStep_blankFieldName_returnsFail() {
         final var operands = new JsonArray();
         operands.add(new JsonString("x"));
-        final var midOp = new ArrayParamMidOperator(MidOperationType.SUM, operands);
+        final var midOp = new ArrayParamMidOperator(MidOperatorType.SUM, operands);
         final var mapOp = new AddFieldMapOperator("  ", null, midOp);
         assertFalse(AggregationStepValidator.validate(new MapAggregationStep(List.of(mapOp))).isValid());
     }
@@ -77,7 +77,7 @@ public class AggregationStepValidatorTest {
     public void validate_mapStep_nullFieldName_returnsFail() {
         final var operands = new JsonArray();
         operands.add(new JsonString("x"));
-        final var midOp = new ArrayParamMidOperator(MidOperationType.SUM, operands);
+        final var midOp = new ArrayParamMidOperator(MidOperatorType.SUM, operands);
         final var mapOp = new AddFieldMapOperator(null, null, midOp);
         assertFalse(AggregationStepValidator.validate(new MapAggregationStep(List.of(mapOp))).isValid());
     }
@@ -87,7 +87,7 @@ public class AggregationStepValidatorTest {
         final var condition = new FieldOperator(FieldOperatorType.EQUALS, "flag", new JsonString("true"));
         final var operands = new JsonArray();
         operands.add(new JsonString("x"));
-        final var midOp = new ArrayParamMidOperator(MidOperationType.SUM, operands);
+        final var midOp = new ArrayParamMidOperator(MidOperatorType.SUM, operands);
         final var mapOp = new AddFieldMapOperator("result", condition, midOp);
         assertTrue(AggregationStepValidator.validate(new MapAggregationStep(List.of(mapOp))).isValid());
     }
@@ -97,7 +97,7 @@ public class AggregationStepValidatorTest {
         final var condition = new FieldOperator(FieldOperatorType.EQUALS, null, new JsonString("true"));
         final var operands = new JsonArray();
         operands.add(new JsonString("x"));
-        final var midOp = new ArrayParamMidOperator(MidOperationType.SUM, operands);
+        final var midOp = new ArrayParamMidOperator(MidOperatorType.SUM, operands);
         final var mapOp = new AddFieldMapOperator("result", condition, midOp);
         assertFalse(AggregationStepValidator.validate(new MapAggregationStep(List.of(mapOp))).isValid());
     }
@@ -317,7 +317,7 @@ public class AggregationStepValidatorTest {
     @Test
     public void test_within_refuses_a_nan_vertex_inside_a_map_condition() {
         final var mapOp = new AddFieldMapOperator("inside", within("#geo(0,0)", "#geo(10,0)", "#geo(5,NaN)"),
-                new OneParamMidOperator(MidOperationType.ABS, "score"));
+                new OneParamMidOperator(MidOperatorType.ABS, "score"));
 
         assertFalse(AggregationStepValidator.validate(new MapAggregationStep(List.of(mapOp))).isValid());
     }

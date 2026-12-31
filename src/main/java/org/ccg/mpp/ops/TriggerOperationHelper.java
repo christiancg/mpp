@@ -263,7 +263,7 @@ public final class TriggerOperationHelper {
     }
 
     public static OperationResponse executeList(ListTriggersRequest request) {
-        return OperationResponse.respondOrError(OperationType.LIST_TRIGGERS, ErrorCode.ERROR_FINDING_DOCUMENT,
+        return OperationResponse.respondOrError(OperationType.LIST_TRIGGERS, ErrorCode.ERROR_LISTING_TRIGGERS,
                 () -> listTriggers(request));
     }
 

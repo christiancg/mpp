@@ -43,17 +43,9 @@ value.
 
 @return the source of a service
 
-## idleTimeout()
+## options()
 
-@return how long a service instance with no call runs before it is stopped
-
-## callTimeout()
-
-@return the deadline of one call into the service
-
-## maxPendingCalls()
-
-@return how many calls may wait for the service at once
+@return the options of a service, empty for a config or a secret and when none were given
 
 ## description()
 

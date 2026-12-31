@@ -62,14 +62,14 @@ public class FilesIT extends ServerIT {
         }
         final var written = files.write("/bin/all.bin", everyByte);
         assertEquals("/bin/all.bin", written.path());
-        assertEquals(256, written.size());
+        assertEquals(256, written.sizeBytes());
         assertArrayEquals(everyByte, files.read("bin/all.bin"));
         files.writeText("/text/hello.txt", "hola, ñandú ✓\n");
         assertEquals("hola, ñandú ✓\n", files.readText("/text/hello.txt"));
         final var range = files.readRange("/bin/all.bin", 250, 100);
         assertEquals(6, range.length());
         assertEquals(250, range.offset());
-        assertEquals(256, range.size());
+        assertEquals(256, range.sizeBytes());
         assertTrue(range.eof());
         final var past = files.readRange("/bin/all.bin", 1000, 10);
         assertEquals(0, past.length());
@@ -81,7 +81,7 @@ public class FilesIT extends ServerIT {
     public void test_append_adds_to_the_end_and_conditional_writes_check_the_version() {
         final var first = files.append("/logs/app.log", "one\n".getBytes(StandardCharsets.UTF_8));
         final var second = files.append("/logs/app.log", "two\n".getBytes(StandardCharsets.UTF_8));
-        assertEquals(8, second.size());
+        assertEquals(8, second.sizeBytes());
         assertNotEquals(first.version(), second.version());
         assertEquals("one\ntwo\n", files.readText("/logs/app.log"));
         final var stale = assertThrows(ConflictException.class, () -> files.writeText("/logs/app.log", "x",
@@ -102,7 +102,7 @@ public class FilesIT extends ServerIT {
         final var written = files.writeText("/stat/a.txt", "abc");
         final var file = files.stat("/stat/a.txt");
         assertEquals(FileKind.FILE, file.kind());
-        assertEquals(3, file.size());
+        assertEquals(3, file.sizeBytes());
         assertEquals(written.version(), file.version());
         assertTrue(file.updatedAt().toEpochMilli() > 0);
         assertEquals(FileKind.DIRECTORY, files.stat("/stat").kind());
@@ -160,8 +160,8 @@ public class FilesIT extends ServerIT {
         final var content = patterned(9 * 1024 * 1024 + 123);
         final var written = files.upload("/big/blob.bin", new ByteArrayInputStream(content));
         assertEquals("/big/blob.bin", written.path());
-        assertEquals(content.length, written.size());
-        assertEquals(content.length, files.stat("/big/blob.bin").size());
+        assertEquals(content.length, written.sizeBytes());
+        assertEquals(content.length, files.stat("/big/blob.bin").sizeBytes());
         assertEquals(List.of("/big/blob.bin"), paths(files.list("/big")));
         final var target = new ByteArrayOutputStream();
         assertEquals(content.length, files.download("/big/blob.bin", target));

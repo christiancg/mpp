@@ -38,10 +38,10 @@ Copies a file into a stream, one `READ_FILE` window after another, each as large
 The windows must all come from one version of the file. When the version changes between two windows, the copy starts over from the first byte, at most three times, truncating the stream back to where it was. A stream that cannot seek is never restarted.
 
 @param path the file
-@param destination the stream to write to; it is neither flushed nor closed
+@param target the stream to write to; it is neither flushed nor closed
 @param ct cancels the wait; a request already sent closes its connection, since its outcome is unknown
 @returns how many bytes were copied
-@exception System.ArgumentNullException when `destination` is null
+@exception System.ArgumentNullException when `target` is null
 @exception Mpp.Client.Errors.FileChangedException when the file kept changing through every restart, or changed once while copying into a stream that cannot seek
 @exception Mpp.Client.Errors.NotFoundException with code `404-14` when the file does not exist
 @exception Mpp.Client.Errors.ConflictException with code `409-21` when the path is a directory
@@ -134,7 +134,7 @@ Describes a file or a directory.
 ## UploadAsync(string, Stream, CancellationToken)
 Writes a stream of any length to a file, replacing it atomically.
 
-The stream is read in 4 MB chunks into a hidden sibling, `.{name}.upload-{8 random letters and digits}` in the same directory: the first chunk creates it and the others append to it. Once the stream ends, the sibling is moved over the file. Readers see the old file or the new one, never a partial upload. When a step fails, the sibling is deleted on a best-effort basis and the error is rethrown.
+The stream is read in 4 MiB chunks into a hidden sibling, `.{name}.upload-{8 random letters and digits}` in the same directory: the first chunk creates it and the others append to it. Once the stream ends, the sibling is moved over the file. Readers see the old file or the new one, never a partial upload. When a step fails, the sibling is deleted on a best-effort basis and the error is rethrown.
 
 @param path the file; its missing parent directories are created
 @param source the stream to read to its end; it is not closed

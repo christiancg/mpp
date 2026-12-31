@@ -204,19 +204,19 @@ public class IndexBuildTest {
     @Test
     public void test_fields_beyond_the_builder_budget_run_in_further_passes() throws Exception {
         final var configuration = Configuration.getInstance();
-        final long original = configuration.getMaxMemoryBytes();
+        final long original = configuration.getCacheMaxBytes();
         try {
-            TestUtils.setPrivateField(configuration, "maxMemoryBytes", 128L * 1024 * 1024);
+            TestUtils.setPrivateField(configuration, "cacheMaxBytes", 128L * 1024 * 1024);
             assertEquals(List.of(List.of("f1"), List.of("f2"), List.of("f3"), List.of("f4")),
                     IndexBuild.passesOf(FIELDS, 400_000));
             assertEquals(List.of(List.of("f1", "f2", "f3"), List.of("f4")), IndexBuild.passesOf(FIELDS, 100_000));
             assertEquals(List.of(FIELDS), IndexBuild.passesOf(FIELDS, 0));
-            TestUtils.setPrivateField(configuration, "maxMemoryBytes", 1024L * 1024 * 1024);
+            TestUtils.setPrivateField(configuration, "cacheMaxBytes", 1024L * 1024 * 1024);
             assertEquals(List.of(List.of("f1", "f2", "f3"), List.of("f4")), IndexBuild.passesOf(FIELDS, 1_000_000));
-            TestUtils.setPrivateField(configuration, "maxMemoryBytes", Globals.CACHE_UNLIMITED);
+            TestUtils.setPrivateField(configuration, "cacheMaxBytes", Globals.CACHE_UNLIMITED);
             assertEquals(256L * 1024 * 1024, IndexBuild.passBudgetBytes());
         } finally {
-            TestUtils.setPrivateField(configuration, "maxMemoryBytes", original);
+            TestUtils.setPrivateField(configuration, "cacheMaxBytes", original);
         }
     }
 

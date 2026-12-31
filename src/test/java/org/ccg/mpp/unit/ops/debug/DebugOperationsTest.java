@@ -196,7 +196,7 @@ public class DebugOperationsTest {
         final OperationResponse detached = send(debugger, detach);
 
         assertInstanceOf(DebugCoverageResponse.class, configured);
-        assertEquals(List.of("local"), ((DebugCoverageResponse) configured).getNodes());
+        assertEquals(List.of("local"), ((DebugCoverageResponse) configured).getNodeIds());
         assertEquals(OperationStatus.OK, detached.getStatus());
         assertEquals(ErrorCode.DEBUG_SESSION_NOT_FOUND.getCode(), send(debugger, detach).getErrorCode());
     }

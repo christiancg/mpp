@@ -107,7 +107,7 @@ public class TriggerExecutor {
 
     private void drop(TriggerEvent event, String which) {
         dropped.increment();
-        TriggerRunLog.markAttempt(event.getRunId(), TriggerRunStatus.DEAD_LETTERED, event.getAttempt(),
+        TriggerRunLog.markAttempt(event.getTriggerRunId(), TriggerRunStatus.DEAD_LETTERED, event.getAttempt(),
                 "dropped: trigger queue full", 0L);
         logger.warning("Trigger queue full; dropped " + which + " trigger '" + event.getTriggerName() + "' for "
                 + event.getProjectName() + "|" + event.getCollName() + " (event " + event.getType() + ")");

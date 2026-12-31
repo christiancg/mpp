@@ -176,7 +176,7 @@ public class ListenRetentionTest {
         final var request = new ListenRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         request.setPipeline(List.of(new SkipAggregationStep(0)));
         final var refused = processor.processMessage(request, clientId);
-        assertEquals(ErrorCode.LISTEN_RETAINED_BYTES_EXHAUSTED.getCode(), refused.getErrorCode());
+        assertEquals(ErrorCode.LISTEN_BUDGET_EXHAUSTED.getCode(), refused.getErrorCode());
         assertEquals(2 * oneListen, listenManager.retainedBytes());
         assertEquals(2, listenManager.listensOf(USER));
     }
@@ -186,10 +186,10 @@ public class ListenRetentionTest {
         TestUtils.setPrivateField(configuration, "listenMaxRetainedBytes", "1000");
         final var manager = new ListenManager();
         assertNull(manager.reserve(USER, 1000));
-        assertEquals(ErrorCode.LISTEN_RETAINED_BYTES_EXHAUSTED, manager.reserve("someone_else", 1));
+        assertEquals(ErrorCode.LISTEN_BUDGET_EXHAUSTED, manager.reserve("someone_else", 1));
         manager.release(USER, 1000);
         assertNull(manager.reserve("someone_else", 1));
-        assertEquals(ErrorCode.LISTEN_RETAINED_BYTES_EXHAUSTED, manager.reserve(USER, 1000));
+        assertEquals(ErrorCode.LISTEN_BUDGET_EXHAUSTED, manager.reserve(USER, 1000));
     }
 
     @Test

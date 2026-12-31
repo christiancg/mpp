@@ -63,7 +63,8 @@ public class TransactionLimitsTest {
             TransactionOperationHelper.abort(clientId);
         }
         clientTracker.removeById(clientId);
-        TestUtils.setPrivateField(configuration, "transactionMaxOps", ConfigKey.TRANSACTION_MAX_OPS.defaultValue());
+        TestUtils.setPrivateField(configuration, "transactionMaxOperations",
+                ConfigKey.TRANSACTION_MAX_OPERATIONS.defaultValue());
         TestUtils.setPrivateField(configuration, "transactionMaxBytes", ConfigKey.TRANSACTION_MAX_BYTES.defaultValue());
         TestUtils.releaseAllLocks();
         TestUtils.standardTearDown();
@@ -108,7 +109,7 @@ public class TransactionLimitsTest {
 
     @Test
     public void test_a_write_past_the_operation_limit_is_refused_and_the_transaction_still_commits() throws Exception {
-        TestUtils.setPrivateField(configuration, "transactionMaxOps", 2);
+        TestUtils.setPrivateField(configuration, "transactionMaxOperations", 2);
         assertEquals(OperationStatus.OK, send(save("ok1", "x")).getStatus());
         assertEquals(ErrorCode.TRANSACTION_TOO_LARGE.getCode(), send(BULK_SAVE_TWO).getErrorCode());
         assertEquals(OperationStatus.OK, send(save("ok2", "x")).getStatus());
@@ -124,7 +125,7 @@ public class TransactionLimitsTest {
 
     @Test
     public void test_a_write_refused_for_its_operation_count_never_takes_the_collection_lock() throws Exception {
-        TestUtils.setPrivateField(configuration, "transactionMaxOps", 1);
+        TestUtils.setPrivateField(configuration, "transactionMaxOperations", 1);
         assertEquals(ErrorCode.TRANSACTION_TOO_LARGE.getCode(), send(BULK_SAVE_TWO).getErrorCode());
         assertTrue(collectionIsWritable());
         assertTrue(clientTracker.getActiveTransaction(clientId).getHeldLocks().isEmpty());

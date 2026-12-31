@@ -44,7 +44,7 @@ class ResourceDefinition:
 class ServiceInstanceInfo:
     state: str
     started_at: float | None
-    pending_calls: float
+    pending_call_count: float
     last_error: str | None
 
 

@@ -59,11 +59,11 @@ def free_port() -> int:
 
 
 class Server:
-    def __init__(self, max_memory: str):
+    def __init__(self, cache_max_bytes: str):
         self.dir = pathlib.Path(tempfile.mkdtemp(prefix="mpp-profile-"))
         self.port = free_port()
         cfg = (REPO / "mpp.cfg").read_text().replace("port=8989", f"port={self.port}")
-        cfg += f"\nmaxMemory={max_memory}\ndefaultAdminPassword={b.PASSWORD}\n"
+        cfg += f"\ncacheMaxBytes={cache_max_bytes}\ndefaultAdminPassword={b.PASSWORD}\n"
         (self.dir / "mpp.cfg").write_text(cfg)
         log = open(self.dir / "server.out", "w")
         self.proc = subprocess.Popen([str(java_bin() / "java"), "-Xmx1g", "-jar", str(JAR)], cwd=self.dir,
@@ -243,7 +243,7 @@ def warm_phases(profiler: Profiler) -> None:
     profiler.phase("group_by", 3 * DOCS, "KB per doc",
                    lambda: [aggregate(conn, [{"type": "GROUP_BY", "field": "cat"}, {"type": "COUNT"}])
                             for _ in range(3)])
-    join = {"type": "JOIN", "joinCollection": REFS, "localField": "cat", "remoteField": "_id", "asField": "catDoc"}
+    join = {"type": "JOIN", "joinCollection": REFS, "localField": "cat", "remoteField": "_id", "resultField": "catDoc"}
     profiler.phase("join", DOCS, "KB per doc", lambda: aggregate(conn, [join, {"type": "COUNT"}]))
     children = [{"fieldOperatorType": "NOT_EQUALS", "field": "qty", "value": -1 - j} for j in range(20)]
     conj = {"type": "FILTER", "operator": {"conjunctionType": "AND", "operators": children}}
@@ -293,10 +293,10 @@ def main() -> int:
     out_dir = pathlib.Path(args.out or tempfile.mkdtemp(prefix="mpp-jfr-"))
     out_dir.mkdir(parents=True, exist_ok=True)
     rows = []
-    for half, max_memory, runner in (("warm", "512mb", warm_phases), ("cold", "-1", cold_phases)):
+    for half, cache_max_bytes, runner in (("warm", "512mb", warm_phases), ("cold", "-1", cold_phases)):
         if args.only not in (None, half):
             continue
-        server = Server(max_memory)
+        server = Server(cache_max_bytes)
         try:
             profiler = Profiler(server, out_dir, args.frames)
             runner(profiler)

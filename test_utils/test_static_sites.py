@@ -286,7 +286,7 @@ def test_large_file():
     check("with its exact Content-Length", reply.headers.get("content-length") == str(BIG_SIZE), f"got {reply.headers}")
     start, end = WINDOW - 1000, WINDOW + 999
     reply = request("GET", f"{BASE}/big.bin", headers={"Range": f"bytes={start}-{end}"})
-    check("a range across the 256 KB edge is exact", reply.status == 206 and reply.body == BIG[start:end + 1],
+    check("a range across the 256 KiB edge is exact", reply.status == 206 and reply.body == BIG[start:end + 1],
           f"got {reply.status} {len(reply.body)} bytes")
     start, end = 100_000, 3 * WINDOW + 7
     reply = request("GET", f"{BASE}/big.bin", headers={"Range": f"bytes={start}-{end}"})

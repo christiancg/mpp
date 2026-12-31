@@ -53,8 +53,8 @@ public class ScriptRunHistoryCoalesceTest {
         taskManager.stopBackgroundWorkers();
         PageRowWriteBack.flushAll();
         TestUtils.setPrivateField(configuration, "scriptRunHistoryEnabled", false);
-        TestUtils.setPrivateField(configuration, "scriptRunHistoryMaxQueued",
-                ConfigKey.SCRIPT_RUN_HISTORY_MAX_QUEUED.defaultValue());
+        TestUtils.setPrivateField(configuration, "scriptRunHistoryQueueMaxRuns",
+                ConfigKey.SCRIPT_RUN_HISTORY_QUEUE_MAX_RUNS.defaultValue());
         ScriptRunHistory.reset();
         TestUtils.releaseAllLocks();
         TestUtils.standardTearDown();
@@ -111,7 +111,7 @@ public class ScriptRunHistoryCoalesceTest {
 
     @Test
     public void test_held_runs_count_against_the_queue_cap() throws Exception {
-        TestUtils.setPrivateField(configuration, "scriptRunHistoryMaxQueued", 1);
+        TestUtils.setPrivateField(configuration, "scriptRunHistoryQueueMaxRuns", 1);
         ScriptRunHistory.writeAll(List.of(lone("held-under-cap")));
 
         ScriptRunHistory.record(row("over-the-cap"));

@@ -4,7 +4,7 @@ import static org.ccg.mpp.test.EqualityChecks.assertDiffers;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.List;
-import org.ccg.mpp.bckg_ops.events.EntityEvent;
+import org.ccg.mpp.bckg_ops.events.DocumentEvent;
 import org.ccg.mpp.bckg_ops.events.EventType;
 import org.ccg.mpp.bckg_ops.events.TriggerEvent;
 import org.ccg.mpp.data.DbEntry;
@@ -84,7 +84,7 @@ public class TriggerEventTest {
 
     @Test
     public void test_not_equal_to_another_event_type_or_a_plain_object() {
-        assertDiffers(event(), new EntityEvent(EventType.CREATED, "project", "coll", entry("a")));
+        assertDiffers(event(), new DocumentEvent(EventType.CREATED, "project", "coll", entry("a")));
         assertDiffers(event(), "not an event");
         assertNotNull(event());
     }

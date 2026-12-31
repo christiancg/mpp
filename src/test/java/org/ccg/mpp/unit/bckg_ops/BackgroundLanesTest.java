@@ -11,12 +11,12 @@ import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 import org.ccg.mpp.bckg_ops.BackgroundLanes;
-import org.ccg.mpp.bckg_ops.events.BulkEntityEvent;
+import org.ccg.mpp.bckg_ops.events.BulkDocumentEvent;
 import org.ccg.mpp.bckg_ops.events.CollectionScopedEvent;
-import org.ccg.mpp.bckg_ops.events.EntityEvent;
+import org.ccg.mpp.bckg_ops.events.CollectionUsageCleanupEvent;
+import org.ccg.mpp.bckg_ops.events.DocumentEvent;
 import org.ccg.mpp.bckg_ops.events.Event;
 import org.ccg.mpp.bckg_ops.events.EventType;
-import org.ccg.mpp.bckg_ops.events.UsageProfileCleanupEvent;
 import org.ccg.mpp.config.Globals;
 import org.ccg.mpp.data.DbEntry;
 import org.junit.jupiter.api.Test;
@@ -25,8 +25,8 @@ public class BackgroundLanesTest {
     private static final int LANES = 8;
     private static final int MAX_BATCH = 256;
 
-    private static EntityEvent eventOn(String collName) {
-        return new EntityEvent(EventType.CREATED, "laneProject", collName, new DbEntry());
+    private static DocumentEvent eventOn(String collName) {
+        return new DocumentEvent(EventType.CREATED, "laneProject", collName, new DbEntry());
     }
 
     private static String collectionOnLane(BackgroundLanes lanes, int lane) {
@@ -55,9 +55,9 @@ public class BackgroundLanesTest {
         final var lanes = new BackgroundLanes(LANES);
         final var lane = lanes.laneOf(eventOn("orders"));
 
-        assertEquals(lane, lanes.laneOf(new EntityEvent(EventType.DELETED, "laneProject", "orders", new DbEntry())));
-        assertEquals(lane, lanes.laneOf(new BulkEntityEvent("laneProject", "orders", List.of(), List.of())));
-        assertEquals(0, lanes.laneOf(new UsageProfileCleanupEvent()));
+        assertEquals(lane, lanes.laneOf(new DocumentEvent(EventType.DELETED, "laneProject", "orders", new DbEntry())));
+        assertEquals(lane, lanes.laneOf(new BulkDocumentEvent("laneProject", "orders", List.of(), List.of())));
+        assertEquals(0, lanes.laneOf(new CollectionUsageCleanupEvent()));
         assertTrue(lane >= 0 && lane < LANES);
     }
 

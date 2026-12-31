@@ -57,9 +57,9 @@ public class FileSystem {
         WriteAheadLog.guardWith(guard);
     }
 
-    public void createBaseDbPath() {
-        paths.useDbPath(configuration.getDataPath());
-        final var directory = new File(paths.dbPath());
+    public void createDataFolder() {
+        paths.useDataPath(configuration.getDataPath());
+        final var directory = new File(paths.dataPath());
         FileTreeDeleter.forgetWrittenLengthsUnder(directory);
         if (!directory.exists()) {
             try {
@@ -71,11 +71,11 @@ public class FileSystem {
     }
 
     public void verifyDeviceSync() throws IOException {
-        SyncedWrites.verifyFolderSync(new File(paths.dbPath()).toPath());
+        SyncedWrites.verifyFolderSync(new File(paths.dataPath()).toPath());
     }
 
     public void installDurableShadow(Path shadowRoot) throws IOException {
-        SyncedWrites.useForcer(DurableShadow.install(Path.of(paths.dbPath()), shadowRoot));
+        SyncedWrites.useForcer(DurableShadow.install(Path.of(paths.dataPath()), shadowRoot));
     }
 
     public void createAdminProject() throws IOException {
@@ -472,7 +472,7 @@ public class FileSystem {
         DeferredApplies.listenWith(listener);
     }
 
-    public PkRebuild planPkRebuild(String projectName, String collName) throws IOException {
+    public PkIndexRebuildPlan planPkIndexRebuild(String projectName, String collName) throws IOException {
         writeAheadLog.checkpoint(projectName, collName);
         if (pkIndexStore.readRecognisedPkIndex(projectName, collName).isEmpty()) {
             writeIntentRecovery.recoverPagesOf(projectName, collName);
@@ -483,7 +483,8 @@ public class FileSystem {
                 pageFileLengths(projectName, collName).keySet());
     }
 
-    public void applyPkRebuild(String projectName, String collName, PkRebuild rebuild) throws IOException {
+    public void applyPkIndexRebuild(String projectName, String collName, PkIndexRebuildPlan rebuild)
+            throws IOException {
         PkIndexRebuild.apply(pkIndexStore, projectName, collName, rebuild);
     }
 

@@ -9,17 +9,17 @@ internal static class DebugDecoder
 {
     public static string SessionId(JsonObject frame) => Text(frame, "sessionId");
 
-    public static IReadOnlyList<string> Nodes(JsonObject reply) => ResponseDecoder.Strings(reply["nodes"]);
+    public static IReadOnlyList<string> NodeIds(JsonObject reply) => ResponseDecoder.Strings(reply["nodeIds"]);
 
     public static BreakpointsSet Breakpoints(JsonObject reply) => new(
         Text(reply, "procedureName"),
         ResponseDecoder.WholeOf(reply["version"]) ?? -1,
         Optional(reply, "sourceHash"),
         Placements(reply),
-        Nodes(reply));
+        NodeIds(reply));
 
     public static ScriptBreakpointsSet ScriptBreakpoints(JsonObject reply) =>
-        new(Text(reply, "sourceHash"), Placements(reply), Nodes(reply));
+        new(Text(reply, "sourceHash"), Placements(reply), NodeIds(reply));
 
     private static IReadOnlyList<PlacedBreakpoint> Placements(JsonObject reply) =>
         [.. Objects(reply, "breakpoints").Select(row => new PlacedBreakpoint(
@@ -81,7 +81,7 @@ internal static class DebugDecoder
     private static DebugStoppedEvent Stopped(JsonObject frame, string session, string? run, Document raw) => new(
         session,
         run,
-        Optional(frame, "node"),
+        Optional(frame, "nodeId"),
         Optional(frame, "kind"),
         Optional(frame, "procedureName"),
         Text(frame, "reason"),
@@ -90,8 +90,8 @@ internal static class DebugDecoder
         Whole(frame, "line"),
         Whole(frame, "column"),
         ResponseDecoder.BooleanOf(frame["holdsLocks"], false),
-        Optional(frame, "exceptionName"),
-        Optional(frame, "exceptionMessage"),
+        Optional(frame, "errorName"),
+        Optional(frame, "errorMessage"),
         Optional(frame, "conditionError"),
         raw);
 

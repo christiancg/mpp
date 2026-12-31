@@ -44,7 +44,7 @@ public class StorageFormatGuardTest {
         origDataPath = config.getDataPath();
         TestUtils.setPrivateField(config, "dataPath", root.toString());
         fs = new FileSystem();
-        fs.createBaseDbPath();
+        fs.createDataFolder();
     }
 
     @AfterEach

@@ -37,8 +37,8 @@ public abstract class FileSystemTestBase {
 
     static FileSystem freshFs() throws NoSuchFieldException, IllegalAccessException, IOException {
         FileSystem fs = new FileSystem();
-        TestUtils.setDbPath(fs, TestGlobals.PATH);
-        fs.createBaseDbPath();
+        TestUtils.setDataPath(fs, TestGlobals.PATH);
+        fs.createDataFolder();
         fs.createAdminProject();
         fs.createProjectFolder(TestGlobals.PROJECT);
         fs.createCollectionFile(TestGlobals.PROJECT, TestGlobals.COLL);

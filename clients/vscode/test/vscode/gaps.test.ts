@@ -150,7 +150,7 @@ suite("Documents, indexes, files and server info from the tree", () => {
     });
 
     test("Import Documents asks first, sends nothing on Cancel, then saves every line", async () => {
-        const file = join(scratch, "more.ndjson");
+        const file = join(scratch, "more.jsonl");
         writeFileSync(file, '{"_id": "i1", "total": 1}\n\n{"_id": "o1", "total": 99}\n');
         await withDialog("showOpenDialog", [vscode.Uri.file(file)], async () => {
             const cancelled = await run("mpp.importDocuments", node("documents"), [undefined]);
@@ -164,7 +164,7 @@ suite("Documents, indexes, files and server info from the tree", () => {
     });
 
     test("Import Documents with a bad line names it and sends nothing", async () => {
-        const file = join(scratch, "bad.ndjson");
+        const file = join(scratch, "bad.jsonl");
         writeFileSync(file, '{"_id": "b1"}\nnot json\n');
         await withDialog("showOpenDialog", [vscode.Uri.file(file)], async () => {
             const seen = await run("mpp.importDocuments", node("documents"), []);
@@ -174,12 +174,12 @@ suite("Documents, indexes, files and server info from the tree", () => {
     });
 
     test("Export Documents of the browser's filter writes only the matching rows", async () => {
-        const file = join(scratch, "shipped.ndjson");
+        const file = join(scratch, "shipped.jsonl");
         const shipped = {
             conditions: [{ field: "status", operator: "=", value: "shipped" }],
             match: "all",
             sort: undefined,
-            limit: 50,
+            pageSize: 50,
         };
         await withDialog("showSaveDialog", vscode.Uri.file(file), async () => {
             await world.api.documents.handle(

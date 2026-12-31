@@ -147,7 +147,7 @@ public final class TransactionRecovery {
     }
 
     public static void recordIntoOverlay(Transaction transaction, AdminTransactionEntry op) {
-        final var collId = Cache.getCollectionIdentifier(op.getTargetProject(), op.getTargetCollection());
+        final var collIdentifier = Cache.getCollectionIdentifier(op.getTargetProject(), op.getTargetCollection());
         if (!op.getInsertedIds().isEmpty()) {
             transaction.recordInserts(op.getSeq(), op.getInsertedIds());
         }
@@ -156,12 +156,12 @@ public final class TransactionRecovery {
                 final var objects = op.savedObjects();
                 for (var i = 0; i < objects.size(); i++) {
                     final var obj = objects.get(i);
-                    transaction.recordSave(collId, obj.get(Globals.PK_FIELD).asJsonString().getValue(), obj,
+                    transaction.recordSave(collIdentifier, obj.get(Globals.PK_FIELD).asJsonString().getValue(), obj,
                             op.versionAt(i));
                 }
             }
             case AdminTransactionEntry.OP_TYPE_DELETE ->
-                transaction.recordDelete(collId, op.targetId(), op.versionAt(0));
+                transaction.recordDelete(collIdentifier, op.targetId(), op.versionAt(0));
             default -> {
                 // markers never appear in the slice op id list
             }

@@ -53,7 +53,7 @@ public sealed class SharedModulesIT(SharedModulesIT.Server fixture) : IClassFixt
     {
         await fixture.Client.Admin().Users().CreateAsync("carol", ReaderPassword, new Permissions
         {
-            Projects = new Dictionary<string, DataPermission> { [Project] = DataPermission.Read },
+            ProjectPermissions = new Dictionary<string, DataPermission> { [Project] = DataPermission.Read },
         });
         return await MppClient.ConnectAsync(fixture.Settings(settings => settings with { Credentials = new Credentials("carol", ReaderPassword) }));
     }

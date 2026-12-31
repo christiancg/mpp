@@ -111,7 +111,7 @@ public class InterpreterModuleTest {
     public void test_import_db_unavailable() {
         final var result = runWithArgs("import db from 'db'; return db.findById('a', 'b', 'c');");
         assertTrue(result.isError());
-        assertTrue(result.getErrorMessage().contains("Project access is not available"));
+        assertTrue(result.getErrorMessage().contains("db is not available here"));
     }
 
     @Test

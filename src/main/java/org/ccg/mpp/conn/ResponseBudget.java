@@ -33,8 +33,7 @@ public class ResponseBudget {
     }
 
     public long limit() {
-        final var configured = configuredLimit.getAsLong();
-        return configured == 0 ? Runtime.getRuntime().maxMemory() / 4 : configured;
+        return configuredLimit.getAsLong();
     }
 
     public boolean tryReserve(long bytes) {

@@ -134,12 +134,12 @@ public sealed class FacadeTests
         Reply("transactions", new JsonArray(new JsonObject { ["transactionId"] = "d", ["coordinator"] = "n1", ["participants"] = new JsonArray("n2"), ["ageMs"] = 5 }));
         var transaction = (await _recorder.Admin.Transactions().ListAsync()).Single();
         Assert.Equal(("d", "n1", false, 5L), (transaction.TransactionId, transaction.Coordinator, transaction.CoordinatorReachable, transaction.AgeMs));
-        Reply("runs", new JsonArray(new JsonObject { ["runId"] = "r", ["kind"] = "RUN_SCRIPT", ["project"] = "shop", ["username"] = "bob" }));
+        Reply("runs", new JsonArray(new JsonObject { ["runId"] = "r", ["nodeId"] = "n1", ["kind"] = "RUN_SCRIPT", ["project"] = "shop", ["username"] = "bob" }));
         var run = (await _recorder.Admin.ScriptRuns().ListAsync()).Single();
-        Assert.Equal(("r", "RUN_SCRIPT", "shop", "bob", 0L), (run.RunId, run.Kind, run.Project, run.Username, run.AgeMs));
-        Reply("runs", new JsonArray(new JsonObject { ["runId"] = "t", ["status"] = "DEAD_LETTERED", ["attempts"] = 3, ["lastError"] = "boom", ["triggerName"] = "audit", ["procedureName"] = "recalc" }));
+        Assert.Equal(("r", "n1", "RUN_SCRIPT", "shop", "bob", 0L), (run.RunId, run.NodeId, run.Kind, run.Project, run.Username, run.AgeMs));
+        Reply("runs", new JsonArray(new JsonObject { ["triggerRunId"] = "t", ["status"] = "DEAD_LETTERED", ["attempts"] = 3, ["lastError"] = "boom", ["triggerName"] = "audit", ["procedureName"] = "recalc" }));
         var triggerRun = (await _recorder.Admin.TriggerRuns().ListAsync()).Single();
-        Assert.Equal(("t", "DEAD_LETTERED", 3L, "boom", "audit", "recalc"), (triggerRun.RunId, triggerRun.Status, triggerRun.Attempts, triggerRun.LastError, triggerRun.TriggerName, triggerRun.ProcedureName));
+        Assert.Equal(("t", "DEAD_LETTERED", 3L, "boom", "audit", "recalc"), (triggerRun.TriggerRunId, triggerRun.Status, triggerRun.Attempts, triggerRun.LastError, triggerRun.TriggerName, triggerRun.ProcedureName));
         Reply("resolved", true);
         Assert.True(await _recorder.Admin.TriggerRuns().ResolveAsync("t", TriggerRunDecision.Replay));
         Reply("cancelled", true);
@@ -392,7 +392,7 @@ public sealed class FacadeTests
         }));
         var middleware = (await middlewares.ListAsync()).Single();
         Assert.Equal(("auth", "INGRESS", 10, "checkToken"), (middleware.Name, middleware.Phase, middleware.Order, middleware.ProcedureName));
-        Assert.Equal("/orders", middleware.Match!.GetString("pathPrefix"));
+        Assert.Equal("/orders", middleware.Match!.PathPrefix);
         Assert.Equal((2000L, false, 3L), (middleware.TimeoutMs, middleware.Enabled, middleware.Version));
         Assert.Equal(("alice", "d", "definer deleted"), (middleware.Definer, middleware.Description, middleware.DisabledReason));
         Assert.Equal("checkToken", middleware.Raw.GetString("procedureName"));

@@ -223,33 +223,33 @@ public final class PipelineContext implements ReadObserver, AutoCloseable {
         if (!locks.holdsCollectionLock(projectName, collName)) {
             return null;
         }
-        final var collectionIdentifier = Cache.getCollectionIdentifier(projectName, collName);
-        final var pinned = pinnedPk.get(collectionIdentifier);
+        final var collIdentifier = Cache.getCollectionIdentifier(projectName, collName);
+        final var pinned = pinnedPk.get(collIdentifier);
         if (pinned != null) {
             return pinned;
         }
         if (cache.pkServedByPointScans(projectName, collName)) {
-            return pointScannedFetches.merge(collectionIdentifier, 1, Integer::sum) > POINT_SCANS_BEFORE_PIN
+            return pointScannedFetches.merge(collIdentifier, 1, Integer::sum) > POINT_SCANS_BEFORE_PIN
                     && cache.userCache().tryPinTransientPkIndex()
-                            ? pinnedPointScannedPk(projectName, collName, collectionIdentifier)
+                            ? pinnedPointScannedPk(projectName, collName, collIdentifier)
                             : null;
         }
         final var rows = cache.getPkIndexAndLoadIfNecessary(projectName, collName);
         if (cache.userCache().isResidentPkIndex(projectName, collName, rows)) {
-            pinnedPk.put(collectionIdentifier, rows);
+            pinnedPk.put(collIdentifier, rows);
         } else if (cache.userCache().tryPinTransientPkIndex()) {
             transientPins++;
-            pinnedPk.put(collectionIdentifier, rows);
+            pinnedPk.put(collIdentifier, rows);
         }
         return rows;
     }
 
-    private List<PkIndexEntry> pinnedPointScannedPk(String projectName, String collName, String collectionIdentifier)
+    private List<PkIndexEntry> pinnedPointScannedPk(String projectName, String collName, String collIdentifier)
             throws IOException {
         try {
             final var rows = cache.getPkIndexAndLoadIfNecessary(projectName, collName);
             transientPins++;
-            pinnedPk.put(collectionIdentifier, rows);
+            pinnedPk.put(collIdentifier, rows);
             return rows;
         } catch (IOException | RuntimeException e) {
             cache.userCache().unpinTransientPkIndex();

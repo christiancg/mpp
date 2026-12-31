@@ -120,7 +120,7 @@ Deletes every entity with one conditional `DELETE`, all or nothing. A collection
 @param <T> the entity type
 @return how many were deleted
 
-## delete(Class, MppQuerySpec)
+## findAndDelete(Class, MppQuerySpec)
 
 Reads the matching entities, then deletes them one at a time, because the server does not return what a conditional
 `DELETE` removed.

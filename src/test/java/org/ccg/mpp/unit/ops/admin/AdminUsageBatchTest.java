@@ -12,7 +12,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 import org.ccg.mpp.bckg_ops.EventProcessorHelper;
-import org.ccg.mpp.bckg_ops.events.UsageProfileFlushEvent;
+import org.ccg.mpp.bckg_ops.events.CollectionUsageFlushEvent;
 import org.ccg.mpp.cache.AccessKind;
 import org.ccg.mpp.cache.Cache;
 import org.ccg.mpp.cache.MemoryManagement;
@@ -162,7 +162,7 @@ public class AdminUsageBatchTest {
                     .thenThrow(new IOException("disk full"));
 
             assertThrows(IOException.class,
-                    () -> EventProcessorHelper.processMaintenance(new UsageProfileFlushEvent()));
+                    () -> EventProcessorHelper.processMaintenance(new CollectionUsageFlushEvent()));
         }
 
         final var dirty = memoryManagement.takeDirtyUsage();

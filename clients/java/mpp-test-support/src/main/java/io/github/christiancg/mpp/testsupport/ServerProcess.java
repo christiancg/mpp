@@ -32,7 +32,7 @@ public final class ServerProcess implements AutoCloseable {
         config.put("dataPath", "db");
         config.put("logPath", "logs");
         config.put("defaultAdminPassword", PASSWORD);
-        config.put("maxMemory", "128Mb");
+        config.put("cacheMaxBytes", "128Mb");
         config.put("httpPort", "0");
         config.putAll(overrides);
         final var text = new StringBuilder();

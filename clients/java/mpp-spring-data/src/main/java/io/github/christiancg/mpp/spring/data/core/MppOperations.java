@@ -47,7 +47,7 @@ public interface MppOperations {
 
     <T> long deleteAll(Class<T> type);
 
-    <T> List<T> delete(Class<T> type, MppQuerySpec spec);
+    <T> List<T> findAndDelete(Class<T> type, MppQuerySpec spec);
 
     <T> long deleteWhere(Class<T> type, @Nullable Filter filter);
 

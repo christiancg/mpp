@@ -9,12 +9,12 @@ public sealed record BreakpointsSet(
     long Version,
     string? SourceHash,
     IReadOnlyList<PlacedBreakpoint> Breakpoints,
-    IReadOnlyList<string> Nodes);
+    IReadOnlyList<string> NodeIds);
 
 public sealed record ScriptBreakpointsSet(
     string SourceHash,
     IReadOnlyList<PlacedBreakpoint> Breakpoints,
-    IReadOnlyList<string> Nodes);
+    IReadOnlyList<string> NodeIds);
 
 public sealed record StackFrame(int Id, string Name, string Module, int Line, int Column, string? SourceHash);
 

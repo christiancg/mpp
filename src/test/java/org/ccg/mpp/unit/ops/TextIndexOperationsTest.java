@@ -12,7 +12,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
-import org.ccg.mpp.bckg_ops.events.EntityRef;
+import org.ccg.mpp.bckg_ops.events.DocumentRef;
 import org.ccg.mpp.bckg_ops.events.IndexPriors;
 import org.ccg.mpp.cache.Cache;
 import org.ccg.mpp.config.Configuration;
@@ -136,7 +136,7 @@ public class TextIndexOperationsTest extends FilterResolutionSupport {
 
         final var drop = new DropIndexRequest(TestGlobals.PROJECT, TestGlobals.COLL, BODY);
         drop.setText(true);
-        assertEquals("Successfully dropped text index: body", processor.processMessage(drop).getMessage());
+        assertEquals("Text index 'body' dropped successfully", processor.processMessage(drop).getMessage());
         assertEquals(Set.of(BODY), cache.getAdminCollectionEntry(TestGlobals.PROJECT, TestGlobals.COLL).getIndexes());
         final var fieldOnly = (ReindexResponse) processor.processMessage(reindex);
         assertEquals(List.of(BODY), fieldOnly.getRebuiltFields());
@@ -164,8 +164,8 @@ public class TextIndexOperationsTest extends FilterResolutionSupport {
     @Test
     public void test_a_refused_text_index_is_kept_by_its_log_and_answers_from_its_files() throws Exception {
         final var configuration = Configuration.getInstance();
-        final var original = TestUtils.getPrivateField(configuration, "maxMemoryBytes", Long.class);
-        TestUtils.setPrivateField(configuration, "maxMemoryBytes", Globals.CACHE_DISABLED);
+        final var original = TestUtils.getPrivateField(configuration, "cacheMaxBytes", Long.class);
+        TestUtils.setPrivateField(configuration, "cacheMaxBytes", Globals.CACHE_DISABLED);
         try {
             save(document("a", "red fox"), document("b", "blue fox"));
             createText();
@@ -176,7 +176,7 @@ public class TextIndexOperationsTest extends FilterResolutionSupport {
                     Objects.requireNonNull(IndexedValue.ofWords(before.getData().get(BODY))));
 
             IndexHelper.bulkUpdateIndexes(TestGlobals.PROJECT, TestGlobals.COLL, List.of("a"), 5_000,
-                    IndexPriors.of(List.of(EntityRef.of(after, priors))));
+                    IndexPriors.of(List.of(DocumentRef.of(after, priors))));
 
             final var log = new File(
                     TestGlobals.PATH + File.separator + TestGlobals.PROJECT + File.separator + TestGlobals.COLL,
@@ -187,7 +187,7 @@ public class TextIndexOperationsTest extends FilterResolutionSupport {
             assertEquals(List.of("a"), text("hen", TextMatchMode.ALL, false));
             assertEquals(List.of("a", "b"), text("f h", TextMatchMode.ANY, true));
         } finally {
-            TestUtils.setPrivateField(configuration, "maxMemoryBytes", original);
+            TestUtils.setPrivateField(configuration, "cacheMaxBytes", original);
             IocContainer.get(Cache.class).userCache().evictCollection(TestGlobals.PROJECT, TestGlobals.COLL);
         }
     }

@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.UnaryOperator;
-import org.ccg.mpp.bckg_ops.events.EntityRef;
+import org.ccg.mpp.bckg_ops.events.DocumentRef;
 import org.ccg.mpp.bckg_ops.events.EventType;
 import org.ccg.mpp.cache.Cache;
 import org.ccg.mpp.cache.UsageCounter;
@@ -58,18 +58,18 @@ public final class AdminOperationHelper {
             AdminTriggerRunEntry::fromJsonObject);
 
     public static void bulkUpdateEntryCount(String projectName, String collName, EventType type,
-            List<EntityRef> inserted, long incarnation) throws InterruptedException, IOException {
+            List<DocumentRef> inserted, long incarnation) throws InterruptedException, IOException {
         AdminPageHelper.bulkUpdateEntryCount(projectName, collName, type, inserted, incarnation);
     }
 
     @SuppressWarnings("RedundantThrows")
-    public static void updateEntryCount(String projectName, String collName, EventType type, EntityRef entity,
+    public static void updateEntryCount(String projectName, String collName, EventType type, DocumentRef entity,
             long incarnation) throws InterruptedException, IOException {
         AdminPageHelper.updateEntryCount(projectName, collName, type, entity, incarnation);
     }
 
-    public static void bookWritePathPages(String projectName, String collName, List<EntityRef> created,
-            List<EntityRef> others, long incarnation) throws InterruptedException {
+    public static void bookWritePathPages(String projectName, String collName, List<DocumentRef> created,
+            List<DocumentRef> others, long incarnation) throws InterruptedException {
         AdminPageHelper.bookWritePathPages(projectName, collName, created, others, incarnation);
     }
 
@@ -289,7 +289,7 @@ public final class AdminOperationHelper {
         internalUpdateAdminColl(projectName, collName, fieldName, true, unique);
     }
 
-    public static void deleteIndex(String projectName, String collName, String fieldName)
+    public static void dropIndex(String projectName, String collName, String fieldName)
             throws IOException, InterruptedException {
         internalUpdateAdminColl(projectName, collName, fieldName, false, false);
     }

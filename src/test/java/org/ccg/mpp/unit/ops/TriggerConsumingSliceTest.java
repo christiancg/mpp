@@ -125,7 +125,7 @@ public class TriggerConsumingSliceTest {
 
     private List<String> queuedRunIds() throws InterruptedException {
         Thread.sleep(50L);
-        return captured.stream().map(TriggerEvent::getRunId).toList();
+        return captured.stream().map(TriggerEvent::getTriggerRunId).toList();
     }
 
     @Test

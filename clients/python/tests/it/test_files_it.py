@@ -36,12 +36,12 @@ async def shop(client: AsyncMppClient) -> AsyncIterator[AsyncProject]:
 async def test_binary_and_text_round_trip(shop: AsyncProject) -> None:
     files = shop.files()
     written = await files.write("/bin/all.dat", ALL_BYTES)
-    assert (written.path, written.size) == ("/bin/all.dat", 256)
+    assert (written.path, written.size_bytes) == ("/bin/all.dat", 256)
     assert await files.read("/bin/all.dat") == ALL_BYTES
     await files.write("/notes/hello.txt", "héllo wörld\n")
     assert await files.read_text("/notes/hello.txt") == "héllo wörld\n"
     window = await files.read_range("/bin/all.dat", 250, 100)
-    assert (window.content, window.offset, window.size, window.eof) == (ALL_BYTES[250:], 250, 256, True)
+    assert (window.content, window.offset, window.size_bytes, window.eof) == (ALL_BYTES[250:], 250, 256, True)
     past = await files.read_range("/bin/all.dat", 1000)
     assert (past.content, past.eof) == (b"", True)
 
@@ -50,11 +50,11 @@ async def test_append_stat_and_conditional_writes(shop: AsyncProject) -> None:
     files = shop.files()
     first = await files.append("/logs/app.log", "started\n")
     second = await files.append("/logs/app.log", b"running\n")
-    assert second.size == 16
+    assert second.size_bytes == 16
     assert second.version != first.version
     assert await files.read("/logs/app.log") == b"started\nrunning\n"
     info = await files.stat("/logs/app.log")
-    assert (info.kind, info.size, info.version, info.is_directory) == (FileKind.FILE, 16, second.version, False)
+    assert (info.kind, info.size_bytes, info.version, info.is_directory) == (FileKind.FILE, 16, second.version, False)
     assert info.updated_at > 0
     assert (await files.stat("/logs")).is_directory
     with pytest.raises(ConflictError) as exists:
@@ -64,7 +64,7 @@ async def test_append_stat_and_conditional_writes(shop: AsyncProject) -> None:
         await files.write("/logs/app.log", b"x", if_version=first.version)
     assert stale.value.raw_code == "409-23"
     replaced = await files.write("/logs/app.log", b"x", if_version=second.version)
-    assert replaced.size == 1
+    assert replaced.size_bytes == 1
 
 
 async def test_list_pages_move_and_recursive_delete(shop: AsyncProject) -> None:
@@ -93,7 +93,7 @@ async def test_a_chunked_upload_and_download_round_trip(shop: AsyncProject) -> N
     files = shop.files()
     payload = os.urandom(9 * 1024 * 1024 + 123)
     uploaded = await files.upload("/big/blob.bin", io.BytesIO(payload))
-    assert (uploaded.path, uploaded.size) == ("/big/blob.bin", len(payload))
+    assert (uploaded.path, uploaded.size_bytes) == ("/big/blob.bin", len(payload))
     assert [entry.path async for entry in files.list("/big")] == ["/big/blob.bin"]
     target = io.BytesIO()
     await files.download("/big/blob.bin", target)
@@ -110,7 +110,7 @@ async def test_a_directory_upload_mirrors_a_local_tree(shop: AsyncProject, tmp_p
     (tmp_path / "assets" / "app.js").write_text("run()")
     (tmp_path / "assets" / "img" / "big.bin").write_bytes(payload)
     first = await files.upload_directory(tmp_path, "/site")
-    assert first == DirectoryUploadResult(uploaded=3, deleted=0)
+    assert first == DirectoryUploadResult(uploaded_count=3, deleted_count=0)
     listed = [(entry.path, entry.is_directory) async for entry in files.list("/site", recursive=True)]
     assert listed == [
         ("/site/assets", True),
@@ -124,7 +124,7 @@ async def test_a_directory_upload_mirrors_a_local_tree(shop: AsyncProject, tmp_p
     await files.write("/site/stale.txt", "old")
     await files.write("/site/gone/deep/x.txt", "old")
     second = await files.upload_directory(tmp_path, "/site/", delete_extra=True)
-    assert second == DirectoryUploadResult(uploaded=3, deleted=4)
+    assert second == DirectoryUploadResult(uploaded_count=3, deleted_count=4)
     remaining = [entry.path async for entry in files.list("/site", recursive=True)]
     assert remaining == [path for path, _ in listed]
     await files.write("/clash/empty", "a file where a directory goes")

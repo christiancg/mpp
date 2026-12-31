@@ -133,8 +133,8 @@
       "reference": "mpp://protocol/resolve_trigger_run-admin-only", "adminOnly": true,
       "annotations": {"readOnlyHint": false, "destructiveHint": true, "idempotentHint": false, "openWorldHint": false},
       "inputSchema": {
-        "type": "object", "required": ["runId", "decision"],
-        "properties": {"runId": {"type": "string"}, "decision": {"type": "string", "enum": ["REPLAY", "DISCARD"]}}
+        "type": "object", "required": ["triggerRunId", "decision"],
+        "properties": {"triggerRunId": {"type": "string"}, "decision": {"type": "string", "enum": ["REPLAY", "DISCARD"]}}
       }
     },
     {
@@ -160,7 +160,7 @@
       }
     },
     {
-      "name": "test_trigger", "operation": "TEST_TRIGGER", "title": "Dry-run a before trigger",
+      "name": "test_trigger", "operation": "TEST_TRIGGER", "title": "Test a before trigger",
       "description": "Runs a before trigger on a sample document and returns what it would write, without writing. Needs script MANAGE and READ_WRITE on the collection.",
       "reference": "mpp://protocol/test_trigger",
       "annotations": {"readOnlyHint": false, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false},

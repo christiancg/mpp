@@ -112,7 +112,7 @@ public class PageCompactStayTest {
         appendRaw(rf, hole(2000) + StorageFixture.record("stranger", "x"));
         final var before = Files.readAllBytes(rf.fx.page(0).toPath());
         final var rows = rf.fx.indexedRows();
-        final var known = new PageOccupancy(PageRows.liveBytes(rows), rows.size());
+        final var known = new PageOccupancy(PagePkRows.liveBytes(rows), rows.size());
 
         assertNull(rf.vacuum.vacuumIfNeeded(rf.fx.projectName, COLL, 0, APPENDED, null, rows, _ -> known));
 

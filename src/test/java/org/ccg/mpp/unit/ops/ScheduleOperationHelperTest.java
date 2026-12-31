@@ -159,7 +159,7 @@ public class ScheduleOperationHelperTest {
         TestUtils.setPrivateField(configuration, "schedulesEnabled", false);
         final var response = ScheduleOperationHelper.executeSave(intervalRequest("s"), ACTOR);
         assertEquals(OperationStatus.FORBIDDEN, response.getStatus());
-        assertEquals(ErrorCode.SCRIPTS_DISABLED.getCode(), response.getErrorCode());
+        assertEquals(ErrorCode.SCHEDULES_DISABLED.getCode(), response.getErrorCode());
         assertEquals(OperationType.SAVE_SCHEDULE, response.getType());
     }
 
@@ -247,7 +247,7 @@ public class ScheduleOperationHelperTest {
         assertEquals(ErrorCode.PROJECT_NOT_FOUND.getCode(), ScheduleOperationHelper
                 .executeDelete(new DeleteScheduleRequest("missingProject", "s"), ACTOR).getErrorCode());
         TestUtils.setPrivateField(configuration, "schedulesEnabled", false);
-        assertEquals(ErrorCode.SCRIPTS_DISABLED.getCode(), ScheduleOperationHelper
+        assertEquals(ErrorCode.SCHEDULES_DISABLED.getCode(), ScheduleOperationHelper
                 .executeDelete(new DeleteScheduleRequest(TestGlobals.PROJECT, "s"), ACTOR).getErrorCode());
     }
 
@@ -313,7 +313,7 @@ public class ScheduleOperationHelperTest {
         assertEquals(ErrorCode.PROJECT_NOT_FOUND.getCode(),
                 ScheduleOperationHelper.executeList(new ListSchedulesRequest("missingProject")).getErrorCode());
         TestUtils.setPrivateField(configuration, "schedulesEnabled", false);
-        assertEquals(ErrorCode.SCRIPTS_DISABLED.getCode(),
+        assertEquals(ErrorCode.SCHEDULES_DISABLED.getCode(),
                 ScheduleOperationHelper.executeList(new ListSchedulesRequest(TestGlobals.PROJECT)).getErrorCode());
     }
 

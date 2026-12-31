@@ -2,7 +2,8 @@ from __future__ import annotations
 
 from collections.abc import AsyncIterator, Iterator
 
-from mpp import FileEncoding, FileInfo, FileWriteMode, StaticMountDefinition
+from mpp import FileInfo, FileWriteMode, StaticMountDefinition
+from mpp.internal.file_requests import read_file
 from tests.fixtures.recorder import FixtureCall
 
 
@@ -23,9 +24,7 @@ def add_file_cases(cases: dict[str, FixtureCall]) -> None:
         "/config.json", b"{}", mode=FileWriteMode.CREATE, create_parents=False, if_version="0"
     )
     cases["files.read_file"] = lambda r: r.shop.files().read_range("/public/index.html", 0, 1048576)
-    cases["files.read_file_text"] = lambda r: r.shop.files().read_range(
-        "/logs/app.log", 8, 4096, encoding=FileEncoding.UTF8
-    )
+    cases["files.read_file_text"] = lambda r: r.raw({**read_file("shop", "/logs/app.log", 8, 4096), "encoding": "utf8"})
     cases["files.stat_file"] = lambda r: r.shop.files().stat("/public/index.html")
     cases["files.list_files"] = lambda r: _drain(
         r.shop.files().list("/public", recursive=True, page_size=1000, after="/public/app.js")

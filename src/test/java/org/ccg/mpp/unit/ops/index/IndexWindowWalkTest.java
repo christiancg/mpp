@@ -159,8 +159,8 @@ public class IndexWindowWalkTest {
         seed(50, 3);
         cache.evictFieldIndexAllTypes(TestGlobals.PROJECT, TestGlobals.COLL, FIELD);
         final var configuration = Configuration.getInstance();
-        final long original = configuration.getMaxMemoryBytes();
-        TestUtils.setPrivateField(configuration, "maxMemoryBytes", 1L);
+        final long original = configuration.getCacheMaxBytes();
+        TestUtils.setPrivateField(configuration, "cacheMaxBytes", 1L);
         locks.lockRead(TestGlobals.PROJECT, TestGlobals.COLL);
         try {
             final var walk = open(operator(FieldOperatorType.SMALLER_THAN_EQUALS, new JsonNumber(3)), 2);
@@ -170,7 +170,7 @@ public class IndexWindowWalkTest {
             assertEquals(idsOf("n3-", 50), new TreeSet<>(take(walk, Integer.MAX_VALUE)));
         } finally {
             locks.releaseRead(TestGlobals.PROJECT, TestGlobals.COLL);
-            TestUtils.setPrivateField(configuration, "maxMemoryBytes", original);
+            TestUtils.setPrivateField(configuration, "cacheMaxBytes", original);
         }
     }
 

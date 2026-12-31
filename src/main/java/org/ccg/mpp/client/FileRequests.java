@@ -12,7 +12,6 @@ public final class FileRequests {
     public static final String NEXT = "next";
     public static final String KIND = "kind";
     public static final String VERSION = "version";
-    public static final String SIZE = "size";
     public static final String CONTENT = "content";
     public static final String EOF = "eof";
     public static final String DELETED_COUNT = "deletedCount";

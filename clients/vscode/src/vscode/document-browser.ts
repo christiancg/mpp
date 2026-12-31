@@ -13,9 +13,9 @@ import {
 } from "../core/browser-messages.js";
 import {
     browserRequestOf,
+    fieldsOf,
     filtered,
     pageReplyOf,
-    patchOf,
     pipelineReplyOf,
     queryOf,
     requiredFilterOf,
@@ -84,7 +84,7 @@ export class DocumentBrowser implements vscode.Disposable {
                 conditions: [],
                 match: "all",
                 sort: { field: "_id", order: "ASC" },
-                limit: ConnectionStore.number("documentPageSize", 50),
+                pageSize: ConnectionStore.number("documentPageSize", 50),
             }
         );
     }
@@ -195,8 +195,8 @@ export class DocumentBrowser implements vscode.Disposable {
             await this.#live.stop(keyOf(target));
             return { kind: "live", on: false, notice: undefined };
         }
-        const { conditions, match, sort, limit } = request;
-        this.#lastRequests.set(keyOf(target), { kind: "browse", conditions, match, sort, limit, skip: 0 });
+        const { conditions, match, sort, pageSize } = request;
+        this.#lastRequests.set(keyOf(target), { kind: "browse", conditions, match, sort, pageSize, skip: 0 });
         await this.#follow(target, request);
         return { kind: "live", on: true, notice: undefined };
     }
@@ -233,12 +233,12 @@ export class DocumentBrowser implements vscode.Disposable {
             conditions: request.conditions,
             match: request.match,
             sort: request.sort,
-            limit: request.limit,
+            pageSize: request.pageSize,
         };
         await this.#memory.update(FORM_KEY + keyOf(target), form);
         return pageReplyOf(rows, {
             skip: request.skip,
-            limit: request.limit,
+            pageSize: request.pageSize,
             matching,
             durationMs: Date.now() - started,
             ...(notice === undefined ? {} : { notice }),
@@ -282,7 +282,7 @@ export class DocumentBrowser implements vscode.Disposable {
 
     async #bulk(target: BrowserTarget, request: BulkRequest): Promise<BrowserReply> {
         const updating = request.kind === "updateMatching";
-        const patch = updating ? patchOf(request.patch) : undefined;
+        const fields = updating ? fieldsOf(request.fields) : undefined;
         const filter = requiredFilterOf(request, updating ? "Update Matching" : "Delete Matching");
         const count = await this.#use(target, (collection) => collection.query().filter(filter).count());
         if (count === 0) {
@@ -290,7 +290,7 @@ export class DocumentBrowser implements vscode.Disposable {
         }
         const verb = updating ? "Update" : "Delete";
         const question = updating
-            ? `Update ${plural(count, "document")} of ${target.collection} with ${JSON.stringify(request.patch.trim())}?`
+            ? `Update ${plural(count, "document")} of ${target.collection} with ${request.fields.trim()}?`
             : `Delete ${plural(count, "document")} from ${target.collection}?`;
         const confirmed = await vscode.window.showWarningMessage(
             question,
@@ -300,13 +300,13 @@ export class DocumentBrowser implements vscode.Disposable {
         if (confirmed !== verb) {
             return { kind: "done" };
         }
-        const changed = await this.#use(target, (collection) => DocumentBrowser.#apply(collection, filter, patch));
+        const changed = await this.#use(target, (collection) => DocumentBrowser.#apply(collection, filter, fields));
         const notice = `${updating ? "updated" : "deleted"} ${plural(changed, "document")}`;
         return this.#browse(target, { ...request, kind: "browse", skip: 0 }, notice);
     }
 
-    static #apply(collection: DocumentCollection, filter: Filter, patch: Document | undefined): Promise<number> {
-        return patch === undefined ? collection.deleteWhere(filter) : collection.updateWhere(filter, patch);
+    static #apply(collection: DocumentCollection, filter: Filter, fields: Document | undefined): Promise<number> {
+        return fields === undefined ? collection.deleteWhere(filter) : collection.updateWhere(filter, fields);
     }
 
     #lastBrowse(target: BrowserTarget): BrowseRequest {

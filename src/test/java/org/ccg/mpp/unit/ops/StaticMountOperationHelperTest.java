@@ -72,7 +72,7 @@ public class StaticMountOperationHelperTest {
     void reset() throws Exception {
         for (final var name : fs.metadataFiles().listStaticMountNames(PROJECT)) {
             fs.metadataFiles().deleteStaticMount(PROJECT, name);
-            cache.removeMount(PROJECT, name);
+            cache.removeStaticMount(PROJECT, name);
         }
         mountTable.reload(PROJECT);
         configuration.override(ConfigKey.MAX_STATIC_MOUNTS_PER_PROJECT,
@@ -118,7 +118,7 @@ public class StaticMountOperationHelperTest {
         request.setDescription("files");
         request.setEnabled(false);
         assertInstanceOf(SaveStaticMountResponse.class, save(request, DEFINER));
-        final var stored = cache.getMount(PROJECT, "downloads");
+        final var stored = cache.getStaticMount(PROJECT, "downloads");
         assertNull(stored.getServing().indexFile());
         assertEquals("app.html", stored.getServing().fallbackFile());
         assertEquals("max-age=3600", stored.getServing().cacheControl());

@@ -51,7 +51,7 @@ import org.junit.jupiter.api.Test;
 public class FsAvailabilityTest {
     private static final SimpleJs simpleJs = IocContainer.get(SimpleJs.class);
     private static final Configuration configuration = Configuration.getInstance();
-    private static final String UNAVAILABLE = "File access is not available here";
+    private static final String UNAVAILABLE = "fs is not available here";
     private static final String IMPORT_FS = "import fs from 'fs'; return 'imported';";
     private static final String OWNER = "fsowner";
     private static final String DEFINER = "fsdefiner";

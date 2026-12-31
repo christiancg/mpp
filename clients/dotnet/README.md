@@ -67,6 +67,8 @@ A collection has to exist before you write to it. Besides `SaveAsync` and `FindB
 `InsertAsync`, `BulkSaveAsync`, `BulkInsertAsync`, `DeleteAsync`, `UpdateAsync`, `UpdateByIdAsync`, `UpdateWhereAsync` and
 `DeleteWhereAsync`. The pool size is how many requests run at once, and every async method takes a `CancellationToken`.
 
+## Updating single fields
+
 `UpdateAsync` and `UpdateByIdAsync` change single fields atomically, so concurrent increments all count:
 
 ```csharp
@@ -119,7 +121,7 @@ unless you set `TemporalZone`. The server stores numbers as doubles, so keep int
 | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `FILTER`                       | `Filter(...)` with `Field(...).Eq/Ne/Gt/Gte/Lt/Lte/In/NotIn/Contains/Regex/Text`, `And/Or/Nor/Xor/Nand`, `Distance`, `Within`, `Nearest`, `Script` |
 | `MAP`                          | `Map(MapOps.Set(field, MidOps...), MapOps.Remove(field))`, each optionally `.When(filter)`                                                         |
-| `GROUP_BY`, `DISTINCT`, `JOIN` | `GroupBy(field)`, `Distinct()`, `Distinct(field)`, `Join(collection, localField, remoteField, asField)`                                            |
+| `GROUP_BY`, `DISTINCT`, `JOIN` | `GroupBy(field)`, `Distinct()`, `Distinct(field)`, `Join(collection, localField, remoteField, resultField)`                                        |
 | `SORT`, `SKIP`, `LIMIT`        | `Sort(field, Order.Asc \| Order.Desc)`, `Skip(n)`, `Limit(n)`                                                                                      |
 | `REDUCE`                       | `Reduce(script)`, `Reduce(script, initialValue, resultField)`                                                                                      |
 | `COUNT`                        | `CountAsync()`                                                                                                                                     |
@@ -136,6 +138,8 @@ var latest = await orders.Query()
 ```
 
 A raw step is sent exactly as written and checked only by the server; the client only requires a string `type`.
+
+### Pattern and word search
 
 `Regex(pattern, flags)` and `Text(query, match, prefix)` search string fields, and any string element of an array field:
 
@@ -335,16 +339,16 @@ await using (var video = File.OpenRead("intro.mp4"))
     await files.UploadAsync("/media/intro.mp4", video);
 }
 var site = await files.UploadDirectoryAsync("./dist", "/public", new DirectoryUploadOptions { DeleteExtra = true });
-Console.WriteLine($"{site.Uploaded} uploaded, {site.Deleted} deleted");
+Console.WriteLine($"{site.UploadedCount} uploaded, {site.DeletedCount} deleted");
 var html = await files.ReadTextAsync("/public/index.html");
 await foreach (var entry in files.ListAsync("/media", new FileListOptions { Recursive = true }))
 {
-    Console.WriteLine($"{entry.Path} {entry.Kind} {entry.Size}");
+    Console.WriteLine($"{entry.Path} {entry.Kind} {entry.SizeBytes}");
 }
 ```
 
 A project also stores a tree of files and directories. `WriteAsync` and `WriteTextAsync` take `FileWriteOptions`
-(`Replace`, `Create` or `Append`, and an `IfVersion` check). `UploadAsync` sends a stream of any size in 4 MB chunks to
+(`Replace`, `Create` or `Append`, and an `IfVersion` check). `UploadAsync` sends a stream of any size in 4 MiB chunks to
 a hidden sibling and moves it over the file once complete, and `ReadAsync` and `DownloadAsync` read window by window,
 starting over if the file changes in between. `ListAsync` pages through the directory as you enumerate it.
 `UploadDirectoryAsync` uploads a local directory file by file, in path order, creating every directory (empty ones

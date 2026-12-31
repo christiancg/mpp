@@ -123,7 +123,7 @@ async def test_attach_opens_its_own_connection_and_delivers_events_in_order(
         kinds=[DebugRunKind.CALL_PROCEDURE], pause_on_throw=True, on_event=events.on_event, on_ended=events.on_ended
     )
     assert session.id == SESSION_ID
-    assert session.nodes == ("10.0.0.1:9989", "10.0.0.2:9989")
+    assert session.node_ids == ("n1", "n2")
     assert session.is_active
     assert _open_sessions(core) == 1
     attach = fake.requests_of_type("DEBUG_ATTACH")[0]
@@ -150,10 +150,11 @@ async def test_attach_opens_its_own_connection_and_delivers_events_in_order(
         (1,),
     )
     assert (stopped.module, stopped.line, stopped.column, stopped.holds_locks) == ("procedures/getOrder", 12, 5, False)
-    assert stopped.exception_name is None
+    assert stopped.node_id == "n1"
+    assert stopped.error_name is None
     thrown = events.events[1]
     assert isinstance(thrown, DebugStoppedEvent)
-    assert thrown.exception_name == "TypeError"
+    assert thrown.error_name == "TypeError"
     assert thrown.holds_locks
     assert events.events[3] == DebugOutputEvent(SESSION_ID, RUN_ID, "logpoint", "total is 42")
     assert events.events[4] == DebugEndedEvent(SESSION_ID, RUN_ID, "OK")
@@ -170,15 +171,15 @@ async def test_attach_opens_its_own_connection_and_delivers_events_in_order(
 async def test_every_request_of_a_session_decodes_its_reply(client: AsyncMppClient, fake: FakeServer) -> None:
     async with await _shop(client).debug() as session:
         assert await session.configure(kinds=[DebugRunKind.TRIGGER]) == ("local",)
-        assert session.nodes == ("local",)
+        assert session.node_ids == ("local",)
         placed = await session.set_breakpoints("getOrder", [Breakpoint(12), Breakpoint(99, condition="x > 1")])
-        assert (placed.procedure_name, placed.version, placed.nodes) == ("getOrder", 3, ("local",))
+        assert (placed.procedure_name, placed.version, placed.node_ids) == ("getOrder", 3, ("local",))
         assert placed.source_hash is not None
         assert [(spot.id, spot.line, spot.verified) for spot in placed.breakpoints] == [(1, 12, True), (2, 99, False)]
         assert placed.breakpoints[1].message == "No statement at or after line 99"
         scripted = await session.set_script_breakpoints("return 1;", [Breakpoint(2), Breakpoint(3, condition="t > 10")])
         assert scripted.source_hash.startswith("c41d0f2b")
-        assert scripted.nodes == ("local",)
+        assert scripted.node_ids == ("local",)
         assert [(spot.id, spot.line, spot.verified) for spot in scripted.breakpoints] == [(3, 2, True), (4, 3, True)]
         await session.control(RUN_ID, DebugAction.STEP_OVER)
         await session.pause()

@@ -14,8 +14,8 @@ import java.util.List;
 import java.util.Set;
 import org.ccg.mpp.bckg_ops.BackgroundTaskManager;
 import org.ccg.mpp.bckg_ops.PendingIndexWrites;
-import org.ccg.mpp.bckg_ops.events.BulkEntityEvent;
-import org.ccg.mpp.bckg_ops.events.EntityRef;
+import org.ccg.mpp.bckg_ops.events.BulkDocumentEvent;
+import org.ccg.mpp.bckg_ops.events.DocumentRef;
 import org.ccg.mpp.bckg_ops.events.Event;
 import org.ccg.mpp.cache.Cache;
 import org.ccg.mpp.concurrency.ResourceLocking;
@@ -132,12 +132,13 @@ public class BulkSavePartialFailureTest {
         return TestUtils.queuedBackgroundEvents(stubTaskManager);
     }
 
-    private List<BulkEntityEvent> queuedBulkEvents() throws Exception {
-        return taskQueue().stream().filter(BulkEntityEvent.class::isInstance).map(BulkEntityEvent.class::cast).toList();
+    private List<BulkDocumentEvent> queuedBulkEvents() throws Exception {
+        return taskQueue().stream().filter(BulkDocumentEvent.class::isInstance).map(BulkDocumentEvent.class::cast)
+                .toList();
     }
 
-    private static List<String> idsOf(List<EntityRef> entries) {
-        return entries.stream().map(EntityRef::id).toList();
+    private static List<String> idsOf(List<DocumentRef> entries) {
+        return entries.stream().map(DocumentRef::id).toList();
     }
 
     private String cachedValueOf(String id) throws Exception {

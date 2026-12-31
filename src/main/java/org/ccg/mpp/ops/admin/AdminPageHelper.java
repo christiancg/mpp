@@ -6,7 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
-import org.ccg.mpp.bckg_ops.events.EntityRef;
+import org.ccg.mpp.bckg_ops.events.DocumentRef;
 import org.ccg.mpp.bckg_ops.events.EventType;
 import org.ccg.mpp.cache.Cache;
 import org.ccg.mpp.cache.CollectionIdentifiers;
@@ -57,17 +57,17 @@ public final class AdminPageHelper {
 
     @SuppressWarnings("RedundantThrows")
     public static void bulkUpdateEntryCount(String projectName, String collName, EventType type,
-            List<EntityRef> inserted, long incarnation) throws IOException, InterruptedException {
+            List<DocumentRef> inserted, long incarnation) throws IOException, InterruptedException {
         bookWritePathPages(projectName, collName, type, inserted, incarnation);
     }
 
     @SuppressWarnings("RedundantThrows")
-    public static void updateEntryCount(String projectName, String collName, EventType type, EntityRef entity,
+    public static void updateEntryCount(String projectName, String collName, EventType type, DocumentRef entity,
             long incarnation) throws IOException, InterruptedException {
         bookWritePathPages(projectName, collName, type, List.of(entity), incarnation);
     }
 
-    private static void bookWritePathPages(String projectName, String collName, EventType type, List<EntityRef> refs,
+    private static void bookWritePathPages(String projectName, String collName, EventType type, List<DocumentRef> refs,
             long incarnation) throws InterruptedException {
         if (type == EventType.CREATED) {
             bookWritePathPages(projectName, collName, refs, List.of(), incarnation);
@@ -76,8 +76,8 @@ public final class AdminPageHelper {
         }
     }
 
-    public static void bookWritePathPages(String projectName, String collName, List<EntityRef> created,
-            List<EntityRef> others, long incarnation) throws InterruptedException {
+    public static void bookWritePathPages(String projectName, String collName, List<DocumentRef> created,
+            List<DocumentRef> others, long incarnation) throws InterruptedException {
         if (created.isEmpty() && others.isEmpty()) {
             return;
         }
@@ -96,7 +96,7 @@ public final class AdminPageHelper {
         recordLanded(collName, () -> baseUpdateEntryCount(Globals.ADMIN_PROJECT_NAME, collName, type, entries, false));
     }
 
-    public static void recordLandedRefs(String collName, EventType type, List<EntityRef> entries) {
+    public static void recordLandedRefs(String collName, EventType type, List<DocumentRef> entries) {
         recordLanded(collName, () -> baseUpdateEntryCountOfRefs(Globals.ADMIN_PROJECT_NAME, collName, type, entries));
     }
 
@@ -119,18 +119,18 @@ public final class AdminPageHelper {
     public static void baseUpdateEntryCount(final String projectName, final String collName, final EventType type,
             final List<DbEntry> insertedOrDeleted, final boolean skipMemoryDeltaForCreated)
             throws InterruptedException, IOException {
-        bookRefs(projectName, collName, type, EntityRef.allOf(insertedOrDeleted),
+        bookRefs(projectName, collName, type, DocumentRef.allOf(insertedOrDeleted),
                 type == EventType.CREATED && skipMemoryDeltaForCreated);
     }
 
     @SuppressWarnings("RedundantThrows")
     public static void baseUpdateEntryCountOfRefs(final String projectName, final String collName, final EventType type,
-            final List<EntityRef> insertedOrDeleted) throws InterruptedException, IOException {
+            final List<DocumentRef> insertedOrDeleted) throws InterruptedException, IOException {
         bookRefs(projectName, collName, type, insertedOrDeleted, false);
     }
 
     private static void bookRefs(final String projectName, final String collName, final EventType type,
-            final List<EntityRef> insertedOrDeleted, final boolean deltaAlreadyAppliedOnWritePath)
+            final List<DocumentRef> insertedOrDeleted, final boolean deltaAlreadyAppliedOnWritePath)
             throws InterruptedException {
         if (insertedOrDeleted.isEmpty()) {
             return;
@@ -142,15 +142,15 @@ public final class AdminPageHelper {
                     && !CollectionIncarnation.isCurrent(projectName, collName, UNSTAMPED_INCARNATION)) {
                 return;
             }
-            final var grouped = insertedOrDeleted.stream().collect(Collectors.groupingBy(EntityRef::page));
+            final var grouped = insertedOrDeleted.stream().collect(Collectors.groupingBy(DocumentRef::page));
             final var deltas = new ArrayList<PageDelta>();
             final var newPages = new ArrayList<AdminPageEntry>();
             for (var groupedEntry : grouped.entrySet()) {
                 final var page = groupedEntry.getKey();
                 final var groupEntries = groupedEntry.getValue();
-                final var sumBytes = groupEntries.stream().mapToLong(EntityRef::byteSize).sum();
+                final var sumBytes = groupEntries.stream().mapToLong(DocumentRef::byteSize).sum();
                 final var deltaBytes = switch (type) {
-                    case UPDATED -> sumBytes - groupEntries.stream().mapToLong(EntityRef::previousByteSize).sum();
+                    case UPDATED -> sumBytes - groupEntries.stream().mapToLong(DocumentRef::previousByteSize).sum();
                     case CREATED -> sumBytes;
                     case DELETED -> -sumBytes;
                 };
@@ -414,7 +414,7 @@ public final class AdminPageHelper {
                     AdminPageEntry.pagesCollectionName(projectName, collName),
                     configuration.getTransactionLockTimeoutMs());
             if (!acquired) {
-                logger.warning("Dropping the page metadata of " + projectName + "|" + collName + " without its"
+                logger.warning("Dropping the page rows of " + projectName + "|" + collName + " without its"
                         + " admin_pages lock: the background page writer may re-create rows for a collection"
                         + " that no longer exists");
             }

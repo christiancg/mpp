@@ -128,7 +128,7 @@ public class ListenHoldBackTest {
 
     @Test
     public void test_a_hold_back_after_the_apply_ended_requeues_itself() throws Exception {
-        manager.holdBack(registration.groupId(), registration.collectionKeys());
+        manager.holdBack(registration.groupId(), registration.collIdentifiers());
 
         assertTrue(dirtyQueue().contains(registration.groupId()),
                 "nothing is applying, so nothing else would re-queue it");
@@ -149,7 +149,7 @@ public class ListenHoldBackTest {
     public void aHeldBackListenIsReleasedOnRootClose() throws Exception {
         final var root = manager.openBatch(applyingKeys);
         final var nested = root.nest(applyingKeys);
-        manager.holdBack(registration.groupId(), registration.collectionKeys());
+        manager.holdBack(registration.groupId(), registration.collIdentifiers());
         assertFalse(dirtyQueue().contains(registration.groupId()),
                 "an apply is active, so the listen must wait for it");
 
@@ -160,7 +160,7 @@ public class ListenHoldBackTest {
         root.close();
 
         assertTrue(dirtyQueue().contains(registration.groupId()));
-        assertNotNull(manager.applySnapshot(registration.collectionKeys()), "the root's close ended the apply");
+        assertNotNull(manager.applySnapshot(registration.collIdentifiers()), "the root's close ended the apply");
     }
 
     @Test

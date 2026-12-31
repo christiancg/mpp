@@ -246,8 +246,8 @@ public class TransactionOperationHelperTest {
         // transaction without committing or rolling back.
         final var transaction = clientTracker.getActiveTransaction(clientId);
         TransactionRecordCalls.persistBufferedOps(transaction);
-        for (final var collId : transaction.getHeldLocks()) {
-            locks.releaseWrite(collId);
+        for (final var collIdentifier : transaction.getHeldLocks()) {
+            locks.releaseWrite(collIdentifier);
         }
         clientTracker.clearActiveTransaction(clientId);
         assertFalse(cache.getTransactionPkIndexes().isEmpty());

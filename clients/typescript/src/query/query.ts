@@ -63,13 +63,13 @@ export class Query<R> {
         return this.#then({ type: "GROUP_BY", field: requireText(field, "field") });
     }
 
-    join(collection: string, localField: string, remoteField: string, asField: string): Query<R> {
+    join(collection: string, localField: string, remoteField: string, resultField: string): Query<R> {
         return this.#then({
             type: "JOIN",
             collection: requireText(collection, "collection"),
             localField: requireText(localField, "localField"),
             remoteField: requireText(remoteField, "remoteField"),
-            asField: requireText(asField, "asField"),
+            resultField: requireText(resultField, "resultField"),
         });
     }
 

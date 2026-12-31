@@ -29,9 +29,9 @@ final class CacheFitWarnings {
         if (bytes > maxBytes) {
             pkIndexOutgrows(projectName, collName, bytes, maxBytes);
         } else if (claimCrowdedOut(Cache.getCollectionIdentifier(projectName, collName))) {
-            logger.warning("No room in maxMemory for the primary-key index of " + projectName + "|" + collName
+            logger.warning("No room in cacheMaxBytes for the primary-key index of " + projectName + "|" + collName
                     + ": it needs about " + bytes + " bytes and " + free(maxBytes, footprintBytes)
-                    + " are free (maxMemory " + maxBytes + "), so keyed reads and writes scan pk.idx for the ids"
+                    + " are free (cacheMaxBytes " + maxBytes + "), so keyed reads and writes scan pk.idx for the ids"
                     + " they name until other cached structures leave room.");
         }
     }
@@ -42,9 +42,10 @@ final class CacheFitWarnings {
             fieldIndexOutgrows(projectName, collName, indexKey, bytes, maxBytes);
         } else if (claimCrowdedOut(
                 Cache.getCollectionIdentifier(projectName, collName) + Globals.COLL_IDENTIFIER_SEPARATOR + indexKey)) {
-            logger.warning("No room in maxMemory for the field index " + indexKey + " of " + projectName + "|"
+            logger.warning("No room in cacheMaxBytes for the field index " + indexKey + " of " + projectName + "|"
                     + collName + ": it needs about " + bytes + " bytes and " + free(maxBytes, footprintBytes)
-                    + " are free (maxMemory " + maxBytes + "), so it is not cached while other indexes and documents"
+                    + " are free (cacheMaxBytes " + maxBytes
+                    + "), so it is not cached while other indexes and documents"
                     + " hold the budget, and every read of it loads it from disk.");
         }
     }
@@ -65,8 +66,8 @@ final class CacheFitWarnings {
     void pkIndexOutgrows(String projectName, String collName, long bytes, long maxBytes) {
         if (bytes > maxBytes && warned.add(Cache.getCollectionIdentifier(projectName, collName))) {
             logger.warning("The primary-key index of " + projectName + "|" + collName + " needs about " + bytes
-                    + " bytes of cache, more than maxMemory (" + maxBytes + "), so it is never cached: keyed reads"
-                    + " and writes scan pk.idx for the ids they name. Raise maxMemory above " + bytes
+                    + " bytes of cache, more than cacheMaxBytes (" + maxBytes + "), so it is never cached: keyed reads"
+                    + " and writes scan pk.idx for the ids they name. Raise cacheMaxBytes above " + bytes
                     + " to keep it resident.");
         }
     }
@@ -76,17 +77,17 @@ final class CacheFitWarnings {
                 + indexKey;
         if (bytes > maxBytes && warned.add(key)) {
             logger.warning("The field index " + indexKey + " of " + projectName + "|" + collName + " needs about "
-                    + bytes + " bytes of cache, more than maxMemory (" + maxBytes
+                    + bytes + " bytes of cache, more than cacheMaxBytes (" + maxBytes
                     + "), so it is never cached: every read"
-                    + " of it loads it from disk and writes append to its log. Raise maxMemory above " + bytes
+                    + " of it loads it from disk and writes append to its log. Raise cacheMaxBytes above " + bytes
                     + " to keep it resident.");
         }
     }
 
-    void forgetCollection(String collectionIdentifier) {
-        final var prefix = collectionIdentifier + Globals.COLL_IDENTIFIER_SEPARATOR;
-        warned.removeIf(key -> key.equals(collectionIdentifier) || key.startsWith(prefix));
-        crowdedOutAt.keySet().removeIf(key -> key.equals(collectionIdentifier) || key.startsWith(prefix));
+    void forgetCollection(String collIdentifier) {
+        final var prefix = collIdentifier + Globals.COLL_IDENTIFIER_SEPARATOR;
+        warned.removeIf(key -> key.equals(collIdentifier) || key.startsWith(prefix));
+        crowdedOutAt.keySet().removeIf(key -> key.equals(collIdentifier) || key.startsWith(prefix));
     }
 
     void forgetByPrefix(String prefix) {

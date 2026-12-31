@@ -44,7 +44,7 @@ public sealed class ServerProcess : IAsyncDisposable
             ["dataPath"] = "db",
             ["logPath"] = "logs",
             ["defaultAdminPassword"] = Password,
-            ["maxMemory"] = "128Mb",
+            ["cacheMaxBytes"] = "128Mb",
             ["httpPort"] = "0",
         };
         foreach (var (key, value) in overrides ?? new Dictionary<string, string>())

@@ -9,7 +9,6 @@ from typing import BinaryIO
 from mpp.file_types import (
     DirectoryCreated,
     DirectoryUploadResult,
-    FileEncoding,
     FileInfo,
     FileMoved,
     FileRange,
@@ -57,14 +56,14 @@ class AsyncProjectFiles:
 
     async def _upload_chunks(self, path: str, parts: AsyncGenerator[bytes, None]) -> FileWritten:
         staging = staging_path(path)
-        size = 0
+        size_bytes = 0
         try:
             mode = FileWriteMode.CREATE
             async with contextlib.aclosing(parts):
                 async for chunk in parts:
                     await self.write(staging, chunk, mode=mode)
                     mode = FileWriteMode.APPEND
-                    size += len(chunk)
+                    size_bytes += len(chunk)
             if mode is FileWriteMode.CREATE:
                 await self.write(staging, b"", mode=mode)
             result = await self.move(staging, path, overwrite=True)
@@ -72,7 +71,7 @@ class AsyncProjectFiles:
             with contextlib.suppress(Exception):
                 await self.delete(staging)
             raise
-        return FileWritten(result.path, result.version, size)
+        return FileWritten(result.path, result.version, size_bytes)
 
     async def upload_directory(
         self, local: str | os.PathLike[str], remote: str, *, delete_extra: bool = False
@@ -84,20 +83,18 @@ class AsyncProjectFiles:
             await self.make_directory(joined(target, directory))
         for name in tree.files:
             await self._upload_chunks(joined(target, name), file_chunks(tree.local_path(name), CHUNK_BYTES))
-        deleted = await self._delete_extras(target, tree) if delete_extra else 0
-        return DirectoryUploadResult(len(tree.files), deleted)
+        deleted_count = await self._delete_extras(target, tree) if delete_extra else 0
+        return DirectoryUploadResult(len(tree.files), deleted_count)
 
     async def _delete_extras(self, target: str, tree: LocalTree) -> int:
         entries = [entry async for entry in self.list(target, recursive=True)]
-        deleted = 0
+        deleted_count = 0
         for extra in top_most_extras(target, entries, tree):
-            deleted += await self.delete(extra.path, recursive=extra.is_directory)
-        return deleted
+            deleted_count += await self.delete(extra.path, recursive=extra.is_directory)
+        return deleted_count
 
-    async def read_range(
-        self, path: str, offset: int = 0, length: int | None = None, *, encoding: FileEncoding = FileEncoding.BASE64
-    ) -> FileRange:
-        request = wire.read_file(self._project, path, offset, length, encoding)
+    async def read_range(self, path: str, offset: int = 0, length: int | None = None) -> FileRange:
+        request = wire.read_file(self._project, path, offset, length)
         return wire.file_range(await self._context.channel.send("READ_FILE", request))
 
     async def _read_into(self, path: str, sink: Sink) -> None:

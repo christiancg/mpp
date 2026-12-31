@@ -75,8 +75,8 @@ public final class DefinerAuthority {
         return "definer '" + definer + "' no longer holds READ on project '" + projectName + "'";
     }
 
-    public static void disableMount(String projectName, StaticMountDefinition mount, String reason) {
-        disable(AdminRecordKey.mount(projectName, mount.getName()),
+    public static void disableStaticMount(String projectName, StaticMountDefinition mount, String reason) {
+        disable(AdminRecordKey.staticMount(projectName, mount.getName()),
                 "Static mount '" + mount.getName() + "' in " + projectName, reason,
                 () -> StaticMountOperationHelper.disable(projectName, mount, reason));
     }

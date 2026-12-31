@@ -155,11 +155,11 @@ public class TriggerHelperTest {
 
         final var recorded = new java.util.HashMap<String, Long>();
         for (final var run : org.ccg.mpp.ops.TriggerRunLog.pending()) {
-            recorded.put(run.getRunId(), run.getFiredAt());
+            recorded.put(run.getTriggerRunId(), run.getFiredAt());
         }
         assertEquals(20, events.size());
         for (final var event : events) {
-            assertEquals(recorded.get(event.getRunId()), event.getFiredAt(),
+            assertEquals(recorded.get(event.getTriggerRunId()), event.getFiredAt(),
                     "a retry after a restart reads the record's firedAt, so the first attempt must see the same one");
         }
     }

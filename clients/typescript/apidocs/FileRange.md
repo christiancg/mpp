@@ -10,7 +10,7 @@ The file's path.
 
 The file's version when the window was read.
 
-## size
+## sizeBytes
 
 The whole file's size in bytes.
 

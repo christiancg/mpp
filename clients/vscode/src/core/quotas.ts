@@ -40,7 +40,6 @@ const ZERO_IS_UNLIMITED: ReadonlySet<QuotaName> = new Set([
 const BYTE_UNITS = ["B", "KiB", "MiB", "GiB", "TiB"] as const;
 const UNIT_POWERS: Readonly<Record<string, number>> = { "": 0, b: 0, k: 1, m: 2, g: 3, t: 4 };
 const AMOUNT = /^(\d+(?:\.\d+)?)\s*(?:([kmgt]?)(?:i?b)?)?$/i;
-const PROJECT_NAME = /^[A-Za-z0-9_-]{3,64}$/;
 const COUNT_FORMAT = new Intl.NumberFormat("en-US");
 
 function recordOf(value: unknown): Record<string, unknown> | undefined {
@@ -75,10 +74,6 @@ export function quotasIn(stats: Document, project: string): QuotaRow[] | undefin
     const listed = projects.map(recordOf).find((candidate) => candidate?.name === project);
     const quotas = recordOf(listed?.quotas);
     return quotas === undefined ? undefined : QUOTA_NAMES.flatMap((name) => rowOf(name, quotas[name]));
-}
-
-export function isProjectName(name: string): boolean {
-    return PROJECT_NAME.test(name);
 }
 
 export function zeroIsUnlimited(name: QuotaName): boolean {

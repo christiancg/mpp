@@ -16,13 +16,13 @@ import tools.jackson.databind.node.ObjectNode;
 public final class FileReplies {
     private static final String PATH = "path";
     private static final String VERSION = "version";
-    private static final String SIZE = "size";
+    private static final String SIZE_BYTES = "sizeBytes";
 
     private FileReplies() {
     }
 
     public static FileWritten written(ObjectNode reply, String requestedPath) {
-        return new FileWritten(pathOf(reply, requestedPath), versionOf(reply), reply.path(SIZE).asLong(0));
+        return new FileWritten(pathOf(reply, requestedPath), versionOf(reply), reply.path(SIZE_BYTES).asLong(0));
     }
 
     public static FileMoved moved(ObjectNode reply, String requestedPath) {
@@ -35,7 +35,7 @@ public final class FileReplies {
     }
 
     public static FileRange range(ObjectNode reply, String requestedPath) {
-        return new FileRange(pathOf(reply, requestedPath), versionOf(reply), reply.path(SIZE).asLong(0),
+        return new FileRange(pathOf(reply, requestedPath), versionOf(reply), reply.path(SIZE_BYTES).asLong(0),
                 reply.path("offset").asLong(0), FileRequestEncoder.contentOf(reply), reply.path("eof").asBoolean(true));
     }
 
@@ -43,7 +43,7 @@ public final class FileReplies {
         final var kind = FileKind.DIRECTORY.name().equals(entry.path("kind").asString(""))
                 ? FileKind.DIRECTORY
                 : FileKind.FILE;
-        return new FileInfo(entry.path(PATH).asString(requestedPath), kind, entry.path(SIZE).asLong(0),
+        return new FileInfo(entry.path(PATH).asString(requestedPath), kind, entry.path(SIZE_BYTES).asLong(0),
                 versionOf(entry), Instant.ofEpochMilli(entry.path("updatedAt").asLong(0)));
     }
 

@@ -6,7 +6,7 @@ import org.ccg.mpp.ejson.NullsOmitted;
 @NullsOmitted
 public class LiveStreamsPayload {
     private String project;
-    private String entrypoint;
+    private String entrypointName;
     private List<LiveStreamCount> counts;
     private int closed;
 
@@ -14,17 +14,17 @@ public class LiveStreamsPayload {
     public LiveStreamsPayload() {
     }
 
-    public LiveStreamsPayload(String project, String entrypoint) {
+    public LiveStreamsPayload(String project, String entrypointName) {
         this.project = project;
-        this.entrypoint = entrypoint;
+        this.entrypointName = entrypointName;
     }
 
     public String getProject() {
         return project;
     }
 
-    public String getEntrypoint() {
-        return entrypoint;
+    public String getEntrypointName() {
+        return entrypointName;
     }
 
     public List<LiveStreamCount> getCounts() {

@@ -57,13 +57,13 @@
         "viewsWelcome": [
             {
                 "view": "mppServers",
-                "contents": "No MPP connection yet.\n[Add Connection](command:mpp.addConnection)"
+                "contents": "No MPP connection yet.\n[Add Connection...](command:mpp.addConnection)"
             }
         ],
         "commands": [
             {
                 "command": "mpp.addConnection",
-                "title": "Add Connection",
+                "title": "Add Connection...",
                 "category": "MPP",
                 "icon": "$(add)"
             },
@@ -214,12 +214,12 @@
             },
             {
                 "command": "mpp.callProcedure",
-                "title": "Call Procedure",
+                "title": "Call Procedure...",
                 "category": "MPP"
             },
             {
                 "command": "mpp.sendRequest",
-                "title": "Send Request",
+                "title": "Send Request...",
                 "category": "MPP"
             },
             {
@@ -276,7 +276,7 @@
             },
             {
                 "command": "mpp.showProjectActivity",
-                "title": "Show Activity of Project",
+                "title": "Show Project Activity",
                 "category": "MPP"
             },
             {
@@ -296,7 +296,7 @@
             },
             {
                 "command": "mpp.debugProcedure",
-                "title": "Debug Procedure",
+                "title": "Debug Procedure...",
                 "category": "MPP",
                 "icon": "$(debug-alt)"
             },
@@ -371,7 +371,7 @@
             },
             {
                 "command": "mpp.testTrigger",
-                "title": "Test Trigger",
+                "title": "Test Trigger...",
                 "category": "MPP"
             },
             {
@@ -802,12 +802,12 @@
             "explorer/context": [
                 {
                     "command": "mpp.pushFile",
-                    "when": "mpp.inMirror",
+                    "when": "resourceScheme == file && !explorerResourceIsFolder && resourceDirname in mpp.mirrorDirectories",
                     "group": "mpp@1"
                 },
                 {
                     "command": "mpp.compareWithServer",
-                    "when": "mpp.inMirror",
+                    "when": "resourceScheme == file && !explorerResourceIsFolder && resourceDirname in mpp.mirrorDirectories",
                     "group": "mpp@2"
                 }
             ],

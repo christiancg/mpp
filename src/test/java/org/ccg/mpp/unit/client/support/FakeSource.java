@@ -162,8 +162,8 @@ public final class FakeSource {
             results.add(document);
         }
         final var lastId = end > start ? "\"" + idOf(sorted.get(end - 1)) + "\"" : "null";
-        return FakeLineServer.ok("READ_SNAPSHOT",
-                "\"results\":" + eJson.toJson(results) + ",\"next\":" + lastId + ",\"done\":" + (end == sorted.size()));
+        return FakeLineServer.ok("READ_SNAPSHOT", "\"documents\":" + eJson.toJson(results) + ",\"next\":" + lastId
+                + ",\"done\":" + (end == sorted.size()));
     }
 
     public List<String> sortedIds(String project, String collection) {

@@ -54,7 +54,7 @@ public class ClientOptionsTest {
         assertFalse(options.tls());
         assertFalse(options.insecure());
         assertFalse(options.compress());
-        assertTrue(options.commands().isEmpty());
+        assertTrue(options.requests().isEmpty());
         assertTrue(options.projects().isEmpty());
         assertTrue(options.collections().isEmpty());
     }
@@ -72,9 +72,9 @@ public class ClientOptionsTest {
 
     @Test
     public void test_exec_values_accumulate_and_a_bare_exec_reads_stdin() {
-        assertEquals(List.of("{\"a\":1}", "{\"b\":2}"), parse("--exec", "{\"a\":1}", "--exec", "{\"b\":2}").commands());
-        assertTrue(parse("--exec", "--port", "1").commands().isEmpty());
-        assertTrue(parse("--exec").commands().isEmpty());
+        assertEquals(List.of("{\"a\":1}", "{\"b\":2}"), parse("--exec", "{\"a\":1}", "--exec", "{\"b\":2}").requests());
+        assertTrue(parse("--exec", "--port", "1").requests().isEmpty());
+        assertTrue(parse("--exec").requests().isEmpty());
     }
 
     @Test

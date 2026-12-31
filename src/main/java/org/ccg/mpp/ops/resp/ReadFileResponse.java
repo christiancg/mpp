@@ -7,18 +7,18 @@ import org.ccg.mpp.ops.OperationType;
 public class ReadFileResponse extends OperationResponse {
     private final String path;
     private final String version;
-    private final long size;
+    private final long sizeBytes;
     private final long offset;
     private final String content;
     private final FileEncoding encoding;
     private final boolean eof;
 
-    public ReadFileResponse(String path, String version, long size, long offset, String content, FileEncoding encoding,
-            boolean eof) {
+    public ReadFileResponse(String path, String version, long sizeBytes, long offset, String content,
+            FileEncoding encoding, boolean eof) {
         super(OperationType.READ_FILE, OperationStatus.OK, "File read");
         this.path = path;
         this.version = version;
-        this.size = size;
+        this.sizeBytes = sizeBytes;
         this.offset = offset;
         this.content = content;
         this.encoding = encoding;
@@ -38,8 +38,8 @@ public class ReadFileResponse extends OperationResponse {
         return version;
     }
 
-    public long getSize() {
-        return size;
+    public long getSizeBytes() {
+        return sizeBytes;
     }
 
     public long getOffset() {

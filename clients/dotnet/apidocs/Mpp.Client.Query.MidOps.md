@@ -19,9 +19,9 @@ The average of the operands.
 Converts a field to a number, string or boolean.
 
 @param field the field name
-@param type the target type; `CastType.JsonCustom` is refused, use the `CustomType` overload
+@param type the target type; `CastType.Custom` is refused, use the `CustomType` overload
 @returns the computation; a value that cannot be converted becomes null
-@exception System.ArgumentException when the type is `JsonCustom` or not a defined value
+@exception System.ArgumentException when the type is `Custom` or not a defined value
 
 ## Cast(string, CustomType)
 Converts a string field to a custom value type; a value that cannot be parsed becomes null.

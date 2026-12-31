@@ -6,8 +6,8 @@ import org.ccg.mpp.ops.OperationType;
 public abstract class DebugBreakpointsResponse extends DebugCoverageResponse {
     private final List<DebugPlacedBreakpoint> breakpoints;
 
-    protected DebugBreakpointsResponse(List<DebugPlacedBreakpoint> breakpoints, List<String> nodes) {
-        super(OperationType.DEBUG_SET_BREAKPOINTS, "Breakpoints set", nodes);
+    protected DebugBreakpointsResponse(List<DebugPlacedBreakpoint> breakpoints, List<String> nodeIds) {
+        super(OperationType.DEBUG_SET_BREAKPOINTS, "Breakpoints set", nodeIds);
         this.breakpoints = List.copyOf(breakpoints);
     }
 

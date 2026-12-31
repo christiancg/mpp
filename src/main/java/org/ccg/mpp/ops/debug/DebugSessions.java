@@ -70,7 +70,7 @@ public class DebugSessions {
     }
 
     List<String> share(DebugSession session) {
-        return relay.sync(DebugDescriptors.of(session, relay.selfNode(), false));
+        return relay.sync(DebugDescriptors.of(session, relay.selfAddress(), false));
     }
 
     DebugSessionRelay relay() {
@@ -84,7 +84,7 @@ public class DebugSessions {
         ordered.remove(session);
         session.end();
         if (session.isLocal() && relay.clustered()) {
-            relay.sync(DebugDescriptors.of(session, relay.selfNode(), true));
+            relay.sync(DebugDescriptors.of(session, relay.selfAddress(), true));
         }
     }
 
@@ -145,7 +145,7 @@ public class DebugSessions {
         return true;
     }
 
-    public boolean relayFromPeer(String sessionId, String frameJson, String node) {
+    public boolean relayFromPeer(String sessionId, String frameJson, String address) {
         final var session = sessionId == null ? null : byId.get(sessionId);
         if (session == null || !session.isLocal()) {
             return false;
@@ -153,7 +153,7 @@ public class DebugSessions {
         final var frame = eJson.fromJson(frameJson, JsonObject.class);
         final var event = textOf(frame, "event");
         if (DebugEventResponse.STOPPED.equals(event)) {
-            session.noteRemoteRun(textOf(frame, "runId"), node);
+            session.noteRemoteRun(textOf(frame, "runId"), address);
         } else if (DebugEventResponse.ENDED.equals(event) || DebugEventResponse.RELEASED.equals(event)) {
             session.forgetRemoteRun(textOf(frame, "runId"));
         }
@@ -206,7 +206,7 @@ public class DebugSessions {
     }
 
     private void attach(DebugSession session, ScriptRun run) {
-        final var controller = new RunDebugController(session, run, relay.selfNode(),
+        final var controller = new RunDebugController(session, run, relay.selfNodeId(),
                 configuration.longValue(ConfigKey.SCRIPT_DEBUG_MAX_PAUSE_MS));
         if (run.debugPort().attach(controller)) {
             session.track(controller);

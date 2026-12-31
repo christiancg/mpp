@@ -1,13 +1,13 @@
 import type { Document } from "mpp-client";
 import { fromPlain, prettyJson, toPlain } from "./codecs.js";
-import { isName } from "./layout.js";
+import { identifierProblem } from "./layout.js";
 
 export const IMPORT_BATCH = 500;
 export const EXPORT_PAGE = 1000;
 
-export type ExportFormat = "json" | "ndjson";
+export type ExportFormat = "json" | "jsonl";
 
-const NDJSON_EXTENSIONS = [".ndjson", ".jsonl"];
+const JSON_LINES_EXTENSIONS = [".jsonl", ".ndjson"];
 
 export class ImportFileError extends Error {
     constructor(problem: string) {
@@ -25,8 +25,9 @@ function documentAt(value: unknown, where: string): Document {
         throw new ImportFileError(`${where} is not a JSON object`);
     }
     const id = value._id;
-    if (id !== undefined && (typeof id !== "string" || !isName(id))) {
-        throw new ImportFileError(`${where} has an _id that is not 1 to 64 letters, digits, _ and -`);
+    const problem = id === undefined ? undefined : identifierProblem(typeof id === "string" ? id : "");
+    if (problem !== undefined) {
+        throw new ImportFileError(`${where} has an _id that is not ${problem}`);
     }
     return fromPlain(value) as Document;
 }
@@ -41,7 +42,7 @@ function parsed(text: string, where: string): unknown {
 
 export function formatOf(fileName: string): ExportFormat {
     const lower = fileName.toLowerCase();
-    return NDJSON_EXTENSIONS.some((extension) => lower.endsWith(extension)) ? "ndjson" : "json";
+    return JSON_LINES_EXTENSIONS.some((extension) => lower.endsWith(extension)) ? "jsonl" : "json";
 }
 
 export function documentsIn(text: string, fileName: string): Document[] {
@@ -68,7 +69,7 @@ export function batchesOf<T>(items: readonly T[], size: number): T[][] {
 }
 
 export function exportLines(documents: readonly Document[], format: ExportFormat, first: boolean): string {
-    if (format === "ndjson") {
+    if (format === "jsonl") {
         return documents.map((document) => `${JSON.stringify(toPlain(document))}\n`).join("");
     }
     return documents
@@ -84,7 +85,7 @@ export function exportStart(format: ExportFormat): string {
 }
 
 export function exportEnd(format: ExportFormat, empty: boolean): string {
-    if (format === "ndjson") {
+    if (format === "jsonl") {
         return "";
     }
     return empty ? "]\n" : "\n]\n";

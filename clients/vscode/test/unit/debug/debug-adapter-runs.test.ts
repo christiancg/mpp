@@ -64,8 +64,8 @@ describe("paused runs", () => {
             stopped({
                 reason: "exception",
                 breakpointIds: [],
-                exceptionName: "TypeError",
-                exceptionMessage: "boom",
+                errorName: "TypeError",
+                errorMessage: "boom",
                 conditionError: "ReferenceError: nope",
                 holdsLocks: true,
             }),

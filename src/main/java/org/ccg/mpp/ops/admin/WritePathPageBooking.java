@@ -7,7 +7,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import org.ccg.mpp.bckg_ops.events.EntityRef;
+import org.ccg.mpp.bckg_ops.events.DocumentRef;
 import org.ccg.mpp.cache.Cache;
 import org.ccg.mpp.data.admin.AdminPageEntry;
 import org.ccg.mpp.ioc.IocContainer;
@@ -25,7 +25,7 @@ final class WritePathPageBooking {
         this.collName = collName;
     }
 
-    static void book(String projectName, String collName, List<EntityRef> created, List<EntityRef> others,
+    static void book(String projectName, String collName, List<DocumentRef> created, List<DocumentRef> others,
             long incarnation) {
         final var booking = new WritePathPageBooking(projectName, collName);
         booking.created(created);
@@ -35,7 +35,7 @@ final class WritePathPageBooking {
                 System.currentTimeMillis());
     }
 
-    private void created(List<EntityRef> refs) {
+    private void created(List<DocumentRef> refs) {
         final var seen = HashSet.<String>newHashSet(refs.size());
         for (final var ref : refs) {
             if (!seen.add(ref.id()) || isKnownRow(ref.page())) {
@@ -48,7 +48,7 @@ final class WritePathPageBooking {
         }
     }
 
-    private void others(List<EntityRef> refs) {
+    private void others(List<DocumentRef> refs) {
         for (final var ref : refs) {
             isKnownRow(ref.page());
         }

@@ -7,20 +7,20 @@ import org.ccg.mpp.ops.OperationType;
 
 public class DebugAttachResponse extends OperationResponse implements DeliveryTracked {
     private final String sessionId;
-    private final List<String> nodes;
+    private final List<String> nodeIds;
 
-    public DebugAttachResponse(String sessionId, List<String> nodes) {
+    public DebugAttachResponse(String sessionId, List<String> nodeIds) {
         super(OperationType.DEBUG_ATTACH, OperationStatus.OK, "Debug session attached");
         this.sessionId = sessionId;
-        this.nodes = List.copyOf(nodes);
+        this.nodeIds = List.copyOf(nodeIds);
     }
 
     public String getSessionId() {
         return sessionId;
     }
 
-    public List<String> getNodes() {
-        return nodes;
+    public List<String> getNodeIds() {
+        return nodeIds;
     }
 
     @Override

@@ -48,7 +48,7 @@ public class TriggerExecutorOverflowTest {
         TestUtils.setPrivateField(configuration, "triggerQueueMaxRuns", 1);
         TestUtils.setPrivateField(configuration, "maxDocumentBytes", 1_048_576L);
         for (final var entry : TriggerRunLog.pending()) {
-            TriggerDispatcher.consumeQuietly(entry.getRunId(), entry.getTriggerName());
+            TriggerDispatcher.consumeQuietly(entry.getTriggerRunId(), entry.getTriggerName());
         }
     }
 
@@ -71,7 +71,7 @@ public class TriggerExecutorOverflowTest {
 
     private static AdminTriggerRunEntry firstChunk(String runId) throws Exception {
         for (final var entry : TriggerRunLog.pending()) {
-            if (runId.equals(entry.getRunId())) {
+            if (runId.equals(entry.getTriggerRunId())) {
                 return entry;
             }
         }

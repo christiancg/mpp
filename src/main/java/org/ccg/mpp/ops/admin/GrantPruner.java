@@ -23,9 +23,9 @@ public final class GrantPruner {
     }
 
     public static void forDroppedCollection(String projectName, String collName, GrantRewrite rewrite) {
-        final var collectionKey = projectName + "|" + collName;
+        final var collIdentifier = projectName + "|" + collName;
         pruneGrants(projectName + "|" + collName, rewrite,
-                user -> withoutGrants(user, _ -> false, collectionKey::equals, _ -> false));
+                user -> withoutGrants(user, _ -> false, collIdentifier::equals, _ -> false));
     }
 
     public static void forDeletedUser(String username, GrantRewrite rewrite) {
@@ -63,11 +63,11 @@ public final class GrantPruner {
     }
 
     private static AdminUserEntry withoutGrants(AdminUserEntry user, Predicate<String> projectKey,
-            Predicate<String> collectionKey, Predicate<String> scriptKey) {
+            Predicate<String> collIdentifier, Predicate<String> scriptKey) {
         final var projects = new HashMap<>(user.getProjectPermissions());
         final var collections = new HashMap<>(user.getCollectionPermissions());
         final var scripts = new HashMap<>(user.getScriptPermissions());
-        final var removed = removeKeys(projects, projectKey) | removeKeys(collections, collectionKey)
+        final var removed = removeKeys(projects, projectKey) | removeKeys(collections, collIdentifier)
                 | removeKeys(scripts, scriptKey);
         if (!removed) {
             return null;
