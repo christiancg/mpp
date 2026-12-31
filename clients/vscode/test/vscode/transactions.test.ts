@@ -156,8 +156,8 @@ async function resolveFromTheActivityView(kept: string, dropped: string): Promis
 
 async function aLostCoordinatorLeavesTransactionsToResolve(): Promise<void> {
     const nodes = await startCluster();
-    const [, watched] = nodes;
-    assert.ok(watched);
+    const [coordinator, watched] = nodes;
+    assert.ok(coordinator && watched);
     const survivor = await connect(watched.port);
     try {
         const [kept, dropped] = await stuckBehindALostCoordinator(nodes);
@@ -167,11 +167,12 @@ async function aLostCoordinatorLeavesTransactionsToResolve(): Promise<void> {
         );
         await world.api.activity.watch(CLUSTER_CONNECTION, PROJECT);
         await resolveFromTheActivityView(kept, dropped);
+        nodes[0] = await coordinator.restartKilled();
         await until(
             () => found(survivor, COMMITTED, "kept"),
-            (count) => count > 0,
-            "the committed slices to be readable on node-1",
-            45_000,
+            (count) => count === SLICES_PER_TRANSACTION,
+            "every committed slice, the restarted coordinator's included, to be readable on node-1",
+            60_000,
         );
         assert.equal(await found(survivor, ABORTED, "dropped"), 0);
     } finally {

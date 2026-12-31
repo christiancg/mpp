@@ -3290,7 +3290,9 @@ cluster still holds — the input to a manual resolution. On a standalone node t
 ```
 
 Force a decision on an in-doubt transaction, using a `transactionId` from the listing above. Only for a
-transaction whose coordinator is gone for good — the decision is broadcast to every member.
+transaction whose coordinator is gone for good — the decision is broadcast to every member, and a forced commit is
+re-driven to a participant that was down once it is back. `500-24` when the node asked holds no part of the transaction
+and the only node that could name its participants failed to read them.
 
 ```json
 {"type": "RESOLVE_TRANSACTION", "transactionId": "00000000-0000-0000-0000-000000000000", "decision": "COMMIT"}

@@ -491,6 +491,10 @@ Protocol version 1, storage format version 1: neither moves before the first rel
 
 ### Fixed
 
+- A commit forced with `RESOLVE_TRANSACTION` while the transaction's coordinator was down lost the documents the
+  coordinator itself held: it aborted its own part when it restarted. Another participant that was down could lose its
+  part the same way. A restarted node now asks the others before it aborts, and the forced commit is delivered to every
+  participant when it returns.
 - `LIST_TRIGGER_RUNS` answered `OK` with no runs when a node could not read them, and `RESOLVE_TRIGGER_RUN` answered
   `resolved: false`, or `true` for a `DISCARD` that could not delete the run. They answer `500-64` and `500-65`, also when
   the node that failed is another one of the cluster.

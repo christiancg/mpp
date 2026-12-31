@@ -1070,6 +1070,10 @@ from its per-node status and force it with [`RESOLVE_TRANSACTION`](protocol.md#r
 ([clustering.md](clustering.md#transactions)). A `500-24` from `LIST_TRANSACTIONS` means a node could not read its
 transactions: the log of the node that answered names the node and the cause.
 
+A node that restarted with an undecided transaction keeps it in doubt while one of its participants is down, because that
+participant may know of a forced commit. It holds no locks, and it resolves when the participant is back. If that node
+is gone for good, force the outcome.
+
 ### A refused start
 
 See [The server refused to start](#the-server-refused-to-start).

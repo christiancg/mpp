@@ -48,6 +48,7 @@ public class TriggerInternalErrorTest {
     static void tearDown() throws Exception {
         TestUtils.setPrivateField(configuration, "triggersEnabled", true);
         TestUtils.setPrivateField(configuration, "triggerRunLogEnabled", true);
+        TestUtils.setPrivateField(configuration, "triggerMaxAttempts", 3);
         TestUtils.releaseAllLocks();
         TestUtils.standardTearDown();
     }

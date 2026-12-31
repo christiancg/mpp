@@ -153,17 +153,23 @@ When several owners are involved, the edge runs a two-phase commit:
 3. If any participant voted no or couldn't be reached, everyone aborts and the client gets `409-7`.
 
 The written decision is the commit point: if it exists the transaction commits, and if it doesn't the transaction is
-aborted. A prepared participant that restarts asks the coordinator what was decided. If the coordinator is gone it asks
-the other participants, and every participant keeps the outcome for `tombstoneRetentionMs` so it can still answer
-after it has forgotten the transaction. Recovery runs again on every membership change and on a periodic sweep. Every
-replayed write is applied only if nothing newer was written to that document in the meantime.
+aborted. A prepared participant that restarts asks the coordinator what was decided. If the coordinator is gone or has
+no record of a decision, it asks the other nodes, since someone may have forced an outcome in the meantime. A
+coordinator that restarts before deciding does the same for its own part. Every participant keeps the outcome for
+`tombstoneRetentionMs` so it can still answer after it has forgotten the transaction. When the coordinator has no record
+and no other node knows of a commit, the transaction is aborted. A node that restarted only does that once every
+participant has answered and it sees a majority of the cluster. Until then its part stays in doubt, without holding
+locks. Recovery runs again on every membership change and on a periodic sweep. Every replayed write is applied only if
+nothing newer was written to that document in the meantime.
 
 If no reachable node knows the outcome, the transaction stays in doubt, and a participant that never restarted keeps
 its locks. Nothing releases them on a timer, because a guess could commit on one node and abort on another.
 [`LIST_TRANSACTIONS`](protocol.md#list_transactions-admin-only) shows these transactions across the cluster with each
 node's status, and [`RESOLVE_TRANSACTION`](protocol.md#resolve_transaction-admin-only) forces a commit or an abort on
-every node once you know which one is right. They also show up in `GET_PROJECT_STATS`, in the
-`mpp_in_doubt_transactions` metric and in periodic warnings.
+every node once you know which one is right. A forced commit also reaches the nodes that are down, the coordinator
+included: the node you sent it to keeps the decision and delivers it when they return. If every participant is down it
+can't tell which nodes those are, so it remembers the outcome for `tombstoneRetentionMs` and they ask it when they
+return. They also show up in `GET_PROJECT_STATS`, in the `mpp_in_doubt_transactions` metric and in periodic warnings.
 
 The answers that are specific to a cluster:
 
@@ -504,4 +510,5 @@ of a node's data directory needs the cluster's resource key to read them.
 ### A transaction left in doubt
 
 Bring the coordinator back if you can. Otherwise decide the outcome from `LIST_TRANSACTIONS` and force it with
-`RESOLVE_TRANSACTION`, as described in [Transactions](#transactions).
+`RESOLVE_TRANSACTION`, as described in [Transactions](#transactions). If a restarted node still lists one, a participant
+is down: it resolves by itself when that node is back, or you can force the outcome if it never will be.

@@ -1,5 +1,7 @@
 package org.ccg.mpp.cluster;
 
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ConcurrentHashMap;
@@ -14,6 +16,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import org.ccg.mpp.cluster.membership.MembershipService;
 import org.ccg.mpp.cluster.msg.ClusterMessageType;
+import org.ccg.mpp.cluster.ownership.OwnershipManager;
 import org.ccg.mpp.conn.ClientTracker;
 import org.ccg.mpp.conn.TxSession;
 import org.ccg.mpp.ex.CollectionBusyException;
@@ -32,6 +35,7 @@ public class Tx2pcRecovery implements MembershipListener {
     private final Logger logger = Logger.logFor(Tx2pcRecovery.class);
     private final ClusterConfig clusterConfig = IocContainer.get(ClusterConfig.class);
     private final MembershipService membershipService = IocContainer.get(MembershipService.class);
+    private final OwnershipManager ownershipManager = IocContainer.get(OwnershipManager.class);
     private final ClientTracker clientTracker = IocContainer.get(ClientTracker.class);
     private final PeerConnectionPool pool = IocContainer.get(PeerConnectionPool.class);
     private final AtomicBoolean pendingRecovery = new AtomicBoolean();
@@ -251,28 +255,41 @@ public class Tx2pcRecovery implements MembershipListener {
         }
     }
 
-    private Decision resolve(String coordinatorAddress, java.util.List<String> participants, String transactionId) {
+    private Decision resolve(String coordinatorAddress, List<String> participants, String transactionId) {
         final var fromCoordinator = statusFrom(coordinatorAddress, transactionId);
-        if (fromCoordinator != null) {
+        if (fromCoordinator != null && fromCoordinator != Tx2pcLog.Status.NO_RECORD) {
             return switch (fromCoordinator) {
                 case COMMITTED -> Decision.COMMIT;
-                case ABORTED, NO_RECORD -> Decision.ABORT;
-                case PREPARED, UNKNOWN -> Decision.UNKNOWN;
+                case ABORTED -> Decision.ABORT;
+                default -> Decision.UNKNOWN;
             };
         }
-        for (final var peer : participants) {
-            if (isSelf(peer) || peer.equals(coordinatorAddress)) {
-                continue;
-            }
-            final var peerStatus = statusFrom(peer, transactionId);
-            if (peerStatus == Tx2pcLog.Status.COMMITTED) {
+        final var others = new LinkedHashSet<>(participants);
+        membershipService.membershipView().peers(membershipService.getSelf())
+                .forEach(peer -> others.add(peer.address().toString()));
+        others.remove(coordinatorAddress);
+        others.removeIf(this::isSelf);
+        var aborted = false;
+        var everyParticipantAnswered = true;
+        for (final var other : others) {
+            final var status = statusFrom(other, transactionId);
+            if (status == Tx2pcLog.Status.COMMITTED) {
                 return Decision.COMMIT;
             }
-            if (peerStatus == Tx2pcLog.Status.ABORTED) {
-                return Decision.ABORT;
-            }
+            aborted |= status == Tx2pcLog.Status.ABORTED;
+            everyParticipantAnswered &= status != null || !participants.contains(other);
         }
-        return Decision.UNKNOWN;
+        if (aborted) {
+            return Decision.ABORT;
+        }
+        return fromCoordinator != null && mayPresumeAbort(transactionId, everyParticipantAnswered)
+                ? Decision.ABORT
+                : Decision.UNKNOWN;
+    }
+
+    private boolean mayPresumeAbort(String transactionId, boolean everyParticipantAnswered) {
+        return clientTracker.hasActiveTransaction(transactionId)
+                || everyParticipantAnswered && ownershipManager.hasQuorum();
     }
 
     private Tx2pcLog.Status statusFrom(String address, String transactionId) {

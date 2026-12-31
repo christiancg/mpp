@@ -34,6 +34,32 @@ public class Tx2pcDirectory {
         return result;
     }
 
+    public List<String> participantsOf(String transactionId) throws Exception {
+        final var marker = Tx2pcLog.readParticipantMarker(transactionId);
+        if (marker != null) {
+            return marker.participants();
+        }
+        if (!clusterConfig.isEnabled()) {
+            return List.of();
+        }
+        IllegalStateException unreadable = null;
+        for (final var peer : membershipService.membershipView().peers(membershipService.getSelf())) {
+            try {
+                for (final var tx : requestListTx(peer)) {
+                    if (tx.getTransactionId().equals(transactionId)) {
+                        return tx.getParticipants();
+                    }
+                }
+            } catch (IllegalStateException failed) {
+                unreadable = failed;
+            }
+        }
+        if (unreadable != null) {
+            throw unreadable;
+        }
+        return List.of();
+    }
+
     public List<JsonObject> listInDoubtClusterWide() throws Exception {
         final var now = System.currentTimeMillis();
         final var byTransactionId = new LinkedHashMap<String, Aggregate>();

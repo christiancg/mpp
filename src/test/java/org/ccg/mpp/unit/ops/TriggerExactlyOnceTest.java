@@ -67,9 +67,9 @@ public class TriggerExactlyOnceTest {
         IocContainer.get(TriggerExecutor.class).stop();
         TestUtils.setPrivateField(configuration, "triggersEnabled", true);
         TestUtils.setPrivateField(configuration, "triggerRunLogEnabled", true);
-        TestUtils.setPrivateField(configuration, "triggerMaxAttempts", 1);
-        TestUtils.setPrivateField(configuration, "triggerRetryBackoffMs", 0L);
-        TestUtils.setPrivateField(configuration, "triggerRetryMaxBackoffMs", 0L);
+        TestUtils.setPrivateField(configuration, "triggerMaxAttempts", 3);
+        TestUtils.setPrivateField(configuration, "triggerRetryBackoffMs", 1000L);
+        TestUtils.setPrivateField(configuration, "triggerRetryMaxBackoffMs", 60000L);
         TestUtils.releaseAllLocks();
         TestUtils.standardTearDown();
     }
