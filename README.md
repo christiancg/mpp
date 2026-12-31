@@ -122,11 +122,12 @@ In short:
 
 ### Against Express
 
-MPP also serves HTTP by itself, so this compares its [HTTP entrypoints](docs/protocol.md#http-entrypoints) with the same
-three endpoints written in Express 5 on Node 22, in front of each of the other engines. It ran on the same machine and
-day, with the same 100,000 documents, 16 HTTP clients and synced writes. Each side had 8 CPUs in total: MPP alone, or
-Express and the engine behind it together. Express ran as a cluster of 4 and of 8 processes, and each cell shows the
-faster of the two. All the numbers are medians of three 10-second rounds.
+MPP also serves HTTP by itself, so [this benchmark](test_utils/bench/README.md#against-express) compares its [HTTP
+entrypoints](docs/protocol.md#http-entrypoints) with the same three endpoints written in Express 5 on Node 22, in front
+of each of the other engines. It ran on the same machine and day, with the same 100,000 documents, 16 HTTP clients and
+synced writes. Each side had 8 CPUs in total: MPP alone, or Express and the engine behind it together. Express ran as a
+cluster of 4 and of 8 processes, and each cell shows the faster of the two. All the numbers are medians of three
+10-second rounds.
 
 | Requests per second | MPP | Express + PostgreSQL 19 | Express + MySQL 9.7 | Express + MongoDB 9.0 |
 |---|---|---|---|---|
@@ -135,13 +136,14 @@ faster of the two. All the numbers are medians of three 10-second rounds.
 | List 100 documents by an indexed field | 15,266 | **15,730** | 9,856 | 9,139 |
 | Save one document | 19,401 | **23,874** | 12,506 | 9,436 |
 
-- Express with PostgreSQL is ahead on reads by id and saves, MPP is ahead on lists of 20, and lists of 100 are about
-  even. MPP beats Express with MySQL or MongoDB on everything except reads by id with MySQL, which are close.
+- Express with PostgreSQL is ahead on reads by id and saves, MPP is slightly ahead on lists of 20, and lists of 100 are
+  about even. MPP beats Express with MySQL or MongoDB on everything except reads by id, where MySQL is slightly ahead.
 - MPP needs less CPU for reads by id: 4.3 cores, against 7.7 for Express with PostgreSQL and 7.4 with MySQL.
 - With a single client MPP has the fastest reads by id (10,628 against 9,368 with PostgreSQL), and PostgreSQL has the
   fastest saves and lists of 100.
-- The slowest 1% of MPP's saves take 28 ms or more, against 24 ms with PostgreSQL, 23 ms with MySQL and 5 ms with
-  MongoDB. MongoDB's saves varied a lot between rounds, from 8,895 to 16,065.
+- MPP's slowest saves are a weak point: 1% of them take 28 ms or more. With 8 Express processes that figure was 3 ms with
+  PostgreSQL, 13 ms with MySQL and 5 ms with MongoDB, though all three saved fewer documents per second than with 4.
+- Express with MongoDB varied a lot between rounds when saving, from 8,895 to 16,065.
 
 Neither comparison has been run with much bigger datasets, more clients, for long periods or on a cluster yet, so take
 the tables as a guide and not as a promise.

@@ -73,6 +73,10 @@ class MppEngine(Engine):
         for field in INDEXED_FIELDS:
             self._ok(self._request("CREATE_INDEX", field=field))
 
+    def save_entrypoint(self, name: str, method: str, path: str, source: str) -> None:
+        self._ok(self._send({"type": "SAVE_ENTRYPOINT", "project": PROJECT, "name": name, "method": method,
+                             "path": path, "procedure": {"name": name, "source": source}}))
+
     def bulk_insert(self, docs: list) -> None:
         self._ok(self._request("BULK_SAVE", documents=docs))
 
