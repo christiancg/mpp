@@ -1067,7 +1067,8 @@ When a cluster transaction's coordinator dies, the other nodes resolve it if any
 does, `mpp_in_doubt_transactions` stays above zero and the transaction keeps its locks. Bring the coordinator back
 if you can. Otherwise find it with [`LIST_TRANSACTIONS`](protocol.md#list_transactions-admin-only), decide the outcome
 from its per-node status and force it with [`RESOLVE_TRANSACTION`](protocol.md#resolve_transaction-admin-only)
-([clustering.md](clustering.md#transactions)).
+([clustering.md](clustering.md#transactions)). A `500-24` from `LIST_TRANSACTIONS` means a node could not read its
+transactions: the log of the node that answered names the node and the cause.
 
 ### A refused start
 

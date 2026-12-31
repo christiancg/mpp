@@ -1001,6 +1001,9 @@ coordinator was lost. It asks every live node and merges the answers. On a stand
    "perNodeStatus":{"10.0.0.12:9990":"PREPARED","10.0.0.13:9990":"PREPARED"}}]}
 ```
 
+The answer is `500-24` when a node that was asked could not read its transactions, so an empty list means there are none.
+A node that can't be reached is left out of `perNodeStatus`, and a transaction only it holds is listed once it is back.
+
 #### `RESOLVE_TRANSACTION` (admin only)
 Forces the outcome of an in-doubt transaction on every node. `decision` is `COMMIT` or `ABORT`. Only use it once you know
 the right outcome (see [docs/clustering.md](clustering.md)).

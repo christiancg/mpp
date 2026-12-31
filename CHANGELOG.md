@@ -494,6 +494,8 @@ Protocol version 1, storage format version 1: neither moves before the first rel
 - `LIST_TRIGGER_RUNS` answered `OK` with no runs when a node could not read them, and `RESOLVE_TRIGGER_RUN` answered
   `resolved: false`, or `true` for a `DISCARD` that could not delete the run. They answer `500-64` and `500-65`, also when
   the node that failed is another one of the cluster.
+- `LIST_TRANSACTIONS` left out what another node of the cluster could not read and answered `OK`, so an in-doubt
+  transaction could be missing. It answers `500-24`, as it already did when the node asked could not read its own.
 - In the VS Code extension's Activity view, a list the server couldn't read hid the other ones. Its error now shows in
   its own section. **Replay Trigger Run**, **Discard Trigger Run** and **Cancel Script Run** say when there was nothing
   left to act on; they did nothing and said nothing.
