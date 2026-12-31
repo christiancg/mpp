@@ -13,23 +13,23 @@ import org.ccg.mpp.config.ConfigKey;
 import org.ccg.mpp.config.Configuration;
 import org.ccg.mpp.log.Logger;
 
-public final class TriggerDeadLetterCap {
-    private static final Logger logger = Logger.logFor(TriggerDeadLetterCap.class);
+public final class DeadLetteredRunCap {
+    private static final Logger logger = Logger.logFor(DeadLetteredRunCap.class);
     private static final Configuration configuration = Configuration.getInstance();
     private static final ReentrantLock ENFORCING = new ReentrantLock();
     private static final Set<String> overCap = ConcurrentHashMap.newKeySet();
-    private static final Comparator<DeadRun> OLDEST_FIRST = Comparator.comparingLong(DeadRun::diedAt)
-            .thenComparing(DeadRun::runId);
+    private static final Comparator<DeadLetteredRun> OLDEST_FIRST = Comparator.comparingLong(DeadLetteredRun::diedAt)
+            .thenComparing(DeadLetteredRun::runId);
 
-    private TriggerDeadLetterCap() {
+    private DeadLetteredRunCap() {
     }
 
-    private static final class DeadRun {
+    private static final class DeadLetteredRun {
         private final String runId;
         private final List<String> recordIds = new ArrayList<>(1);
         private long diedAt;
 
-        private DeadRun(String runId) {
+        private DeadLetteredRun(String runId) {
             this.runId = runId;
         }
 
@@ -42,7 +42,7 @@ public final class TriggerDeadLetterCap {
         }
     }
 
-    public static void afterDeadLetter(String projectName) {
+    public static void afterDeadLettering(String projectName) {
         final var cap = cap();
         if (cap <= 0 || projectName == null) {
             return;
@@ -75,7 +75,7 @@ public final class TriggerDeadLetterCap {
         try {
             final var doomed = new ArrayList<String>();
             var dropped = 0;
-            for (final var project : deadRunsByProject(projectName).entrySet()) {
+            for (final var project : deadLetteredRunsByProject(projectName).entrySet()) {
                 final var runs = project.getValue();
                 if (runs.size() <= cap) {
                     overCap.remove(project.getKey());
@@ -104,16 +104,16 @@ public final class TriggerDeadLetterCap {
         }
     }
 
-    private static Map<String, Map<String, DeadRun>> deadRunsByProject(String projectName)
+    private static Map<String, Map<String, DeadLetteredRun>> deadLetteredRunsByProject(String projectName)
             throws IOException, InterruptedException {
-        final var byProject = new HashMap<String, Map<String, DeadRun>>();
+        final var byProject = new HashMap<String, Map<String, DeadLetteredRun>>();
         for (final var summary : TriggerRunIndex.current()) {
             final var project = summary.projectName();
             if (!summary.isDead() || project == null || projectName != null && !projectName.equals(project)) {
                 continue;
             }
             final var run = byProject.computeIfAbsent(project, _ -> new HashMap<>()).computeIfAbsent(summary.runId(),
-                    DeadRun::new);
+                    DeadLetteredRun::new);
             run.recordIds.add(summary.recordId());
             run.diedAt = Math.max(run.diedAt, summary.diedAt());
         }

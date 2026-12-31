@@ -22,7 +22,7 @@ public final class ServiceKind implements ResourceKind {
     public static final String OPTIONS_FIELD = "options";
     public static final Set<String> LIFECYCLE_EXPORTS = Set.of("start", "stop");
     private static final Configuration configuration = Configuration.getInstance();
-    private static final ServiceLifecycleHolder serviceHooks = IocContainer.get(ServiceLifecycleHolder.class);
+    private static final ServiceLifecycleHolder serviceLifecycle = IocContainer.get(ServiceLifecycleHolder.class);
 
     ServiceKind() {
     }
@@ -87,12 +87,12 @@ public final class ServiceKind implements ResourceKind {
         if (view.includeValues()) {
             json.add(SOURCE_FIELD, new JsonString(definition.bodyString(SOURCE_FIELD)));
         }
-        json.add("instance", serviceHooks.instanceOf(view.projectName(), definition.getName()));
+        json.add("instance", serviceLifecycle.instanceOf(view.projectName(), definition.getName()));
         return json;
     }
 
     @Override
     public void retired(String projectName, ResourceDefinition definition) {
-        serviceHooks.retire(projectName, definition.getName());
+        serviceLifecycle.retire(projectName, definition.getName());
     }
 }

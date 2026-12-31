@@ -106,8 +106,8 @@ public class TriggerRunDropAndSweepTest {
 
     @Test
     public void test_dead_trigger_rows_are_collected_by_the_standalone_sweep() throws Exception {
-        final var deadRun = recordRun(TestGlobals.PROJECT, TestGlobals.COLL, "dead-letter");
-        TriggerRunLog.markAttempt(deadRun, TriggerRunStatus.DEAD_LETTERED, 3, "Error: boom", 0L);
+        final var deadLetteredRun = recordRun(TestGlobals.PROJECT, TestGlobals.COLL, "dead-letter");
+        TriggerRunLog.markAttempt(deadLetteredRun, TriggerRunStatus.DEAD_LETTERED, 3, "Error: boom", 0L);
         final var pendingRun = recordRun(TestGlobals.PROJECT, TestGlobals.COLL, "still-pending");
         TestUtils.setPrivateField(configuration, "triggerRunRetentionMs", 1L);
         TestUtils.setPrivateField(configuration, "triggerDeadLetteredRunRetentionMs", 1L);
@@ -115,7 +115,7 @@ public class TriggerRunDropAndSweepTest {
 
         TriggerRunRecovery.sweep();
 
-        assertNull(TriggerTestSupport.pendingRun(deadRun),
+        assertNull(TriggerTestSupport.pendingRun(deadLetteredRun),
                 "standalone used to collect dead-lettered runs only at startup");
         assertNotNull(TriggerTestSupport.pendingRun(pendingRun), "this node's own pending run is never collected");
     }

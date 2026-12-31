@@ -25,7 +25,7 @@ public final class Dump {
     private static final String NEXT = "next";
     private static final String NO_SCHEMA = "404-12";
     private static final String RESPONSE_BUDGET_EXHAUSTED = "503-17";
-    private static final Set<String> SKIPPABLE_LISTINGS = Set.of("403-2", "403-6");
+    private static final Set<String> SKIPPABLE_LISTINGS = Set.of("403-2", "403-6", "403-9");
     private static final int SIZE_HINT = 256;
     private static final String KIND = "kind";
     private static final String SECRET = "SECRET";

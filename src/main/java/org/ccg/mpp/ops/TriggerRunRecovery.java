@@ -188,15 +188,15 @@ public final class TriggerRunRecovery {
     public static void sweep() {
         warnAboutStrandedRuns();
         garbageCollect();
-        capDeadLetters();
+        capDeadLetteredRuns();
     }
 
-    public static void capDeadLetters() {
+    public static void capDeadLetteredRuns() {
         if (!TriggerRunLog.isEnabled()) {
             return;
         }
         try {
-            TriggerDeadLetterCap.enforce(null);
+            DeadLetteredRunCap.enforce(null);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             logger.warning("Interrupted while capping the dead-lettered trigger runs");

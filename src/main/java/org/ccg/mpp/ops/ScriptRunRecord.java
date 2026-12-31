@@ -2,6 +2,7 @@ package org.ccg.mpp.ops;
 
 import java.util.List;
 import org.ccg.mpp.simplejs.host.ScriptErrorNames;
+import org.ccg.mpp.simplejs.host.ScriptResult;
 import org.ccg.mpp.simplejs.host.ScriptRunMetrics;
 
 public record ScriptRunRecord(String runId, ScriptRunKind kind, String project, String name, String procedureName,
@@ -26,5 +27,15 @@ public record ScriptRunRecord(String runId, ScriptRunKind kind, String project, 
             return OUTCOME_OK;
         }
         return ScriptErrorNames.CANCELLED.equals(errorName) ? OUTCOME_CANCELLED : OUTCOME_ERROR;
+    }
+
+    public static String logged(String outcome, String error) {
+        return " outcome=" + outcome + (error == null ? "" : " error=" + error);
+    }
+
+    public static String logged(ScriptResult result) {
+        return result.isError()
+                ? logged(outcomeOf(result.getErrorName()), result.getErrorName() + ": " + result.getErrorMessage())
+                : logged(OUTCOME_OK, null);
     }
 }

@@ -139,7 +139,7 @@ export class MppDebugAdapterCore {
             throw new Error("the debug configuration needs a connection and a project");
         }
         if (requested.request === "launch" && !requested.procedureName && !requested.testFile) {
-            throw new Error("a launch configuration needs the procedure to call or the testFile to run");
+            throw new Error("a launch configuration needs a procedureName to call or a testFile to run");
         }
         const configuration: MppDebugConfiguration =
             requested.testFile && requested.kinds === undefined ? { ...requested, kinds: ["RUN_SCRIPT"] } : requested;

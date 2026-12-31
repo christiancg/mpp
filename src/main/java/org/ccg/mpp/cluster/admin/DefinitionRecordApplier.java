@@ -35,7 +35,7 @@ final class DefinitionRecordApplier {
     private static final MountTable mountTable = IocContainer.get(MountTable.class);
     private static final SharedModuleCache sharedModules = IocContainer.get(SharedModuleCache.class);
     private static final ResourceCache resources = IocContainer.get(ResourceCache.class);
-    private static final ServiceLifecycleHolder serviceHooks = IocContainer.get(ServiceLifecycleHolder.class);
+    private static final ServiceLifecycleHolder serviceLifecycle = IocContainer.get(ServiceLifecycleHolder.class);
     private static final String NOT_A_DEFINITION = "Not a definition record: ";
 
     private DefinitionRecordApplier() {
@@ -136,7 +136,7 @@ final class DefinitionRecordApplier {
             }
             case RESOURCE -> {
                 resources.remove(key.projectName(), key.name());
-                serviceHooks.retire(key.projectName(), key.name());
+                serviceLifecycle.retire(key.projectName(), key.name());
             }
             default -> throw new IllegalArgumentException(NOT_A_DEFINITION + key.id());
         }

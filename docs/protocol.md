@@ -2651,7 +2651,7 @@ Returns memory use, totals, and a breakdown per project and collection.
       "entrypointEntryCount":4,"middlewareBytes":512,"middlewareEntryCount":1,"missEntryCount":3}},
   "inDoubtTransactions":{"count":0,"ids":[]},
   "triggers":{"enabled":true,"fired":128,"failed":0,"dropped":0,"queued":0,"retried":0,"deadLettered":0,
-    "runLogEnabled":true,"beforeApplied":310,"beforeReplaced":120,"beforeRejected":4,"beforeFailed":0,"pendingRuns":0},
+    "runLogEnabled":true,"beforeApplied":310,"beforeReplaced":120,"beforeRejected":4,"beforeFailed":0,"recordedRunCount":0},
   "schedules":{"enabled":true,"registered":1,"fired":24,"failed":0,"skipped":0,"dropped":0,"queued":0},
   "scripts":{"routingEnabled":true,"running":2,"capacity":16,"available":14,"refused":0,
     "capacityPerUser":32,"capacityPerProject":48,"refusedPerUser":0,"refusedPerProject":0,"waited":7,"forwarded":118,"forwardFallbacks":3,
@@ -2684,7 +2684,7 @@ The node-wide sections describe the node that answered, and their counters start
 | `inDoubtTransactions` | How many distributed transactions are prepared here and unresolved, and their `ids` |
 | `triggers.enabled`, `triggers.runLogEnabled` | `triggersEnabled` and `triggerRunLogEnabled` |
 | `triggers.fired`, `failed`, `retried`, `deadLettered`, `dropped` | After trigger runs dispatched, failed, tried again, set aside after their last attempt, and dropped by a full queue |
-| `triggers.queued`, `triggers.pendingRuns` | Runs waiting in the queue, and runs recorded on disk, dead-lettered ones included |
+| `triggers.queued`, `triggers.recordedRunCount` | Runs waiting in the queue, and runs recorded on disk, dead-lettered ones included |
 | `triggers.beforeApplied`, `beforeReplaced`, `beforeRejected`, `beforeFailed` | Documents the before triggers let through, documents they replaced, writes they refused, and writes refused because one failed (a timeout, a budget, a missing procedure) |
 | `schedules.enabled`, `schedules.registered`, `schedules.queued` | `schedulesEnabled`, the schedules this node knows, and the due runs waiting |
 | `schedules.fired`, `failed`, `skipped`, `dropped` | Scheduled runs dispatched, failed, skipped and dropped by a full queue |

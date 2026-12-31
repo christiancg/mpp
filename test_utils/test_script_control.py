@@ -217,7 +217,7 @@ def test_cancels_a_trigger_run(conn: Conn):
     check("CANCEL_SCRIPT_RUN reports the trigger run as cancelled",
           conn.cancel(row["runId"]).get("cancelled") is True if row else False)
     check("the trigger run leaves the listing", await_empty_listing(conn))
-    consumed = bu.wait_until(lambda: conn.trigger_stats().get("pendingRuns") == 0, 30.0, 0.1)
+    consumed = bu.wait_until(lambda: conn.trigger_stats().get("recordedRunCount") == 0, 30.0, 0.1)
     check("the cancelled run's recorded trigger run was consumed", bool(consumed),
           f"triggers={conn.trigger_stats()!r}")
 
@@ -426,7 +426,7 @@ def test_cancelled_trigger_run_is_not_replayed(conn: Conn):
     check("the cancellation counter starts fresh on the new process", stats.get("cancelled") == 0,
           f"cancelled={stats.get('cancelled')!r}")
     check("no pending trigger run survived the restart",
-          conn.trigger_stats().get("pendingRuns") == 0, f"triggers={conn.trigger_stats()!r}")
+          conn.trigger_stats().get("recordedRunCount") == 0, f"triggers={conn.trigger_stats()!r}")
     still_quiet = bu.wait_until(lambda: (conn.list_script_runs().get("runs") or []) != [], 5.0, 0.1)
     check("startup recovery did not re-queue the cancelled trigger run", not still_quiet,
           f"a run appeared after the restart: {conn.list_script_runs().get('runs')!r}")

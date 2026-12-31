@@ -82,8 +82,10 @@ class Container:
             (context / "Dockerfile").write_text(DOCKERFILE)
             sh("docker", "build", "-q", "-t", IMAGE, str(context))
         cfg = work / "mpp.cfg"
-        cfg.write_text("port=8989\nfilePath=db\nlogPath=logs\ndefaultAdminUsername=admin\n"
-                       f"defaultAdminPassword={b.PASSWORD}\ncacheMaxBytes=256mb\nsyncWrites=true\n")
+        lines = ["port=8989", "dataPath=db", "logPath=logs", "defaultAdminUsername=admin",
+                 f"defaultAdminPassword={b.PASSWORD}", "cacheMaxBytes=256mb", "syncWrites=true"]
+        b.require_known_config_keys(lines)
+        cfg.write_text("\n".join(lines) + "\n")
         cfg.chmod(0o644)
         self.port = free_port()
         sh("docker", "rm", "-f", CONTAINER, check=False)

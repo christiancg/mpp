@@ -108,7 +108,7 @@ public class ServerMain {
     private static final Tx2pcRecovery tx2pcRecovery = IocContainer.get(Tx2pcRecovery.class);
     private static final ScriptRunHistory scriptRunHistory = IocContainer.get(ScriptRunHistory.class);
     private static final ResourceKey resourceKey = IocContainer.get(ResourceKey.class);
-    private static final ServiceLifecycleHolder serviceHooks = IocContainer.get(ServiceLifecycleHolder.class);
+    private static final ServiceLifecycleHolder serviceLifecycle = IocContainer.get(ServiceLifecycleHolder.class);
     private static final ServiceInstances serviceInstances = IocContainer.get(ServiceInstances.class);
     private static final Logger logger = Logger.logFor(ServerMain.class);
     private static final int BIND_FAILURE_STATUS = 1;
@@ -200,7 +200,7 @@ public class ServerMain {
         memoryManagement.loadProfileFromAdmin();
         memoryManagement.startSweepThread();
         scriptRunHistory.startSweep();
-        serviceHooks.install(serviceInstances);
+        serviceLifecycle.install(serviceInstances);
         serviceInstances.resume();
         serviceInstances.startIdleSweep();
         writeStallWatchdog.start();

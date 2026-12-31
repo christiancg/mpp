@@ -7,7 +7,7 @@ public static class Filters
 {
     private const int MinPolygonPoints = 3;
 
-    public static FieldCondition Field(string name) => new(name);
+    public static FieldCondition Field(string field) => new(field);
 
     public static Filter And(params Filter[] operands) => Conjunction(Query.Conjunction.And, operands);
 

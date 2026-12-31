@@ -195,12 +195,12 @@ public class TriggerRunDirectoryTest {
     @Test
     public void test_a_status_filter_narrows_the_listing() {
         final var pendingRun = record("pending-trigger");
-        final var deadRun = record("dead-trigger");
-        TriggerRunLog.markAttempt(deadRun, TriggerRunStatus.DEAD_LETTERED, 3, "Error: nope", 0L);
+        final var deadLetteredRun = record("dead-trigger");
+        TriggerRunLog.markAttempt(deadLetteredRun, TriggerRunStatus.DEAD_LETTERED, 3, "Error: nope", 0L);
 
         final var dead = directory.listClusterWide(TriggerRunStatus.DEAD_LETTERED);
         assertEquals(1, dead.size());
-        assertEquals(deadRun, dead.getFirst().get("triggerRunId").asJsonString().getValue());
+        assertEquals(deadLetteredRun, dead.getFirst().get("triggerRunId").asJsonString().getValue());
 
         final var pending = directory.listClusterWide(TriggerRunStatus.PENDING);
         assertEquals(1, pending.size());

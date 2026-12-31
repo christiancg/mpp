@@ -22,7 +22,7 @@ Compares the great-circle distance between a `#geo` field and a point with a lim
 ## Field(string)
 Starts a comparison on a field.
 
-@param name the field name or dotted path
+@param field the field name or dotted path
 @returns the builder of the comparison
 
 ## Nand(Filter[])

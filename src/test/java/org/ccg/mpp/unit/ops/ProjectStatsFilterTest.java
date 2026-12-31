@@ -140,7 +140,7 @@ public class ProjectStatsFilterTest {
 
         final var stats = statsFor("stats_admin");
 
-        assertEquals(3L, field(stats, "triggers", "pendingRuns"));
+        assertEquals(3L, field(stats, "triggers", "recordedRunCount"));
         assertEquals(0L, field(stats, "background", "maintenanceQueued"));
         assertTrue(field(stats, "background", "indexQueued") >= 0L);
         assertEquals(0L, field(stats, "scripts", "historyQueued"));

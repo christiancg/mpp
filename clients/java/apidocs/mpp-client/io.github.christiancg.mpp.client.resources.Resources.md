@@ -5,7 +5,8 @@ READ. Obtained from `Project.resources()`.
 
 ```java
 shop.resources().save(ResourceDefinition.secret("stripeKey", "sk_live_123").build());
-shop.resources().save(ResourceDefinition.service("pgPool", source).callTimeout(Duration.ofSeconds(5)).build());
+shop.resources().save(ResourceDefinition.service("pgPool", source)
+        .options(ServiceOptions.builder().callTimeoutMs(5000).build()).build());
 ```
 
 ## Resources(ClientContext, String)

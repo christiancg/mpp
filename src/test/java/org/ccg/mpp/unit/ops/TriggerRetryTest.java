@@ -116,27 +116,27 @@ public class TriggerRetryTest {
             runLog.when(TriggerRunLog::currentNodeId).thenReturn("another-node");
             foreignRun = recordRun("t4");
         }
-        final var deadRun = recordRun("t5");
-        TriggerRunLog.markAttempt(deadRun, TriggerRunStatus.DEAD_LETTERED, 3, "Error: nope", 0L);
+        final var deadLetteredRun = recordRun("t5");
+        TriggerRunLog.markAttempt(deadLetteredRun, TriggerRunStatus.DEAD_LETTERED, 3, "Error: nope", 0L);
 
         TriggerRunLog.garbageCollect(-1L, 3_600_000L);
 
         assertNull(pendingRun(foreignRun), "another node's pending run past its retention is swept");
-        assertNotNull(pendingRun(deadRun), "a dead-lettered run keeps its own, longer retention");
+        assertNotNull(pendingRun(deadLetteredRun), "a dead-lettered run keeps its own, longer retention");
     }
 
     @Test
     public void test_local_rows_report_each_run_once_and_honour_the_filter() {
         final var pendingRun = recordRun("t6");
-        final var deadRun = recordRun("t7");
-        TriggerRunLog.markAttempt(deadRun, TriggerRunStatus.DEAD_LETTERED, 2, "Error: nope", 0L);
+        final var deadLetteredRun = recordRun("t7");
+        TriggerRunLog.markAttempt(deadLetteredRun, TriggerRunStatus.DEAD_LETTERED, 2, "Error: nope", 0L);
 
         final var all = TriggerRunResolution.localRows(null);
         assertEquals(2, all.size());
 
         final var dead = TriggerRunResolution.localRows(TriggerRunStatus.DEAD_LETTERED);
         assertEquals(1, dead.size());
-        assertEquals(deadRun, dead.getFirst().getTriggerRunId());
+        assertEquals(deadLetteredRun, dead.getFirst().getTriggerRunId());
         assertEquals("Error: nope", dead.getFirst().getLastError());
         assertEquals(2, dead.getFirst().getAttempts());
         assertEquals(TestGlobals.COLL, dead.getFirst().getCollection());
@@ -202,8 +202,8 @@ public class TriggerRetryTest {
     @Test
     public void test_list_trigger_runs_operation_honours_the_status_filter() {
         recordRun("t11");
-        final var deadRun = recordRun("t12");
-        TriggerRunLog.markAttempt(deadRun, TriggerRunStatus.DEAD_LETTERED, 3, "Error: nope", 0L);
+        final var deadLetteredRun = recordRun("t12");
+        TriggerRunLog.markAttempt(deadLetteredRun, TriggerRunStatus.DEAD_LETTERED, 3, "Error: nope", 0L);
 
         final var request = new org.ccg.mpp.ops.req.ListTriggerRunsRequest();
         request.setStatus("dead_lettered");
@@ -211,7 +211,7 @@ public class TriggerRetryTest {
                 .processMessage(request);
 
         assertEquals(1, response.getRuns().size());
-        assertEquals(deadRun, response.getRuns().getFirst().get("triggerRunId").asJsonString().getValue());
+        assertEquals(deadLetteredRun, response.getRuns().getFirst().get("triggerRunId").asJsonString().getValue());
     }
 
     @Test

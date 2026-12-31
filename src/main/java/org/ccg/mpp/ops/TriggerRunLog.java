@@ -247,7 +247,7 @@ public final class TriggerRunLog {
         return result;
     }
 
-    public static int pendingRecordCount() {
+    public static int recordedRunCount() {
         return cache.getTriggerRunPkIndexes().size();
     }
 
@@ -276,7 +276,7 @@ public final class TriggerRunLog {
                     "Failed to record attempt " + attempts + " of trigger run '" + runId + "': " + e.getMessage());
         }
         if (status == TriggerRunStatus.DEAD_LETTERED) {
-            TriggerDeadLetterCap.afterDeadLetter(projectName);
+            DeadLetteredRunCap.afterDeadLettering(projectName);
         }
     }
 

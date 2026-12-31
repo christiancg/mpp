@@ -2134,13 +2134,13 @@ def test_a_dead_lettered_run_names_its_node_and_resolves_through_another():
     check_status("write the document that fires it", op_with_retry(
         lambda: save(host_port, PROJECT, coll, {"_id": "boom-1"})), "OK")
 
-    def _dead_runs():
+    def _dead_lettered_runs():
         listed = op(observer.client_port, {"type": "LIST_TRIGGER_RUNS", "status": "DEAD_LETTERED"}).get("runs") or []
         return [run for run in listed if run.get("triggerName") == trigger]
 
     check("the run is dead-lettered and another node lists it",
-          wait_until(lambda: len(_dead_runs()) == 1, timeout_s=60.0), f"got {_dead_runs()!r}")
-    dead = (_dead_runs() or [{}])[0]
+          wait_until(lambda: len(_dead_lettered_runs()) == 1, timeout_s=60.0), f"got {_dead_lettered_runs()!r}")
+    dead = (_dead_lettered_runs() or [{}])[0]
     host_id = server_node_id(host)
     check("its nodeId is the one SERVER_INFO reports on the node holding it",
           bool(host_id) and dead.get("nodeId") == host_id, f"expected {host_id!r}, got {dead!r}")
@@ -2148,7 +2148,7 @@ def test_a_dead_lettered_run_names_its_node_and_resolves_through_another():
                                          "decision": "DISCARD"})
     check_status("RESOLVE_TRIGGER_RUN by triggerRunId through that other node", resolved, "OK")
     check_field("reports it as resolved", resolved, "resolved", True)
-    check("the dead letter is gone", wait_until(lambda: not _dead_runs(), timeout_s=15.0), f"got {_dead_runs()!r}")
+    check("the dead-lettered run is gone", wait_until(lambda: not _dead_lettered_runs(), timeout_s=15.0), f"got {_dead_lettered_runs()!r}")
     check_status("remove the failing trigger", op_with_retry(lambda: op(host_port, {
         "type": "DELETE_TRIGGER", "project": PROJECT, "collection": coll, "name": trigger})), "OK")
 

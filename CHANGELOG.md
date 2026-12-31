@@ -130,7 +130,7 @@ Protocol version 1, storage format version 1: neither moves before the first rel
   `DEBUG_SCOPES`, `DEBUG_VARIABLES`, `DEBUG_EVALUATE`, `DEBUG_SOURCE` and `DEBUG_DETACH`, pushed debug event frames,
   error codes `400-55`, `403-7`, `404-15`, `409-25`, `410-2` and `503-23`, configuration keys `scriptDebugEnabled`,
   `maxDebugSessions`, `maxPausedRunsPerDebugSession` and `scriptDebugMaxPauseMs`, and metrics
-  `script_debug_sessions`, `script_debug_paused_runs` and `script_debug_pauses_total` (see
+  `mpp_script_debug_sessions`, `mpp_script_debug_paused_runs` and `mpp_script_debug_pauses_total` (see
   [docs/simplejs.md](docs/simplejs.md#debugging)). The VS Code extension debugs procedures through an `mpp` debugger,
   and every client library has a debug API.
 - A VS Code extension, [`clients/vscode`](clients/vscode/README.md), released on its own like the client libraries: it
@@ -286,7 +286,10 @@ Protocol version 1, storage format version 1: neither moves before the first rel
     `errorMessage` (they were `exceptionName` and `exceptionMessage`).
   - Pipelines: `JOIN` takes `resultField` (it was `asField`), as `REDUCE` does, and `CAST` converts to `CUSTOM` (it was
     `JSON_CUSTOM`).
-  - `GET_PROJECT_STATS`: `memory.cacheMaxBytes` (it was `maxMemoryBytes`), `background.indexQueued` and
+  - Run log lines read `outcome=OK`, or `outcome=ERROR error=<name>: <message>`, with the outcomes of `script_runs` (they
+    said `ok` or put the error in `outcome`).
+  - `GET_PROJECT_STATS`: `triggers.recordedRunCount` (it was `pendingRuns`, though it counts dead-lettered runs too),
+    `memory.cacheMaxBytes` (it was `maxMemoryBytes`), `background.indexQueued` and
     `background.maintenanceQueued` (they were `pending` and `maintenance`), and `...EntryCount` for the entries of
     each cache (it was `...Entries`). The protocol reference now describes every field.
   - Error codes: `400-23` is `SCHEMA_VALIDATION_STEP_BUDGET_EXCEEDED`, `413-3` `PROJECT_FILE_QUOTA_EXCEEDED`, `500-22`
@@ -489,7 +492,7 @@ Protocol version 1, storage format version 1: neither moves before the first rel
 - A `MAP` step ignored its `type`, so an `ADD_FIELD` without an `operator` removed the field. A `type` that disagrees with
   the `operator` is now refused.
 - A schedule operation on a server with `schedulesEnabled=false` said that scripts were disabled (`403-2`). It answers
-  the new `403-9`.
+  the new `403-9`, and `--dump` leaves the schedules out with a note, as it does for scripts.
 - Failures of the `LIST_...` definition operations, `GET_SCHEMA` and `CALL_PROCEDURE`, and any failure nobody expected,
   answered `500-8`, "Error finding the document". They have their own codes, `500-51` to `500-61`.
 - A run stopped with `CANCEL_SCRIPT_RUN` was `ERROR` in `script_runs` and `CANCELLED` in the debugger. It is `CANCELLED` in

@@ -78,7 +78,7 @@ public class Tx2pcDirectory {
             }
             return List.of();
         } catch (Exception e) {
-            logger.warning("LIST_TX request to " + address + " failed: " + e.getMessage());
+            logger.warning("LIST_TRANSACTIONS request to " + address + " failed: " + e.getMessage());
             return List.of();
         }
     }

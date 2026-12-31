@@ -41,6 +41,7 @@ import org.ccg.mpp.ops.ProcedureOperationHelper;
 import org.ccg.mpp.ops.ScheduleDispatcher;
 import org.ccg.mpp.ops.ScriptLoad;
 import org.ccg.mpp.ops.ScriptOperationHelper;
+import org.ccg.mpp.ops.ScriptRunRecord;
 import org.ccg.mpp.ops.ScriptRunRegistry;
 import org.ccg.mpp.ops.TriggerDispatcher;
 import org.ccg.mpp.ops.TriggerRunLog;
@@ -337,8 +338,9 @@ public class ScriptCancellationIntegrationTest {
             final var response = (RunScriptResponse) ScriptOperationHelper
                     .execute(new RunScriptRequest(TestGlobals.PROJECT, "return 1;", null), ADMIN, null);
             assertTrue(logFile.exists(), "nothing was logged for the run");
-            assertTrue(java.nio.file.Files.readString(logFile.toPath()).contains("runId=" + response.getRunId()),
-                    "the log line does not name the run");
+            final var logged = java.nio.file.Files.readString(logFile.toPath());
+            assertTrue(logged.contains("runId=" + response.getRunId()), "the log line does not name the run");
+            assertTrue(logged.contains(" outcome=" + ScriptRunRecord.OUTCOME_OK + " "), logged);
             java.nio.file.Files.deleteIfExists(logFile.toPath());
         } finally {
             TestUtils.setPrivateField(configuration, "logPath", origLogPath);

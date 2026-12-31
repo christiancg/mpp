@@ -23,13 +23,13 @@ Without the flag the test fails whenever a file differs from what the server wou
 ## Mirror layout
 
 `mirror-layout.json` is the contract for the directory layout the VS Code extension syncs and the jar's `--push` deploys
-(`procedures/<name>.js`, `collections/<collection>/triggers/<name>.json`, `files/...` and the rest). Each case is a
-path relative to the mirror and what it must be read as: `kind` (`procedure`, `sharedModule`, `entrypoint`,
-`middleware`, `staticMount`, `schedule`, `trigger`, `schema`, `file`, `document`) with its `name` and, for a schema, a trigger
-or a document, its `collection`; `kind: null` for a path that is not part of the layout (`tests/`, `.mpp/`, a bad name,
-a wrong extension). It is written by hand. Both readers are tested against every case, the extension's `itemOf` by
-`clients/vscode/test/unit/layout-contract.test.ts` and the jar's `MirrorLayout` by `MirrorLayoutTest`, so a layout
-change starts here.
+(`procedures/<name>.js`, `collections/<collection>/triggers/<name>.json`, `files/...` and the rest). Each case is a path
+relative to the mirror and what it must be read as: `kind` (`procedure`, `sharedModule`, `entrypoint`, `middleware`,
+`staticMount`, `schedule`, `resource`, `serviceSource`, `trigger`, `schema`, `indexes`, `file`, `document`) with its
+`name` and, for a schema, an index list, a trigger or a document, its `collection`; `kind: null` for a path that is not
+part of the layout (`tests/`, `.mpp/`, a bad name, a wrong extension). It is written by hand. Both readers are tested
+against every case, the extension's `itemOf` by `clients/vscode/test/unit/layout-contract.test.ts` and the jar's
+`MirrorLayout` by `MirrorLayoutTest`, so a layout change starts here.
 
 ## Fixtures
 

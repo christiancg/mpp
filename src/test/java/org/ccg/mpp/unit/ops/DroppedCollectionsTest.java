@@ -20,9 +20,9 @@ import org.ccg.mpp.ejson.elements.JsonObject;
 import org.ccg.mpp.ejson.elements.JsonString;
 import org.ccg.mpp.ioc.IocContainer;
 import org.ccg.mpp.listen.ListenManager;
+import org.ccg.mpp.ops.DeadLetteredRunCap;
 import org.ccg.mpp.ops.OperationProcessor;
 import org.ccg.mpp.ops.OperationStatus;
-import org.ccg.mpp.ops.TriggerDeadLetterCap;
 import org.ccg.mpp.ops.req.AggregateRequest;
 import org.ccg.mpp.ops.req.DropCollectionRequest;
 import org.ccg.mpp.ops.req.DropProjectRequest;
@@ -170,7 +170,7 @@ public class DroppedCollectionsTest {
     @Test
     @SuppressWarnings("unchecked")
     public void dropProjectForgetsItsDeadLetterOverCapState() throws Exception {
-        final Set<String> overCap = TestUtils.getPrivateStaticField(TriggerDeadLetterCap.class, "overCap", Set.class);
+        final Set<String> overCap = TestUtils.getPrivateStaticField(DeadLetteredRunCap.class, "overCap", Set.class);
         overCap.add(TestGlobals.PROJECT);
         overCap.add("otherdb");
         try {

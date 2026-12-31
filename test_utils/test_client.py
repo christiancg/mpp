@@ -44,9 +44,10 @@ NOTIFY_TIMEOUT_MS = 15000
 
 
 def write_config(work_dir: str, port: int, **extra):
-    bu.write_config(work_dir, port, scriptsEnabled=True, triggersEnabled=True, schedulesEnabled=True,
+    settings = {"schedulesEnabled": True, **extra}
+    bu.write_config(work_dir, port, scriptsEnabled=True, triggersEnabled=True,
                     beforeTriggerTimeoutMs=COLD_RUNNER_TRIGGER_TIMEOUT_MS,
-                    scriptRunHistoryKinds="RUN_SCRIPT,CALL_PROCEDURE,TRIGGER,SCHEDULE", **extra)
+                    scriptRunHistoryKinds="RUN_SCRIPT,CALL_PROCEDURE,TRIGGER,SCHEDULE", **settings)
 
 
 def client(cwd: str, *args, port: int = SOURCE_PORT, stdin: bytes = b"", password: str | None = bu.PASSWORD):
@@ -636,10 +637,24 @@ def test_hygiene(cwd: str, plain_dump: bytes):
           all(isinstance(json.loads(line).get("type"), str) for line in plain_dump.decode().splitlines()))
 
 
+def test_dump_with_schedules_turned_off(cwd: str, work_dir: str, log_path: str):
+    section("A server with schedulesEnabled=false is dumped without its schedules")
+    write_config(work_dir, SOURCE_PORT, schedulesEnabled=False)
+    proc = bu.start_server(work_dir, log_path, port=SOURCE_PORT)
+    try:
+        dump = client(cwd, "--dump", "--projects", CRM)
+        check("--dump exits 0", dump.returncode == 0, f"exit {dump.returncode} {dump.stderr.decode()[-300:]}")
+        check("a note names what was left out", f"note: schedules of {CRM} were not dumped" in dump.stderr.decode(),
+              dump.stderr.decode()[-300:])
+        check("the documents are in it", b'"BULK_SAVE"' in dump.stdout, dump.stdout.decode()[:200])
+    finally:
+        bu.stop_server(proc, port=SOURCE_PORT)
+
+
 def test_tls(cwd: str, work_dir: str, log_path: str):
     section("TLS")
     write_config(work_dir, SOURCE_PORT, tlsEnabled=True, tlsKeystorePath="certs/mpp.p12",
-                 tlsKeystorePassword="changeit", entrypointPort=1)
+                 tlsKeystorePassword="changeit", entrypointPort=1, unknown_keys=("entrypointPort",))
     proc = bu.start_server(work_dir, log_path, port=SOURCE_PORT)
     try:
         trusted = bu.wait_until(lambda: client(cwd, "--tls", "--insecure", "--exec", '{"type":"LIST_PROJECTS"}')
@@ -717,6 +732,7 @@ def main():
         snapshots.test_snapshots_are_released_on_disconnect_and_when_idle(SOURCE_PORT)
         bu.stop_server(source, port=SOURCE_PORT)
         source = None
+        test_dump_with_schedules_turned_off(client_dir, source_dir, source_log)
         test_tls(client_dir, source_dir, source_log)
         formats.run_all(write_config, SOURCE_PORT)
     except Exception as exc:  # noqa: BLE001 - the suite reports rather than propagates

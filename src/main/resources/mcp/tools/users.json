@@ -72,7 +72,7 @@
     },
     {
       "name": "list_users", "operation": "LIST_USERS", "title": "List users",
-      "description": "Lists users and their grants, optionally through aggregation steps. Admin only.",
+      "description": "Lists users and their grants, optionally through an aggregation pipeline. Admin only.",
       "reference": "mpp://protocol/list_users-admin-only", "adminOnly": true,
       "annotations": {"readOnlyHint": true, "openWorldHint": false},
       "inputSchema": {

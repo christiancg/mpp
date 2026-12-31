@@ -488,7 +488,7 @@ final class ServiceInstance {
         if (clean) {
             logger.info(prefix() + " stopped after " + durationMs + "ms");
         } else {
-            logger.warning(prefix() + " outcome=" + lastError);
+            logger.warning(prefix() + ScriptRunRecord.logged(ScriptRunRecord.OUTCOME_ERROR, lastError));
         }
         final var definer = definition.getDefiner();
         ScriptRunHistory.record(new ScriptRunRecord(runId, ScriptRunKind.SERVICE, projectName, name(), null, null, null,

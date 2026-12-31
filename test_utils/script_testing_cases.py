@@ -144,7 +144,7 @@ def test_report_over_the_wire(conn: bu.Conn, project: str):
     first, end = failed.get("logRange", [0, 0])
     offset = report.get("logLinesEmitted", 0) - len(logs)
     check("its log range maps onto the returned logs", logs[first - offset:end - offset] == ["computing"],
-          f"logs={logs!r} range={failed.get('logs')!r}")
+          f"logs={logs!r} range={failed.get('logRange')!r}")
 
 
 def test_doubles(conn: bu.Conn, project: str):

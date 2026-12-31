@@ -64,6 +64,7 @@ class Server:
         self.port = free_port()
         cfg = (REPO / "mpp.cfg").read_text().replace("port=8989", f"port={self.port}")
         cfg += f"\ncacheMaxBytes={cache_max_bytes}\ndefaultAdminPassword={b.PASSWORD}\n"
+        b.require_known_config_keys(cfg.splitlines())
         (self.dir / "mpp.cfg").write_text(cfg)
         log = open(self.dir / "server.out", "w")
         self.proc = subprocess.Popen([str(java_bin() / "java"), "-Xmx1g", "-jar", str(JAR)], cwd=self.dir,

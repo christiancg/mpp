@@ -8,8 +8,11 @@ import subprocess
 import sys
 from typing import Callable, Dict, List, Optional
 
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
 import phase_cpu
 import report
+from base_utils import require_known_config_keys
 from engines.base import DURABILITIES
 from engines.mpp_engine import PASSWORD, USERNAME
 
@@ -72,6 +75,7 @@ def write_mpp_config(memory: int, synced: bool, heap_percent: int = DEFAULT_HEAP
     lines = ["port=8989", "dataPath=db", "logPath=logs", f"defaultAdminUsername={USERNAME}",
              f"defaultAdminPassword={PASSWORD}", f"cacheMaxBytes={cache_budget_mb}mb", "maxConnections=500",
              f"syncWrites={str(synced).lower()}", *(extra or [])]
+    require_known_config_keys(lines)
     path = os.path.join(GENERATED, "mpp.cfg")
     with open(path, "w") as handle:
         handle.write("\n".join(lines) + "\n")
@@ -198,7 +202,7 @@ def _parse(argv: List[str]):
                         help="relaxed: no engine syncs per commit; synced: every engine syncs every write")
     parser.add_argument("--keep", action="store_true", help="leave the last engine's container running")
     parser.add_argument("--mpp-config", action="append", default=[], metavar="KEY=VALUE",
-                        help="append a line to the generated mpp.cfg (repeatable), e.g. groupCommitDelayMicros=100")
+                        help="append a line to the generated mpp.cfg (repeatable), e.g. walCheckpointBytes=8Mb")
     parser.add_argument("--no-build", action="store_true")
     parser.add_argument("--heap-percent", type=int, default=DEFAULT_HEAP_PERCENT,
                         help="-XX:MaxRAMPercentage of the mpp container; cacheMaxBytes is set to half the resulting heap")

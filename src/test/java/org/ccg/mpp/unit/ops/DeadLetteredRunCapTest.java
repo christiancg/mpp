@@ -21,7 +21,7 @@ import org.ccg.mpp.data.admin.TriggerRunStatus;
 import org.ccg.mpp.ejson.elements.JsonObject;
 import org.ccg.mpp.ejson.elements.JsonString;
 import org.ccg.mpp.ops.AdminOperationHelper;
-import org.ccg.mpp.ops.TriggerDeadLetterCap;
+import org.ccg.mpp.ops.DeadLetteredRunCap;
 import org.ccg.mpp.ops.TriggerRunLog;
 import org.ccg.mpp.ops.TriggerRunRecovery;
 import org.ccg.mpp.test.TestGlobals;
@@ -31,7 +31,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-public class TriggerDeadLetterCapTest {
+public class DeadLetteredRunCapTest {
     private static final String OTHER_PROJECT = "otherdb";
     private final Configuration configuration = Configuration.getInstance();
 
@@ -73,7 +73,7 @@ public class TriggerDeadLetterCapTest {
         return runId;
     }
 
-    private static Set<String> deadRunsIn(String projectName) throws Exception {
+    private static Set<String> deadLetteredRunsIn(String projectName) throws Exception {
         final var runs = new TreeSet<String>();
         for (final var entry : TriggerRunLog.pending()) {
             if (entry.getStatus() == TriggerRunStatus.DEAD_LETTERED && projectName.equals(entry.getTargetProject())) {
@@ -95,7 +95,7 @@ public class TriggerDeadLetterCapTest {
             admin.verify(() -> AdminOperationHelper.deleteTriggerRuns(anyList()), times(1));
         }
 
-        assertEquals(new TreeSet<>(Set.of("old-2", "old-3", newest)), deadRunsIn(TestGlobals.PROJECT));
+        assertEquals(new TreeSet<>(Set.of("old-2", "old-3", newest)), deadLetteredRunsIn(TestGlobals.PROJECT));
     }
 
     @Test
@@ -105,8 +105,9 @@ public class TriggerDeadLetterCapTest {
 
         final var newest = deadLetterNow();
 
-        assertEquals(new TreeSet<>(Set.of("old-1", "old-2", newest)), deadRunsIn(TestGlobals.PROJECT));
-        assertEquals(5, deadRunsIn(OTHER_PROJECT).size(), "a dead-lettered run in one project never trims another");
+        assertEquals(new TreeSet<>(Set.of("old-1", "old-2", newest)), deadLetteredRunsIn(TestGlobals.PROJECT));
+        assertEquals(5, deadLetteredRunsIn(OTHER_PROJECT).size(),
+                "a dead-lettered run in one project never trims another");
     }
 
     @Test
@@ -116,20 +117,20 @@ public class TriggerDeadLetterCapTest {
 
         TriggerRunRecovery.sweep();
 
-        assertEquals(new TreeSet<>(Set.of("other-2", "other-3", "other-4")), deadRunsIn(OTHER_PROJECT));
-        assertEquals(new TreeSet<>(Set.of("old-1", "old-2", "old-3")), deadRunsIn(TestGlobals.PROJECT));
-        assertEquals(0, TriggerDeadLetterCap.enforce(null), "a capped log has nothing left to drop");
+        assertEquals(new TreeSet<>(Set.of("other-2", "other-3", "other-4")), deadLetteredRunsIn(OTHER_PROJECT));
+        assertEquals(new TreeSet<>(Set.of("old-1", "old-2", "old-3")), deadLetteredRunsIn(TestGlobals.PROJECT));
+        assertEquals(0, DeadLetteredRunCap.enforce(null), "a capped log has nothing left to drop");
     }
 
     @Test
-    public void zeroCapKeepsEveryDeadRun() throws Exception {
+    public void zeroCapKeepsEveryDeadLetteredRun() throws Exception {
         configuration.override(ConfigKey.MAX_DEAD_LETTERED_RUNS_PER_PROJECT, "0");
         seedDead(TestGlobals.PROJECT, "old-0", "old-1", "old-2", "old-3");
 
         deadLetterNow();
         TriggerRunRecovery.sweep();
 
-        assertEquals(5, deadRunsIn(TestGlobals.PROJECT).size());
+        assertEquals(5, deadLetteredRunsIn(TestGlobals.PROJECT).size());
     }
 
     @Test
@@ -144,7 +145,7 @@ public class TriggerDeadLetterCapTest {
 
         deadLetterNow();
 
-        assertEquals(3, deadRunsIn(TestGlobals.PROJECT).size());
+        assertEquals(3, deadLetteredRunsIn(TestGlobals.PROJECT).size());
         assertEquals(8, TriggerRunLog.pending().size());
     }
 }

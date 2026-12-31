@@ -9,8 +9,8 @@ import java.util.Set;
 import java.util.stream.Stream;
 
 public final class ScannedFiles {
-    private static final List<Path> ROOTS = Stream.of("src", "clients", "docs", "test_utils", "config", ".github")
-            .map(Path::of).toList();
+    private static final List<Path> ROOTS = Stream
+            .of("src", "clients", "docs", "examples", "test_utils", "config", ".github").map(Path::of).toList();
     private static final List<String> TOP_LEVEL_FILES = List.of("README.md", "QUICKSTART.md", "CONTRIBUTING.md",
             "SECURITY.md", "Dockerfile", "docker-entrypoint.sh", "healthcheck.sh", "pom.xml", "mpp.cfg");
     private static final Set<String> BUILD_OUTPUT_FOLDERS = Set.of("target", "out", "node_modules", "bin", "obj",

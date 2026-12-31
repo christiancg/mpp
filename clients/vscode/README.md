@@ -318,7 +318,7 @@ collection with a table of its documents. It reads them with `AGGREGATE`, so `RE
 
 ## Seeing what happens
 
-- **Call...** (above a procedure, or on a procedure in the tree) runs it with JSON arguments and prints the value, the logs
+- **Call...** above a procedure, or **Call Procedure...** on one in the tree, runs it with JSON arguments and prints the value, the logs
   and the run id in the **MPP** output channel.
 - **Send Request...** (above an entrypoint) asks for the path parameters and, for `POST`, `PUT`, `PATCH` and `QUERY`, a
   JSON body, then shows the status and headers in the output and the body in a read-only editor. It uses the HTTP port

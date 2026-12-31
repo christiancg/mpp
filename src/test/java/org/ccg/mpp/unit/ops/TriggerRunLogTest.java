@@ -304,7 +304,7 @@ public class TriggerRunLogTest {
             assertEquals(List.of("abc|0", "abc|1", "abc|10"), TriggerRunLog.recordIdsFor("abc"));
             assertEquals(List.of("abc|x|0"), TriggerRunLog.recordIdsFor("abc|x"));
             assertEquals(List.of(), TriggerRunLog.recordIdsFor(null));
-            assertEquals(7, TriggerRunLog.pendingRecordCount());
+            assertEquals(7, TriggerRunLog.recordedRunCount());
         } finally {
             for (final var id : List.of("abc|0", "abc|1", "abc|10", "abc|x|0", "abcd|0", "ab|0", "abc")) {
                 cache.removePkIndexTriggerRun(id);
