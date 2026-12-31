@@ -337,7 +337,8 @@ collection with a table of its documents. It reads them with `AGGREGATE`, so `RE
 - **Show Project Activity** (on a project in the tree) follows the project's run history (`script_runs`) live. Admins
   also see the scripts running now, with **Cancel Script Run**, the dead-lettered trigger runs, with **Replay Trigger Run** and
   **Discard Trigger Run**, and, when there are any, the cluster's in-doubt distributed transactions, with **Commit Transaction** and
-  **Abort Transaction**.
+  **Abort Transaction**. A list the server can't read shows its error in its own section, and an action that found
+  nothing to act on (a run that is already resolved, or on a node that can't be reached) says so.
 
 ## Debugging
 

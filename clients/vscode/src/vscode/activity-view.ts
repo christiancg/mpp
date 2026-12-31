@@ -1,4 +1,5 @@
 import {
+    AuthenticationError,
     ConnectionLostError,
     ForbiddenError,
     NotFoundError,
@@ -39,6 +40,8 @@ export type ActivityNode =
 
 export type DeadLetteredNode = Extract<ActivityNode, { type: "deadLettered" }>;
 
+type SectionNode = Extract<ActivityNode, { type: "section" }>;
+
 const RETRY_MS = 10_000;
 
 function transactionItem(transaction: TransactionInfo): vscode.TreeItem {
@@ -50,6 +53,27 @@ function transactionItem(transaction: TransactionInfo): vscode.TreeItem {
         contextValue: "inDoubtTransaction",
         iconPath: new vscode.ThemeIcon("warning"),
     });
+}
+
+function endsEverySection(failure: unknown): boolean {
+    return (
+        failure instanceof ForbiddenError ||
+        failure instanceof AuthenticationError ||
+        failure instanceof ConnectionLostError ||
+        failure instanceof ServerClosedConnectionError
+    );
+}
+
+async function sectionOf(label: string, load: () => Promise<readonly ActivityNode[]>): Promise<SectionNode> {
+    try {
+        const nodes = await load();
+        return { type: "section", label: `${label} (${nodes.length})`, nodes };
+    } catch (failure) {
+        if (endsEverySection(failure)) {
+            throw failure;
+        }
+        return { type: "section", label, nodes: [{ type: "message", text: (failure as Error).message }] };
+    }
 }
 
 export class ActivityView implements vscode.TreeDataProvider<ActivityNode>, vscode.Disposable {
@@ -135,14 +159,28 @@ export class ActivityView implements vscode.TreeDataProvider<ActivityNode>, vsco
     }
 
     async cancel(node: Extract<ActivityNode, { type: "running" }>): Promise<void> {
-        await this.#admin((client) => client.admin().scriptRuns().cancel(node.run.runId));
+        const cancelled = await this.#admin((client) => client.admin().scriptRuns().cancel(node.run.runId));
         this.refresh();
+        if (cancelled === false) {
+            const name = `${node.run.kind} ${node.run.name ?? ""}`.trim();
+            void vscode.window.showInformationMessage(
+                `${name} was not cancelled: it already ended, or the server node running it can't be reached.`,
+            );
+        }
     }
 
     async resolve(node: DeadLetteredNode, replay: boolean): Promise<void> {
         const decision = replay ? TriggerRunDecision.REPLAY : TriggerRunDecision.DISCARD;
-        await this.#admin((client) => client.admin().triggerRuns().resolve(node.run.triggerRunId, decision));
+        const resolved = await this.#admin((client) =>
+            client.admin().triggerRuns().resolve(node.run.triggerRunId, decision),
+        );
         this.refresh();
+        if (resolved === false) {
+            void vscode.window.showWarningMessage(
+                `The run of ${node.run.triggerName ?? "the trigger"} was not ${replay ? "replayed" : "discarded"}: ` +
+                    "it was already resolved, or the server node that holds it can't be reached.",
+            );
+        }
     }
 
     async resolveTransaction(node: Extract<ActivityNode, { type: "transaction" }>, commit: boolean): Promise<void> {
@@ -179,34 +217,21 @@ export class ActivityView implements vscode.TreeDataProvider<ActivityNode>, vsco
     async #adminSections(connection: string, project: string): Promise<ActivityNode[]> {
         try {
             return await this.#connections.use(connection, async (client) => {
-                const running = (await client.admin().scriptRuns().list()).filter((run) => run.project === project);
-                const deadLettered = (await client.admin().triggerRuns().list(TriggerRunStatus.DEAD_LETTERED)).filter(
-                    (run) => run.project === project,
+                const admin = client.admin();
+                const transactions = await sectionOf("In-doubt transactions", async () =>
+                    (await admin.transactions().list()).map((transaction) => ({ type: "transaction", transaction })),
                 );
-                const inDoubt = await client.admin().transactions().list();
-                const transactions: ActivityNode[] =
-                    inDoubt.length === 0
-                        ? []
-                        : [
-                              {
-                                  type: "section",
-                                  label: `In-doubt transactions (${inDoubt.length})`,
-                                  nodes: inDoubt.map((transaction) => ({ type: "transaction", transaction }) as const),
-                              },
-                          ];
-                return [
-                    ...transactions,
-                    {
-                        type: "section",
-                        label: `Running scripts (${running.length})`,
-                        nodes: running.map((run) => ({ type: "running", run }) as const),
-                    },
-                    {
-                        type: "section",
-                        label: `Dead-lettered trigger runs (${deadLettered.length})`,
-                        nodes: deadLettered.map((run) => ({ type: "deadLettered", run }) as const),
-                    },
-                ];
+                const running = await sectionOf("Running scripts", async () =>
+                    (await admin.scriptRuns().list())
+                        .filter((run) => run.project === project)
+                        .map((run) => ({ type: "running", run })),
+                );
+                const deadLettered = await sectionOf("Dead-lettered trigger runs", async () =>
+                    (await admin.triggerRuns().list(TriggerRunStatus.DEAD_LETTERED))
+                        .filter((run) => run.project === project)
+                        .map((run) => ({ type: "deadLettered", run })),
+                );
+                return [...(transactions.nodes.length === 0 ? [] : [transactions]), running, deadLettered];
             });
         } catch (failure) {
             if (failure instanceof ForbiddenError) {

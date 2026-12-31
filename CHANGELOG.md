@@ -494,6 +494,9 @@ Protocol version 1, storage format version 1: neither moves before the first rel
 - `LIST_TRIGGER_RUNS` answered `OK` with no runs when a node could not read them, and `RESOLVE_TRIGGER_RUN` answered
   `resolved: false`, or `true` for a `DISCARD` that could not delete the run. They answer `500-64` and `500-65`, also when
   the node that failed is another one of the cluster.
+- In the VS Code extension's Activity view, a list the server couldn't read hid the other ones. Its error now shows in
+  its own section. **Replay Trigger Run**, **Discard Trigger Run** and **Cancel Script Run** say when there was nothing
+  left to act on; they did nothing and said nothing.
 - The `durationMs` of a failed trigger run in `script_runs` counted the time spent saving its retry, so it was longer
   than the one in the log line. Triggers, schedules, entrypoints and middlewares now record the time the script took, the
   same number in the row, its `metrics` and the log.
