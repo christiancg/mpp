@@ -62,10 +62,6 @@ export class ServerProcess {
     }
 
     static async start(overrides: Record<string, string> = {}, avoid: readonly number[] = []): Promise<ServerProcess> {
-        const jar = resolve(process.env.MPP_JAR ?? DEFAULT_JAR);
-        if (!existsSync(jar)) {
-            throw new Error(`no server jar at ${jar}; run mvn package -DskipTests at the repository root`);
-        }
         const workDir = mkdtempSync(join(tmpdir(), "mpp-it-"));
         const port = await portOutside(new Set([...Object.values(overrides), ...avoid.map(String)]));
         const config: Record<string, string> = {
@@ -83,7 +79,15 @@ export class ServerProcess {
                 .map(([key, value]) => `${key}=${value}\n`)
                 .join(""),
         );
-        const output = openSync(join(workDir, "server.out"), "w");
+        return ServerProcess.#launch(port, workDir);
+    }
+
+    static async #launch(port: number, workDir: string): Promise<ServerProcess> {
+        const jar = resolve(process.env.MPP_JAR ?? DEFAULT_JAR);
+        if (!existsSync(jar)) {
+            throw new Error(`no server jar at ${jar}; run mvn package -DskipTests at the repository root`);
+        }
+        const output = openSync(join(workDir, "server.out"), "a");
         const child = spawn("java", ["-Xmx512m", "-XX:+UseG1GC", "-jar", jar], {
             cwd: workDir,
             stdio: ["ignore", output, output],
@@ -102,6 +106,11 @@ export class ServerProcess {
         this.#process.kill("SIGKILL");
     }
 
+    async restartKilled(): Promise<ServerProcess> {
+        await this.#exit();
+        return ServerProcess.#launch(this.port, this.workDir);
+    }
+
     suspend(): void {
         this.#process.kill("SIGSTOP");
     }
@@ -112,13 +121,19 @@ export class ServerProcess {
 
     async stop(): Promise<void> {
         if (!this.#exited) {
-            const exited = new Promise((resolveExit) => this.#process.once("exit", resolveExit));
+            const exited = this.#exit();
             this.#process.kill("SIGTERM");
             const timer = setTimeout(() => this.#process.kill("SIGKILL"), STOP_MS);
             await exited;
             clearTimeout(timer);
         }
         rmSync(this.workDir, { recursive: true, force: true });
+    }
+
+    async #exit(): Promise<void> {
+        if (!this.#exited) {
+            await new Promise((resolveExit) => this.#process.once("exit", resolveExit));
+        }
     }
 
     async #awaitPort(): Promise<void> {

@@ -1011,7 +1011,11 @@ the right outcome (see [docs/clustering.md](clustering.md)).
 {"type":"RESOLVE_TRANSACTION","transactionId":"<uuid>","decision":"COMMIT"}
 {"type":"RESOLVE_TRANSACTION","status":"OK","message":"Transaction committed"}
 ```
-A missing `transactionId` or another `decision` is `400-1`.
+A missing `transactionId` or another `decision` is `400-1`. A forced commit is delivered to a participant that is down,
+the coordinator included, once it is back. The answer is `500-24` when the outcome could not be recorded or applied on
+the node asked, or when that node holds no part of the transaction and could not learn its participants because another
+node failed to read its transactions. Without a majority of the cluster a commit can answer `500-24` after it was
+recorded: it stands and recovery finishes it, so never follow it with an `ABORT`. Sending the same `COMMIT` again is safe.
 
 ### `RUN_SCRIPT`
 Runs a JavaScript program inside one project, the request's `project`. The engine and everything a script can

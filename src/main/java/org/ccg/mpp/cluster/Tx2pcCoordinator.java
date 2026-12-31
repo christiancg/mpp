@@ -1,6 +1,7 @@
 package org.ccg.mpp.cluster;
 
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
@@ -31,6 +32,7 @@ public class Tx2pcCoordinator {
     private final MembershipService membershipService = IocContainer.get(MembershipService.class);
     private final ClusterConfig clusterConfig = IocContainer.get(ClusterConfig.class);
     private final PeerConnectionPool pool = IocContainer.get(PeerConnectionPool.class);
+    private final Tx2pcDirectory tx2pcDirectory = IocContainer.get(Tx2pcDirectory.class);
     private final Tx2pcRecovery tx2pcRecovery = IocContainer.get(Tx2pcRecovery.class);
 
     public OperationResponse commit(UUID clientId) {
@@ -123,15 +125,22 @@ public class Tx2pcCoordinator {
 
     public OperationResponse forceResolve(String transactionId, boolean commit) {
         final var self = membershipService.getSelf();
-        final var peers = membershipService.membershipView().peers(self).stream()
-                .map(member -> member.address().toString()).toList();
+        final var others = new LinkedHashSet<String>();
+        membershipService.membershipView().peers(self).forEach(peer -> others.add(peer.address().toString()));
         try {
+            others.addAll(tx2pcDirectory.participantsOf(transactionId));
+            if (self != null) {
+                others.remove(self.address().toString());
+            }
             if (commit && !Tx2pcLog.isCommitted(transactionId)) {
-                Tx2pcLog.recordCoordinatorCommit(transactionId, null, peers);
+                Tx2pcLog.recordCoordinatorCommit(transactionId, null, List.copyOf(others));
             }
             final var budget = clusterConfig.replicationAckTimeoutMs();
             tx2pcRecovery.onRecoveryThread(() -> {
                 TwoPhaseParticipant.resolveFromDurable(transactionId, commit, budget);
+                if (commit && !Tx2pcLog.hasOutcome(transactionId)) {
+                    Tx2pcLog.recordOutcome(transactionId, true, null);
+                }
                 return null;
             }, budget);
         } catch (Exception e) {
@@ -141,7 +150,7 @@ public class Tx2pcCoordinator {
         final var type = commit ? ClusterMessageType.COMMIT_TX : ClusterMessageType.ABORT_TX;
         final var ack = commit ? ClusterMessageType.COMMIT_TX_ACK : ClusterMessageType.ABORT_TX_ACK;
         var allAcked = true;
-        for (final var address : peers) {
+        for (final var address : others) {
             allAcked &= send(address, type, transactionId, transactionId, ack, null);
         }
         if (commit && !allAcked) {

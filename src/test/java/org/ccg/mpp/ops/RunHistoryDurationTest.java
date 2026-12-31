@@ -45,6 +45,7 @@ public class RunHistoryDurationTest {
         TestUtils.setPrivateField(configuration, "triggersEnabled", true);
         TestUtils.setPrivateField(configuration, "scriptsEnabled", true);
         TestUtils.setPrivateField(configuration, "triggerRunLogEnabled", true);
+        TestUtils.setPrivateField(configuration, "triggerMaxAttempts", 3);
         TriggerTestSupport.createDefiner(OWNER);
         ProcedureOperationHelper
                 .executeSave(new SaveProcedureRequest(TestGlobals.PROJECT, "audit", "throw new Error('boom');"), OWNER);

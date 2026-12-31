@@ -959,7 +959,7 @@ def _index_folder(node, coll) -> str:
 
 def _index_lines(node, coll, field) -> list:
     folder = _index_folder(node, coll)
-    names = sorted(n for n in os.listdir(folder) if n.startswith(f"{coll}-{field}-"))
+    names: list[str] = sorted(n for n in os.listdir(folder) if n.startswith(f"{coll}-{field}-"))
     entries = {}
     for name in [n for n in names if n.endswith(".idx")] + [n for n in names if n.endswith(".idxlog")]:
         with open(os.path.join(folder, name), encoding="utf-8") as fp:
@@ -3313,6 +3313,173 @@ def test_a_prepared_participant_resolves_without_its_coordinator():
                      .get("status") == "OK", timeout_s=60.0, interval_s=1.0))
 
 
+def leave_every_slice_undecided(name):
+    owners = owned_by_every_node(name)
+    if owners is None:
+        return None
+    coordinator, watched, frozen = nodes[1], nodes[0], nodes[2]
+    slices = [owners[n.index][0] for n in (coordinator, watched, frozen)]
+    if not check("the ring is healthy before the transaction starts", wait_until_cluster_is_healthy()):
+        return None
+
+    def _buffer(conn):
+        for slice_coll in slices:
+            check_status(f"buffered SAVE into {slice_coll}", conn.send({
+                "type": "SAVE", "project": PROJECT, "collection": slice_coll,
+                "document": {"_id": "undecided", "v": 1}}), "OK")
+
+    transaction_id = drive_to_prepared(coordinator, watched, frozen, _buffer, coordinator)
+    if not check("the coordinator was killed before it decided", transaction_id is not None,
+                 "no participant marker was ever observed, so the commit round outran the harness"):
+        return None
+    check("it holds its own prepared slice", holds_tx_record(coordinator, transaction_id, "part"),
+          f"transaction={transaction_id}")
+    if not check(f"node-{frozen.index} prepared too once it was resumed",
+                 wait_until(lambda: holds_tx_record(frozen, transaction_id, "part"), timeout_s=30.0),
+                 f"transaction={transaction_id}"):
+        return None
+    return coordinator, watched, frozen, slices, transaction_id
+
+
+def force_commit(node, transaction_id):
+    check_status("RESOLVE_TRANSACTION forces the commit", op(node.client_port, {
+        "type": "RESOLVE_TRANSACTION", "transactionId": transaction_id, "decision": "COMMIT"}, timeout=60.0), "OK")
+
+
+def check_every_slice_committed(slices, transaction_id):
+    for coll in slices:
+        check(f"every node sees the document committed to {coll}",
+              all_nodes_see(PROJECT, coll, "undecided", 1, ports=all_ports(), timeout_s=60.0))
+    check_nothing_in_doubt(transaction_id)
+
+
+def check_nothing_in_doubt(transaction_id):
+    check("no node keeps a record of the undecided transaction",
+          wait_until(lambda: not any(holds_tx_record(n, transaction_id, marker)
+                                     for n in nodes for marker in ("part", "coord", "localcommit")),
+                     timeout_s=60.0, interval_s=1.0), f"transaction={transaction_id}")
+    check("nothing is listed in doubt", in_doubt_row(nodes[0].client_port, transaction_id) is None,
+          f"transaction={transaction_id}")
+
+
+def test_a_forced_commit_reaches_the_coordinator_that_was_down():
+    section("A coordinator that was down during a forced commit commits its own slice")
+
+    if bu.WINDOWS:
+        bu.warn("skipped: a killed process resets its connections on Windows, so the frozen participant never prepares")
+        return
+    try:
+        undecided = leave_every_slice_undecided("forcedcoord")
+        if undecided is None:
+            return
+        coordinator, watched, _, slices, transaction_id = undecided
+        force_commit(watched, transaction_id)
+        print(f"  Restarting node-{coordinator.index} ...")
+        coordinator.start()
+        check_every_slice_committed(slices, transaction_id)
+    finally:
+        restore_after_fault_test()
+
+
+def test_a_forced_commit_reaches_a_participant_that_was_down():
+    section("A participant that was down during a forced commit does not take its coordinator's silence for an abort")
+
+    if bu.WINDOWS:
+        bu.warn("skipped: a killed process resets its connections on Windows, so the frozen participant never prepares")
+        return
+    try:
+        undecided = leave_every_slice_undecided("forcedpart")
+        if undecided is None:
+            return
+        coordinator, watched, frozen, slices, transaction_id = undecided
+        print(f"  Killing node-{frozen.index} too ...")
+        frozen.kill()
+        forced = op(watched.client_port, {"type": "RESOLVE_TRANSACTION", "transactionId": transaction_id,
+                                          "decision": "COMMIT"}, timeout=60.0)
+        check("the forced commit is decided, even if no majority is left to replicate it",
+              forced.get("status") == "OK" or forced.get("errorCode") == "500-24", f"response={forced}")
+        check("and the decision is recorded", holds_tx_record(watched, transaction_id, "coord"),
+              f"transaction={transaction_id}")
+        for node in (frozen, coordinator):
+            print(f"  Restarting node-{node.index} ...")
+            node.start()
+        check_every_slice_committed(slices, transaction_id)
+    finally:
+        restore_after_fault_test()
+
+
+def test_a_forced_commit_outlives_every_participant_being_down():
+    section("A commit forced while every participant is down is remembered for them")
+
+    owners = owned_by_every_node("forcedall")
+    if owners is None:
+        return
+    bystander, coordinator, participant = nodes
+    slices = [owners[coordinator.index][0], owners[participant.index][0]]
+    point, subject = "WAL_APPENDED", "admin|transactions"
+    try:
+        if not check("the ring is healthy before the transaction starts", wait_until_cluster_is_healthy()):
+            return
+        conn = authed(coordinator.client_port)
+        try:
+            transaction_id = conn.send({"type": "START_TRANSACTION"}).get("transactionId")
+            for coll in slices:
+                check_status(f"buffered SAVE into {coll}", conn.send({
+                    "type": "SAVE", "project": PROJECT, "collection": coll,
+                    "document": {"_id": "undecided", "v": 1}}), "OK")
+            check_status("ARM_FAULT pauses the participant at its prepared marker",
+                         arm_fault(participant, point, "PAUSE", match=subject), "OK")
+            pending = BackgroundOp(conn, {"type": "COMMIT_TRANSACTION"})
+            check_status("the participant paused while preparing", await_fault(participant, point, 20000), "OK")
+            print("  Killing both participants, the coordinator included ...")
+            coordinator.kill()
+            release_fault(participant, point)
+            pending.join(60.0)
+        finally:
+            conn.close()
+        check("both hold a prepared slice",
+              wait_until(lambda: all(holds_tx_record(n, transaction_id, "part") for n in (coordinator, participant)),
+                         timeout_s=20.0), f"transaction={transaction_id}")
+        participant.kill()
+        check("the only node left sees nobody else alive",
+              wait_until(lambda: op(bystander.client_port, {"type": "SERVER_INFO"}).get("server", {}).get("node", {})
+                         .get("aliveMemberCount") == 1, timeout_s=30.0, interval_s=0.5))
+        force_commit(bystander, transaction_id)
+        check("the node that forced it drops its marker, as nobody it knows is left to tell",
+              wait_until(lambda: not holds_tx_record(bystander, transaction_id, "coord"), timeout_s=30.0,
+                         interval_s=0.5), f"transaction={transaction_id}")
+        for node in (coordinator, participant):
+            print(f"  Restarting node-{node.index} ...")
+            node.start()
+        check_every_slice_committed(slices, transaction_id)
+    finally:
+        restore_after_fault_test()
+
+
+def test_a_restarted_coordinator_still_presumes_abort():
+    section("A coordinator that restarts undecided aborts everywhere when nobody forced an outcome")
+
+    if bu.WINDOWS:
+        bu.warn("skipped: a killed process resets its connections on Windows, so the frozen participant never prepares")
+        return
+    try:
+        undecided = leave_every_slice_undecided("presumed")
+        if undecided is None:
+            return
+        coordinator, _, _, slices, transaction_id = undecided
+        print(f"  Restarting node-{coordinator.index} ...")
+        coordinator.start()
+        check_nothing_in_doubt(transaction_id)
+        for coll in slices:
+            check(f"no node holds the aborted document of {coll}",
+                  not any("undecided" in stored_documents(n, PROJECT, coll) for n in nodes))
+            check(f"{coll} is writable again", wait_until(
+                lambda name=coll: save(nodes[0].client_port, PROJECT, name, {"_id": "after", "v": 1})
+                .get("status") == "OK", timeout_s=45.0, interval_s=1.0))
+    finally:
+        restore_after_fault_test()
+
+
 def prepare_then_kill_behind_a_slow_commit(edge, victim, buffered, padding, timeout_s=60.0):
     conn = authed(edge.client_port)
     try:
@@ -5427,6 +5594,10 @@ GROUPS = {
         test_a_coordinator_halted_after_its_decision_record_recovers,
         test_a_write_inside_an_anti_entropy_round_trip_is_not_undone,
         test_a_prepared_participant_resolves_without_its_coordinator,
+        test_a_forced_commit_reaches_the_coordinator_that_was_down,
+        test_a_forced_commit_reaches_a_participant_that_was_down,
+        test_a_forced_commit_outlives_every_participant_being_down,
+        test_a_restarted_coordinator_still_presumes_abort,
         test_a_post_prepare_write_survives_2pc_recovery,
         test_a_participant_killed_mid_commit_finishes_without_its_coordinator,
         test_a_trigger_fires_once_despite_a_replication_timeout,
