@@ -135,6 +135,41 @@ moved by 20% between identical runs on a laptop, and a build that always runs se
 is. Treat a gap under about 10% with overlapping runs as unproven, and back a throughput difference with a change the
 CPU profile shows.
 
+## Against Express
+
+`run_express.py` compares mpp's HTTP entrypoints with the same three endpoints written in Express 5, in front of
+PostgreSQL, MySQL and MongoDB. They read one document by id, list the documents of a category (20 and 100 of them) and
+save one document. `wrk` sends the requests.
+
+```bash
+python3 test_utils/bench/run_express.py                                  # every engine, three rounds, over an hour
+python3 test_utils/bench/run_express.py --engines mpp,postgres --rounds 1 --clients 16
+```
+
+| `run_express.py` | Default | |
+|---|---|---|
+| `--engines` | `mpp,postgres,mysql,mongo` | comma-separated subset; each round starts with the next one |
+| `--rounds` | `3` | the summary shows medians over the rounds |
+| `--seconds` | `10` | length of each measurement |
+| `--clients` | `1,4,16` | HTTP connections to try |
+| `--workers` | `4,8` | Express cluster sizes to try; the summary shows the faster one of each cell |
+| `--docs` | `100000` | documents loaded before each engine's tests, a multiple of 100 |
+| `--cpus` | `8` | CPUs the server side shares; `wrk` gets the rest, so Docker needs at least one more |
+| `--no-build` | off | reuse the built images |
+
+- Both sides get the same CPUs in total: mpp alone, or Express and the engine behind it together. The summary has the
+  cores each side used.
+- Every engine syncs every write. The mpp heap, `shared_buffers`, `innodb_buffer_pool_size` and `wiredTigerCacheSizeGB`
+  are 1 GiB each, so the default data set fits in memory everywhere. Each container can use up to 4 GiB.
+- Express runs under `node:cluster`, with a pool of 8 connections per process and prepared statements. PostgreSQL and
+  MySQL use the typed table of the engine benchmark, with the same indexes.
+- Before measuring, each side must answer a read, a missing id, both lists and a save correctly. After each save test,
+  the stored documents are compared with the answered saves. Only the ones still in flight when `wrk` stopped may
+  differ. A mismatch or an error status shows as `PROBLEM` in the summary, and the run exits with 1.
+
+`results/express-<run-id>/` has `rows.json`, with every measurement, and `summary.md`. The script uses the same compose
+project as `run_bench.py`, so don't run both at once.
+
 ## File syscall audit
 
 `test_utils/tools/audit_file_syscalls.py` runs mpp alone in a container under `strace`, loads 10k documents with two

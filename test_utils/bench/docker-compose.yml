@@ -91,6 +91,21 @@ services:
     working_dir: /bench
     profiles: [client]
 
+  express:
+    <<: *engine
+    build: ./express
+    image: mpp-bench-express
+    environment:
+      ENGINE: ${EXPRESS_ENGINE:-postgres}
+      WORKERS: ${EXPRESS_WORKERS:-4}
+    profiles: [express]
+
+  wrk:
+    build: ./express/wrk
+    image: mpp-bench-wrk
+    cpuset: ${BENCH_CLIENT_CPUSET:-2-9}
+    profiles: [client]
+
 volumes:
   mpp-data:
   mysql-data:
