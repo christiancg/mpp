@@ -3796,7 +3796,7 @@ saves above are refused, and so is this one.
 {"type": "SAVE_SCHEDULE", "project": "test", "name": "oneTooMany", "procedureName": "beat", "intervalMs": 60000}
 ```
 
-The schedule counters appear in the stats, beside `triggers.pendingRuns` (the recorded trigger runs still held),
+The schedule counters appear in the stats, beside `triggers.recordedRunCount` (the recorded trigger runs still held),
 `scripts.historyQueued` (history rows waiting to be written) and the `background` block (`indexQueued`: index and page
 events the write backlog gate counts; `maintenanceQueued`: queued usage-profile flushes and cleanups, never more than two)
 

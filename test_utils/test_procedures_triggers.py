@@ -55,9 +55,9 @@ BUSY_CALLERS = 3
 CAP_PROJECT = "proc_cap_project"
 CAP_RUNS_COLL = "capped_runs"
 DEAD_LETTER_CAP = 3
-CAPPED_DEAD_LETTERS = 6
+CAPPED_DEAD_LETTERED = 6
 MANY_DEAD_COLL = "many_dead"
-MANY_DEAD_RUNS = 1000
+MANY_DEAD_LETTERED = 1000
 SWEEP_WAIT_S = 75.0
 
 RUNNER = "proc_runner"
@@ -1958,7 +1958,7 @@ def test_shutdown_does_not_wait_out_its_budget(proc):
 
 def test_a_run_left_pending_standalone_is_replayed_once_clustered(conn: Conn):
     section("A run left pending before clusterEnabled was switched on")
-    dead = await_dead_letters(conn, "shutdown_retry")
+    dead = await_dead_lettered(conn, "shutdown_retry")
     check("startup recovery replayed it until it was dead-lettered", len(dead) == 1,
           f"runs={trigger_runs(conn)!r} - a run stamped with the standalone node id that the clustered node"
           " skips stays pending at its first attempt forever, and its write never gets its trigger")
@@ -2027,12 +2027,12 @@ def trigger_runs(conn: Conn, status: str | None = None) -> list:
     return conn.send(payload).get("runs") or []
 
 
-def dead_letters_for(conn: Conn, trigger_name: str) -> list:
+def dead_lettered_for(conn: Conn, trigger_name: str) -> list:
     return [run for run in trigger_runs(conn, "DEAD_LETTERED") if run.get("triggerName") == trigger_name]
 
 
-def await_dead_letters(conn: Conn, trigger_name: str) -> list:
-    return await_latest(lambda: dead_letters_for(conn, trigger_name), bool, 30.0, 0.3)
+def await_dead_lettered(conn: Conn, trigger_name: str) -> list:
+    return await_latest(lambda: dead_lettered_for(conn, trigger_name), bool, 30.0, 0.3)
 
 
 def arrange_failing_trigger(conn: Conn, trigger: str, procedure: str, procedure_label: str, source: str,
@@ -2052,12 +2052,12 @@ def remove_failing_trigger(conn: Conn, trigger: str, label: str, coll=COLL):
                               ["CREATED", "UPDATED"]), "OK")
 
 
-def test_retry_and_dead_letters(conn: Conn):
-    section("Retry and dead letters")
+def test_retry_and_dead_lettering(conn: Conn):
+    section("Retry and dead-lettered runs")
     arrange_failing_trigger(conn, "retrying", "retry_boom", "install a trigger whose procedure always throws",
                             "throw new Error('retry boom');", ["CREATED", "UPDATED"], "retrydoc")
 
-    dead = await_dead_letters(conn, "retrying")
+    dead = await_dead_lettered(conn, "retrying")
     check("the exhausted run is dead-lettered", len(dead) == 1, f"runs={dead!r}")
 
     attempts = await_history_rows(conn, "retrying", 2)
@@ -2069,7 +2069,7 @@ def test_retry_and_dead_letters(conn: Conn):
 
     if dead:
         entry = dead[0]
-        check("the dead letter names the trigger", entry.get("triggerName") == "retrying", f"entry={entry!r}")
+        check("the dead-lettered run names the trigger", entry.get("triggerName") == "retrying", f"entry={entry!r}")
         check("it carries the last error", "retry boom" in (entry.get("lastError") or ""), f"entry={entry!r}")
         check("it counts its attempts", entry.get("attempts") == 2, f"entry={entry!r}")
         check("it names the node holding it", entry.get("nodeId") == "local", f"entry={entry!r}")
@@ -2079,13 +2079,13 @@ def test_retry_and_dead_letters(conn: Conn):
                                          "import db from 'db';\n"
                                          "db.save(db.name, '" + AUDIT + "', { _id: 'replayed', ok: true });\n"
                                          "return 'fixed';"), "OK")
-        check_status("replay the dead letter",
+        check_status("replay the dead-lettered run",
                      conn.send({"type": "RESOLVE_TRIGGER_RUN", "triggerRunId": entry.get("triggerRunId"),
                                 "decision": "REPLAY"}), "OK")
         check("the replayed run applied its effects",
               await_doc(conn, "replayed") is not None, "the replay never wrote its document")
-        check("and its dead letter is gone", not dead_letters_for(conn, "retrying"),
-              f"runs={dead_letters_for(conn, 'retrying')!r}")
+        check("and its dead-lettered run is gone", not dead_lettered_for(conn, "retrying"),
+              f"runs={dead_lettered_for(conn, 'retrying')!r}")
 
     remove_failing_trigger(conn, "retrying", "remove the retrying trigger")
 
@@ -2111,7 +2111,7 @@ def test_same_named_triggers_in_one_transaction_dead_letter_their_own_run(conn: 
     check_status("commit", conn.send({"type": "COMMIT_TRANSACTION"}), "OK")
 
     check("the audited collection's trigger ran", await_doc(conn, "twin-ok").get("status") == "OK")
-    dead = await_dead_letters(conn, "twin")
+    dead = await_dead_lettered(conn, "twin")
     check("exactly one twin run is dead-lettered", len(dead) == 1, f"runs={dead!r}")
     check("and it is the failing collection's run",
           [run.get("collection") for run in dead] == [TWIN_FAILING_COLL], f"runs={dead!r}")
@@ -2126,14 +2126,14 @@ def test_a_host_call_with_too_few_arguments_dead_letters(conn: Conn):
                             "import db from 'db';\n"
                             "db.save('" + AUDIT + "', { _id: 'never' });", ["CREATED", "UPDATED"], "aritydoc")
 
-    dead = await_dead_letters(conn, "arity")
+    dead = await_dead_lettered(conn, "arity")
     check("the run is dead-lettered rather than left pending", len(dead) == 1, f"runs={dead!r}")
     if dead:
         entry = dead[0]
         check("it carries the TypeError that killed it", "TypeError" in (entry.get("lastError") or ""),
               f"entry={entry!r}")
         check("it counts its attempts", (entry.get("attempts") or 0) >= 1, f"entry={entry!r}")
-        check_status("and it can be discarded like any other dead letter",
+        check_status("and it can be discarded like any other dead-lettered run",
                      conn.send({"type": "RESOLVE_TRIGGER_RUN", "triggerRunId": entry.get("triggerRunId"),
                                 "decision": "DISCARD"}), "OK")
     check("no pending run is left behind",
@@ -2156,7 +2156,7 @@ def test_a_retried_trigger_sees_its_original_fired_at(conn: Conn):
     check("every attempt saw the same firedAt", len(messages) == 1 and None not in messages,
           f"messages={messages!r}; a retry used to be stamped with the time it was retried")
 
-    for entry in dead_letters_for(conn, "fired_at"):
+    for entry in dead_lettered_for(conn, "fired_at"):
         conn.send({"type": "RESOLVE_TRIGGER_RUN", "triggerRunId": entry.get("triggerRunId"), "decision": "DISCARD"})
     remove_failing_trigger(conn, "fired_at", "remove the fired_at trigger")
 
@@ -2168,7 +2168,7 @@ def test_a_dead_letter_with_a_custom_shaped_error_stays_readable(conn: Conn):
                             "throw Object.assign(new Error('x)'), { name: '#abc(' });", ["CREATED", "UPDATED"],
                             "shapeddoc")
 
-    dead = await_dead_letters(conn, "shaped")
+    dead = await_dead_lettered(conn, "shaped")
     check("the run is dead-lettered and still listed", len(dead) == 1, f"runs={dead!r}")
     if dead:
         entry = dead[0]
@@ -2177,11 +2177,11 @@ def test_a_dead_letter_with_a_custom_shaped_error_stays_readable(conn: Conn):
                      conn.send({"type": "LIST_TRIGGER_RUNS"}), "OK")
         check_status("listing pending runs still works",
                      conn.send({"type": "LIST_TRIGGER_RUNS", "status": "PENDING"}), "OK")
-        check_status("and it can be discarded like any other dead letter",
+        check_status("and it can be discarded like any other dead-lettered run",
                      conn.send({"type": "RESOLVE_TRIGGER_RUN", "triggerRunId": entry.get("triggerRunId"),
                                 "decision": "DISCARD"}), "OK")
-    check("its dead letter is gone", not dead_letters_for(conn, "shaped"),
-          f"runs={dead_letters_for(conn, 'shaped')!r}")
+    check("its dead-lettered run is gone", not dead_lettered_for(conn, "shaped"),
+          f"runs={dead_lettered_for(conn, 'shaped')!r}")
 
     remove_failing_trigger(conn, "shaped", "remove the shaped trigger")
 
@@ -2208,11 +2208,11 @@ def test_a_post_commit_error_applies_its_effects_once(conn: Conn):
 
 
 def test_a_replayed_dead_letter_gets_a_full_budget(conn: Conn):
-    section("A replayed dead letter starts its attempts over")
+    section("A replayed dead-lettered run starts its attempts over")
     arrange_failing_trigger(conn, "replaying", "replay_boom", "install a trigger whose procedure always throws",
                             "throw new Error('replay boom');", ["CREATED"], "replaydoc")
 
-    dead = await_dead_letters(conn, "replaying")
+    dead = await_dead_lettered(conn, "replaying")
     check("the run is dead-lettered after its two attempts", len(dead) == 1, f"runs={dead!r}")
 
     if dead:
@@ -2264,7 +2264,7 @@ def test_stats(conn: Conn):
     check("stats report the trigger counters", "fired" in triggers and "dropped" in triggers, f"got {stats}")
     check("triggers are reported as enabled", triggers.get("enabled") is True, f"got {triggers}")
     check("and at least one has fired", (triggers.get("fired") or 0) > 0, f"got {triggers}")
-    check("retries and dead letters are counted",
+    check("retries and dead-lettered runs are counted",
           "retried" in triggers and "deadLettered" in triggers, f"got {triggers}")
     check("before triggers are counted too",
           (triggers.get("beforeReplaced") or 0) > 0 and (triggers.get("beforeRejected") or 0) > 0,
@@ -2401,26 +2401,26 @@ def test_a_triggered_commit_fires_exactly_once_across_a_restart(conn: Conn):
 
 def test_a_read_only_trigger_consumes_its_run(conn: Conn):
     section("A trigger that writes nothing consumes its run")
-    pending_before = node_stats(conn).get("triggers", {}).get("pendingRuns")
+    pending_before = node_stats(conn).get("triggers", {}).get("recordedRunCount")
     check_status("install a read-only procedure", conn.save_procedure("only_reads", "return 'looked';"), "OK")
     check_status("install a read-only trigger", conn.save_trigger("read_only_watch", ["CREATED"], "only_reads"), "OK")
     check_status("write a document so it fires", conn.save_doc({"_id": "read-only-fired", "n": 1}), "OK")
     rows = await_history(conn, kind="TRIGGER", name="read_only_watch")
     check("the read-only run is recorded ok", bool(rows) and rows[0].get("outcome") == "OK", f"rows={rows!r}")
-    pending_after = await_latest(lambda: node_stats(conn).get("triggers", {}).get("pendingRuns"),
+    pending_after = await_latest(lambda: node_stats(conn).get("triggers", {}).get("recordedRunCount"),
                                  lambda count: count == pending_before, 10.0, 0.2)
-    check("pendingRuns is back to its baseline", pending_after == pending_before,
+    check("recordedRunCount is back to its baseline", pending_after == pending_before,
           f"before={pending_before} after={pending_after}")
     check_status("remove the read-only trigger", conn.send({"type": "DELETE_TRIGGER", "project": PROJECT,
                                                             "collection": COLL, "name": "read_only_watch"}),
                  "OK")
 
 
-def test_pending_runs_count_the_dead_letters(conn: Conn):
-    section("pendingRuns counts the recorded trigger runs without reading them")
+def test_recorded_run_count_includes_the_dead_lettered(conn: Conn):
+    section("recordedRunCount counts the recorded trigger runs without reading them")
     listed = len(trigger_runs(conn))
-    pending = node_stats(conn).get("triggers", {}).get("pendingRuns")
-    check("pendingRuns equals the listed runs", pending == listed, f"pendingRuns={pending} listed={listed}")
+    pending = node_stats(conn).get("triggers", {}).get("recordedRunCount")
+    check("recordedRunCount equals the listed runs", pending == listed, f"recordedRunCount={pending} listed={listed}")
     background = node_stats(conn).get("background", {})
     check("the background block reports pending and maintenance",
           "indexQueued" in background and "maintenanceQueued" in background, f"background={background}")
@@ -2568,25 +2568,25 @@ def test_a_first_run_delivers_the_document_as_it_is_when_it_runs(conn: Conn):
           "the deleted document reached the trigger")
 
 
-def test_dropping_a_collection_discards_its_dead_letters(conn: Conn):
+def test_dropping_a_collection_discards_its_dead_lettered_runs(conn: Conn):
     section("Dropping a collection discards its pending and dead-lettered trigger runs")
     check_status("create a collection whose runs will die",
                  conn.send({"type": "CREATE_COLLECTION", "project": PROJECT, "collection": DROPPED_RUNS_COLL}),
                  "OK")
     arrange_failing_trigger(conn, "dropping", "dropping_boom", "install a trigger whose procedure always throws",
                             "throw new Error('dropping boom');", ["CREATED"], "dropped-doc", coll=DROPPED_RUNS_COLL)
-    check("the run is dead-lettered", len(await_dead_letters(conn, "dropping")) == 1,
-          f"runs={dead_letters_for(conn, 'dropping')!r}")
+    check("the run is dead-lettered", len(await_dead_lettered(conn, "dropping")) == 1,
+          f"runs={dead_lettered_for(conn, 'dropping')!r}")
     check_status("drop the collection",
                  conn.send({"type": "DROP_COLLECTION", "project": PROJECT, "collection": DROPPED_RUNS_COLL}),
                  "OK")
-    check("its dead letter is gone with it", not dead_letters_for(conn, "dropping"),
-          f"runs={dead_letters_for(conn, 'dropping')!r}")
+    check("its dead-lettered run is gone with it", not dead_lettered_for(conn, "dropping"),
+          f"runs={dead_lettered_for(conn, 'dropping')!r}")
     check_status("re-create a collection of the same name",
                  conn.send({"type": "CREATE_COLLECTION", "project": PROJECT, "collection": DROPPED_RUNS_COLL}),
                  "OK")
-    check("which inherits no run of the dropped one", not dead_letters_for(conn, "dropping"),
-          f"runs={dead_letters_for(conn, 'dropping')!r}")
+    check("which inherits no run of the dropped one", not dead_lettered_for(conn, "dropping"),
+          f"runs={dead_lettered_for(conn, 'dropping')!r}")
     remove_failing_trigger(conn, "dropping", "remove the dropping trigger", coll=DROPPED_RUNS_COLL)
 
 
@@ -2620,7 +2620,7 @@ def test_cascade_deletes(conn: Conn, work_dir: str):
     check_result("runs the new body", conn.call("doomed", project="proc_drop_project"), 99)
 
 
-def dead_runs_of(conn: Conn, trigger_name: str, project: str) -> list:
+def dead_lettered_of(conn: Conn, trigger_name: str, project: str) -> list:
     return [run for run in trigger_runs(conn, "DEAD_LETTERED")
             if run.get("triggerName") == trigger_name and run.get("project") == project]
 
@@ -2633,7 +2633,7 @@ def cap_log_lines(log_path: str) -> int:
 
 
 def test_dead_letter_cap_drops_oldest(conn: Conn, log_path: str):
-    section(f"maxDeadLetteredRunsPerProject={DEAD_LETTER_CAP} keeps the newest dead letters of a project")
+    section(f"maxDeadLetteredRunsPerProject={DEAD_LETTER_CAP} keeps the newest dead-lettered runs of a project")
     conn.send({"type": "DROP_PROJECT", "project": CAP_PROJECT})
     check_status("create the capped project", conn.send({"type": "CREATE_PROJECT", "project": CAP_PROJECT}), "OK")
     check_status("create its collection", conn.send(
@@ -2643,26 +2643,26 @@ def test_dead_letter_cap_drops_oldest(conn: Conn, log_path: str):
     check_status("a trigger running it", conn.save_trigger("capping", ["CREATED"], "cap_boom", coll=CAP_RUNS_COLL,
                                                            project=CAP_PROJECT), "OK")
     died = []
-    for index in range(CAPPED_DEAD_LETTERS):
+    for index in range(CAPPED_DEAD_LETTERED):
         check_status(f"write {index} fires the failing trigger", conn.save_doc({"_id": f"cap{index}"},
                                                                                coll=CAP_RUNS_COLL, project=CAP_PROJECT),
                      "OK")
-        fresh = await_latest(lambda: [run.get("triggerRunId") for run in dead_runs_of(conn, "capping", CAP_PROJECT)
+        fresh = await_latest(lambda: [run.get("triggerRunId") for run in dead_lettered_of(conn, "capping", CAP_PROJECT)
                                       if run.get("triggerRunId") not in died], bool, 30.0, 0.2)
-        check(f"write {index} is dead-lettered", len(fresh) == 1, f"new dead letters {fresh!r}")
+        check(f"write {index} is dead-lettered", len(fresh) == 1, f"new dead-lettered runs {fresh!r}")
         died.extend(fresh)
     named = bu.wait_until(lambda: all(f"triggerRunId={run_id}" in bu.read_log(log_path) for run_id in died), 15.0, 0.2)
     check("the log names every dead-lettered run by its triggerRunId", bool(named), f"died={died!r}")
     newest = sorted(died[-DEAD_LETTER_CAP:])
-    kept = await_latest(lambda: sorted(run.get("triggerRunId") for run in dead_runs_of(conn, "capping", CAP_PROJECT)),
+    kept = await_latest(lambda: sorted(run.get("triggerRunId") for run in dead_lettered_of(conn, "capping", CAP_PROJECT)),
                         lambda runs: runs == newest, 10.0, 0.2)
-    check(f"only the newest {DEAD_LETTER_CAP} dead letters are kept", kept == newest,
+    check(f"only the newest {DEAD_LETTER_CAP} dead-lettered runs are kept", kept == newest,
           f"kept={kept!r} died in order={died!r}")
     check("the cap is logged once for the episode", cap_log_lines(log_path) == 1,
           f"{cap_log_lines(log_path)} cap lines in the log")
     listed = len(trigger_runs(conn))
-    pending = node_stats(conn).get("triggers", {}).get("pendingRuns")
-    check("pendingRuns still counts every kept run", pending == listed, f"pendingRuns={pending} listed={listed}")
+    pending = node_stats(conn).get("triggers", {}).get("recordedRunCount")
+    check("recordedRunCount still counts every kept run", pending == listed, f"recordedRunCount={pending} listed={listed}")
     check_status("drop the capped project", conn.send({"type": "DROP_PROJECT", "project": CAP_PROJECT}), "OK")
 
 
@@ -2678,49 +2678,49 @@ def exhausted_counts(log_path: str) -> list:
     return counts
 
 
-def arrange_many_dead_runs(conn: Conn):
-    section(f"{MANY_DEAD_RUNS} dead-lettered runs")
+def arrange_many_dead_lettered_runs(conn: Conn):
+    section(f"{MANY_DEAD_LETTERED} dead-lettered runs")
     check_status("create the collection", conn.send(
         {"type": "CREATE_COLLECTION", "project": PROJECT, "collection": MANY_DEAD_COLL}), "OK")
     check_status("a procedure that always throws", conn.save_procedure("many_boom", "throw new Error('many');"), "OK")
     check_status("a trigger running it", conn.save_trigger("many_dead", ["CREATED"], "many_boom",
                                                            coll=MANY_DEAD_COLL), "OK")
-    check_status(f"one BULK_SAVE fires {MANY_DEAD_RUNS} runs", conn.send(bulk_of("many", MANY_DEAD_RUNS,
+    check_status(f"one BULK_SAVE fires {MANY_DEAD_LETTERED} runs", conn.send(bulk_of("many", MANY_DEAD_LETTERED,
                                                                               MANY_DEAD_COLL)), "OK")
-    dead = await_latest(lambda: len(dead_runs_of(conn, "many_dead", PROJECT)), lambda count: count >= MANY_DEAD_RUNS,
+    dead = await_latest(lambda: len(dead_lettered_of(conn, "many_dead", PROJECT)), lambda count: count >= MANY_DEAD_LETTERED,
                         180.0, 1.0)
-    check(f"all {MANY_DEAD_RUNS} runs are dead-lettered", dead == MANY_DEAD_RUNS, f"dead={dead}")
-    recorded = await_latest(lambda: history_count(conn, "many_dead"), lambda count: count >= MANY_DEAD_RUNS,
+    check(f"all {MANY_DEAD_LETTERED} runs are dead-lettered", dead == MANY_DEAD_LETTERED, f"dead={dead}")
+    recorded = await_latest(lambda: history_count(conn, "many_dead"), lambda count: count >= MANY_DEAD_LETTERED,
                             60.0, 0.5)
-    check("every attempt reached the run history", recorded == MANY_DEAD_RUNS, f"history rows={recorded}")
+    check("every attempt reached the run history", recorded == MANY_DEAD_LETTERED, f"history rows={recorded}")
     return recorded
 
 
-def test_sweep_with_many_dead_runs_is_cheap(conn: Conn, log_path: str, history_before: int):
-    section("With many dead letters, startup, dead-lettering and the sweep keep working from the run index")
-    check("every dead letter survived the restart", len(dead_runs_of(conn, "many_dead", PROJECT)) == MANY_DEAD_RUNS,
-          f"dead={len(dead_runs_of(conn, 'many_dead', PROJECT))}")
-    check("startup replayed no dead letter", history_count(conn, "many_dead") == history_before,
+def test_sweep_with_many_dead_lettered_runs_is_cheap(conn: Conn, log_path: str, history_before: int):
+    section("With many dead-lettered runs, startup, dead-lettering and the sweep keep working from the run index")
+    check("every dead-lettered run survived the restart", len(dead_lettered_of(conn, "many_dead", PROJECT)) == MANY_DEAD_LETTERED,
+          f"dead={len(dead_lettered_of(conn, 'many_dead', PROJECT))}")
+    check("startup replayed no dead-lettered run", history_count(conn, "many_dead") == history_before,
           f"history {history_before} -> {history_count(conn, 'many_dead')}")
     listed = len(trigger_runs(conn))
-    pending = node_stats(conn).get("triggers", {}).get("pendingRuns")
-    check("pendingRuns equals the listed runs", pending == listed, f"pendingRuns={pending} listed={listed}")
+    pending = node_stats(conn).get("triggers", {}).get("recordedRunCount")
+    check("recordedRunCount equals the listed runs", pending == listed, f"recordedRunCount={pending} listed={listed}")
     check_status("one more failing write", conn.save_doc({"_id": "many-extra"}, coll=MANY_DEAD_COLL), "OK")
-    extra = await_latest(lambda: len(dead_runs_of(conn, "many_dead", PROJECT)),
-                         lambda count: count > MANY_DEAD_RUNS, 30.0, 0.3)
-    check("it is dead-lettered beside the others", extra == MANY_DEAD_RUNS + 1, f"dead={extra}")
+    extra = await_latest(lambda: len(dead_lettered_of(conn, "many_dead", PROJECT)),
+                         lambda count: count > MANY_DEAD_LETTERED, 30.0, 0.3)
+    check("it is dead-lettered beside the others", extra == MANY_DEAD_LETTERED + 1, f"dead={extra}")
     at_start = len(exhausted_counts(log_path))
     swept = bu.wait_until(lambda: len(exhausted_counts(log_path)) > at_start, SWEEP_WAIT_S, 1.0)
-    check("the periodic sweep inspected the dead letters", bool(swept), f"counts={exhausted_counts(log_path)!r}")
-    check("and counted every one of them", exhausted_counts(log_path)[-1:] >= [MANY_DEAD_RUNS + 1],
+    check("the periodic sweep inspected the dead-lettered runs", bool(swept), f"counts={exhausted_counts(log_path)!r}")
+    check("and counted every one of them", exhausted_counts(log_path)[-1:] >= [MANY_DEAD_LETTERED + 1],
           f"counts={exhausted_counts(log_path)!r}")
     check("the sweep removed none of them (retention and cap not reached)",
-          len(dead_runs_of(conn, "many_dead", PROJECT)) == MANY_DEAD_RUNS + 1,
-          f"dead={len(dead_runs_of(conn, 'many_dead', PROJECT))}")
+          len(dead_lettered_of(conn, "many_dead", PROJECT)) == MANY_DEAD_LETTERED + 1,
+          f"dead={len(dead_lettered_of(conn, 'many_dead', PROJECT))}")
     check_status("drop the collection", conn.send(
         {"type": "DROP_COLLECTION", "project": PROJECT, "collection": MANY_DEAD_COLL}), "OK")
-    check("its dead letters went with it", not dead_runs_of(conn, "many_dead", PROJECT),
-          f"dead={len(dead_runs_of(conn, 'many_dead', PROJECT))}")
+    check("its dead-lettered runs went with it", not dead_lettered_of(conn, "many_dead", PROJECT),
+          f"dead={len(dead_lettered_of(conn, 'many_dead', PROJECT))}")
 
 
 def test_triggers_fire_with_the_shipped_defaults(conn: Conn):
@@ -2775,11 +2775,11 @@ def test_a_trigger_timeout_outlives_trigger_timeout_ms(conn: Conn):
     check("LIST_TRIGGERS leaves timeoutMs out when it was not set", timeouts == {"slow_short": "absent"},
           f"got {timeouts}")
     check_status("another write", conn.save_doc({"_id": "s2"}, coll=SLOW_COLL), "OK")
-    dead = await_dead_letters(conn, "slow_short")
+    dead = await_dead_lettered(conn, "slow_short")
     check("the short run is retried and dead-lettered", len(dead) == 1, f"runs={dead!r}")
     check("it wrote nothing", conn.find("slow-s2", coll=AUDIT).get("status") != "OK")
     for run in dead:
-        check_status("discard the dead letter", conn.send(
+        check_status("discard the dead-lettered run", conn.send(
             {"type": "RESOLVE_TRIGGER_RUN", "triggerRunId": run.get("triggerRunId"), "decision": "DISCARD"}), "OK")
     drop_trigger(conn, "slow_short", SLOW_COLL)
 
@@ -2955,15 +2955,15 @@ def main():
             test_a_corrupt_trigger_file_is_not_an_empty_one(conn, work_dir)
             test_an_unparseable_definition_is_answered_not_dropped(conn, work_dir)
             test_a_deleted_definition_stops_being_served(conn)
-            test_retry_and_dead_letters(conn)
-            test_dropping_a_collection_discards_its_dead_letters(conn)
+            test_retry_and_dead_lettering(conn)
+            test_dropping_a_collection_discards_its_dead_lettered_runs(conn)
             test_a_replayed_dead_letter_gets_a_full_budget(conn)
             test_same_named_triggers_in_one_transaction_dead_letter_their_own_run(conn)
             test_a_host_call_with_too_few_arguments_dead_letters(conn)
             test_a_retried_trigger_sees_its_original_fired_at(conn)
             test_a_dead_letter_with_a_custom_shaped_error_stays_readable(conn)
             test_a_post_commit_error_applies_its_effects_once(conn)
-            test_pending_runs_count_the_dead_letters(conn)
+            test_recorded_run_count_includes_the_dead_lettered(conn)
             arrange_a_triggered_commit_cut_by_a_kill(conn)
         print("\n  Killing the server in the middle of the trigger drain ...")
         proc.kill()
@@ -3009,11 +3009,11 @@ def main():
         write_config(work_dir, scripts_enabled=True, triggers_enabled=True)
         proc = bu.start_server(work_dir, log_path)
         with admin_conn() as conn:
-            many_dead_history = arrange_many_dead_runs(conn)
+            many_dead_history = arrange_many_dead_lettered_runs(conn)
         bu.stop_server(proc)
         proc = bu.start_server(work_dir, log_path)
         with admin_conn() as conn:
-            test_sweep_with_many_dead_runs_is_cheap(conn, log_path, many_dead_history)
+            test_sweep_with_many_dead_lettered_runs_is_cheap(conn, log_path, many_dead_history)
         bu.stop_server(proc)
         proc = None
 

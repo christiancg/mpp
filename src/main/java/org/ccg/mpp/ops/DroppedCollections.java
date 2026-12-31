@@ -29,7 +29,7 @@ public final class DroppedCollections {
     private static final EntrypointRouter entrypointRouter = IocContainer.get(EntrypointRouter.class);
     private static final MiddlewareChains middlewareChains = IocContainer.get(MiddlewareChains.class);
     private static final MountTable mountTable = IocContainer.get(MountTable.class);
-    private static final ServiceLifecycleHolder serviceHooks = IocContainer.get(ServiceLifecycleHolder.class);
+    private static final ServiceLifecycleHolder serviceLifecycle = IocContainer.get(ServiceLifecycleHolder.class);
 
     private interface UsageRowDelete {
         void run() throws IOException, InterruptedException;
@@ -63,7 +63,7 @@ public final class DroppedCollections {
         middlewareChains.forgetProject(projectName);
         mountTable.forgetProject(projectName);
         cache.evictProject(projectName);
-        serviceHooks.retireProject(projectName);
+        serviceLifecycle.retireProject(projectName);
         cache.forgetScanRefusals(projectName);
         pendingIndexWrites.clearProject(projectName);
         GroupCommit.forgetProject(projectName);
@@ -73,7 +73,7 @@ public final class DroppedCollections {
         DeferredWrites.forgetProject(projectName);
         IdleIndexFolds.forgetProject(projectName);
         snapshots.abortProject(projectName, "its project was dropped");
-        TriggerDeadLetterCap.forgetProject(projectName);
+        DeadLetteredRunCap.forgetProject(projectName);
         deleteUsageRows(projectName, () -> AdminUsageHelper.deleteUsageOfProject(projectName));
     }
 

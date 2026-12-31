@@ -11,7 +11,7 @@ USERNAME = "admin"
 PASSWORD = "Tst-Admin-9xQ2mV"
 
 NUM_THREADS = 10
-NUM_ENTRIES_PER_THREAD = 1000
+NUM_DOCUMENTS_PER_THREAD = 1000
 
 BULK_CREATION = False
 
@@ -33,7 +33,7 @@ def random_datetime(variance=8):
     return '#datetime(' + random_time.strftime('%Y-%m-%dT%H:%M:%S') + ')'
 
 def one_by_one_creation(s, f):
-    for _ in range(NUM_ENTRIES_PER_THREAD):
+    for _ in range(NUM_DOCUMENTS_PER_THREAD):
         obj = {"aNumber": random_int(size=2), "aString": random_string(size=2), "aBoolean": random_bool(), "aDatetime": random_datetime()}
         message = json.dumps({**base_message_individual, "document": obj})
         s.sendall(message.encode() + b'\n')
@@ -41,7 +41,7 @@ def one_by_one_creation(s, f):
 
 def bulk_creation(s, f):
     arr = []
-    for _ in range(NUM_ENTRIES_PER_THREAD):
+    for _ in range(NUM_DOCUMENTS_PER_THREAD):
         random_str = random_string(size=3)
         obj = {"aNumber": random_int(size=3), "aString": random_str, "aBoolean": random_bool(), "aDatetime": random_datetime()}
         arr.append(obj)
@@ -120,5 +120,5 @@ end = datetime.now()
 end_time = end.strftime("%H:%M:%S")
 print(f"Finished at {end_time!r}")
 time_spent = (end - start).total_seconds()
-total_entry_count = NUM_THREADS * NUM_ENTRIES_PER_THREAD
-print(f"Created {total_entry_count!r} entries in {time_spent!r} seconds")
+total_document_count = NUM_THREADS * NUM_DOCUMENTS_PER_THREAD
+print(f"Created {total_document_count!r} documents in {time_spent!r} seconds")

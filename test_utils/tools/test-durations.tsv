@@ -799,7 +799,7 @@ org/ccg/mpp/unit/ops/TriggerAdmissionExemptionTest.java	0.027
 org/ccg/mpp/unit/ops/TriggerAdmissionWaitTest.java	0.148
 org/ccg/mpp/unit/ops/TriggerClusterRetryTest.java	0.116
 org/ccg/mpp/unit/ops/TriggerConsumingSliceTest.java	0.323
-org/ccg/mpp/unit/ops/TriggerDeadLetterCapTest.java	0.040
+org/ccg/mpp/unit/ops/DeadLetteredRunCapTest.java	0.040
 org/ccg/mpp/unit/ops/TriggerDispatcherConsumeTest.java	0.094
 org/ccg/mpp/unit/ops/TriggerDispatcherRetryReadTest.java	0.221
 org/ccg/mpp/unit/ops/TriggerDispatcherTest.java	0.125

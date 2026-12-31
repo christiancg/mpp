@@ -853,7 +853,7 @@ Every refusal is one `FATAL` line and exit status `1`. Nothing on disk changes, 
 | `... request(s) still running at the end of the shutdown budget` / `Shutdown step '...' failed` | Check the next start for the index warnings above |
 | `The secret '...' of project '...' cannot be unsealed` | A script read a secret sealed under another key (the line names both) or whose file was changed. Restore the key file it was sealed with, or save the secret again |
 | `Rejected cluster connection: the peer seals secrets with resource key` | Two nodes hold different resource keys and won't connect. Copy one key file to every node and restart the others ([clustering.md](clustering.md#project-resources)) |
-| `SERVICE name=... project=... runId=... outcome=` | A service instance failed. The line has its error, and the project's `script_runs` has a `SERVICE` row with it. The next call starts a new instance, so act when it repeats |
+| `SERVICE name=... project=... runId=... outcome=ERROR error=` | A service instance failed. The line has its error, and the project's `script_runs` has a `SERVICE` row with it. The next call starts a new instance, so act when it repeats |
 | `Service '...' did not stop within the shutdown budget and was cancelled` | A service's `stop()` or its last calls outlived `shutdownTimeoutMs`, so its loop was cancelled before the background queue drained: whatever `stop()` had not written yet is not written. Raise `shutdownTimeoutMs` if it repeats. Its sockets close with the process |
 
 After a crash, `Repaired the field indexes of project|coll for N document(s) in X ms` is the healthy line: the start

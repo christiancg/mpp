@@ -53,7 +53,7 @@ def print_memory_snapshot(label: str, c) -> dict:
           f"heapRatio={(mem.get('heapUsedBytes', 0) / max(mem.get('heapMaxBytes', 1), 1))*100:.1f}%  "
           f"cache={cache_mb:.2f}MiB (cap {max_cache_mb:.0f}MiB)  "
           f"osFree={os_free_ratio*100:.1f}%  "
-          f"entries={totals.get('documentCount', 0)} pages={totals.get('pageCount', 0)}")
+          f"documents={totals.get('documentCount', 0)} pages={totals.get('pageCount', 0)}")
     return r.get("stats", {})
 
 

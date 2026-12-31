@@ -162,9 +162,8 @@ public final class ScriptOperationHelper {
     }
 
     private static void logRun(String logPrefix, String runId, long durationMs, ScriptResult result) {
-        final var outcome = result.isError() ? result.getErrorName() + ": " + result.getErrorMessage() : "ok";
         final var metrics = result.getMetrics();
-        final var line = logPrefix + " runId=" + runId + " durationMs=" + durationMs + " outcome=" + outcome
+        final var line = logPrefix + " runId=" + runId + " durationMs=" + durationMs + ScriptRunRecord.logged(result)
                 + " instructions=" + metrics.instructions() + " peakMemoryBytes=" + metrics.peakMemoryBytes()
                 + " dbOperations=" + metrics.dbOperations() + renderStack(result.getErrorStack());
         if (EXHAUSTED_MEMORY_MESSAGE.equals(result.getErrorMessage())) {

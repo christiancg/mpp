@@ -12,7 +12,7 @@ public final class ScriptErrorNames {
     public static final String PROJECT_SERVICE_QUOTA = "ProjectServiceQuotaError";
 
     public static final String EXHAUSTED_MEMORY_MESSAGE = "Script exhausted available memory";
-    public static final String TIMED_OUT_MESSAGE = "Script exceeded its time limit";
+    public static final String TIMED_OUT_MESSAGE = "Script exceeded its time budget";
 
     private ScriptErrorNames() {
     }

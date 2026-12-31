@@ -130,7 +130,7 @@ public final class TriggerDispatcher {
         if (event.getTriggerRunId() != null) {
             TriggerRunLog.markAttempt(event.getTriggerRunId(), TriggerRunStatus.DEAD_LETTERED, event.getAttempt(),
                     error, 0L);
-            triggerExecutor.countDeadLetter();
+            triggerExecutor.countDeadLettered();
         }
         logger.warning("Trigger '" + event.getTriggerName() + "' was dead-lettered: " + error + "; triggerRunId="
                 + event.getTriggerRunId());
@@ -193,15 +193,15 @@ public final class TriggerDispatcher {
         final var effectsAreDurable = committed.get();
         if (!effectsAreDurable && project.lastCommitWasFenced()) {
             triggerExecutor.countFailure();
-            logger.warning(line + " outcome=" + COMMIT_FENCED);
+            logger.warning(line + ScriptRunRecord.logged(ScriptRunRecord.OUTCOME_DEAD_LETTERED, COMMIT_FENCED));
             deadLetterFencedCommit(event, trigger, definer, scriptRun.runId(), start, result);
             return;
         }
         if (result.isError()) {
             triggerExecutor.countFailure();
-            logger.warning(line + " outcome=" + result.getErrorName() + ": " + result.getErrorMessage()
-                    + ScriptOperationHelper.renderStack(result.getErrorStack())
-                    + (result.getLogs().isEmpty() ? "" : " logs=" + result.getLogs()));
+            logger.warning(
+                    line + ScriptRunRecord.logged(result) + ScriptOperationHelper.renderStack(result.getErrorStack())
+                            + (result.getLogs().isEmpty() ? "" : " logs=" + result.getLogs()));
             final var retryable = !CANCELLED.equals(result.getErrorName()) && !effectsAreDurable;
             handleFailure(event, trigger, definer, scriptRun.runId(), start, result.getErrorName(),
                     result.getErrorMessage(), result.getErrorStack(), result, retryable,
@@ -210,13 +210,13 @@ public final class TriggerDispatcher {
         }
         if (!effectsAreDurable) {
             triggerExecutor.countFailure();
-            logger.warning(line + " outcome=CommitFailedError");
+            logger.warning(line + ScriptRunRecord.logged(ScriptRunRecord.OUTCOME_ERROR, "CommitFailedError"));
             handleFailure(event, trigger, definer, scriptRun.runId(), start, "CommitFailedError",
                     "the trigger's effects could not be committed", null, result, true,
                     project.sawClusterUnavailable());
             return;
         }
-        logger.info(line + " outcome=ok");
+        logger.info(line + ScriptRunRecord.logged(result));
         recordRun(event, trigger, definer, scriptRun.runId(), start, ScriptRunRecord.OUTCOME_OK, null, null, null,
                 result);
     }
@@ -228,7 +228,7 @@ public final class TriggerDispatcher {
             TriggerRunLog.markAttempt(event.getTriggerRunId(), TriggerRunStatus.DEAD_LETTERED, event.getAttempt(),
                     error, 0L);
         }
-        triggerExecutor.countDeadLetter();
+        triggerExecutor.countDeadLettered();
         logger.error("Trigger '" + trigger.getName() + "' was dead-lettered after a half-applied commit; triggerRunId="
                 + event.getTriggerRunId() + " - recovery finishes the slice, so do not re-run it", null);
         recordRun(event, trigger, definer, runId, start, ScriptRunRecord.OUTCOME_DEAD_LETTERED, COMMIT_FENCED, error,
@@ -263,7 +263,7 @@ public final class TriggerDispatcher {
         }
         if (retryable && event.getTriggerRunId() != null) {
             TriggerRunLog.markAttempt(event.getTriggerRunId(), TriggerRunStatus.DEAD_LETTERED, attempt, error, 0L);
-            triggerExecutor.countDeadLetter();
+            triggerExecutor.countDeadLettered();
             logger.warning("Trigger '" + trigger.getName() + "' failed " + attempt
                     + " attempt(s) and was dead-lettered; triggerRunId=" + event.getTriggerRunId()
                     + " - resolve it with RESOLVE_TRIGGER_RUN");
@@ -445,7 +445,7 @@ public final class TriggerDispatcher {
             return;
         }
         TriggerRunLog.markAttempt(event.getTriggerRunId(), TriggerRunStatus.DEAD_LETTERED, attempt, error, 0L);
-        triggerExecutor.countDeadLetter();
+        triggerExecutor.countDeadLettered();
         logger.error("Could not read " + what + " for " + event.getProjectName() + Globals.COLL_IDENTIFIER_SEPARATOR
                 + event.getCollName() + " after " + attempt + " attempt(s); the run was dead-lettered, triggerRunId="
                 + event.getTriggerRunId() + " - resolve it with RESOLVE_TRIGGER_RUN", null);

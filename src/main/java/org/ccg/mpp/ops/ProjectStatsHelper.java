@@ -105,7 +105,7 @@ public final class ProjectStatsHelper {
         triggers.addProperty("beforeReplaced", BeforeTriggerContext.getReplaced());
         triggers.addProperty("beforeRejected", BeforeTriggerContext.getRejected());
         triggers.addProperty("beforeFailed", BeforeTriggerContext.getFailed());
-        triggers.addProperty("pendingRuns", (long) TriggerRunLog.pendingRecordCount());
+        triggers.addProperty("recordedRunCount", (long) TriggerRunLog.recordedRunCount());
         return triggers;
     }
 

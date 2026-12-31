@@ -749,8 +749,8 @@ return db.transaction(() => {
 `fs` reads and writes the run's own [project files](files.md), as the user the run runs as: the same requests a client
 sends, with the same `READ`/`READ_WRITE` grants, quotas, versions and replication. `import fs from "fs"` (or
 `"node:fs"`) gives the Node-shaped module; `fs.promises` and `import fsp from "fs/promises"` are one object. A run with
-no project (an unscoped `RUN_SCRIPT`), a before trigger and a script operator get `Error: File access is not
-available here`, since the last two hold locks.
+no project (an unscoped `RUN_SCRIPT`), a before trigger and a script operator get `Error: fs is not available
+here`, since the last two hold locks.
 
 ```js
 import fs from "fs";

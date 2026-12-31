@@ -161,7 +161,7 @@ public class TriggerExecutorTest {
     public void test_dead_letters_are_counted() {
         executor = new TriggerExecutor();
         assertEquals(0L, executor.getDeadLettered());
-        executor.countDeadLetter();
+        executor.countDeadLettered();
         assertEquals(1L, executor.getDeadLettered());
     }
 

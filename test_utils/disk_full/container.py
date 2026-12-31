@@ -37,6 +37,7 @@ class Container:
                  f"defaultAdminUsername={bu.USERNAME}", f"defaultAdminPassword={bu.PASSWORD}"]
         lines += [f"{key}={str(value).lower() if isinstance(value, bool) else value}"
                   for key, value in self.settings.items()]
+        bu.require_known_config_keys(lines)
         path = os.path.join(self.cfg_dir, "mpp.cfg")
         with open(path, "w") as fp:
             fp.write("\n".join(lines) + "\n")

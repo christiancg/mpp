@@ -140,7 +140,7 @@ public class TriggerExecutor {
         }
     }
 
-    public void countDeadLetter() {
+    public void countDeadLettered() {
         deadLettered.increment();
     }
 

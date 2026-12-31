@@ -268,7 +268,7 @@ public class DumpTest {
     public void test_scripts_disabled_skips_definitions_and_their_triggers_with_a_stderr_note() throws IOException {
         source.serveOn(server);
         server.reply("LIST_PROCEDURES", FakeLineServer.error("LIST_PROCEDURES", "FORBIDDEN", "403-2"));
-        server.reply("LIST_SCHEDULES", FakeLineServer.error("LIST_SCHEDULES", "FORBIDDEN", "403-2"));
+        server.reply("LIST_SCHEDULES", FakeLineServer.error("LIST_SCHEDULES", "FORBIDDEN", "403-9"));
 
         assertEquals(ClientException.OK, runDump("--projects", "shop"));
 

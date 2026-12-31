@@ -18,6 +18,7 @@ import org.ccg.mpp.client.Dump;
 import org.ccg.mpp.ejson.EJson;
 import org.ccg.mpp.ejson.elements.JsonObject;
 import org.ccg.mpp.ioc.IocContainer;
+import org.ccg.mpp.ops.ErrorCode;
 import org.ccg.mpp.unit.client.support.FakeLineServer;
 import org.ccg.mpp.unit.client.support.FakeSource;
 import org.junit.jupiter.api.AfterEach;
@@ -64,6 +65,10 @@ public class DumpResourcesTest {
 
     private int dump(String... args) throws IOException {
         source.serveOn(server);
+        return runDump(args);
+    }
+
+    private int runDump(String... args) throws IOException {
         final var all = new ArrayList<>(List.of("--dump"));
         all.addAll(List.of(args));
         final var options = ClientOptions.parse(all.toArray(String[]::new), Map.of());
@@ -143,14 +148,20 @@ public class DumpResourcesTest {
     public void test_resources_the_user_cannot_read_whole_are_skipped_with_a_note() throws IOException {
         source.serveOn(server);
         server.reply("LIST_RESOURCES", FakeLineServer.error("LIST_RESOURCES", "FORBIDDEN", "403-6"));
-        final var options = ClientOptions.parse(new String[]{"--dump"}, Map.of());
-        try (var connection = server.connect()) {
-            assertEquals(ClientException.OK,
-                    new Dump(connection, options, stdout, new PrintStream(stderr, true, StandardCharsets.UTF_8)).run());
-        }
 
+        assertEquals(ClientException.OK, runDump());
         assertTrue(savedResources().isEmpty());
         assertTrue(types().contains("SAVE_SCHEDULE"), types().toString());
         assertTrue(errors().contains("note: resources of shop were not dumped"), errors());
+    }
+
+    @Test
+    public void test_a_server_with_schedules_turned_off_is_dumped_without_them() throws IOException {
+        source.serveOn(server);
+        server.reply("LIST_SCHEDULES",
+                FakeLineServer.error("LIST_SCHEDULES", "FORBIDDEN", ErrorCode.SCHEDULES_DISABLED.getCode()));
+
+        assertEquals(ClientException.OK, runDump());
+        assertTrue(errors().contains("note: schedules of shop were not dumped"), errors());
     }
 }

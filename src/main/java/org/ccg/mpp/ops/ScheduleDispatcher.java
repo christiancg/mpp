@@ -82,7 +82,7 @@ public final class ScheduleDispatcher {
                 result.isLogsTruncated()));
         if (result.isError()) {
             scheduleExecutor.countFailure();
-            logger.warning(logPrefix + " outcome=" + result.getErrorName() + ": " + result.getErrorMessage()
+            logger.warning(logPrefix + ScriptRunRecord.logged(result)
                     + ScriptOperationHelper.renderStack(result.getErrorStack())
                     + (result.getLogs().isEmpty() ? "" : " logs=" + result.getLogs()));
         }

@@ -93,7 +93,7 @@ def fmt_snap(s, pid=None):
             f"({heap_ratio(mem) * 100:.0f}%)  "
             f"cache={cache:.2f}MiB (cap {cap:.0f}MiB)  "
             f"onDisk={on_disk:.1f}MiB  "
-            f"entries={tot.get('documentCount', 0)}{rss}")
+            f"documents={tot.get('documentCount', 0)}{rss}")
 
 
 def heap_ratio(mem: dict) -> float:

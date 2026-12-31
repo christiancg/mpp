@@ -2,6 +2,7 @@ import base64
 import ctypes
 import json
 import os
+import re
 import select
 import socket
 import subprocess
@@ -494,12 +495,26 @@ def _config_value(value) -> str:
     return str(value)
 
 
-def write_config(work_dir: str, port: int, *, admin_password: Optional[str] = None, **settings) -> None:
+def known_config_keys() -> set[str]:
+    with open(os.path.join(REPO_ROOT, "src", "main", "resources", "default.cfg"), encoding="utf-8") as fp:
+        return set(re.findall(r"^#?\s*([a-z][A-Za-z]+)=", fp.read(), re.MULTILINE))
+
+
+def require_known_config_keys(lines: list[str], allowed: tuple[str, ...] = ()) -> None:
+    keys = {line.split("=", 1)[0].strip() for line in lines if "=" in line and not line.lstrip().startswith("#")}
+    unknown = sorted(keys - known_config_keys() - set(allowed))
+    if unknown:
+        raise ValueError(f"mpp.cfg keys the server does not have: {', '.join(unknown)}")
+
+
+def write_config(work_dir: str, port: int, *, admin_password: Optional[str] = None, unknown_keys=(),
+                 **settings) -> None:
     password = PASSWORD if admin_password is None else admin_password
     lines = [f"port={port}", "dataPath=db", "logPath=logs",
              f"defaultAdminUsername={USERNAME}", f"defaultAdminPassword={password}"]
     settings = {"httpPort": 0, **settings}
     lines += [f"{key}={_config_value(value)}" for key, value in settings.items()]
+    require_known_config_keys(lines, unknown_keys)
     with open(os.path.join(work_dir, "mpp.cfg"), "w") as fp:
         fp.write("\n".join(lines) + "\n")
 
