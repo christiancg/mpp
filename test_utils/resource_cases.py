@@ -353,6 +353,7 @@ def test_a_re_save_restarts_the_service(conn, echo: EchoServer, project: str):
     check("the old instance's connection is closed", _await(lambda: echo.closes >= 1), f"closes={echo.closes}")
     ran = _run(conn, project, "return await resources.get('" + SERVICE + "').version();")
     check("the next call runs the new source", ran.get("result") == 2, f"got {ran}")
+    _await(lambda: echo.accepts >= 2)
     check("the new instance opened its own connection", echo.accepts == 2, f"accepts={echo.accepts}")
 
 
