@@ -76,7 +76,7 @@ public final class ScheduleDispatcher {
         final var result = outcome.result();
         ScriptRunHistory.record(new ScriptRunRecord(outcome.runId(), ScriptRunKind.SCHEDULE, projectName,
                 definition.getName(), definition.getProcedureName(), null, null, definer, definer, start,
-                System.currentTimeMillis() - start, 1,
+                result.getMetrics().durationMs(), 1,
                 ScriptRunRecord.outcomeOf(result.isError() ? result.getErrorName() : null), result.getErrorName(),
                 result.getErrorMessage(), result.getErrorStack(), result.getMetrics(), result.getLogs(),
                 result.isLogsTruncated()));

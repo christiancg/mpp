@@ -491,6 +491,12 @@ Protocol version 1, storage format version 1: neither moves before the first rel
 
 ### Fixed
 
+- `LIST_TRIGGER_RUNS` answered `OK` with no runs when a node could not read them, and `RESOLVE_TRIGGER_RUN` answered
+  `resolved: false`, or `true` for a `DISCARD` that could not delete the run. They answer `500-64` and `500-65`, also when
+  the node that failed is another one of the cluster.
+- The `durationMs` of a failed trigger run in `script_runs` counted the time spent saving its retry, so it was longer
+  than the one in the log line. Triggers, schedules, entrypoints and middlewares now record the time the script took, the
+  same number in the row, its `metrics` and the log.
 - A trigger run's row in `script_runs` always reported `dbOperations: 0` and a `durationMs` of 0 in its `metrics`. It now
   counts the operations its procedure sent, without the transaction the server wraps around it.
 - The confirmation of **Update Matching** in the VS Code extension showed the fields as an escaped string. It shows the

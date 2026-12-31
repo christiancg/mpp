@@ -2066,6 +2066,9 @@ def test_retry_and_dead_lettering(conn: Conn):
           sorted({row.get("attempt") for row in attempts}) == [1, 2], f"rows={attempts!r}")
     check("the last attempt is recorded as a dead-lettered run",
           any(row.get("outcome") == "DEAD_LETTERED" for row in attempts), f"rows={attempts!r}")
+    check("each attempt's durationMs is the script's own, without the retry bookkeeping",
+          bool(attempts) and all(row.get("durationMs") == (row.get("metrics") or {}).get("durationMs")
+                                 for row in attempts), f"rows={attempts!r}")
 
     if dead:
         entry = dead[0]
@@ -2205,6 +2208,37 @@ def test_a_post_commit_error_applies_its_effects_once(conn: Conn):
     check("the effects were applied exactly once", runs == 1, f"runs={runs!r}")
 
     remove_failing_trigger(conn, "postcommitting", "remove the trigger")
+
+
+def move_trigger_run_pages(work_dir: str, source: str, target: str) -> int:
+    folder = os.path.join(work_dir, "db", "admin", "trigger_runs")
+    pages = [name for name in os.listdir(folder) if name.endswith(source)]
+    for name in pages:
+        os.rename(os.path.join(folder, name), os.path.join(folder, name[:-len(source)] + target))
+    return len(pages)
+
+
+def test_trigger_runs_that_cannot_be_read_are_an_error(conn: Conn, work_dir: str):
+    section("Trigger runs whose page file can't be read")
+    arrange_failing_trigger(conn, "unread", "unread_boom", "install a trigger whose procedure always throws",
+                            "throw new Error('unread boom');", ["CREATED"], "unreaddoc")
+    dead = await_dead_lettered(conn, "unread")
+    check("the run is dead-lettered", len(dead) == 1, f"runs={dead!r}")
+    run_id = dead[0].get("triggerRunId") if dead else "none"
+    discard = {"type": "RESOLVE_TRIGGER_RUN", "triggerRunId": run_id, "decision": "DISCARD"}
+
+    moved = move_trigger_run_pages(work_dir, ".dat", ".dat.aside")
+    try:
+        check("the page file was moved away", moved > 0, f"moved={moved}")
+        check_code("listing answers 500-64, not an empty list",
+                   conn.send({"type": "LIST_TRIGGER_RUNS"}), "ERROR", "500-64")
+        check_code("resolving answers 500-65, not resolved:false", conn.send(discard), "ERROR", "500-65")
+    finally:
+        move_trigger_run_pages(work_dir, ".dat.aside", ".dat")
+
+    check("the run is listed again once the file is back", len(dead_lettered_for(conn, "unread")) == 1)
+    check_field("and can be discarded", conn.send(discard), "resolved", True)
+    remove_failing_trigger(conn, "unread", "remove the trigger")
 
 
 def test_a_replayed_dead_letter_gets_a_full_budget(conn: Conn):
@@ -2956,6 +2990,7 @@ def main():
             test_an_unparseable_definition_is_answered_not_dropped(conn, work_dir)
             test_a_deleted_definition_stops_being_served(conn)
             test_retry_and_dead_lettering(conn)
+            test_trigger_runs_that_cannot_be_read_are_an_error(conn, work_dir)
             test_dropping_a_collection_discards_its_dead_lettered_runs(conn)
             test_a_replayed_dead_letter_gets_a_full_budget(conn)
             test_same_named_triggers_in_one_transaction_dead_letter_their_own_run(conn)

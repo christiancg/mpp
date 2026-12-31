@@ -41,7 +41,7 @@ final class ChainRunHistory {
         final var result = outcome.result();
         ScriptRunHistory.record(new ScriptRunRecord(outcome.runId(), run.kind(), run.projectName(), run.name(),
                 run.procedureName(), null, null, run.definer(), run.definer(), run.startedAt(),
-                System.currentTimeMillis() - run.startedAt(), 1, outcomeName, errorName, errorMessage,
-                result.getErrorStack(), result.getMetrics(), result.getLogs(), result.isLogsTruncated()));
+                result.getMetrics().durationMs(), 1, outcomeName, errorName, errorMessage, result.getErrorStack(),
+                result.getMetrics(), result.getLogs(), result.isLogsTruncated()));
     }
 }

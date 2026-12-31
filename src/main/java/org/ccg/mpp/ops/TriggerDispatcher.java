@@ -189,7 +189,7 @@ public final class TriggerDispatcher {
                 + trigger.getProcedureName() + " collection=" + event.getCollName() + " event=" + event.getType()
                 + " definer=" + definer + " actingUser=" + event.getActingUser() + " runId=" + scriptRun.runId()
                 + (triggerRunId == null ? "" : " triggerRunId=" + triggerRunId) + " durationMs="
-                + (System.currentTimeMillis() - start);
+                + result.getMetrics().durationMs();
         final var effectsAreDurable = committed.get();
         if (!effectsAreDurable && project.lastCommitWasFenced()) {
             triggerExecutor.countFailure();
@@ -308,8 +308,8 @@ public final class TriggerDispatcher {
             ScriptResult result) {
         ScriptRunHistory.record(new ScriptRunRecord(runId, ScriptRunKind.TRIGGER, event.getProjectName(),
                 trigger.getName(), trigger.getProcedureName(), event.getCollName(), event.getType().name(), definer,
-                event.getActingUser(), start, System.currentTimeMillis() - start, event.getAttempt(), outcome,
-                errorName, errorMessage, stack, result.getMetrics(), result.getLogs(), result.isLogsTruncated()));
+                event.getActingUser(), start, result.getMetrics().durationMs(), event.getAttempt(), outcome, errorName,
+                errorMessage, stack, result.getMetrics(), result.getLogs(), result.isLogsTruncated()));
     }
 
     private static void recordSkip(TriggerEvent event, String reason) {

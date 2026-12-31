@@ -1417,6 +1417,9 @@ normally gone quickly. A `DEAD_LETTERED` one waits for an operator. `triggerRunI
 same on every attempt, while each attempt has a `runId` of its own in `LIST_SCRIPT_RUNS` and `script_runs`. `nodeId` is
 the node that holds the run (`local` on a standalone server).
 
+The answer is `500-64` when a node that was asked could not read its runs, so an empty list means there are none. A node
+that can't be reached is left out, and its runs are listed once it is back.
+
 ### `RESOLVE_TRIGGER_RUN` (admin only)
 Replays or discards one recorded trigger run, wherever it lives.
 ```json
@@ -1426,6 +1429,8 @@ Replays or discards one recorded trigger run, wherever it lives.
 - `decision` is `REPLAY` or `DISCARD`. Anything else, or a missing `triggerRunId`, is `400-1`.
 - `REPLAY` starts the attempt count over. `DISCARD` drops the run for good.
 - A `triggerRunId` no node holds answers `OK` with `resolved: false`.
+- A run that could not be read or deleted answers `500-65` and stays recorded. Send the request again once the cause, in
+  the server log, is gone.
 - A run whose documents no longer exist is discarded instead of replayed.
 
 ### Debugging procedures

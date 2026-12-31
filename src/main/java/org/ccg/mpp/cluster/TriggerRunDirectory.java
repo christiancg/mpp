@@ -3,6 +3,7 @@ package org.ccg.mpp.cluster;
 import java.util.ArrayList;
 import java.util.List;
 import org.ccg.mpp.cluster.membership.MembershipService;
+import org.ccg.mpp.cluster.msg.ClusterMessage;
 import org.ccg.mpp.cluster.msg.ClusterMessageType;
 import org.ccg.mpp.cluster.msg.TriggerRunRow;
 import org.ccg.mpp.config.Globals;
@@ -35,7 +36,7 @@ public class TriggerRunDirectory {
         final var self = membershipService.getSelf();
         for (final var member : membershipService.membershipView().peers(self)) {
             final var memberNodeId = member.getNodeId();
-            for (final var run : requestList(member.address(), filter)) {
+            for (final var run : requestList(member, filter)) {
                 rows.add(toJson(run, memberNodeId, now));
             }
         }
@@ -50,10 +51,21 @@ public class TriggerRunDirectory {
             return false;
         }
         final var self = membershipService.getSelf();
+        String failure = null;
         for (final var member : membershipService.membershipView().peers(self)) {
-            if (requestResolve(member.address(), runId, decision)) {
+            final var response = request(member.address(), resolveMessage(runId, decision));
+            if (response == null) {
+                continue;
+            }
+            if (response.getType() == ClusterMessageType.ERROR) {
+                failure = failureOf(member.getNodeId(), response);
+                logger.warning(failure);
+            } else if (response.isTriggerRunResolved()) {
                 return true;
             }
+        }
+        if (failure != null) {
+            throw new IllegalStateException(failure);
         }
         return false;
     }
@@ -81,31 +93,36 @@ public class TriggerRunDirectory {
         return row;
     }
 
-    private List<TriggerRunRow> requestList(NodeAddress address, TriggerRunStatus filter) {
+    private List<TriggerRunRow> requestList(NodeInfo member, TriggerRunStatus filter) {
         final var message = PeerRequest.message(ClusterMessageType.LIST_TRIGGER_RUNS);
         message.setTriggerRunStatus(filter == null ? null : filter.name());
-        try {
-            final var response = pool.request(address, message, clusterConfig.replicationAckTimeoutMs());
-            if (response.getType() == ClusterMessageType.LIST_TRIGGER_RUNS_ACK && response.getTriggerRuns() != null) {
-                return response.getTriggerRuns();
-            }
-            return List.of();
-        } catch (Exception e) {
-            logger.warning("LIST_TRIGGER_RUNS request to " + address + " failed: " + e.getMessage());
+        final var response = request(member.address(), message);
+        if (response == null) {
             return List.of();
         }
+        if (response.getType() == ClusterMessageType.ERROR) {
+            throw new IllegalStateException(failureOf(member.getNodeId(), response));
+        }
+        return response.getTriggerRuns() == null ? List.of() : response.getTriggerRuns();
     }
 
-    private boolean requestResolve(NodeAddress address, String runId, String decision) {
+    private static ClusterMessage resolveMessage(String runId, String decision) {
         final var message = PeerRequest.message(ClusterMessageType.RESOLVE_TRIGGER_RUN);
         message.setTriggerRunId(runId);
         message.setTriggerRunDecision(decision);
+        return message;
+    }
+
+    private ClusterMessage request(NodeAddress address, ClusterMessage message) {
         try {
-            final var response = pool.request(address, message, clusterConfig.replicationAckTimeoutMs());
-            return response.getType() == ClusterMessageType.RESOLVE_TRIGGER_RUN_ACK && response.isTriggerRunResolved();
+            return pool.request(address, message, clusterConfig.replicationAckTimeoutMs());
         } catch (Exception e) {
-            logger.warning("RESOLVE_TRIGGER_RUN request to " + address + " failed: " + e.getMessage());
-            return false;
+            logger.warning(message.getType() + " request to " + address + " failed: " + e.getMessage());
+            return null;
         }
+    }
+
+    private static String failureOf(String nodeId, ClusterMessage response) {
+        return "Node " + nodeId + " answered: " + response.getErrorMessage();
     }
 }

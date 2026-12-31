@@ -1058,7 +1058,8 @@ If it answers `409-15`, restart the server and run it again.
 A trigger that fails `triggerMaxAttempts` times is set aside with its last error.
 [`LIST_TRIGGER_RUNS`](protocol.md#list_trigger_runs-admin-only) lists them. Fix the cause, then replay or discard each
 one with [`RESOLVE_TRIGGER_RUN`](protocol.md#resolve_trigger_run-admin-only). They are deleted after
-`triggerDeadLetteredRunRetentionMs`, or past `maxDeadLetteredRunsPerProject` per project.
+`triggerDeadLetteredRunRetentionMs`, or past `maxDeadLetteredRunsPerProject` per project. A `500-64` or `500-65` means a
+node could not read or delete its recorded runs: the log of the node that answered names the node and the cause.
 
 ### In-doubt distributed transactions
 
