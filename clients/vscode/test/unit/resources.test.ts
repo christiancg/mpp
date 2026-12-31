@@ -348,7 +348,7 @@ describe("what the tree shows", () => {
             "- **started**: 1970-01-01T00:00:00.000Z",
             "- **last error**: timeout",
             "- **exports**: query, close",
-            "- **runs as**: alice",
+            "- **definer**: alice",
         ]);
         expect(resourceSummary({ name: "idle", kind: "SERVICE", exports: null })).toEqual([
             "- **kind**: SERVICE",
@@ -366,7 +366,7 @@ describe("what the tree shows", () => {
         ]);
         expect(
             resourceSummary({ name: "pool", kind: { odd: true }, version: 1, disabledReason: "definer lost RUN" }),
-        ).toEqual(['- **kind**: {"odd":true}', "- **version**: 1", "- **disabled**: definer lost RUN"]);
+        ).toEqual(['- **kind**: {"odd":true}', "- **version**: 1", "- **disabledReason**: definer lost RUN"]);
         expect(resourceSummary({ name: "key", kind: "SECRET", version: 1 })).toContain("- **value**: not set");
     });
 });

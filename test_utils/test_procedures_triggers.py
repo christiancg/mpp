@@ -820,7 +820,7 @@ def test_trigger_failure_logs_a_stack(conn: Conn, log_path: str):
                  if "TRIGGER name=audit_writes" in entry and "trigger blew up" in entry), "")
     check("the trigger's failure line carries a stack", "stack=[" in line, f"line={line!r}")
     check("the stack names the throwing function", "inner (" in line, f"line={line!r}")
-    check("the line names the procedure the trigger ran", "procedure=audit_explodes" in line, f"line={line!r}")
+    check("the line names the procedure the trigger ran", "procedureName=audit_explodes" in line, f"line={line!r}")
     fields = {name: value for name, _, value in (part.partition("=") for part in line.split())}
     check("and tells the script run's id from the recorded trigger run's",
           bool(fields.get("runId")) and fields["runId"] != fields.get("triggerRunId"), f"line={line!r}")
@@ -2833,7 +2833,7 @@ def test_shared_modules(conn: Conn):
     shared.test_the_module_count_is_capped(conn)
 
 
-def test_resources(conn: Conn, echo: resources.EchoServer):
+def test_resources(conn: Conn, echo: resources.EchoServer, log_path: str):
     resources.test_configs_and_secrets_are_saved_and_listed(conn, Conn.authenticated, PROJECT)
     resources.test_a_procedure_reads_configs_and_secrets(conn, PROJECT)
     resources.test_a_trigger_reads_them(conn, await_doc, PROJECT, AUDIT)
@@ -2844,7 +2844,7 @@ def test_resources(conn: Conn, echo: resources.EchoServer):
     resources.test_a_service_keeps_its_connection_between_calls(conn, echo, PROJECT)
     resources.test_a_re_save_restarts_the_service(conn, echo, PROJECT)
     resources.test_a_runaway_call_fails_the_instance_and_the_next_call_restarts_it(conn, echo, PROJECT)
-    resources.test_a_deleted_service_stops(conn, echo, history_rows, PROJECT)
+    resources.test_a_deleted_service_stops(conn, echo, history_rows, PROJECT, log_path)
     resources.test_the_node_caps_its_services(conn, PROJECT)
     resources.test_a_project_caps_its_own_services(conn, PROJECT, "proc_quota_scratch")
 
@@ -3031,7 +3031,7 @@ def main():
                      httpPort=HTTP_PORT, **resources.service_config(echo))
         proc = bu.start_server(work_dir, log_path)
         with admin_conn() as conn:
-            test_resources(conn, echo)
+            test_resources(conn, echo, log_path)
             test_a_before_triggers_row_names_the_writer(conn)
         bu.stop_server(proc)
         proc = None

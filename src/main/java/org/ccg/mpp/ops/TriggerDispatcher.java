@@ -185,7 +185,7 @@ public final class TriggerDispatcher {
         } finally {
             runRegistry.unregister(scriptRun.runId());
         }
-        final var line = "TRIGGER name=" + trigger.getName() + " project=" + event.getProjectName() + " procedure="
+        final var line = "TRIGGER name=" + trigger.getName() + " project=" + event.getProjectName() + " procedureName="
                 + trigger.getProcedureName() + " collection=" + event.getCollName() + " event=" + event.getType()
                 + " definer=" + definer + " actingUser=" + event.getActingUser() + " runId=" + scriptRun.runId()
                 + (triggerRunId == null ? "" : " triggerRunId=" + triggerRunId) + " durationMs="

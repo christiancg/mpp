@@ -10,7 +10,7 @@ Separates project and collection in a collection grant's key: `shop|orders`.
 
 ## admin()
 
-@return `true` for a superadmin, who may do everything
+@return `true` for an admin, who may do everything
 
 ## globalPermissions()
 

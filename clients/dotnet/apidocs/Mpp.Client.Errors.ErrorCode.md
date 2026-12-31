@@ -578,6 +578,21 @@ Code `500-60` (`ERROR_CALLING_PROCEDURE`). Error calling the procedure.
 ## InternalError
 Code `500-61` (`INTERNAL_ERROR`). The server failed unexpectedly while handling the request.
 
+## ErrorListingScriptRuns
+Code `500-62` (`ERROR_LISTING_SCRIPT_RUNS`). Error listing the script runs.
+
+## ErrorCancellingScriptRun
+Code `500-63` (`ERROR_CANCELLING_SCRIPT_RUN`). Error cancelling the script run.
+
+## ErrorListingTriggerRuns
+Code `500-64` (`ERROR_LISTING_TRIGGER_RUNS`). Error listing the trigger runs.
+
+## ErrorResolvingTriggerRun
+Code `500-65` (`ERROR_RESOLVING_TRIGGER_RUN`). Error resolving the trigger run.
+
+## ErrorProcessingDebugOperation
+Code `500-66` (`ERROR_PROCESSING_DEBUG_OPERATION`). Error processing the debug operation.
+
 ## TooManyConnections
 Code `503-1` (`TOO_MANY_CONNECTIONS`). Max number of connections reached.
 

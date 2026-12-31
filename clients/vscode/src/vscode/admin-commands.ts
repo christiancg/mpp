@@ -192,7 +192,7 @@ export class AdminCommands {
             !(await confirmByName(
                 "project",
                 target.project,
-                "Every collection, script, resource and file of the project is deleted.",
+                "Everything in the project is deleted: collections, procedures, shared modules, resources, entrypoints, middlewares, static mounts, schedules and files.",
             ))
         ) {
             return false;

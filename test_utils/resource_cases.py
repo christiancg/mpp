@@ -3,7 +3,7 @@ import socket
 import threading
 import time
 
-from base_utils import check, check_code, check_status, section
+from base_utils import check, check_code, check_status, read_log, section
 
 CAP = 8
 CONFIG = "featureFlags"
@@ -372,7 +372,12 @@ def test_a_runaway_call_fails_the_instance_and_the_next_call_restarts_it(conn, e
     check("the restarted instance reconnected", echo.accepts == 3, f"accepts={echo.accepts}")
 
 
-def test_a_deleted_service_stops(conn, echo: EchoServer, history, project: str):
+def _lifetime_lines(log_path: str, outcome: str) -> list:
+    return [line for line in read_log(log_path).splitlines()
+            if f"SERVICE name={SERVICE} project=" in line and " durationMs=" in line and f" outcome={outcome}" in line]
+
+
+def test_a_deleted_service_stops(conn, echo: EchoServer, history, project: str, log_path: str):
     section("Resources - a deleted service stops, and each lifetime is one SERVICE history row")
     closed_before = echo.closes
     check_status("delete the echo service", delete_resource(conn, project, SERVICE), "OK")
@@ -386,6 +391,9 @@ def test_a_deleted_service_stops(conn, echo: EchoServer, history, project: str):
     outcomes = sorted(row.get("outcome") for row in rows)
     check("three lifetimes are recorded: re-saved, failed and deleted", outcomes == ["ERROR", "OK", "OK"],
           f"got {outcomes}")
+    check("each lifetime logs the outcome of its row",
+          _await(lambda: len(_lifetime_lines(log_path, "OK")) == 2 and len(_lifetime_lines(log_path, "ERROR")) == 1),
+          f"ok={_lifetime_lines(log_path, 'OK')} error={_lifetime_lines(log_path, 'ERROR')}")
     check("no lifetime names a procedure", all("procedureName" in row and row["procedureName"] is None for row in rows),
           f"got {rows}")
     failed = [row for row in rows if row.get("outcome") == "ERROR"]

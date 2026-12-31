@@ -224,7 +224,7 @@ call).
 
 - The tree lists them under **Resources**. A config opens its `resources/<name>.json`, a service its source. A service
   shows the state of its instance on the connected node (`STOPPED`, `STARTING`, `RUNNING`, `STOPPING` or `FAILED`, and
-  its pending calls); the hover adds its exports, who it runs as and its last error. A secret shows a lock and never
+  its pending calls); the hover adds its exports, its definer and its last error. A secret shows a lock and never
   opens.
 - **New Resource...** (the `+` on **Resources**) creates a config, a service or a secret (see
   [Creating from the tree](#creating-from-the-tree)).

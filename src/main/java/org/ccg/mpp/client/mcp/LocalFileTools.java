@@ -98,7 +98,7 @@ final class LocalFileTools {
         info.addProperty("port", options.port());
         info.add("username", options.user());
         info.addProperty("admin", session.isAdmin());
-        info.addProperty("tls", options.tls());
+        info.addProperty("tlsEnabled", options.tls());
         info.addProperty("transactionOpen", session.transactionOpen());
         info.add("localRoot", root.describe());
         return ToolResults.success(eJson.toJson(info));

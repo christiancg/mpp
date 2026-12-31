@@ -67,7 +67,7 @@ public final class ScheduleDispatcher {
             String definer) {
         final var projectName = entry.getProjectName();
         final var compiled = compiledProcedures.get(projectName, definition.getProcedureName(), version, source);
-        final var logPrefix = "SCHEDULE name=" + definition.getName() + " project=" + projectName + " procedure="
+        final var logPrefix = "SCHEDULE name=" + definition.getName() + " project=" + projectName + " procedureName="
                 + definition.getProcedureName() + " definer=" + definer;
         final var start = System.currentTimeMillis();
         final var outcome = ScriptOperationHelper.runCompiled(compiled, definition.getArgs(), projectName, definer,

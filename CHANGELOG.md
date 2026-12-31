@@ -275,6 +275,14 @@ Protocol version 1, storage format version 1: neither moves before the first rel
 
 ### Changed
 
+- `LIST_SCRIPT_RUNS`, `CANCEL_SCRIPT_RUN`, `LIST_TRIGGER_RUNS`, `RESOLVE_TRIGGER_RUN` and the `DEBUG_*` operations have
+  their own error codes for a failure of the operation itself, `500-62` to `500-66`. They answered `400-9`, "Script
+  execution failed", which now always means a script failed.
+- Run log lines name the procedure in `procedureName` (it was `procedure`), and a service's line ends in `durationMs` and
+  `outcome`, both as in `script_runs`. A clean stop read "stopped after 12ms".
+- The MCP tool `session_info` answers `tlsEnabled` (it was `tls`), as `server_info` does.
+- The VS Code extension's hover of a resource shows `definer` and `disabledReason`, as the other hovers do, and **Drop
+  Project...** lists what is deleted.
 - A naming audit after that pass, below, closes what it left. Again a client, a server, a mirror and a stored script must
   all be from this release.
   - Requests and replies: a node is named by its id, in `nodeId` of `LIST_SCRIPT_RUNS`, `LIST_TRIGGER_RUNS`, `script_runs`

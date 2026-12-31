@@ -1673,8 +1673,8 @@ The procedure is called once per document with `(document, context)`, where `con
 |---|---|
 | `undefined`, `null` or `true` | The write goes ahead unchanged |
 | A plain object | The write goes ahead with that document instead |
-| Anything else (number, string, array, `false`) | Refused with `400-21` |
-| A thrown error | Refused with `400-21`, with the error's message |
+| Anything else (number, string, array, `false`) | Rejected with `400-21` |
+| A thrown error | Rejected with `400-21`, with the error's message |
 | A sandbox limit | Refused with `408-1`, `400-11` or `400-12` |
 | A [`CANCEL_SCRIPT_RUN`](#cancel_script_run-admin-only) | Refused with `408-2` |
 
@@ -2685,7 +2685,7 @@ The node-wide sections describe the node that answered, and their counters start
 | `triggers.enabled`, `triggers.runLogEnabled` | `triggersEnabled` and `triggerRunLogEnabled` |
 | `triggers.fired`, `failed`, `retried`, `deadLettered`, `dropped` | After trigger runs dispatched, failed, tried again, set aside after their last attempt, and dropped by a full queue |
 | `triggers.queued`, `triggers.recordedRunCount` | Runs waiting in the queue, and runs recorded on disk, dead-lettered ones included |
-| `triggers.beforeApplied`, `beforeReplaced`, `beforeRejected`, `beforeFailed` | Documents the before triggers let through, documents they replaced, writes they refused, and writes refused because one failed (a timeout, a budget, a missing procedure) |
+| `triggers.beforeApplied`, `beforeReplaced`, `beforeRejected`, `beforeFailed` | Documents the before triggers let through, documents they replaced, writes they rejected, and writes refused because one failed (a timeout, a budget, a missing procedure) |
 | `schedules.enabled`, `schedules.registered`, `schedules.queued` | `schedulesEnabled`, the schedules this node knows, and the due runs waiting |
 | `schedules.fired`, `failed`, `skipped`, `dropped` | Scheduled runs dispatched, failed, skipped and dropped by a full queue |
 | `scripts.running`, `capacity`, `available` | Scripts running, `maxConcurrentScripts` and its free slots |
@@ -2934,7 +2934,7 @@ Retryable codes are the ones a client may resend on its own (see [Retrying](#ret
 | `400-18` | `ERROR` |  | A script source imports a `procedures/<name>` or `shared/<name>` that doesn't exist, is disabled or isn't shared with the project |
 | `400-19` | `ERROR` |  | Script operators aren't allowed in a `LISTEN` |
 | `400-20` | `ERROR` |  | The script's result promise never settled |
-| `400-21` | `ERROR` |  | A before trigger refused the write |
+| `400-21` | `ERROR` |  | A before trigger rejected the write |
 | `400-22` | `ERROR` |  | The request line is too big; sent as a `CLOSE_CONNECTION` frame, then the connection is closed |
 | `400-23` | `ERROR` |  | Schema validation ran out of its step budget |
 | `400-24` | `ERROR` |  | The schema is too complex once its `$ref`s are followed |
@@ -3106,6 +3106,11 @@ Retryable codes are the ones a client may resend on its own (see [Retrying](#ret
 | `500-59` | `ERROR` |  | Error getting the schema |
 | `500-60` | `ERROR` |  | Error calling the procedure |
 | `500-61` | `ERROR` |  | The server failed unexpectedly while handling the request; the cause is in its log |
+| `500-62` | `ERROR` |  | Error listing the script runs |
+| `500-63` | `ERROR` |  | Error cancelling the script run |
+| `500-64` | `ERROR` |  | Error listing the trigger runs |
+| `500-65` | `ERROR` |  | Error resolving the trigger run |
+| `500-66` | `ERROR` |  | Error processing the debug operation |
 | `503-1` | `ERROR` |  | Too many connections; sent as a `CLOSE_CONNECTION` frame, then the connection is closed (with TLS, closed with no frame) |
 | `503-2` | `ERROR` | yes | The cluster has no write quorum |
 | `503-3` | `ERROR` |  | Timed out waiting for the replication quorum. The write did happen, so don't resend it blindly |

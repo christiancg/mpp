@@ -1,7 +1,7 @@
 A user as `LIST_USERS` describes it.
 
 @param Username the user name
-@param Admin whether the user is a superadmin
+@param Admin whether the user is an admin
 @param GlobalPermissions the server-wide permissions
 @param ProjectPermissions the access per project
 @param CollectionPermissions the access per `project|collection`
@@ -13,7 +13,7 @@ A user as `LIST_USERS` describes it.
 Creates the description.
 
 @param Username the user name
-@param Admin whether the user is a superadmin
+@param Admin whether the user is an admin
 @param GlobalPermissions the server-wide permissions
 @param ProjectPermissions the access per project
 @param CollectionPermissions the access per `project|collection`
@@ -31,7 +31,7 @@ The access per project.
 The server-wide permissions.
 
 ## Admin
-Whether the user is a superadmin.
+Whether the user is an admin.
 
 ## OwnedProjects
 The projects the user owns.

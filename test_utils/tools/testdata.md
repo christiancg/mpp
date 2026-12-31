@@ -4550,7 +4550,8 @@ be removed (`500-28`, `500-32`, `500-30`, `500-39`, `500-26`), a `DELETE_STATIC_
 (`500-45`), and a `SAVE_ENTRYPOINT` or `SAVE_STATIC_MOUNT` whose file could not be written (`500-38`, `500-44`): the definition is still in force. A listing whose files could not be read answers
 `500-51` (procedures), `500-52` (triggers), `500-53` (schedules), `500-54` (entrypoints), `500-55` (middlewares), `500-56`
 (static mounts), `500-57` (shared modules) or `500-58` (resources), `GET_SCHEMA` answers `500-59`, `CALL_PROCEDURE`
-`500-60`, and any failure without a code of its own `500-61`. One of them changes what a
+`500-60`, a run listing `500-62` (script runs) or `500-64` (trigger runs), `CANCEL_SCRIPT_RUN` `500-63`,
+`RESOLVE_TRIGGER_RUN` `500-65`, any `DEBUG_*` operation `500-66`, and any failure without a code of its own `500-61`. One of them changes what a
 client does next: `500-33` is a commit that failed after its commit point. The transaction stays open and keeps
 its locks, and re-sending `COMMIT_TRANSACTION` finishes it once the fault is gone. Until then a `SAVE`,
 `BULK_SAVE` or `DELETE` sent on that connection answers `500-33` too and is not buffered: an op added after the

@@ -10,6 +10,7 @@ import org.ccg.mpp.ejson.elements.JsonObject;
 import org.ccg.mpp.ops.AdminOperationHelper;
 import org.ccg.mpp.ops.ErrorCode;
 import org.ccg.mpp.ops.OperationStatus;
+import org.ccg.mpp.ops.debug.DebugOperationHelper;
 import org.ccg.mpp.ops.req.DebugConfigureRequest;
 import org.ccg.mpp.ops.req.DebugDetachRequest;
 import org.ccg.mpp.ops.req.DebugEvaluateRequest;
@@ -199,6 +200,18 @@ public class DebugOperationsTest {
         assertEquals(List.of("local"), ((DebugCoverageResponse) configured).getNodeIds());
         assertEquals(OperationStatus.OK, detached.getStatus());
         assertEquals(ErrorCode.DEBUG_SESSION_NOT_FOUND.getCode(), send(debugger, detach).getErrorCode());
+    }
+
+    @Test
+    public void test_a_debug_operation_that_breaks_does_not_say_a_script_failed() {
+        final var debugger = client(ADMIN);
+        final var configure = new DebugConfigureRequest();
+        configure.setSessionId(attach(debugger));
+        configure.setKinds(List.of("NOPE"));
+
+        final var response = DebugOperationHelper.process(configure, debugger.id(), ADMIN);
+
+        assertEquals(ErrorCode.ERROR_PROCESSING_DEBUG_OPERATION.getCode(), response.getErrorCode());
     }
 
     @Test

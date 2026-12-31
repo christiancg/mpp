@@ -141,7 +141,7 @@ public class ScheduleDefinition extends StoredDefinition {
 
     @Override
     public String toString() {
-        return "ScheduleDefinition(name=" + getName() + ", procedure=" + procedureName + ", cron=" + cron
+        return "ScheduleDefinition(name=" + getName() + ", procedureName=" + procedureName + ", cron=" + cron
                 + ", intervalMs=" + intervalMs + ", enabled=" + isEnabled() + ", definer=" + definer + ", version="
                 + getVersion() + ")";
     }

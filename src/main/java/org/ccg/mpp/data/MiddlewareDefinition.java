@@ -152,7 +152,7 @@ public class MiddlewareDefinition extends StoredDefinition {
 
     @Override
     public String toString() {
-        return "MiddlewareDefinition(name=" + getName() + ", phase=" + phase + ", order=" + order + ", procedure="
+        return "MiddlewareDefinition(name=" + getName() + ", phase=" + phase + ", order=" + order + ", procedureName="
                 + procedureName + ", enabled=" + isEnabled() + ", definer=" + definer + ", version=" + getVersion()
                 + ")";
     }
