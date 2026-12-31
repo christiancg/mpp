@@ -92,33 +92,59 @@ IOPS.
 
 MPP is built for indexed reads on data that mostly fits in memory, not for write throughput or bulk loading. These
 numbers come from the project's own [benchmark](test_utils/bench/README.md), run on an Apple M5 under Docker Desktop on
-2026-11-16. Every engine got 2 CPUs and 4 GiB, the same 100,000 documents of about 512 bytes with `category` and `price`
+2026-12-31. Every engine got 2 CPUs and 4 GiB, the same 100,000 documents of about 512 bytes with `category` and `price`
 indexed, 8 client processes, and synced writes.
 
-| Operations per second | MPP | PostgreSQL 18 | MySQL 8.4 | MongoDB 8.0 |
+| Operations per second | MPP | PostgreSQL 19 | MySQL 9.7 | MongoDB 9.0 |
 |---|---|---|---|---|
-| Insert one document | 23,025 | **36,692** | 27,379 | 14,076 |
-| Read one document by id | 93,263 | **95,974** | 63,517 | 38,936 |
-| Replace one document by id | 15,925 | **33,851** | 13,099 | 13,419 |
-| Delete one document by id | 24,076 | **40,041** | 17,533 | 18,522 |
-| Equality on an indexed field, `LIMIT 50` | **25,697** | 24,174 | 17,065 | 24,399 |
-| Range on an indexed field, sorted, `LIMIT 50` | 23,552 | **28,297** | 14,534 | 24,154 |
-| Count of a range on an indexed field | **24,238** | 539 | 379 | 176 |
-| Count with an unindexed filter (full scan) | 118 | 100 | **129** | 49 |
-| Bulk load, documents per second | 105,000 | 220,400 | 134,400 | **413,200** |
+| Insert one document | 20,881 | **33,998** | 25,590 | 15,398 |
+| Read one document by id | 90,552 | **93,432** | 69,665 | 47,161 |
+| Replace one document by id | 14,474 | **30,693** | 22,079 | 15,237 |
+| Delete one document by id | 21,566 | **38,213** | 26,663 | 23,409 |
+| Equality on an indexed field, `LIMIT 50` | 23,065 | 23,054 | 12,073 | **25,874** |
+| Range on an indexed field, sorted, `LIMIT 50` | 21,274 | **26,505** | 12,941 | 23,097 |
+| Count of a range on an indexed field | **11,677** | 560 | 378 | 222 |
+| Count with an unindexed filter (full scan) | 106 | 98 | **117** | 64 |
+| Bulk load, documents per second | 100,400 | 191,400 | 122,400 | **485,800** |
+
+Each column is one run. MPP's count of an indexed range was unusually slow in this one: it gave about 21,000 in the
+other runs of the same day.
 
 In short:
 
 - Indexed reads are its strong side. A count over an indexed range is answered from the index alone, and lookups by id
   are on par with PostgreSQL.
-- Single-document writes run at about half of PostgreSQL's rate, with a higher p99. Without syncing every write it
-  roughly doubles.
+- Single-document writes run at about half to 60% of PostgreSQL's rate and behind MySQL's, with a higher p99. Without
+  syncing every write, MPP's own rate nearly doubles.
 - Bulk loading is the weakest part.
-- It uses the least disk (92 MiB, against 574 MiB for PostgreSQL) but more memory (1.4 GiB peak, against 0.9 GiB). Data
+- It uses the least disk (88 MiB, against 548 MiB for PostgreSQL) but more memory (1.4 GiB peak, against 0.9 GiB). Data
   bigger than the cache still works, just slower, so see [sizing](docs/operations.md#sizing).
 
-It has not been measured with much bigger datasets, more clients, long runs or a cluster yet, so take the table as a
-guide and not as a promise.
+### Against Express
+
+MPP also serves HTTP by itself, so this compares its [HTTP entrypoints](docs/protocol.md#http-entrypoints) with the same
+three endpoints written in Express 5 on Node 22, in front of each of the other engines. It ran on the same machine and
+day, with the same 100,000 documents, 16 HTTP clients and synced writes. Each side had 8 CPUs in total: MPP alone, or
+Express and the engine behind it together. Express ran as a cluster of 4 and of 8 processes, and each cell shows the
+faster of the two. All the numbers are medians of three 10-second rounds.
+
+| Requests per second | MPP | Express + PostgreSQL 19 | Express + MySQL 9.7 | Express + MongoDB 9.0 |
+|---|---|---|---|---|
+| Read one document by id | 49,511 | **61,195** | 51,145 | 35,491 |
+| List 20 documents by an indexed field | **42,427** | 38,030 | 27,189 | 20,236 |
+| List 100 documents by an indexed field | 15,266 | **15,730** | 9,856 | 9,139 |
+| Save one document | 19,401 | **23,874** | 12,506 | 9,436 |
+
+- Express with PostgreSQL is ahead on reads by id and saves, MPP is ahead on lists of 20, and lists of 100 are about
+  even. MPP beats Express with MySQL or MongoDB on everything except reads by id with MySQL, which are close.
+- MPP needs less CPU for reads by id: 4.3 cores, against 7.7 for Express with PostgreSQL and 7.4 with MySQL.
+- With a single client MPP has the fastest reads by id (10,628 against 9,368 with PostgreSQL), and PostgreSQL has the
+  fastest saves and lists of 100.
+- The slowest 1% of MPP's saves take 28 ms or more, against 24 ms with PostgreSQL, 23 ms with MySQL and 5 ms with
+  MongoDB. MongoDB's saves varied a lot between rounds, from 8,895 to 16,065.
+
+Neither comparison has been run with much bigger datasets, more clients, for long periods or on a cluster yet, so take
+the tables as a guide and not as a promise.
 
 ## Documentation
 
