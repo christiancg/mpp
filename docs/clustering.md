@@ -253,7 +253,7 @@ repeated safely. A `503-6` from the chosen node (it is at its script limit) is p
 The script runs as the user who sent it, and the node that runs it checks that user's permissions again.
 
 Placement spreads the interpreter's CPU, it doesn't bring the script to its data. Each operation the script runs is
-routed to its collection's owner like any other request. Scripts inside a pipeline (`SCRIPT` operators and `REDUCE`)
+routed to its collection's owner like any other request. Scripts inside a pipeline (script operators and `REDUCE`)
 are different: they run on the collection's owner together with the `AGGREGATE`.
 
 `LIST_SCRIPT_RUNS` and `CANCEL_SCRIPT_RUN` cover every live node, and so do [debug sessions](#debug-sessions). A run on

@@ -25,19 +25,15 @@ public final class TriggerRunResolution {
             return List.of();
         }
         final var rows = new ArrayList<TriggerRunRow>();
-        try {
-            for (final var chunks : byRun().values()) {
-                final var first = chunks.getFirst();
-                if (filter != null && first.getStatus().reported() != filter) {
-                    continue;
-                }
-                rows.add(new TriggerRunRow(first.getTriggerRunId(), first.getStatus().reported().name(),
-                        first.getTargetProject(), first.getCollName(), first.getTriggerName(), first.getProcedureName(),
-                        first.getEventType().name(), first.getAttempts(), first.getLastError(), first.getFiredAt(),
-                        first.getNextAttemptAt()));
+        for (final var chunks : byRun().values()) {
+            final var first = chunks.getFirst();
+            if (filter != null && first.getStatus().reported() != filter) {
+                continue;
             }
-        } catch (Exception e) {
-            logger.warning("Failed to read the recorded trigger runs: " + e.getMessage());
+            rows.add(new TriggerRunRow(first.getTriggerRunId(), first.getStatus().reported().name(),
+                    first.getTargetProject(), first.getCollName(), first.getTriggerName(), first.getProcedureName(),
+                    first.getEventType().name(), first.getAttempts(), first.getLastError(), first.getFiredAt(),
+                    first.getNextAttemptAt()));
         }
         return rows;
     }
@@ -61,7 +57,7 @@ public final class TriggerRunResolution {
                 return false;
             }
             if (ResolveTriggerRunRequest.DECISION_DISCARD.equals(decision)) {
-                TriggerDispatcher.consumeQuietly(triggerRunId, chunks.getFirst().getTriggerName());
+                AdminOperationHelper.deleteTriggerRuns(TriggerRunLog.recordIdsFor(triggerRunId));
                 logger.info("Discarded trigger run '" + triggerRunId + "' on operator request");
                 return true;
             }
@@ -76,7 +72,7 @@ public final class TriggerRunResolution {
             }
             final var event = TriggerRunRecovery.toEvent(chunks, 1);
             if (event == null) {
-                TriggerDispatcher.consumeQuietly(triggerRunId, chunks.getFirst().getTriggerName());
+                AdminOperationHelper.deleteTriggerRuns(TriggerRunLog.recordIdsFor(triggerRunId));
                 logger.info("Discarded trigger run '" + triggerRunId + "': the documents it applied to are gone");
                 return true;
             }
@@ -85,16 +81,26 @@ public final class TriggerRunResolution {
             logger.info("Re-queued trigger run '" + triggerRunId + "' on operator request");
             return true;
         } catch (Exception e) {
-            logger.warning("Failed to resolve trigger run '" + triggerRunId + "': " + e.getMessage());
-            return false;
+            throw failed("Failed to resolve trigger run '" + triggerRunId + "'", e);
         }
     }
 
-    private static LinkedHashMap<String, List<AdminTriggerRunEntry>> byRun() throws Exception {
+    private static LinkedHashMap<String, List<AdminTriggerRunEntry>> byRun() {
         final var grouped = new LinkedHashMap<String, List<AdminTriggerRunEntry>>();
-        for (final var entry : TriggerRunLog.pending()) {
-            grouped.computeIfAbsent(entry.getTriggerRunId(), _ -> new ArrayList<>()).add(entry);
+        try {
+            for (final var entry : TriggerRunLog.pending()) {
+                grouped.computeIfAbsent(entry.getTriggerRunId(), _ -> new ArrayList<>()).add(entry);
+            }
+        } catch (Exception e) {
+            throw failed("Failed to read the recorded trigger runs", e);
         }
         return grouped;
+    }
+
+    private static IllegalStateException failed(String what, Exception cause) {
+        if (cause instanceof InterruptedException) {
+            Thread.currentThread().interrupt();
+        }
+        return new IllegalStateException(what + ": " + cause.getMessage(), cause);
     }
 }

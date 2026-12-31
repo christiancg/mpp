@@ -302,6 +302,8 @@ def test_new_app_end_to_end(cwd: str, port: int, http_port: int):
                            "409-6")
         session = json.loads(text(mcp.call("session_info")))
         check("session_info shows the open transaction", session.get("transactionOpen") is True, detail=str(session))
+        check("session_info names the TLS flag as server_info does", session.get("tlsEnabled") is False,
+              detail=str(session))
         check_tool_ok("commit_transaction", mcp.call("commit_transaction"))
         with Conn.authenticated(port=port) as conn:
             check_status("the committed document is visible", conn.send({

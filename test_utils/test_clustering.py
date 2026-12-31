@@ -3231,6 +3231,35 @@ def in_doubt_row(port, transaction_id):
     return next((row for row in rows if row.get("transactionId") == transaction_id), None)
 
 
+def move_transaction_pages(node, source: str, target: str) -> int:
+    folder = Path(node.work_dir, "db", "admin", "transactions")
+    pages = [page for page in folder.iterdir() if page.name.endswith(source)]
+    for page in pages:
+        page.rename(page.with_name(page.name[:-len(source)] + target))
+    return len(pages)
+
+
+def check_an_unreadable_peer_fails_the_listing(watched, broken, transaction_id):
+    if bu.WINDOWS:
+        bu.warn("skipped the unreadable transactions of a peer: Windows can't rename a file the server holds open")
+        return
+
+    def _nodes_listed():
+        return len((in_doubt_row(watched.client_port, transaction_id) or {}).get("perNodeStatus") or {})
+
+    check("both participants are listed", wait_until(lambda: _nodes_listed() == 2, timeout_s=30.0, interval_s=0.5),
+          f"nodes={_nodes_listed()}")
+    moved = move_transaction_pages(broken, ".dat", ".dat.aside")
+    try:
+        check(f"the transactions page of node-{broken.index} was moved away", moved > 0, f"moved={moved}")
+        listed = op(watched.client_port, {"type": "LIST_TRANSACTIONS"})
+        check(f"listing through node-{watched.index} answers 500-24, not a shorter list",
+              listed.get("errorCode") == "500-24", f"response={listed}")
+    finally:
+        move_transaction_pages(broken, ".dat.aside", ".dat")
+    check("both participants are listed again once the file is back", _nodes_listed() == 2, f"nodes={_nodes_listed()}")
+
+
 def test_a_prepared_participant_resolves_without_its_coordinator():
     section("A prepared participant resolves after its coordinator dies")
 
@@ -3258,6 +3287,7 @@ def test_a_prepared_participant_resolves_without_its_coordinator():
           wait_until(lambda: (in_doubt_row(watched.client_port, transaction_id) or {}).get("coordinatorReachable") is False,
                      timeout_s=30.0, interval_s=1.0),
           detail=f"row={in_doubt_row(watched.client_port, transaction_id)}")
+    check_an_unreadable_peer_fails_the_listing(watched, frozen, transaction_id)
 
     resolved = op(watched.client_port, {"type": "RESOLVE_TRANSACTION", "transactionId": transaction_id, "decision": "COMMIT"},
                   timeout=60.0)

@@ -92,7 +92,7 @@ export const ResourceFileKind = { CONFIG: "CONFIG", SECRET: "SECRET", SERVICE: "
 export type ResourceFileKind = (typeof ResourceFileKind)[keyof typeof ResourceFileKind];
 
 export const SECRET_VALUE_REFUSAL =
-    "a secret's value never goes in the mirror: set it with MPP: Set Secret Value... in the MPP view";
+    "a secret's value never goes in the mirror: set it with MPP: Set Secret Value... in the Servers view";
 
 const KIND: FieldSpec = { key: "kind", type: "string", required: true };
 const VALUE_KEY = "value";

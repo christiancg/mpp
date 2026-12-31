@@ -2,6 +2,7 @@ package org.ccg.mpp.unit.cluster;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
@@ -21,7 +22,9 @@ import org.ccg.mpp.cluster.msg.ClusterMessageType;
 import org.ccg.mpp.cluster.msg.InDoubtTx;
 import org.ccg.mpp.config.Configuration;
 import org.ccg.mpp.ioc.IocContainer;
+import org.ccg.mpp.ops.OperationStatus;
 import org.ccg.mpp.ops.Tx2pcLog;
+import org.ccg.mpp.ops.admin.ClusterRunOperationHelper;
 import org.ccg.mpp.test.ClusterTestHarness;
 import org.ccg.mpp.test.TestGlobals;
 import org.ccg.mpp.test.TestUtils;
@@ -86,6 +89,17 @@ public class Tx2pcDirectoryTest {
             final var reply = new ClusterMessage();
             reply.setType(ClusterMessageType.LIST_TX_ACK);
             reply.setInDoubtTransactions(remoteInDoubt);
+            return reply;
+        });
+        TestUtils.setPrivateField(directory, "pool", pool);
+    }
+
+    private void poolAnswersError() throws Exception {
+        final var pool = mock(PeerConnectionPool.class);
+        when(pool.request(any(), any(), anyLong())).thenAnswer(_ -> {
+            final var reply = new ClusterMessage();
+            reply.setType(ClusterMessageType.ERROR);
+            reply.setErrorMessage("Failed to list in-doubt transactions: disk");
             return reply;
         });
         TestUtils.setPrivateField(directory, "pool", pool);
@@ -156,6 +170,24 @@ public class Tx2pcDirectoryTest {
         assertEquals(1, rows.size());
         assertEquals(transactionId, rows.getFirst().get("transactionId").asJsonString().getValue());
         assertEquals(1, rows.getFirst().get("perNodeStatus").asJsonObject().entrySet().size());
+    }
+
+    @Test
+    public void test_cluster_wide_fails_when_a_peer_cannot_read_its_transactions() throws Exception {
+        seedPrepared(SELF_ADDRESS, List.of(SELF_ADDRESS, OTHER_ADDRESS));
+        withOtherMember();
+        poolAnswersError();
+        final var failure = assertThrows(IllegalStateException.class, directory::listInDoubtClusterWide);
+        assertEquals("Node other answered: Failed to list in-doubt transactions: disk", failure.getMessage());
+    }
+
+    @Test
+    public void test_list_transactions_answers_an_error_when_a_peer_cannot_read_its_transactions() throws Exception {
+        withOtherMember();
+        poolAnswersError();
+        final var response = ClusterRunOperationHelper.processListTransactions();
+        assertEquals(OperationStatus.ERROR, response.getStatus());
+        assertEquals("500-24", response.getErrorCode());
     }
 
     @Test

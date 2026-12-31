@@ -224,7 +224,7 @@ call).
 
 - The tree lists them under **Resources**. A config opens its `resources/<name>.json`, a service its source. A service
   shows the state of its instance on the connected node (`STOPPED`, `STARTING`, `RUNNING`, `STOPPING` or `FAILED`, and
-  its pending calls); the hover adds its exports, who it runs as and its last error. A secret shows a lock and never
+  its pending calls); the hover adds its exports, its definer and its last error. A secret shows a lock and never
   opens.
 - **New Resource...** (the `+` on **Resources**) creates a config, a service or a secret (see
   [Creating from the tree](#creating-from-the-tree)).
@@ -337,7 +337,8 @@ collection with a table of its documents. It reads them with `AGGREGATE`, so `RE
 - **Show Project Activity** (on a project in the tree) follows the project's run history (`script_runs`) live. Admins
   also see the scripts running now, with **Cancel Script Run**, the dead-lettered trigger runs, with **Replay Trigger Run** and
   **Discard Trigger Run**, and, when there are any, the cluster's in-doubt distributed transactions, with **Commit Transaction** and
-  **Abort Transaction**.
+  **Abort Transaction**. A list the server can't read shows its error in its own section, and an action that found
+  nothing to act on (a run that is already resolved, or on a node that can't be reached) says so.
 
 ## Debugging
 

@@ -2,7 +2,7 @@ Builds `Permissions`.
 
 ## admin(boolean)
 
-@param admin `true` for a superadmin
+@param admin `true` for an admin
 @return this builder
 
 ## global(GlobalPermission...)

@@ -35,27 +35,28 @@ public final class ClusterRunOperationHelper {
     }
 
     public static OperationResponse processListScriptRuns() {
-        return OperationResponse.respondOrError(OperationType.LIST_SCRIPT_RUNS, ErrorCode.SCRIPT_FAILED,
+        return OperationResponse.respondOrError(OperationType.LIST_SCRIPT_RUNS, ErrorCode.ERROR_LISTING_SCRIPT_RUNS,
                 () -> new ListScriptRunsResponse("Ok", scriptRunDirectory.listClusterWide()));
     }
 
     public static OperationResponse processCancelScriptRun(CancelScriptRunRequest request) {
-        return OperationResponse.respondOrError(OperationType.CANCEL_SCRIPT_RUN, ErrorCode.SCRIPT_FAILED,
+        return OperationResponse.respondOrError(OperationType.CANCEL_SCRIPT_RUN, ErrorCode.ERROR_CANCELLING_SCRIPT_RUN,
                 () -> new CancelScriptRunResponse("Ok", scriptRunDirectory.cancelClusterWide(request.getRunId())));
     }
 
     public static OperationResponse processListTriggerRuns(ListTriggerRunsRequest request) {
-        return OperationResponse.respondOrError(OperationType.LIST_TRIGGER_RUNS, ErrorCode.SCRIPT_FAILED, () -> {
-            final var filter = request.getStatus() == null || request.getStatus().isBlank()
-                    ? null
-                    : TriggerRunStatus.valueOf(request.getStatus().toUpperCase(java.util.Locale.ROOT));
-            return new ListTriggerRunsResponse("Ok", triggerRunDirectory.listClusterWide(filter));
-        });
+        return OperationResponse.respondOrError(OperationType.LIST_TRIGGER_RUNS, ErrorCode.ERROR_LISTING_TRIGGER_RUNS,
+                () -> {
+                    final var filter = request.getStatus() == null || request.getStatus().isBlank()
+                            ? null
+                            : TriggerRunStatus.valueOf(request.getStatus().toUpperCase(java.util.Locale.ROOT));
+                    return new ListTriggerRunsResponse("Ok", triggerRunDirectory.listClusterWide(filter));
+                });
     }
 
     public static OperationResponse processResolveTriggerRun(ResolveTriggerRunRequest request) {
-        return OperationResponse.respondOrError(OperationType.RESOLVE_TRIGGER_RUN, ErrorCode.SCRIPT_FAILED,
-                () -> new ResolveTriggerRunResponse("Ok",
+        return OperationResponse.respondOrError(OperationType.RESOLVE_TRIGGER_RUN,
+                ErrorCode.ERROR_RESOLVING_TRIGGER_RUN, () -> new ResolveTriggerRunResponse("Ok",
                         triggerRunDirectory.resolveClusterWide(request.getTriggerRunId(), request.getDecision())));
     }
 

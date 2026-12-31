@@ -139,7 +139,7 @@ public class EntrypointDefinition extends StoredDefinition {
 
     @Override
     public String toString() {
-        return "EntrypointDefinition(name=" + getName() + ", method=" + method + ", path=" + path + ", procedure="
+        return "EntrypointDefinition(name=" + getName() + ", method=" + method + ", path=" + path + ", procedureName="
                 + procedureName + ", live=" + live + ", enabled=" + isEnabled() + ", definer=" + definer + ", version="
                 + getVersion() + ")";
     }

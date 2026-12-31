@@ -5,6 +5,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import org.ccg.mpp.cluster.membership.MembershipService;
+import org.ccg.mpp.cluster.msg.ClusterMessage;
 import org.ccg.mpp.cluster.msg.ClusterMessageType;
 import org.ccg.mpp.cluster.msg.InDoubtTx;
 import org.ccg.mpp.config.Globals;
@@ -52,7 +53,7 @@ public class Tx2pcDirectory {
                 if (self != null && member.getNodeId().equals(self.getNodeId())) {
                     continue;
                 }
-                for (final var tx : requestListTx(member.address())) {
+                for (final var tx : requestListTx(member)) {
                     merge(byTransactionId, memberAddress, tx);
                 }
             }
@@ -69,17 +70,24 @@ public class Tx2pcDirectory {
         aggregate.observe(nodeAddress, tx);
     }
 
-    private List<InDoubtTx> requestListTx(NodeAddress address) {
-        final var message = PeerRequest.message(ClusterMessageType.LIST_TX);
-        try {
-            final var response = pool.request(address, message, clusterConfig.replicationAckTimeoutMs());
-            if (response.getType() == ClusterMessageType.LIST_TX_ACK && response.getInDoubtTransactions() != null) {
-                return response.getInDoubtTransactions();
-            }
+    private List<InDoubtTx> requestListTx(NodeInfo member) {
+        final var response = request(member.address());
+        if (response == null) {
             return List.of();
+        }
+        if (response.getType() == ClusterMessageType.ERROR) {
+            throw new IllegalStateException("Node " + member.getNodeId() + " answered: " + response.getErrorMessage());
+        }
+        return response.getInDoubtTransactions() == null ? List.of() : response.getInDoubtTransactions();
+    }
+
+    private ClusterMessage request(NodeAddress address) {
+        try {
+            return pool.request(address, PeerRequest.message(ClusterMessageType.LIST_TX),
+                    clusterConfig.replicationAckTimeoutMs());
         } catch (Exception e) {
             logger.warning("LIST_TRANSACTIONS request to " + address + " failed: " + e.getMessage());
-            return List.of();
+            return null;
         }
     }
 

@@ -194,6 +194,11 @@ class ErrorCode(StrEnum):
     ERROR_GETTING_SCHEMA = '500-59'
     ERROR_CALLING_PROCEDURE = '500-60'
     INTERNAL_ERROR = '500-61'
+    ERROR_LISTING_SCRIPT_RUNS = '500-62'
+    ERROR_CANCELLING_SCRIPT_RUN = '500-63'
+    ERROR_LISTING_TRIGGER_RUNS = '500-64'
+    ERROR_RESOLVING_TRIGGER_RUN = '500-65'
+    ERROR_PROCESSING_DEBUG_OPERATION = '500-66'
     TOO_MANY_CONNECTIONS = '503-1'
     NO_QUORUM = '503-2'
     REPLICATION_TIMEOUT = '503-3'
@@ -413,6 +418,11 @@ ERROR_CODES = (
     ('ERROR_GETTING_SCHEMA', '500-59', 'ERROR', False, 'Error getting the schema'),
     ('ERROR_CALLING_PROCEDURE', '500-60', 'ERROR', False, 'Error calling the procedure'),
     ('INTERNAL_ERROR', '500-61', 'ERROR', False, 'The server failed unexpectedly while handling the request'),
+    ('ERROR_LISTING_SCRIPT_RUNS', '500-62', 'ERROR', False, 'Error listing the script runs'),
+    ('ERROR_CANCELLING_SCRIPT_RUN', '500-63', 'ERROR', False, 'Error cancelling the script run'),
+    ('ERROR_LISTING_TRIGGER_RUNS', '500-64', 'ERROR', False, 'Error listing the trigger runs'),
+    ('ERROR_RESOLVING_TRIGGER_RUN', '500-65', 'ERROR', False, 'Error resolving the trigger run'),
+    ('ERROR_PROCESSING_DEBUG_OPERATION', '500-66', 'ERROR', False, 'Error processing the debug operation'),
     ('TOO_MANY_CONNECTIONS', '503-1', 'ERROR', False, 'Max number of connections reached'),
     ('NO_QUORUM', '503-2', 'ERROR', True, 'Cluster does not have a write quorum'),
     ('REPLICATION_TIMEOUT', '503-3', 'ERROR', False, 'Timed out waiting for the replication quorum'),

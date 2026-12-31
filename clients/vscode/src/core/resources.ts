@@ -19,7 +19,7 @@ import { sha256, type BaseEntry, type Version } from "./state.js";
 export const VALUE_HIDDEN = "Value hidden: reading a resource's value or source needs script MANAGE on this project";
 export const VALUE_HIDDEN_CODE = "403-6";
 export const NEW_SECRET_REFUSAL =
-    "a secret is created with MPP: Set Secret Value... in the MPP view, never from the mirror";
+    "a secret is created with MPP: Set Secret Value... in the Servers view, never from the mirror";
 
 function filesOf(resource: ResourceInfo): [MirrorItem, Uint8Array][] {
     const definition: [MirrorItem, Uint8Array] = [
@@ -110,7 +110,7 @@ function serviceLines(info: Document): string[] {
             : []),
         ...(typeof instance?.lastError === "string" ? [`- **last error**: ${instance.lastError}`] : []),
         `- **exports**: ${exports.length === 0 ? "none" : exports.join(", ")}`,
-        ...(typeof info.definer === "string" ? [`- **runs as**: ${info.definer}`] : []),
+        ...(typeof info.definer === "string" ? [`- **definer**: ${info.definer}`] : []),
     ];
 }
 
@@ -124,7 +124,7 @@ export function resourceSummary(info: Document): string[] {
             ? [`- **value**: ${info.hasValue === true ? "set, never shown" : "not set"}`]
             : []),
         ...(info.kind === ResourceFileKind.SERVICE ? serviceLines(info) : []),
-        ...(typeof info.disabledReason === "string" ? [`- **disabled**: ${info.disabledReason}`] : []),
+        ...(typeof info.disabledReason === "string" ? [`- **disabledReason**: ${info.disabledReason}`] : []),
         ...(info.enabled === false && typeof info.disabledReason !== "string"
             ? ["- **disabled**: scripts cannot read it"]
             : []),

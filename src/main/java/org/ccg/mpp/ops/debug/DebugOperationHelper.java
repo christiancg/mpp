@@ -47,7 +47,7 @@ public final class DebugOperationHelper {
         if (refusal != null) {
             return refusal;
         }
-        return OperationResponse.respondOrError(type, ErrorCode.SCRIPT_FAILED, () -> {
+        return OperationResponse.respondOrError(type, ErrorCode.ERROR_PROCESSING_DEBUG_OPERATION, () -> {
             if (request instanceof DebugAttachRequest attach) {
                 return attach(attach, clientId, actingUser);
             }
@@ -79,7 +79,8 @@ public final class DebugOperationHelper {
             session.requestPause();
             return OperationResponse.ok(type, "Pause requested");
         }
-        return OperationResponse.respondOrError(type, ErrorCode.SCRIPT_FAILED, () -> onRun(runRequest, session));
+        return OperationResponse.respondOrError(type, ErrorCode.ERROR_PROCESSING_DEBUG_OPERATION,
+                () -> onRun(runRequest, session));
     }
 
     public static String forwardIfRemote(OperationRequest request, String rawJson, UUID clientId, String actingUser) {

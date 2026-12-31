@@ -54,8 +54,8 @@ public final class ProcedureCallHelper {
             final var compiled = compiledProcedures.get(projectName, name, definition.getVersion(),
                     definition.getSource());
             final var outcome = ScriptOperationHelper.runProcedure(compiled, request.getArgs(), projectName, username,
-                    clientId, "CALL_PROCEDURE username=" + username + " project=" + projectName + " procedure=" + name,
-                    name);
+                    clientId,
+                    "CALL_PROCEDURE username=" + username + " project=" + projectName + " procedureName=" + name, name);
             return toResponse(outcome.result(), outcome.runId());
         }
     }

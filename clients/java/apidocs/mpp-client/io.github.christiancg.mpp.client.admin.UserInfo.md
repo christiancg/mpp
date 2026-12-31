@@ -1,7 +1,7 @@
 A user as `LIST_USERS` describes it.
 
 @param username the user
-@param admin whether the user is a superadmin
+@param admin whether the user is an admin
 @param globalPermissions server-wide permissions
 @param projectPermissions access per project
 @param collectionPermissions access per `project|collection`

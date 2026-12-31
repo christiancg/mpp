@@ -30,6 +30,10 @@ public class NamingConventionsTest {
     private static final Pattern JSON_KEY = Pattern.compile("\"([A-Za-z]+)\":");
     private static final Pattern PRIMITIVE_KEY = Pattern.compile("addProperty\\(\"([A-Za-z]+)\"");
     private static final Pattern STORED_ERROR = Pattern.compile("\"([A-Z][a-z]+(?:[A-Z][a-z]+)+): \"");
+    private static final Pattern FALLBACK_ERROR = Pattern
+            .compile("respondOrError\\(\\s*[\\w.]+,\\s*ErrorCode\\.(\\w+)");
+    private static final Set<String> SCRIPT_FAILED_USERS = Set.of("org/ccg/mpp/ops/BeforeTriggerContext.java",
+            "org/ccg/mpp/ops/ErrorCode.java", "org/ccg/mpp/ops/ScriptOperationHelper.java");
     private static final Set<String> NOT_MEASURES = Set.of("expectedSize");
     private static final Set<String> DOCUMENT_FIELDS_IN_FIXTURES = Set.of("size");
     private static final Set<String> RATES = Set.of("serviceMaxInstructionsPerSecondPerProject");
@@ -116,6 +120,22 @@ public class NamingConventionsTest {
                                                 .replace('_', ' ').toLowerCase(Locale.ROOT)))
                                 .map(ErrorCode::name),
                         _ -> true));
+    }
+
+    @Test
+    public void test_an_operation_that_breaks_never_answers_that_a_script_failed() throws Exception {
+        final var fallbacks = new TreeSet<String>();
+        final var users = new TreeSet<String>();
+        for (final var source : filesUnder(MAIN, ".java")) {
+            final var text = Files.readString(source);
+            fallbacks.addAll(keysIn(text, FALLBACK_ERROR));
+            if (text.contains("SCRIPT_FAILED")) {
+                users.add(MAIN.relativize(source).toString().replace('\\', '/'));
+            }
+        }
+        assertTrue(fallbacks.contains("ERROR_LISTING_SCRIPT_RUNS"));
+        assertEquals(List.of(), offenders(fallbacks.stream(), name -> !name.startsWith("ERROR_")));
+        assertEquals(SCRIPT_FAILED_USERS, users);
     }
 
     @Test

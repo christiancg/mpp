@@ -275,6 +275,14 @@ Protocol version 1, storage format version 1: neither moves before the first rel
 
 ### Changed
 
+- `LIST_SCRIPT_RUNS`, `CANCEL_SCRIPT_RUN`, `LIST_TRIGGER_RUNS`, `RESOLVE_TRIGGER_RUN` and the `DEBUG_*` operations have
+  their own error codes for a failure of the operation itself, `500-62` to `500-66`. They answered `400-9`, "Script
+  execution failed", which now always means a script failed.
+- Run log lines name the procedure in `procedureName` (it was `procedure`), and a service's line ends in `durationMs` and
+  `outcome`, both as in `script_runs`. A clean stop read "stopped after 12ms".
+- The MCP tool `session_info` answers `tlsEnabled` (it was `tls`), as `server_info` does.
+- The VS Code extension's hover of a resource shows `definer` and `disabledReason`, as the other hovers do, and **Drop
+  Project...** lists what is deleted.
 - A naming audit after that pass, below, closes what it left. Again a client, a server, a mirror and a stored script must
   all be from this release.
   - Requests and replies: a node is named by its id, in `nodeId` of `LIST_SCRIPT_RUNS`, `LIST_TRIGGER_RUNS`, `script_runs`
@@ -483,6 +491,17 @@ Protocol version 1, storage format version 1: neither moves before the first rel
 
 ### Fixed
 
+- `LIST_TRIGGER_RUNS` answered `OK` with no runs when a node could not read them, and `RESOLVE_TRIGGER_RUN` answered
+  `resolved: false`, or `true` for a `DISCARD` that could not delete the run. They answer `500-64` and `500-65`, also when
+  the node that failed is another one of the cluster.
+- `LIST_TRANSACTIONS` left out what another node of the cluster could not read and answered `OK`, so an in-doubt
+  transaction could be missing. It answers `500-24`, as it already did when the node asked could not read its own.
+- In the VS Code extension's Activity view, a list the server couldn't read hid the other ones. Its error now shows in
+  its own section. **Replay Trigger Run**, **Discard Trigger Run** and **Cancel Script Run** say when there was nothing
+  left to act on; they did nothing and said nothing.
+- The `durationMs` of a failed trigger run in `script_runs` counted the time spent saving its retry, so it was longer
+  than the one in the log line. Triggers, schedules, entrypoints and middlewares now record the time the script took, the
+  same number in the row, its `metrics` and the log.
 - A trigger run's row in `script_runs` always reported `dbOperations: 0` and a `durationMs` of 0 in its `metrics`. It now
   counts the operations its procedure sent, without the transaction the server wraps around it.
 - The confirmation of **Update Matching** in the VS Code extension showed the fields as an escaped string. It shows the

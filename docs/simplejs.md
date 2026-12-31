@@ -1296,7 +1296,7 @@ export default function (document, context) {
 ```
 
 Returning nothing, `null` or `true` accepts the write. A plain object replaces the document. Anything else, or a throw,
-refuses the write with `400-21`. A before trigger that times out or runs out of budget refuses the write with its own
+rejects the write with `400-21`. A before trigger that times out or runs out of budget refuses the write with its own
 code (`408-1`, `400-11`, `400-12`), and a cancelled one with `408-2`. Every failure refuses the write.
 
 - There is no `db` and no `fetch`, because the trigger holds a write lock while a client waits. It can still import a
@@ -1582,7 +1582,7 @@ events.addEventListener("end", () => events.close());
 
 ### Script operators
 
-An `AGGREGATE` can run a script in three places: a `SCRIPT` operator in a `FILTER`, a `SCRIPT` value in a `MAP`, and the
+An `AGGREGATE` can run a script in three places: a script operator in a `FILTER`, a `SCRIPT` value in a `MAP`, and the
 `REDUCE` step. The formats are in [protocol.md](protocol.md#script-operators-simplejs-in-the-pipeline).
 
 ```json
@@ -1595,7 +1595,7 @@ since the call can't leave the thread holding the read locks.
 One interpreter serves the whole query, so `scriptOperatorInstructionBudget` and `scriptOperatorTimeoutMs` bound
 the query, not each document. A runaway predicate stops the query instead of getting a fresh budget per document. There is no
 `db`, no `fetch` and no console. A `MAP` script's value counts against `maxDocumentBytes` (`400-28`) and the pipeline's
-result budget (`400-36`) like any other field, and a `REDUCE` result against `scriptMaxResultBytes`. A `SCRIPT` filter
+result budget (`400-36`) like any other field, and a `REDUCE` result against `scriptMaxResultBytes`. A script filter
 never uses an index, so put it after an indexed `FILTER`. Running a script operator needs a script grant on the
 project (`READ` is not enough), and a `LISTEN` can't contain one (`400-19`).
 
@@ -1611,7 +1611,7 @@ output.
 | `OK` | Finished |
 | `ERROR` | Failed: it threw, timed out or ran out of a budget |
 | `CANCELLED` | Was stopped with `CANCEL_SCRIPT_RUN` |
-| `REJECTED` | Was a before trigger that refused the write |
+| `REJECTED` | Was a before trigger that rejected the write |
 | `DEAD_LETTERED` | Was the last attempt of an after trigger, which was then set aside |
 | `SKIPPED` | Never started, for example a trigger whose definer is gone or a schedule past a script concurrency limit |
 

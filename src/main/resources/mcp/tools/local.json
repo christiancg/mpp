@@ -58,7 +58,7 @@
     },
     {
       "name": "session_info", "title": "Describe this session",
-      "description": "Returns the server, user and local root this MCP session uses, whether the user is an admin and whether a transaction is open.",
+      "description": "Returns the server, user and local root this MCP session uses, whether the connection is encrypted (tlsEnabled), whether the user is an admin and whether a transaction is open.",
       "annotations": {"readOnlyHint": true, "openWorldHint": false},
       "inputSchema": {"type": "object", "properties": {}}
     },

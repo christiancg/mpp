@@ -485,10 +485,11 @@ final class ServiceInstance {
 
     private void recordLifetime(boolean clean) {
         final var durationMs = System.currentTimeMillis() - createdAt;
+        final var line = prefix() + " durationMs=" + durationMs;
         if (clean) {
-            logger.info(prefix() + " stopped after " + durationMs + "ms");
+            logger.info(line + ScriptRunRecord.logged(ScriptRunRecord.OUTCOME_OK, null));
         } else {
-            logger.warning(prefix() + ScriptRunRecord.logged(ScriptRunRecord.OUTCOME_ERROR, lastError));
+            logger.warning(line + ScriptRunRecord.logged(ScriptRunRecord.OUTCOME_ERROR, lastError));
         }
         final var definer = definition.getDefiner();
         ScriptRunHistory.record(new ScriptRunRecord(runId, ScriptRunKind.SERVICE, projectName, name(), null, null, null,

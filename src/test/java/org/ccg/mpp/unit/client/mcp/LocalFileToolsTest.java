@@ -201,6 +201,7 @@ public class LocalFileToolsTest {
         assertEquals(root.toRealPath().toString(), info.get("localRoot").asJsonString().getValue());
         assertFalse(info.get("admin").asJsonBoolean().getValue());
         assertFalse(info.get("transactionOpen").asJsonBoolean().getValue());
+        assertFalse(info.get("tlsEnabled").asJsonBoolean().getValue());
         assertEquals(mcp.server.port(), info.get("port").asJsonNumber().getValue().intValue());
     }
 

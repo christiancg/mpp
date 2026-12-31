@@ -153,8 +153,8 @@ final class MiddlewareChainRunner {
         final var compiled = compiledProcedures.get(request.projectName(), entrypoint.getProcedureName(),
                 target.getVersion(), target.getSource());
         final var logPrefix = "ENTRYPOINT name=" + entrypoint.getName() + " project=" + request.projectName()
-                + " procedure=" + entrypoint.getProcedureName() + " definer=" + definer + " method=" + request.method()
-                + " path=" + request.path();
+                + " procedureName=" + entrypoint.getProcedureName() + " definer=" + definer + " method="
+                + request.method() + " path=" + request.path();
         final var start = System.currentTimeMillis();
         final var outcome = ScriptOperationHelper.runCompiled(compiled, targetArgs, request.projectName(), definer,
                 null, logPrefix, ScriptRunKind.ENTRYPOINT, entrypoint.getName(), entrypoint.getProcedureName(),
@@ -211,7 +211,7 @@ final class MiddlewareChainRunner {
         final var compiled = compiledProcedures.get(request.projectName(), middleware.getProcedureName(),
                 procedure.getVersion(), procedure.getSource());
         final var logPrefix = "MIDDLEWARE name=" + middleware.getName() + " phase=" + middleware.getPhase()
-                + " project=" + request.projectName() + " target=" + request.targetLabel() + " procedure="
+                + " project=" + request.projectName() + " target=" + request.targetLabel() + " procedureName="
                 + middleware.getProcedureName() + " definer=" + middleware.getDefiner() + " method=" + request.method()
                 + " path=" + request.path();
         final var start = System.currentTimeMillis();

@@ -200,6 +200,11 @@ public sealed class ErrorCode
     public static readonly ErrorCode ErrorGettingSchema = new("500-59", "ERROR_GETTING_SCHEMA", Status.Error, false, "Error getting the schema");
     public static readonly ErrorCode ErrorCallingProcedure = new("500-60", "ERROR_CALLING_PROCEDURE", Status.Error, false, "Error calling the procedure");
     public static readonly ErrorCode InternalError = new("500-61", "INTERNAL_ERROR", Status.Error, false, "The server failed unexpectedly while handling the request");
+    public static readonly ErrorCode ErrorListingScriptRuns = new("500-62", "ERROR_LISTING_SCRIPT_RUNS", Status.Error, false, "Error listing the script runs");
+    public static readonly ErrorCode ErrorCancellingScriptRun = new("500-63", "ERROR_CANCELLING_SCRIPT_RUN", Status.Error, false, "Error cancelling the script run");
+    public static readonly ErrorCode ErrorListingTriggerRuns = new("500-64", "ERROR_LISTING_TRIGGER_RUNS", Status.Error, false, "Error listing the trigger runs");
+    public static readonly ErrorCode ErrorResolvingTriggerRun = new("500-65", "ERROR_RESOLVING_TRIGGER_RUN", Status.Error, false, "Error resolving the trigger run");
+    public static readonly ErrorCode ErrorProcessingDebugOperation = new("500-66", "ERROR_PROCESSING_DEBUG_OPERATION", Status.Error, false, "Error processing the debug operation");
     public static readonly ErrorCode TooManyConnections = new("503-1", "TOO_MANY_CONNECTIONS", Status.Error, false, "Max number of connections reached");
     public static readonly ErrorCode NoQuorum = new("503-2", "NO_QUORUM", Status.Error, true, "Cluster does not have a write quorum");
     public static readonly ErrorCode ReplicationTimeout = new("503-3", "REPLICATION_TIMEOUT", Status.Error, false, "Timed out waiting for the replication quorum");

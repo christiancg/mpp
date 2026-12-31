@@ -769,6 +769,26 @@ unavailable) and the number is sequential.
 
 `500-61`: The server failed unexpectedly while handling the request.
 
+## ERROR_LISTING_SCRIPT_RUNS
+
+`500-62`: Error listing the script runs.
+
+## ERROR_CANCELLING_SCRIPT_RUN
+
+`500-63`: Error cancelling the script run.
+
+## ERROR_LISTING_TRIGGER_RUNS
+
+`500-64`: Error listing the trigger runs.
+
+## ERROR_RESOLVING_TRIGGER_RUN
+
+`500-65`: Error resolving the trigger run.
+
+## ERROR_PROCESSING_DEBUG_OPERATION
+
+`500-66`: Error processing the debug operation.
+
 ## TOO_MANY_CONNECTIONS
 
 `503-1`: Max number of connections reached.

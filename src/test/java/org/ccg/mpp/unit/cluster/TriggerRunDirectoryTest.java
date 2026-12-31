@@ -2,6 +2,7 @@ package org.ccg.mpp.unit.cluster;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
@@ -243,16 +244,31 @@ public class TriggerRunDirectoryTest {
         verify(pool, never()).request(any(), any(), anyLong());
     }
 
-    @Test
-    public void test_a_peer_error_reply_contributes_nothing() throws Exception {
-        withOtherMember();
+    private static ClusterMessage errorReply() {
         final var error = new ClusterMessage();
         error.setType(ClusterMessageType.ERROR);
-        error.setErrorMessage("nope");
-        poolReturning(error);
+        error.setErrorMessage("bad sector");
+        return error;
+    }
+
+    @Test
+    public void test_a_peer_that_could_not_read_its_runs_fails_the_listing() throws Exception {
+        withOtherMember();
+        poolReturning(errorReply());
         record("audit");
 
-        assertEquals(1, directory.listClusterWide(null).size());
+        final var failure = assertThrows(IllegalStateException.class, () -> directory.listClusterWide(null));
+        assertTrue(failure.getMessage().contains("other") && failure.getMessage().contains("bad sector"),
+                failure.getMessage());
+    }
+
+    @Test
+    public void test_a_peer_that_failed_to_resolve_is_not_a_run_nobody_holds() throws Exception {
+        withOtherMember();
+        poolReturning(errorReply());
+
+        assertThrows(IllegalStateException.class,
+                () -> directory.resolveClusterWide("remote-run", ResolveTriggerRunRequest.DECISION_DISCARD));
     }
 
     @Test
